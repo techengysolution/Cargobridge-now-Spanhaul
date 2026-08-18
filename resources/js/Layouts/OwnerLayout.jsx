@@ -1,0 +1,16 @@
+import { Link, router, usePage } from '@inertiajs/react';
+import { BarChart3, Bell, Building2, ChevronRight, Globe2, LayoutDashboard, Menu, MessageCircle, PackageSearch, Search, Settings, ShieldCheck, Users, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Avatar, FlashToast, Logo } from '@/Components/ProductUI';
+
+const items = [
+    { route: 'owner.dashboard', label: 'Platform overview', icon: LayoutDashboard },
+    { route: 'owner.companies.index', label: 'Shipping companies', icon: Building2 },
+    { route: 'owner.integrations.whatsapp', label: 'WhatsApp connection', icon: MessageCircle },
+];
+
+export default function OwnerLayout({children}) {
+    const {auth,flash}=usePage().props; const [open,setOpen]=useState(false); const [toast,setToast]=useState(flash?.success||'');
+    useEffect(()=>{if(flash?.success){setToast(flash.success);const t=setTimeout(()=>setToast(''),4200);return()=>clearTimeout(t)}},[flash?.success]);
+    return <div className="app-shell owner-shell">{open&&<div className="sidebar-scrim" onClick={()=>setOpen(false)}/>}<aside className={`sidebar owner-sidebar ${open?'sidebar-open':''}`}><div className="sidebar-head"><Logo/><button className="icon-btn sidebar-close" onClick={()=>setOpen(false)}><X size={20}/></button></div><div className="owner-mode"><span><ShieldCheck size={19}/></span><div><strong>Platform owner</strong><small>All-company control</small></div></div><nav className="sidebar-nav"><div className="nav-group"><div className="nav-label">CARGOBRIDGE CONTROL</div>{items.map(item=>{const Icon=item.icon;return <Link key={item.route} href={route(item.route)} className={`nav-item ${route().current(item.route)||route().current(item.route.replace('.index','.*'))?'active':''}`}><Icon size={19}/><span>{item.label}</span></Link>})}</div><div className="nav-group"><div className="nav-label">GLOBAL VISIBILITY</div><span className="nav-item owner-nav-static"><Users size={19}/><span>All staff</span></span><span className="nav-item owner-nav-static"><PackageSearch size={19}/><span>All shipments</span></span><span className="nav-item owner-nav-static"><BarChart3 size={19}/><span>Reports</span></span></div></nav><div className="sidebar-bottom"><Link className="nav-item" href={route('profile.edit')}><Settings size={19}/><span>Owner settings</span></Link><div className="user-card"><Avatar name={auth.user?.name} tone="amber"/><div><strong>{auth.user?.name}</strong><span>Platform owner</span></div><button className="icon-btn" onClick={()=>router.post(route('logout'))}><ChevronRight size={18}/></button></div></div></aside><div className="main-shell"><header className="topbar"><button className="icon-btn menu-button" onClick={()=>setOpen(true)}><Menu size={22}/></button><div className="global-search"><Search size={18}/><input placeholder="Search companies, staff, customers or packages"/><span className="search-shortcut">⌘ K</span></div><div className="topbar-actions"><span className="owner-global-badge"><Globe2 size={15}/>All companies</span><button className="icon-btn notification-button"><Bell size={19}/></button></div></header><main className="app-content">{children}</main></div><FlashToast message={toast} onClose={()=>setToast('')}/></div>;
+}

@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Company extends Model
+{
+    use HasFactory;
+
+    protected $fillable = ['name', 'slug', 'contact_name', 'contact_email', 'contact_phone', 'logo_path', 'support_email', 'support_phone', 'ghana_office_address', 'china_warehouse_address', 'timezone', 'status', 'plan', 'staff_limit', 'activated_at', 'suspended_at', 'settings'];
+
+    protected function casts(): array
+    {
+        return ['settings' => 'array', 'activated_at' => 'datetime', 'suspended_at' => 'datetime'];
+    }
+
+    public function users(): HasMany { return $this->hasMany(User::class); }
+    public function customers(): HasMany { return $this->hasMany(Customer::class); }
+    public function packages(): HasMany { return $this->hasMany(Package::class); }
+    public function loadingSchedules(): HasMany { return $this->hasMany(LoadingSchedule::class); }
+}

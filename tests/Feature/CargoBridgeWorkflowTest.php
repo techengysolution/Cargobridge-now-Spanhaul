@@ -1,0 +1,107 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Company;
+use App\Models\Customer;
+use App\Models\Notification;
+use App\Models\Package;
+use App\Models\StatusHistory;
+use App\Models\User;
+use App\Models\Warehouse;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class CargoBridgeWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+        $this->admin = User::where('email', 'admin@techengysolutions.com')->firstOrFail();
+    }
+
+    public function test_authenticated_staff_can_open_core_operational_pages(): void
+    {
+        $this->actingAs($this->admin);
+        $this->get(route('dashboard'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('Dashboard')->has('metrics'));
+        $this->get(route('packages.index'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('Packages/Index')->has('packages.data', 20));
+        $this->get(route('receive.index'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('Receive/Index'));
+    }
+
+    public function test_expected_package_registration_creates_history_and_idempotent_notifications(): void
+    {
+        $customer = Customer::firstOrFail();
+        $this->actingAs($this->admin)->post(route('packages.store'), [
+            'customer_id' => $customer->id,
+            'courier_tracking_number' => 'TEST-CN-000001',
+            'shipping_method' => 'air',
+            'supplier' => 'Test Supplier',
+            'description' => 'Test goods',
+            'expected_quantity' => 2,
+            'quantity_unit' => 'cartons',
+        ])->assertRedirect(route('packages.index'));
+
+        $package = Package::where('courier_tracking_number', 'TEST-CN-000001')->firstOrFail();
+        $this->assertSame('package_expected', $package->current_status);
+        $this->assertDatabaseHas('status_histories', ['package_id' => $package->id, 'new_status' => 'package_expected']);
+        $this->assertSame(2, Notification::where('package_id', $package->id)->count());
+    }
+
+    public function test_warehouse_receipt_is_persisted_separately_from_courier_delivery(): void
+    {
+        $package = Package::where('courier_tracking_number', 'YT893472501CN')->firstOrFail();
+        $warehouse = Warehouse::where('country_code', 'CN')->firstOrFail();
+
+        $this->actingAs($this->admin)->post(route('receive.store', $package), [
+            'warehouse_id' => $warehouse->id,
+            'actual_weight' => 18.4,
+            'received_quantity' => 2,
+            'length_cm' => 62,
+            'width_cm' => 48,
+            'height_cm' => 44,
+            'condition' => 'good',
+            'warehouse_location' => 'A-04',
+        ])->assertRedirect(route('receive.index'));
+
+        $package->refresh();
+        $this->assertSame('received_verified_china', $package->current_status);
+        $this->assertNotNull($package->received_at);
+        $this->assertDatabaseHas('status_histories', ['package_id' => $package->id, 'previous_status' => 'package_expected', 'new_status' => 'received_verified_china']);
+    }
+
+    public function test_public_tracking_response_excludes_customer_and_employee_information(): void
+    {
+        $package = Package::whereNotNull('customer_id')->firstOrFail();
+        $this->get(route('tracking.show', $package->secure_token))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Tracking/Show')
+                ->where('package.internal_id', $package->internal_package_id)
+                ->missing('package.customer')
+                ->missing('package.received_by'));
+    }
+
+    public function test_company_global_scope_blocks_another_tenants_packages(): void
+    {
+        $otherCompany = Company::create(['name' => 'Other Freight', 'slug' => 'other-freight']);
+        $otherPackage = Package::withoutGlobalScopes()->create([
+            'company_id' => $otherCompany->id,
+            'secure_token' => (string) Str::uuid(),
+            'internal_package_id' => 'OTHER-001',
+            'courier_tracking_number' => 'OTHER-TRACKING-001',
+            'current_status' => 'package_expected',
+        ]);
+
+        $this->actingAs($this->admin);
+        $this->assertNull(Package::find($otherPackage->id));
+        $this->get(route('packages.index', ['search' => 'OTHER-001']))
+            ->assertInertia(fn (Assert $page) => $page->has('packages.data', 0));
+    }
+}

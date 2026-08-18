@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Jobs\SendNotificationJob;
+use App\Models\Customer;
+use App\Models\CustomerAccessCode;
+use App\Models\CustomerProblemReport;
+use App\Models\LoadingSchedule;
+use App\Models\Notification;
+use App\Models\Package;
+use App\Services\PackageWorkflowService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class CustomerPortalController extends Controller
+{
+    public function login(): Response
+    {
+        return Inertia::render('Customer/Auth/Login', ['status' => session('status')]);
+    }
+
+    public function requestCode(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['phone' => ['required', 'string', 'max:40']]);
+        $digits = $this->digits($data['phone']);
+        $customer = $this->customersForPhone($digits)->first();
+
+        // Always show the same response to avoid revealing whether a phone is registered.
+        if ($customer) {
+            CustomerAccessCode::where('phone', $digits)->whereNull('used_at')->delete();
+            $code = (string) random_int(100000, 999999);
+            CustomerAccessCode::create([
+                'company_id' => $customer->company_id,
+                'customer_id' => $customer->id,
+                'phone' => $digits,
+                'code_hash' => Hash::make($code),
+                'expires_at' => now()->addMinutes(10),
+                'ip_address' => $request->ip(),
+                'created_at' => now(),
+            ]);
+            $notification = Notification::create([
+                'company_id' => $customer->company_id,
+                'customer_id' => $customer->id,
+                'event_type' => 'customer_login_code',
+                'channel' => 'whatsapp',
+                'recipient' => $customer->whatsapp_number ?: $customer->phone,
+                'rendered_message' => "Your CargoBridge login code is {$code}. It expires in 10 minutes.",
+                'template_name' => config('services.whatsapp.templates.login_code', 'cargobridge_login_code'),
+                'template_data' => ['code' => $code],
+                'idempotency_key' => hash('sha256', "customer-login:{$customer->id}:".Str::uuid()),
+                'delivery_status' => config('services.notifications.simulate', true) ? 'delivered' : 'queued',
+            ]);
+            if (! config('services.notifications.simulate', true)) {
+                SendNotificationJob::dispatch($notification->id);
+            }
+            if (config('services.customer_portal.preview_code')) {
+                $request->session()->flash('otp_preview', $code);
+            }
+        }
+        $request->session()->put('otp_phone', $digits);
+        return redirect()->route('customer.verify')->with('status', 'If this phone is registered, a six-digit code has been sent by WhatsApp.');
+    }
+
+    public function verify(): Response
+    {
+        return Inertia::render('Customer/Auth/Verify', [
+            'phone' => session('otp_phone'),
+            'status' => session('status'),
+            'previewCode' => session('otp_preview'),
+        ]);
+    }
+
+    public function confirmCode(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['code' => ['required', 'digits:6']]);
+        $phone = (string) $request->session()->get('otp_phone');
+        $access = CustomerAccessCode::where('phone', $phone)->whereNull('used_at')->latest('created_at')->first();
+        if (! $access || $access->expires_at->isPast() || $access->attempts >= 5 || ! Hash::check($data['code'], $access->code_hash)) {
+            if ($access) { $access->increment('attempts'); }
+            return back()->withErrors(['code' => 'The code is incorrect or expired. Request a new code.']);
+        }
+        $access->update(['used_at' => now()]);
+        $request->session()->regenerate();
+        $request->session()->put('customer_phone_digits', $phone);
+        $this->customersForPhone($phone)->update(['last_login_at' => now()]);
+        return redirect()->route('customer.dashboard');
+    }
+
+    public function dashboard(Request $request): Response
+    {
+        $customers = $this->portalCustomers($request);
+        $ids = $customers->pluck('id');
+        return Inertia::render('Customer/Dashboard', [
+            'customer' => ['name' => $customers->first()->name, 'phone' => $customers->first()->phone],
+            'companies' => $customers->map(fn ($customer) => ['customer_id' => $customer->id, 'company_id' => $customer->company_id, 'name' => $customer->company->name, 'customer_code' => $customer->customer_code]),
+            'packages' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->with('company:id,name')->latest()->limit(12)->get(),
+            'loadingSchedules' => LoadingSchedule::withoutGlobalScopes()
+                ->whereIn('company_id', $customers->pluck('company_id'))->where('status', 'published')
+                ->where('cargo_cutoff_at', '>', now())->with('company:id,name')
+                ->orderBy('cargo_cutoff_at')->limit(10)->get(),
+            'metrics' => [
+                'active' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->whereNotIn('current_status', ['delivered', 'collected', 'cancelled'])->count(),
+                'ready' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->where('current_status', 'ready_for_collection')->count(),
+                'completed' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->whereIn('current_status', ['delivered', 'collected'])->count(),
+            ],
+        ]);
+    }
+
+    public function registerPackage(Request $request, PackageWorkflowService $workflow): RedirectResponse
+    {
+        $customers = $this->portalCustomers($request);
+        $customerIds = $customers->pluck('id')->all();
+        $data = $request->validate([
+            'customer_id' => ['required', Rule::in($customerIds)],
+            'courier_tracking_number' => ['required', 'string', 'max:100'],
+            'shipping_method' => ['required', Rule::in(['air', 'sea'])],
+            'description' => ['required', 'string', 'max:2000'],
+            'expected_quantity' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $customer = $customers->firstWhere('id', (int) $data['customer_id']);
+        $request->validate(['courier_tracking_number' => [Rule::unique('packages')->where('company_id', $customer->company_id)]]);
+        $workflow->createExpected([...$data, 'company_id' => $customer->company_id, 'quantity_unit' => 'cartons']);
+        return back()->with('success', 'Expected package registered. You will receive an update after warehouse verification.');
+    }
+
+    public function reportProblem(Request $request): RedirectResponse
+    {
+        $customers = $this->portalCustomers($request);
+        $ids = $customers->pluck('id');
+        $data = $request->validate([
+            'package_id' => ['nullable', Rule::exists('packages', 'id')->whereIn('customer_id', $ids)],
+            'subject' => ['required', 'string', 'max:191'],
+            'message' => ['required', 'string', 'max:3000'],
+        ]);
+        $package = $data['package_id'] ? Package::withoutGlobalScopes()->find($data['package_id']) : null;
+        $customer = $package ? $customers->firstWhere('id', $package->customer_id) : $customers->first();
+        CustomerProblemReport::create([...$data, 'company_id' => $customer->company_id, 'customer_id' => $customer->id]);
+        return back()->with('success', 'Your problem report was sent to the shipping team.');
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        $request->session()->forget(['customer_phone_digits', 'customer_id']);
+        $request->session()->regenerateToken();
+        return redirect()->route('customer.login');
+    }
+
+    private function portalCustomers(Request $request)
+    {
+        $phone = (string) $request->session()->get('customer_phone_digits');
+        return $this->customersForPhone($phone)->get();
+    }
+
+    private function customersForPhone(string $digits)
+    {
+        return Customer::withoutGlobalScopes()->with('company')
+            ->where('is_active', true)
+            ->whereHas('company', fn ($q) => $q->where('status', 'active'))
+            ->where(function ($query) use ($digits) {
+                $query->whereRaw("REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', '') = ?", [$digits])
+                    ->orWhereRaw("REPLACE(REPLACE(REPLACE(whatsapp_number, ' ', ''), '-', ''), '+', '') = ?", [$digits]);
+            });
+    }
+
+    private function digits(string $phone): string
+    {
+        return preg_replace('/\D+/', '', $phone) ?: '';
+    }
+}

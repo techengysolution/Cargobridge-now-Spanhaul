@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BelongsToCompany;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class ShipmentBatch extends Model
+{
+    use BelongsToCompany, HasFactory;
+
+    protected $fillable = ['company_id', 'reference', 'shipping_method', 'origin', 'destination', 'status', 'estimated_loading_at', 'actual_loading_at', 'estimated_departure_at', 'actual_departure_at', 'estimated_arrival_at', 'actual_arrival_at', 'flight_reference', 'vessel_reference', 'container_reference', 'notes', 'created_by'];
+
+    protected function casts(): array
+    {
+        return ['estimated_loading_at' => 'datetime', 'actual_loading_at' => 'datetime', 'estimated_departure_at' => 'datetime', 'actual_departure_at' => 'datetime', 'estimated_arrival_at' => 'datetime', 'actual_arrival_at' => 'datetime'];
+    }
+
+    public function company(): BelongsTo { return $this->belongsTo(Company::class); }
+    public function packages(): HasMany { return $this->hasMany(Package::class); }
+    public function histories(): HasMany { return $this->hasMany(StatusHistory::class); }
+}

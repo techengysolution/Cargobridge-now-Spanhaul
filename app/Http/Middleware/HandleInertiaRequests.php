@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Illuminate\Http\Request;
+use Inertia\Middleware;
+
+class HandleInertiaRequests extends Middleware
+{
+    protected $rootView = 'app';
+
+    public function version(Request $request): ?string
+    {
+        return parent::version($request);
+    }
+
+    public function share(Request $request): array
+    {
+        $user = $request->user();
+        return [
+            ...parent::share($request),
+            'auth' => [
+                'user' => $user,
+                'company' => $user?->company,
+            ],
+            'customer_portal' => fn () => $request->attributes->has('customer') ? [
+                'name' => $request->attributes->get('customer')->name,
+                'phone' => $request->attributes->get('customer')->phone,
+            ] : null,
+            'support_preview' => fn () => $request->session()->has('support_owner_id') ? [
+                'type' => 'staff',
+                'staff_name' => $request->session()->get('support_staff_name'),
+            ] : ($request->session()->has('customer_preview_owner_id') ? [
+                'type' => 'customer',
+            ] : null),
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+            ],
+        ];
+    }
+}

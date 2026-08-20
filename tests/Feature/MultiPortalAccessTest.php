@@ -107,6 +107,6 @@ class MultiPortalAccessTest extends TestCase
         $this->post(route('customer.confirm-code'), ['code' => $code])->assertRedirect(route('customer.dashboard'));
         $this->get(route('customer.dashboard'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('Customer/Dashboard')->where('customer.name', $customer->name));
-        $this->get(route('dashboard'))->assertRedirect(route('login'));
+        $this->get(route('dashboard'))->assertRedirect('https://'.config('portals.staff_domain').'/login');
     }
 }

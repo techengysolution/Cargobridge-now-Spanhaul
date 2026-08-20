@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerPortalController;
 use App\Http\Controllers\DashboardController;
@@ -10,89 +11,115 @@ use App\Http\Controllers\Owner\OwnerDashboardController;
 use App\Http\Controllers\Owner\OwnerStaffController;
 use App\Http\Controllers\Owner\OwnerWhatsAppController;
 use App\Http\Controllers\Owner\SupportAccessController;
-use App\Http\Controllers\WhatsAppWebhookController;
 use App\Http\Controllers\PackageController;
+use App\Http\Controllers\PortalRedirectController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ShipmentBatchController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\WarehouseReceiveController;
+use App\Http\Controllers\WhatsAppWebhookController;
 use Illuminate\Support\Facades\Route;
 
-// Public tracking remains available without an account.
-Route::get('/', [TrackingController::class, 'show'])->name('tracking.home');
-Route::get('/track/{token?}', [TrackingController::class, 'show'])->name('tracking.show');
-Route::get('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->name('webhooks.whatsapp.verify');
-Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->name('webhooks.whatsapp.receive');
+$ownerDomain = config('portals.owner_domain');
+$staffDomain = config('portals.staff_domain');
+$customerDomain = config('portals.customer_domain');
+$legacyDomain = config('portals.legacy_domain');
 
-// Simple customer portal using a phone/WhatsApp one-time code.
-Route::prefix('customer')->name('customer.')->group(function () {
-    Route::get('/login', [CustomerPortalController::class, 'login'])->name('login');
-    Route::post('/request-code', [CustomerPortalController::class, 'requestCode'])->middleware('throttle:5,1')->name('request-code');
-    Route::get('/verify', [CustomerPortalController::class, 'verify'])->name('verify');
-    Route::post('/verify', [CustomerPortalController::class, 'confirmCode'])->middleware('throttle:10,1')->name('confirm-code');
+// Customer tracking and passwordless portal live on their own simple subdomain.
+Route::domain($customerDomain)->group(function () {
+    Route::get('/', [TrackingController::class, 'show'])->name('tracking.home');
+    Route::get('/track/{token?}', [TrackingController::class, 'show'])->name('tracking.show');
+    Route::get('/login', [CustomerPortalController::class, 'login'])->name('customer.login');
+    Route::post('/request-code', [CustomerPortalController::class, 'requestCode'])->middleware('throttle:5,1')->name('customer.request-code');
+    Route::get('/verify', [CustomerPortalController::class, 'verify'])->name('customer.verify');
+    Route::post('/verify', [CustomerPortalController::class, 'confirmCode'])->middleware('throttle:10,1')->name('customer.confirm-code');
 
     Route::middleware('customer.auth')->group(function () {
-        Route::get('/dashboard', [CustomerPortalController::class, 'dashboard'])->name('dashboard');
-        Route::post('/packages', [CustomerPortalController::class, 'registerPackage'])->name('packages.store');
-        Route::post('/problems', [CustomerPortalController::class, 'reportProblem'])->name('problems.store');
-        Route::post('/logout', [CustomerPortalController::class, 'logout'])->name('logout');
+        Route::get('/dashboard', [CustomerPortalController::class, 'dashboard'])->name('customer.dashboard');
+        Route::post('/packages', [CustomerPortalController::class, 'registerPackage'])->name('customer.packages.store');
+        Route::post('/problems', [CustomerPortalController::class, 'reportProblem'])->name('customer.problems.store');
+        Route::post('/logout', [CustomerPortalController::class, 'logout'])->name('customer.logout');
+    });
+
+    Route::middleware(['auth', 'verified'])->post('/support/exit-customer', [SupportAccessController::class, 'exitCustomer'])->name('support.exit-customer');
+});
+
+// The platform owner has a dedicated control-panel host.
+Route::domain($ownerDomain)->group(function () {
+    Route::middleware('guest')->get('/login', [AuthenticatedSessionController::class, 'create'])->name('owner.login');
+    Route::get('/', [PortalRedirectController::class, 'ownerHome']);
+
+    Route::middleware(['auth', 'verified', 'platform.owner'])->group(function () {
+        Route::get('/dashboard', OwnerDashboardController::class)->name('owner.dashboard');
+        Route::get('/companies', [OwnerCompanyController::class, 'index'])->name('owner.companies.index');
+        Route::post('/companies', [OwnerCompanyController::class, 'store'])->name('owner.companies.store');
+        Route::get('/companies/{company}', [OwnerCompanyController::class, 'show'])->name('owner.companies.show');
+        Route::post('/companies/{company}/toggle', [OwnerCompanyController::class, 'toggle'])->name('owner.companies.toggle');
+        Route::post('/companies/{company}/staff', [OwnerStaffController::class, 'store'])->name('owner.staff.store');
+        Route::post('/staff/{user}/toggle', [OwnerStaffController::class, 'toggle'])->name('owner.staff.toggle');
+        Route::post('/staff/{user}/preview', [SupportAccessController::class, 'staff'])->name('owner.staff.preview');
+        Route::post('/customers/{customer}/preview', [SupportAccessController::class, 'customer'])->name('owner.customers.preview');
+        Route::get('/integrations/whatsapp', [OwnerWhatsAppController::class, 'index'])->name('owner.integrations.whatsapp');
+        Route::post('/integrations/whatsapp', [OwnerWhatsAppController::class, 'update'])->name('owner.integrations.whatsapp.update');
+        Route::post('/integrations/whatsapp/test', [OwnerWhatsAppController::class, 'test'])->name('owner.integrations.whatsapp.test');
+        Route::post('/integrations/whatsapp/activate', [OwnerWhatsAppController::class, 'activate'])->name('owner.integrations.whatsapp.activate');
+        Route::post('/integrations/whatsapp/pause', [OwnerWhatsAppController::class, 'pause'])->name('owner.integrations.whatsapp.pause');
     });
 });
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+// Every shipping-company employee signs in on the staff subdomain. Role
+// middleware decides whether they see administration, China or Ghana tools.
+Route::domain($staffDomain)->group(function () {
+    Route::middleware('guest')->get('/login', [AuthenticatedSessionController::class, 'create'])->name('staff.login');
+    Route::get('/', [PortalRedirectController::class, 'staffHome']);
 
-    // CargoBridge platform-owner portal: all shipping companies and their data.
-    Route::prefix('owner')->name('owner.')->middleware('platform.owner')->group(function () {
-        Route::get('/', OwnerDashboardController::class)->name('dashboard');
-        Route::get('/companies', [OwnerCompanyController::class, 'index'])->name('companies.index');
-        Route::post('/companies', [OwnerCompanyController::class, 'store'])->name('companies.store');
-        Route::get('/companies/{company}', [OwnerCompanyController::class, 'show'])->name('companies.show');
-        Route::post('/companies/{company}/toggle', [OwnerCompanyController::class, 'toggle'])->name('companies.toggle');
-        Route::post('/companies/{company}/staff', [OwnerStaffController::class, 'store'])->name('staff.store');
-        Route::post('/staff/{user}/toggle', [OwnerStaffController::class, 'toggle'])->name('staff.toggle');
-        Route::post('/staff/{user}/preview', [SupportAccessController::class, 'staff'])->name('staff.preview');
-        Route::post('/customers/{customer}/preview', [SupportAccessController::class, 'customer'])->name('customers.preview');
-        Route::get('/integrations/whatsapp', [OwnerWhatsAppController::class, 'index'])->name('integrations.whatsapp');
-        Route::post('/integrations/whatsapp', [OwnerWhatsAppController::class, 'update'])->name('integrations.whatsapp.update');
-        Route::post('/integrations/whatsapp/test', [OwnerWhatsAppController::class, 'test'])->name('integrations.whatsapp.test');
-        Route::post('/integrations/whatsapp/activate', [OwnerWhatsAppController::class, 'activate'])->name('integrations.whatsapp.activate');
-        Route::post('/integrations/whatsapp/pause', [OwnerWhatsAppController::class, 'pause'])->name('integrations.whatsapp.pause');
-    });
+    Route::middleware(['auth', 'verified'])->group(function () {
+        Route::get('/dashboard', DashboardController::class)->name('dashboard');
+        Route::post('/support/return-owner', [SupportAccessController::class, 'returnToOwner'])->name('support.return-owner');
 
-    // Safe return actions while the owner is previewing another interface.
-    Route::post('/support/return-owner', [SupportAccessController::class, 'returnToOwner'])->name('support.return-owner');
-    Route::post('/support/exit-customer', [SupportAccessController::class, 'exitCustomer'])->name('support.exit-customer');
+        Route::middleware('company.staff')->group(function () {
+            Route::get('/packages', [PackageController::class, 'index'])->name('packages.index');
+            Route::middleware('staff.role:company_admin')->group(function () {
+                Route::get('/packages/create', [PackageController::class, 'create'])->name('packages.create');
+                Route::post('/packages', [PackageController::class, 'store'])->name('packages.store');
+                Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+                Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+                Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+                Route::post('/notifications/{notification}/retry', [NotificationController::class, 'retry'])->name('notifications.retry');
+            });
+            Route::get('/packages/{package}', [PackageController::class, 'show'])->name('packages.show');
 
-    // Shipping-company staff portal. Records remain isolated by company.
-    Route::middleware('company.staff')->group(function () {
-        Route::get('/packages', [PackageController::class, 'index'])->name('packages.index');
-        Route::middleware('staff.role:company_admin')->group(function () {
-            Route::get('/packages/create', [PackageController::class, 'create'])->name('packages.create');
-            Route::post('/packages', [PackageController::class, 'store'])->name('packages.store');
-            Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
-            Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
-            Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
-            Route::post('/notifications/{notification}/retry', [NotificationController::class, 'retry'])->name('notifications.retry');
+            Route::middleware('staff.role:company_admin,china_warehouse')->group(function () {
+                Route::get('/receive', [WarehouseReceiveController::class, 'index'])->name('receive.index');
+                Route::post('/receive/unidentified', [WarehouseReceiveController::class, 'unidentified'])->name('receive.unidentified');
+                Route::post('/receive/{package}', [WarehouseReceiveController::class, 'receive'])->name('receive.store');
+                Route::post('/shipments', [ShipmentBatchController::class, 'store'])->name('batches.store');
+                Route::post('/loading-schedules', [LoadingScheduleController::class, 'store'])->name('schedules.store');
+                Route::put('/loading-schedules/{loadingSchedule}', [LoadingScheduleController::class, 'update'])->name('schedules.update');
+                Route::post('/loading-schedules/{loadingSchedule}/publish', [LoadingScheduleController::class, 'publish'])->name('schedules.publish');
+                Route::post('/loading-schedules/{loadingSchedule}/cancel', [LoadingScheduleController::class, 'cancel'])->name('schedules.cancel');
+            });
+
+            Route::get('/loading-schedules', [LoadingScheduleController::class, 'index'])->name('schedules.index');
+            Route::get('/shipments', [ShipmentBatchController::class, 'index'])->name('batches.index');
+            Route::post('/shipments/{shipmentBatch}/advance', [ShipmentBatchController::class, 'advance'])->name('batches.advance');
         });
-        Route::get('/packages/{package}', [PackageController::class, 'show'])->name('packages.show');
-
-        Route::middleware('staff.role:company_admin,china_warehouse')->group(function () {
-            Route::get('/receive', [WarehouseReceiveController::class, 'index'])->name('receive.index');
-            Route::post('/receive/unidentified', [WarehouseReceiveController::class, 'unidentified'])->name('receive.unidentified');
-            Route::post('/receive/{package}', [WarehouseReceiveController::class, 'receive'])->name('receive.store');
-            Route::post('/shipments', [ShipmentBatchController::class, 'store'])->name('batches.store');
-            Route::post('/loading-schedules', [LoadingScheduleController::class, 'store'])->name('schedules.store');
-            Route::put('/loading-schedules/{loadingSchedule}', [LoadingScheduleController::class, 'update'])->name('schedules.update');
-            Route::post('/loading-schedules/{loadingSchedule}/publish', [LoadingScheduleController::class, 'publish'])->name('schedules.publish');
-            Route::post('/loading-schedules/{loadingSchedule}/cancel', [LoadingScheduleController::class, 'cancel'])->name('schedules.cancel');
-        });
-
-        Route::get('/loading-schedules', [LoadingScheduleController::class, 'index'])->name('schedules.index');
-        Route::get('/shipments', [ShipmentBatchController::class, 'index'])->name('batches.index');
-        Route::post('/shipments/{shipmentBatch}/advance', [ShipmentBatchController::class, 'advance'])->name('batches.advance');
     });
+});
 
+// Keep Meta's verified callback on the existing cargo host and redirect all
+// human visitors from that legacy host to the new customer tracking address.
+Route::domain($legacyDomain)->group(function () {
+    Route::get('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->name('webhooks.whatsapp.verify');
+    Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->name('webhooks.whatsapp.receive');
+    Route::get('/login', [PortalRedirectController::class, 'staffLogin']);
+    Route::get('/owner/{path?}', [PortalRedirectController::class, 'ownerLegacy'])->where('path', '.*');
+    Route::get('/{path?}', [PortalRedirectController::class, 'customerLegacy'])->where('path', '.*');
+});
+
+// Password-reset and profile endpoints remain host-aware and work on the owner
+// or staff host that initiated the request.
+Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

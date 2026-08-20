@@ -16,6 +16,13 @@ $app = Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
         ]);
         $middleware->validateCsrfTokens(except: ['webhooks/whatsapp']);
+        $middleware->redirectGuestsTo(function (\Illuminate\Http\Request $request): string {
+            return match ($request->getHost()) {
+                config('portals.owner_domain') => 'https://'.config('portals.owner_domain').'/login',
+                config('portals.customer_domain') => 'https://'.config('portals.customer_domain').'/login',
+                default => 'https://'.config('portals.staff_domain').'/login',
+            };
+        });
         $middleware->alias([
             'platform.owner' => \App\Http\Middleware\EnsurePlatformOwner::class,
             'company.staff' => \App\Http\Middleware\EnsureCompanyStaff::class,
@@ -28,11 +35,16 @@ $app = Application::configure(basePath: dirname(__DIR__))
     })
     ->create();
 
-// DirectAdmin keeps the private Laravel app beside the public_html folder.
-// Local development continues to use Laravel's normal app/public directory.
-$directAdminPublicPath = dirname(__DIR__, 2).'/public_html';
-if (is_dir($directAdminPublicPath)) {
-    $app->usePublicPath($directAdminPublicPath);
+// All portal subdomains use this one private application. In DirectAdmin each
+// host has its own public_html folder containing the same compiled frontend.
+$host = strtolower(explode(':', (string) ($_SERVER['HTTP_HOST'] ?? ''))[0]);
+$domainsRoot = dirname(dirname(__DIR__, 2));
+$hostPublicPath = $host ? $domainsRoot.'/'.$host.'/public_html' : null;
+$legacyPublicPath = dirname(__DIR__, 2).'/public_html';
+if ($hostPublicPath && is_dir($hostPublicPath)) {
+    $app->usePublicPath($hostPublicPath);
+} elseif (is_dir($legacyPublicPath)) {
+    $app->usePublicPath($legacyPublicPath);
 }
 
 return $app;

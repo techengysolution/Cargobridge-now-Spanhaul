@@ -2,18 +2,17 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     */
-    public function test_the_application_returns_a_successful_response(): void
+    public function test_customer_tracking_subdomain_returns_a_successful_response(): void
     {
-        $response = $this->get('/');
+        $this->get(route('tracking.home'))->assertOk();
+    }
 
-        $response->assertStatus(200);
+    public function test_legacy_cargo_domain_redirects_to_customer_tracking(): void
+    {
+        $this->get('http://'.config('portals.legacy_domain'))->assertRedirect('https://'.config('portals.customer_domain'));
     }
 }

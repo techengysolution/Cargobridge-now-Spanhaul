@@ -3,12 +3,17 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        <title inertia>{{ config('app.name', 'CargoBridge') }}</title>
 
-        <!-- Fonts -->
+        <meta name="application-name" content="CargoBridge">
+        <meta name="theme-color" content="#060d18">
+        <meta name="description" content="CargoBridge — shipment visibility and customer communication for cargo moving from China to Ghana.">
+
+        <!-- Fonts: Figtree for the internal portals, Manrope + Inter for the public site -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700|inter:400,500,600,700|manrope:600,700,800&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @routes

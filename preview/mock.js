@@ -1,0 +1,174 @@
+/* ════════════════════════════════════════════════════════════════════
+   Preview harness — mock Inertia pages for the four public screens.
+
+   This file is deliberately plain JS with no JSX and no browser-only
+   APIs, so BOTH the browser entry (preview/main.jsx) and the Vite dev
+   middleware (vite.preview.config.js) can import it and agree on the
+   exact same page payloads.
+
+   The mock payloads mirror what the real controllers return:
+     App\Http\Controllers\TrackingController@show
+     App\Http\Controllers\CustomerPortalController@login / @verify
+   ════════════════════════════════════════════════════════════════════ */
+
+const DEMO_ID = 'CB-2026-04821';
+
+const PACKAGE = {
+    internal_id: DEMO_ID,
+    description: 'Electronics & spare parts — 2 cartons',
+    shipping_method: 'air',
+    current_status: 'in_transit',
+    actual_weight: '18.4',
+    received_at: '2026-08-18T09:20:00+00:00',
+    batch: {
+        id: 118,
+        reference: 'GZ-ACC-118',
+        estimated_arrival_at: '2026-09-08T00:00:00+00:00',
+    },
+    histories: [
+        {
+            status: 'in_transit',
+            location: 'Guangzhou Baiyun (CAN)',
+            note: 'Departed China. Customs cleared and handed to the air carrier.',
+            date: '2026-08-25T06:40:00+00:00',
+        },
+        {
+            status: 'assigned_to_batch',
+            location: 'Guangzhou warehouse',
+            note: 'Assigned to air batch GZ-ACC-118, loading cutoff 26 August.',
+            date: '2026-08-22T11:05:00+00:00',
+        },
+        {
+            status: 'received_verified_china',
+            location: 'Guangzhou warehouse',
+            note: 'Received and verified. Weight 18.4 kg, 2 cartons, photos attached.',
+            date: '2026-08-18T09:20:00+00:00',
+        },
+        {
+            status: 'package_expected',
+            location: 'Registered by customer',
+            note: 'Expected package registered with courier number SF7781204466.',
+            date: '2026-08-16T14:02:00+00:00',
+        },
+    ],
+    company: {
+        id: 3,
+        name: 'GoldCoast Cargo Ltd',
+        support_email: 'support@goldcoastcargo.example',
+        support_phone: '+233 30 200 4411',
+    },
+};
+
+const SHARED = {
+    auth: { user: null, company: null },
+    customer_portal: null,
+    support_preview: null,
+    flash: { success: null, error: null },
+    errors: {},
+};
+
+const COMPONENTS = {
+    welcome: 'Welcome',
+    tracking: 'Tracking/Show',
+    login: 'Customer/Auth/Login',
+    verify: 'Customer/Auth/Verify',
+};
+
+export const NAV = [
+    { key: 'welcome', label: 'Marketing site' },
+    { key: 'tracking', label: 'Tracking' },
+    { key: 'tracking-found', label: 'Tracking · found' },
+    { key: 'tracking-missing', label: 'Tracking · not found' },
+    { key: 'login', label: 'Customer login' },
+    { key: 'verify', label: 'OTP verify' },
+];
+
+/** Build the Inertia page object for a given URL search string. */
+export function buildPage(search = '') {
+    const params = new URLSearchParams(search);
+    const key = params.get('p') || 'welcome';
+    const url = `/?${params.toString()}`;
+
+    const base = { url, version: 'preview', props: { ...SHARED } };
+
+    if (key === 'tracking' || key === 'tracking-found' || key === 'tracking-missing') {
+        // The controller only searches when `q` is present.
+        let query = params.get('q') || '';
+        if (!query && key === 'tracking-found') query = DEMO_ID;
+        if (!query && key === 'tracking-missing') query = 'CB-0000-NOPE';
+
+        const searched = Boolean(query);
+        const found = searched && query.trim().toUpperCase() === DEMO_ID;
+
+        return {
+            ...base,
+            component: COMPONENTS.tracking,
+            props: { ...base.props, query, searched, package: found ? PACKAGE : null },
+        };
+    }
+
+    if (key === 'login') {
+        return {
+            ...base,
+            component: COMPONENTS.login,
+            props: { ...base.props, status: params.get('status') || null },
+        };
+    }
+
+    if (key === 'verify') {
+        return {
+            ...base,
+            component: COMPONENTS.verify,
+            props: {
+                ...base.props,
+                phone: '+233 24 000 0000',
+                status: 'If the number is registered, a code is on its way.',
+                previewCode: '482916',
+            },
+        };
+    }
+
+    return { ...base, component: COMPONENTS.welcome, props: { ...base.props } };
+}
+
+const ROUTE_MAP = {
+    'tracking.home': '/?p=tracking',
+    'tracking.show': '/?p=tracking',
+    'marketing.about': '/?p=welcome',
+    'customer.login': '/?p=login',
+    'customer.verify': '/?p=verify',
+    'customer.request-code': '/?p=verify',
+    'customer.confirm-code': '/?p=tracking-found',
+    'customer.dashboard': '/?p=tracking-found',
+    'customer.logout': '/?p=login',
+    'staff.login': '/?p=welcome',
+    'owner.login': '/?p=welcome',
+};
+
+/** Stand in for Ziggy's `route()` helper, which Laravel injects globally. */
+export function installRouteMock() {
+    // Ziggy's route() returns the Router itself when called with no name —
+    // internal layouts rely on `route().current(...)`.
+    const routerApi = {
+        current: () => false,
+        has: name => Object.prototype.hasOwnProperty.call(ROUTE_MAP, name),
+        asset: path => `/${path}`,
+    };
+
+    const route = (name, params) => {
+        if (name === undefined) return routerApi;
+        const base = ROUTE_MAP[name] || '/';
+        if (!params) return base;
+        const query = new URLSearchParams();
+        Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') query.set(key, value);
+        });
+        const qs = query.toString();
+        return qs ? `${base}${base.includes('?') ? '&' : '?'}${qs}` : base;
+    };
+
+    Object.assign(route, routerApi);
+
+    globalThis.route = route;
+    if (typeof window !== 'undefined') window.route = route;
+}

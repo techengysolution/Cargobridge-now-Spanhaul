@@ -1,6 +1,143 @@
-import InputError from '@/Components/InputError';
-import { Logo } from '@/Components/ProductUI';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowRight, MessageCircle, ShieldCheck, Smartphone } from 'lucide-react';
+import {
+    ArrowRight,
+    Clock3,
+    Info,
+    Lock,
+    MessageCircle,
+    Search,
+    ShieldCheck,
+    Smartphone,
+} from 'lucide-react';
+import { CargobridgeLogo, publicRoute } from '@/Components/PublicSite';
 
-export default function Login({status}){const{data,setData,post,processing,errors}=useForm({phone:''});const submit=e=>{e.preventDefault();post(route('customer.request-code'))};return <div className="customer-auth-page"><Head title="Customer portal"/><header><Logo dark={false}/><Link href={route('tracking.home')}>Track one package instead</Link></header><main><section className="customer-auth-copy"><span className="auth-visual"><MessageCircle size={32}/></span><span className="eyebrow">CUSTOMER PORTAL</span><h1>All your shipments.<br/>One simple view.</h1><p>Use the phone number registered with your shipping company. We’ll send a secure six-digit code through WhatsApp.</p><ul><li><ShieldCheck size={16}/>Only your own packages are visible</li><li><Smartphone size={16}/>No password to remember</li></ul></section><section className="customer-auth-card"><span className="eyebrow">SIGN IN SECURELY</span><h2>Enter your phone number</h2><p>Use the same number your shipping company has on file.</p>{status&&<div className="login-status">{status}</div>}<form onSubmit={submit}><label><span>Phone or WhatsApp number</span><div className="customer-phone-input"><span>GH</span><input value={data.phone} onChange={e=>setData('phone',e.target.value)} placeholder="+233 24 000 0000" autoFocus/></div><InputError message={errors.phone}/></label><button disabled={processing}>Send my login code <ArrowRight size={17}/></button></form><small>By continuing, you agree to receive a one-time authentication message.</small></section></main></div>}
+/* ════════════════════════════════════════════════════════════════════
+   Customer sign-in — passwordless phone OTP.
+   Props from App\Http\Controllers\CustomerPortalController@login:
+     status
+   ════════════════════════════════════════════════════════════════════ */
+
+const POINTS = [
+    { icon: ShieldCheck, text: 'Only your own packages are ever visible to you.' },
+    { icon: Smartphone, text: 'No password to remember — the code arrives on WhatsApp.' },
+    { icon: Clock3, text: 'Codes expire after ten minutes and work only once.' },
+];
+
+export default function Login({ status }) {
+    const { data, setData, post, processing, errors } = useForm({ phone: '' });
+
+    const submit = event => {
+        event.preventDefault();
+        post(publicRoute('customer.request-code'));
+    };
+
+    return (
+        <div className="cb-site cb-auth">
+            <Head>
+                <title>Customer sign in</title>
+                <meta name="description" content="Sign in to your CargoBridge shipments with a one-time WhatsApp code. No password needed." />
+            </Head>
+
+            {/* ── Brand panel ─────────────────────────────────────── */}
+            <aside className="cb-auth-brand">
+                <CargobridgeLogo dark href={publicRoute('tracking.home')} />
+
+                <div className="cb-auth-brand-copy">
+                    <span className="cb-eyebrow cb-eyebrow-on-dark">Customer portal</span>
+                    <h2 className="cb-h2">All your shipments. <span className="cb-mark">One simple view.</span></h2>
+                    <p>
+                        Use the phone number your shipping company has on file. We’ll send a secure
+                        six-digit code through WhatsApp — that’s the whole sign-in.
+                    </p>
+
+                    <ul className="cb-auth-points">
+                        {POINTS.map(({ icon: Icon, text }) => (
+                            <li key={text}><Icon size={17} /> {text}</li>
+                        ))}
+                    </ul>
+                </div>
+
+                <div className="cb-wa-mock" aria-hidden="true">
+                    <div className="cb-wa-mock-head">
+                        <span className="dot"><MessageCircle size={14} /></span>
+                        <strong>CargoBridge</strong>
+                    </div>
+                    <p>Your CargoBridge sign-in code is</p>
+                    <span className="cb-wa-code">482916</span>
+                    <time>Just now · WhatsApp</time>
+                </div>
+
+                <div className="cb-auth-brand-foot">
+                    <span>© {new Date().getFullYear()} CargoBridge</span>
+                    <span>·</span>
+                    <span>China–Ghana shipment visibility</span>
+                </div>
+            </aside>
+
+            {/* ── Form panel ──────────────────────────────────────── */}
+            <main className="cb-auth-panel">
+                <div className="cb-auth-top">
+                    <Link className="cb-btn cb-btn-ghost-light cb-btn-sm" href={publicRoute('tracking.home')}>
+                        <Search size={15} /> Track one package instead
+                    </Link>
+                </div>
+
+                <div className="cb-auth-panel-inner">
+                    <div className="cb-auth-head">
+                        <span className="cb-eyebrow">Sign in securely</span>
+                        <h1 className="cb-h2">Enter your phone number</h1>
+                        <p>Use the same number your shipping company has on file. We’ll send a one-time code straight to your WhatsApp.</p>
+                    </div>
+
+                    {status && (
+                        <div className="cb-alert cb-alert-info" role="status">
+                            <Info size={17} /> <span>{status}</span>
+                        </div>
+                    )}
+
+                    <form onSubmit={submit} className="cb-col" style={{ gap: 18 }} noValidate>
+                        <div className="cb-field">
+                            <label htmlFor="cb-phone">Phone or WhatsApp number</label>
+                            <div className="cb-phone">
+                                <span className="cb-phone-flag">🇬🇭 GH +233</span>
+                                <input
+                                    id="cb-phone"
+                                    type="tel"
+                                    inputMode="tel"
+                                    autoComplete="tel"
+                                    value={data.phone}
+                                    onChange={event => setData('phone', event.target.value)}
+                                    placeholder="24 000 0000"
+                                    autoFocus
+                                    aria-invalid={errors.phone ? 'true' : undefined}
+                                    aria-describedby={errors.phone ? 'cb-phone-error' : undefined}
+                                />
+                            </div>
+                            {errors.phone && (
+                                <span className="cb-alert cb-alert-error" id="cb-phone-error" role="alert">
+                                    <Info size={16} /> <span>{errors.phone}</span>
+                                </span>
+                            )}
+                        </div>
+
+                        <button className="cb-btn cb-btn-gold cb-btn-lg cb-btn-block" type="submit" disabled={processing}>
+                            {processing ? 'Sending your code…' : <>Send my login code <ArrowRight size={17} /></>}
+                        </button>
+                    </form>
+
+                    <p className="cb-form-note">
+                        By continuing you agree to receive a one-time authentication message on this number.
+                        We never send marketing messages to it.
+                    </p>
+
+                    <div className="cb-auth-alt">
+                        <span>Shipping company staff?</span>
+                        <Link className="cb-link" href={publicRoute('staff.login')}>
+                            <Lock size={15} /> Use the staff portal <ArrowRight size={15} />
+                        </Link>
+                    </div>
+                </div>
+            </main>
+        </div>
+    );
+}

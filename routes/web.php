@@ -19,6 +19,7 @@ use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\WarehouseReceiveController;
 use App\Http\Controllers\WhatsAppWebhookController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 $ownerDomain = config('portals.owner_domain');
 $staffDomain = config('portals.staff_domain');
@@ -29,6 +30,11 @@ $legacyDomain = config('portals.legacy_domain');
 Route::domain($customerDomain)->group(function () {
     Route::get('/', [TrackingController::class, 'show'])->name('tracking.home');
     Route::get('/track/{token?}', [TrackingController::class, 'show'])->name('tracking.show');
+
+    // Public marketing page. Kept on the customer host so it inherits the
+    // same SSL + public_html as the tracking site; move it to the apex
+    // domain whenever techengysolutions.com is pointed at this app.
+    Route::get('/about', fn () => Inertia::render('Welcome'))->name('marketing.about');
     Route::get('/login', [CustomerPortalController::class, 'login'])->name('customer.login');
     Route::post('/request-code', [CustomerPortalController::class, 'requestCode'])->middleware('throttle:5,1')->name('customer.request-code');
     Route::get('/verify', [CustomerPortalController::class, 'verify'])->name('customer.verify');

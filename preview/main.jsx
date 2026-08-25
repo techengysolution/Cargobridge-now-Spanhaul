@@ -1,0 +1,59 @@
+import '../resources/css/app.css';
+import '../resources/css/public-site.css';
+
+import { createInertiaApp } from '@inertiajs/react';
+import { createRoot } from 'react-dom/client';
+
+import { NAV, buildPage, installRouteMock } from './mock.js';
+
+/* ════════════════════════════════════════════════════════════════════
+   Preview entry — renders the REAL shipped page components from
+   resources/js/Pages inside a genuine Inertia runtime, driven by mock
+   page payloads instead of Laravel.
+
+   Nothing here is part of the production bundle: vite.config.js only
+   builds resources/js/app.jsx.
+   ════════════════════════════════════════════════════════════════════ */
+
+installRouteMock();
+
+const PAGE_LOADERS = {
+    Welcome: () => import('../resources/js/Pages/Welcome.jsx'),
+    'Tracking/Show': () => import('../resources/js/Pages/Tracking/Show.jsx'),
+    'Customer/Auth/Login': () => import('../resources/js/Pages/Customer/Auth/Login.jsx'),
+    'Customer/Auth/Verify': () => import('../resources/js/Pages/Customer/Auth/Verify.jsx'),
+};
+
+const initialPage = buildPage(window.location.search);
+
+createInertiaApp({
+    id: 'app',
+    page: initialPage,
+    title: title => title || 'CargoBridge',
+    resolve: name => (PAGE_LOADERS[name] || PAGE_LOADERS.Welcome)(),
+    setup({ el, App, props }) {
+        createRoot(el).render(<App {...props} />);
+    },
+    progress: { color: '#f2b33d' },
+});
+
+/** Floating page switcher, mounted outside the Inertia root. */
+const current = new URLSearchParams(window.location.search).get('p') || 'welcome';
+const mount = document.getElementById('preview-switcher');
+
+createRoot(mount).render(
+    <div className="cb-preview-banner">
+        <span><strong>Preview</strong> · real components, mock data</span>
+        <nav>
+            {NAV.map(item => (
+                <a
+                    key={item.key}
+                    href={`/?p=${item.key}`}
+                    className={current === item.key || (current === 'tracking' && item.key === 'tracking') ? 'active' : ''}
+                >
+                    {item.label}
+                </a>
+            ))}
+        </nav>
+    </div>
+);

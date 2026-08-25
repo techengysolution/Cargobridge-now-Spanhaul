@@ -4,7 +4,9 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "preview": "vite --config vite.preview.config.js",
+        "check": "node preview/render-check.mjs"
     },
     "devDependencies": {
         "@headlessui/react": "^2.0.0",

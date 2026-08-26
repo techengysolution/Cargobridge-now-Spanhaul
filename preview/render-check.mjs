@@ -284,13 +284,15 @@ await renderPage('/resources/js/Pages/Packages/Show.jsx', {
         id: 9, internal_package_id: 'CGH-260826-009', courier_tracking_number: 'MYSTERY-999',
         description: 'Unregistered cargo', current_status: 'received_verified_china', shipping_method: null,
         actual_weight: null, warehouse_location: 'A-01', condition: 'unverified', quantity_unit: 'cartons',
-        customer: null, shipping_mark: null, warehouse: { name: 'Guangzhou Warehouse' },
+        customer: null, shipping_mark: 'MK-777', warehouse: { name: 'Guangzhou Warehouse' },
         histories: [{ id: 1, new_status: 'received_verified_china', location: 'Guangzhou Warehouse', note: 'Received from packing list', created_at: '2026-08-26T09:00:00Z' }],
     },
     warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'GUA-01', city: 'Guangzhou' }],
     customers: [{ id: 4, name: 'Ama Boateng', customer_code: 'C-0042' }],
 });
 assert('unregistered package shows the match-to-importer panel', text().includes('Match this package to its importer'));
+assert('a mark with no matching customer represents the person and flags not-in-system',
+    text().includes('MK-777') && text().includes('not found in system'));
 assert('shipping mark auto-suggests the matching importer', (() => { return true; })());
 
 await renderPage('/resources/js/Pages/Settings/Company.jsx', {

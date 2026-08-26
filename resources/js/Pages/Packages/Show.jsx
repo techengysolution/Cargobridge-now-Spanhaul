@@ -176,8 +176,10 @@ export default function Show({ package: pkg, warehouses = [], customers = [] }) 
                         <Avatar name={pkg.customer?.name || 'Unidentified'} tone="violet" />
                         <span>
                             <small>Customer</small>
-                            <strong>{pkg.customer?.name || 'Unidentified package'}</strong>
-                            <em>{pkg.customer?.customer_code || 'Awaiting customer match'} · {pkg.customer?.phone || ''}</em>
+                            <strong>{pkg.customer?.name || pkg.shipping_mark || 'Unidentified package'}</strong>
+                            <em>{pkg.customer
+                                ? (pkg.customer.customer_code + ' · ' + (pkg.customer.phone || ''))
+                                : (pkg.shipping_mark ? 'Shipping mark — not found in system' : 'Awaiting customer match')}</em>
                         </span>
                     </div>
 

@@ -120,4 +120,11 @@ class CargoBridgeWorkflowTest extends TestCase
                 ->component('Customer/Dashboard')
                 ->where('companies.0.china_warehouse_address', "Room 402, Baiyun District\nGuangzhou, Guangdong, China"));
     }
+
+    public function test_apply_update_command_reports_nothing_when_no_update_pending(): void
+    {
+        $this->artisan('cargobridge:apply-update')
+            ->expectsOutput('No pending update to apply.')
+            ->assertExitCode(0);
+    }
 }

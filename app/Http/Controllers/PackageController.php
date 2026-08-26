@@ -59,11 +59,40 @@ class PackageController extends Controller
         return redirect()->route('packages.index')->with('success', "Package {$package->internal_package_id} registered successfully.");
     }
 
+    /**
+     * Match an unregistered, received package to its importer.
+     *
+     * Receiving staff read the shipping mark on the carton (often the
+     * importer's own code) and attach the package to that customer, which
+     * flips it to received-and-verified and notifies the importer.
+     */
+    public function assign(Request $request, Package $package, PackageWorkflowService $workflow): RedirectResponse
+    {
+        $companyId = (int) $request->user()->company_id;
+        abort_unless($package->company_id === $companyId, 403);
+
+        $data = $request->validate([
+            'customer_id' => ['required', Rule::exists('customers', 'id')->where('company_id', $companyId)],
+            'shipping_mark' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        if (! empty($data['shipping_mark'])) {
+            $package->update(['shipping_mark' => $data['shipping_mark']]);
+        }
+
+        $customer = Customer::where('company_id', $companyId)->findOrFail((int) $data['customer_id']);
+        $workflow->assignToCustomer($package, $customer);
+
+        return redirect()->route('packages.show', $package)
+            ->with('success', 'Matched to '.$customer->name.'. They have been notified their cargo was received.');
+    }
+
     public function show(Package $package): Response
     {
         return Inertia::render('Packages/Show', [
             'package' => $package->load(['customer', 'warehouse', 'batch', 'histories', 'attachments']),
             'warehouses' => Warehouse::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'city']),
+            'customers' => Customer::where('is_active', true)->orderBy('name')->get(['id', 'name', 'customer_code']),
         ]);
     }
 

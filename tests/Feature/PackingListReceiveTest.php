@@ -178,10 +178,14 @@ class PackingListReceiveTest extends TestCase
         $this->pasteList($this->china, ['PL-KNOWN', 'PL-MYSTERY-1', 'PL-MYSTERY-2'])
             ->assertSessionHas('bulk_result', function ($result) {
                 return $result['received'] === 1
-                    && $result['unmatched'] === ['PL-MYSTERY-1', 'PL-MYSTERY-2'];
+                    && array_column($result['unmatched'], 'tracking') === ['PL-MYSTERY-1', 'PL-MYSTERY-2'];
             });
 
-        $this->assertDatabaseMissing('packages', ['courier_tracking_number' => 'PL-MYSTERY-1']);
+        // They are now recorded as received, unassigned, so staff can match them.
+        $mystery = Package::where('courier_tracking_number', 'PL-MYSTERY-1')->first();
+        $this->assertNotNull($mystery, 'an unregistered number must still be recorded');
+        $this->assertNull($mystery->customer_id);
+        $this->assertSame('received_verified_china', $mystery->current_status);
     }
 
     public function test_receiving_the_same_list_twice_does_not_duplicate_messages(): void
@@ -217,11 +221,13 @@ class PackingListReceiveTest extends TestCase
 
         // A legitimate admin of another company, using their own warehouse.
         // Isolation means this simply does not match anything of theirs.
+        $originalId = $package->id;
+
         $this->pasteList($otherAdmin, ['PL-CROSS'], $otherWarehouse->id)
             ->assertSessionHas('bulk_result', fn ($result) => $result['received'] === 0
-                && $result['unmatched'] === ['PL-CROSS']);
+                && array_column($result['unmatched'], 'tracking') === ['PL-CROSS']);
 
-        $this->assertSame('package_expected', $package->refresh()->current_status,
+        $this->assertSame('package_expected', Package::withoutGlobalScopes()->find($originalId)->current_status,
             'another company must not be able to receive this package');
         $this->assertSame(0, Notification::where('event_type', 'warehouse_receipt')
             ->where('rendered_message', 'like', '%PL-CROSS%')->count(),
@@ -379,5 +385,68 @@ class PackingListReceiveTest extends TestCase
         $this->assertStringContainsString('READY FOR COLLECTION', $message);
         $this->assertStringContainsString('PL-COLLECT', $message);
         $this->assertStringNotContainsString('is now released', $message, 'customers must not be sent raw internal stage names');
+    }
+
+    /* ── Unregistered cargo is still received, then matched ────────── */
+
+    public function test_bulk_records_unregistered_cargo_as_received_but_unassigned(): void
+    {
+        $customer = Customer::firstOrFail();
+        $this->expectPackage($customer, 'REG-0001');
+
+        $this->pasteList($this->china, ['REG-0001', 'MYSTERY-999'])
+            ->assertSessionHas('bulk_result', function ($result) {
+                return $result['received'] === 1
+                    && count($result['unmatched']) === 1
+                    && $result['unmatched'][0]['tracking'] === 'MYSTERY-999';
+            });
+
+        $mystery = Package::where('courier_tracking_number', 'MYSTERY-999')->firstOrFail();
+        $this->assertSame('received_verified_china', $mystery->current_status, 'unregistered cargo must still be recorded as received');
+        $this->assertNull($mystery->customer_id, 'it has no importer until matched');
+        $this->assertNotNull($mystery->received_at);
+    }
+
+    public function test_staff_match_an_unregistered_package_to_its_importer_and_the_importer_is_notified(): void
+    {
+        $customer = Customer::firstOrFail();
+
+        // Received via bulk with no registration.
+        $this->pasteList($this->china, ['MARK-555']);
+        $package = Package::where('courier_tracking_number', 'MARK-555')->firstOrFail();
+        $this->assertNull($package->customer_id);
+
+        Notification::query()->delete();
+
+        $this->actingAs($this->china)->post(route('packages.assign', $package), [
+            'customer_id' => $customer->id,
+            'shipping_mark' => $customer->customer_code,
+        ])->assertRedirect(route('packages.show', $package));
+
+        $package->refresh();
+        $this->assertSame($customer->id, $package->customer_id);
+        $this->assertSame('received_verified_china', $package->current_status);
+        $this->assertSame($customer->customer_code, $package->shipping_mark);
+
+        $this->assertSame(1, Notification::where('customer_id', $customer->id)
+            ->where('event_type', 'warehouse_receipt')->where('channel', 'whatsapp')->count(),
+            'the newly matched importer must be told their cargo was received');
+    }
+
+    public function test_a_company_cannot_match_a_package_to_another_companys_importer(): void
+    {
+        $other = Company::create(['name' => 'Rival Cargo', 'slug' => 'rival-3', 'status' => 'active']);
+        $rivalCustomer = Customer::create([
+            'company_id' => $other->id, 'customer_code' => 'R-0001', 'name' => 'Rival Importer',
+            'phone' => '+233 24 333 4444', 'communication_consent' => true, 'consent_recorded_at' => now(), 'is_active' => true,
+        ]);
+
+        $this->pasteList($this->china, ['CROSS-777']);
+        $package = Package::where('courier_tracking_number', 'CROSS-777')->firstOrFail();
+
+        $this->actingAs($this->china)->post(route('packages.assign', $package), ['customer_id' => $rivalCustomer->id])
+            ->assertSessionHasErrors('customer_id'); // the rival's customer is invisible to this company
+
+        $this->assertNull($package->refresh()->customer_id);
     }
 }

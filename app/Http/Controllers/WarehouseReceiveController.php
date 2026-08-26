@@ -93,18 +93,28 @@ class WarehouseReceiveController extends Controller
             ->values()
             ->all();
 
-        $unmatched = $numbers->reject(fn ($number) => $existing->has($number))->values()->all();
+        $unmatchedNumbers = $numbers->reject(fn ($number) => $existing->has($number))->values();
 
         $warehouse = Warehouse::where('company_id', $companyId)->findOrFail((int) $data['warehouse_id']);
 
         $receivedCount = $receivable->isEmpty() ? 0 : $workflow->receiveBulk($receivable, $warehouse->id);
         $messageCount = $receivable->isEmpty() ? 0 : $notifications->sendBulkReceipt($receivable, $warehouse->name);
 
+        // Nothing that lands in the warehouse goes unrecorded: every pasted
+        // number with no matching registration is still saved as received,
+        // without a customer, so staff can match it to its owner afterwards.
+        $unassigned = $unmatchedNumbers->map(fn ($number) => $workflow->createReceivedUnassigned([
+            'company_id' => $companyId,
+            'courier_tracking_number' => $number,
+            'warehouse_id' => $warehouse->id,
+            'description' => 'Unregistered cargo',
+        ]))->map(fn (Package $package) => ['tracking' => $package->courier_tracking_number, 'id' => $package->id])->all();
+
         $summary = collect([
-            $receivedCount.' package(s) marked received',
+            $receivedCount.' package(s) matched and received',
             $messageCount.' customer message(s) queued',
+            count($unassigned) ? count($unassigned).' received, awaiting importer match' : null,
             count($alreadyReceived) ? count($alreadyReceived).' already received' : null,
-            count($unmatched) ? count($unmatched).' not registered' : null,
         ])->filter()->implode(' · ');
 
         return redirect()->route('receive.index')
@@ -113,7 +123,7 @@ class WarehouseReceiveController extends Controller
                 'received' => $receivedCount,
                 'messages' => $messageCount,
                 'already_received' => $alreadyReceived,
-                'unmatched' => $unmatched,
+                'unmatched' => $unassigned,
             ]);
     }
 
@@ -126,6 +136,7 @@ class WarehouseReceiveController extends Controller
             'actual_weight' => ['nullable', 'numeric', 'gt:0'],
             'received_quantity' => ['nullable', 'integer', 'min:1'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'shipping_mark' => ['nullable', 'string', 'max:100'],
             'warehouse_location' => ['required', 'string', 'max:100'],
             'internal_notes' => ['nullable', 'string', 'max:3000'],
         ]);

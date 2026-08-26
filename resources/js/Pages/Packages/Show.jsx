@@ -1,11 +1,11 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle2, History, MapPin, Pencil, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, History, MapPin, Pencil, UserCheck, X } from 'lucide-react';
 import { Avatar, humanStatus, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
 
-export default function Show({ package: pkg, warehouses = [] }) {
+export default function Show({ package: pkg, warehouses = [], customers = [] }) {
     const [editing, setEditing] = useState(false);
 
     const form = useForm({
@@ -24,6 +24,18 @@ export default function Show({ package: pkg, warehouses = [] }) {
         warehouse_location: pkg.warehouse_location || '',
         internal_notes: pkg.internal_notes || '',
     });
+
+    const assignForm = useForm({ customer_id: '', shipping_mark: pkg.shipping_mark || '' });
+
+    // The shipping mark is usually the importer's own code; typing it
+    // suggests the matching customer so staff confirm rather than search.
+    const suggested = customers.find(c => c.customer_code && c.customer_code.toLowerCase() === assignForm.data.shipping_mark.trim().toLowerCase());
+
+    const assign = event => {
+        event.preventDefault();
+        if (suggested && !assignForm.data.customer_id) assignForm.setData('customer_id', String(suggested.id));
+        assignForm.post(route('packages.assign', pkg.id));
+    };
 
     const save = event => {
         event.preventDefault();
@@ -57,6 +69,40 @@ export default function Show({ package: pkg, warehouses = [] }) {
                     <p>This package was received from a packing list. Add its weight, measurements and shelf location when the carton has been inspected.</p>
                     {!editing && <button type="button" className="btn btn-primary" onClick={() => setEditing(true)}><Pencil size={16} /> Record details now</button>}
                 </div>
+            )}
+
+            {!pkg.customer && (
+                <form className="panel assign-panel" onSubmit={assign}>
+                    <div className="panel-head border-head">
+                        <div>
+                            <h2>Match this package to its importer</h2>
+                            <p>No importer registered this tracking number. Read the shipping mark on the carton and attach it to the right customer — they'll be notified it was received.</p>
+                        </div>
+                    </div>
+                    <div className="form-grid">
+                        <FormField label="Shipping mark on the carton" error={assignForm.errors.shipping_mark}>
+                            <input value={assignForm.data.shipping_mark} onChange={event => assignForm.setData('shipping_mark', event.target.value)} placeholder="e.g. C-0042" />
+                        </FormField>
+                        <FormField label="Importer" required error={assignForm.errors.customer_id}>
+                            <select value={assignForm.data.customer_id} onChange={event => assignForm.setData('customer_id', event.target.value)}>
+                                <option value="">Choose importer…</option>
+                                {customers.map(c => <option key={c.id} value={c.id}>{c.name} · {c.customer_code}</option>)}
+                            </select>
+                        </FormField>
+                    </div>
+                    {suggested && (
+                        <div className="assign-suggestion">
+                            <UserCheck size={16} />
+                            <span>Mark <strong>{suggested.customer_code}</strong> matches <strong>{suggested.name}</strong>.</span>
+                            <button type="button" className="btn btn-secondary btn-tiny" onClick={() => assignForm.setData('customer_id', String(suggested.id))}>Use {suggested.name}</button>
+                        </div>
+                    )}
+                    <div className="form-actions">
+                        <button type="submit" className="btn btn-primary" disabled={assignForm.processing || !assignForm.data.customer_id}>
+                            <UserCheck size={17} /> Assign & notify importer
+                        </button>
+                    </div>
+                </form>
             )}
 
             {editing && (

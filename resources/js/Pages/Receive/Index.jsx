@@ -43,7 +43,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses }
         courier_tracking_number: tracking || '',
         warehouse_id: warehouses[0]?.id || '',
         actual_weight: '', received_quantity: 1,
-        description: '', warehouse_location: 'UNK-01', internal_notes: '',
+        description: '', shipping_mark: '', warehouse_location: 'UNK-01', internal_notes: '',
     });
 
     const bulkForm = useForm({
@@ -133,8 +133,8 @@ export default function Index({ tracking, matchedPackage, searched, warehouses }
 
                     {bulkResult.unmatched?.length > 0 && (
                         <div className="bulk-result-block danger">
-                            <h3><AlertTriangle size={15} /> Not registered by any importer ({bulkResult.unmatched.length})</h3>
-                            <p>These arrived physically but nobody has registered them. Save them to the exceptions queue, or ask the importer to register.</p>
+                            <h3><AlertTriangle size={15} /> Received but not yet matched to an importer ({bulkResult.unmatched.length})</h3>
+                            <p>These were recorded as received. Open each one and use "Assign to importer" — the shipping mark on the carton tells you whose it is.</p>
                             <div className="bulk-chips">
                                 {bulkResult.unmatched.map(number => <span key={number}>{number}</span>)}
                             </div>
@@ -261,6 +261,9 @@ export default function Index({ tracking, matchedPackage, searched, warehouses }
                                 </FormField>
                                 <FormField label="Storage location" required error={unknownForm.errors.warehouse_location}>
                                     <input value={unknownForm.data.warehouse_location} onChange={event => unknownForm.setData('warehouse_location', event.target.value)} />
+                                </FormField>
+                                <FormField label="Shipping mark" error={unknownForm.errors.shipping_mark}>
+                                    <input value={unknownForm.data.shipping_mark} onChange={event => unknownForm.setData('shipping_mark', event.target.value)} placeholder="e.g. C-0042 (the importer's code on the carton)" />
                                 </FormField>
                                 <FormField label="Description" error={unknownForm.errors.description}>
                                     <input value={unknownForm.data.description} onChange={event => unknownForm.setData('description', event.target.value)} placeholder="Sealed brown carton" />

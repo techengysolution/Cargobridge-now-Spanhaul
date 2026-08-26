@@ -127,6 +127,57 @@ class PackageWorkflowService
         });
     }
 
+    /**
+     * Record cargo that physically arrived but no importer registered.
+     *
+     * It is still marked received — nothing that lands in the warehouse may
+     * go unrecorded — but it has no customer yet. Staff match it to its
+     * owner afterwards using the shipping mark.
+     */
+    public function createReceivedUnassigned(array $data): Package
+    {
+        return DB::transaction(function () use ($data): Package {
+            $data['secure_token'] = (string) Str::uuid();
+            $data['internal_package_id'] = $this->nextPackageId((int) $data['company_id']);
+            $data['current_status'] = 'received_verified_china';
+            $data['customer_id'] = null;
+            $data['received_at'] = now();
+            $data['received_by'] = Auth::id();
+            $data['condition'] = $data['condition'] ?? 'unverified';
+
+            $package = Package::create($data);
+            $this->recordHistory($package, null, 'received_verified_china', $package->warehouse?->name ?? 'China warehouse', 'Received from packing list — awaiting importer match');
+
+            return $package;
+        });
+    }
+
+    /**
+     * Match an unassigned package to its importer once staff know the owner,
+     * then notify that importer their cargo has been received.
+     */
+    public function assignToCustomer(Package $package, \App\Models\Customer $customer): Package
+    {
+        if ($package->company_id !== $customer->company_id) {
+            throw new \InvalidArgumentException('A package can only be matched to an importer of the same company.');
+        }
+
+        return DB::transaction(function () use ($package, $customer): Package {
+            $previous = $package->current_status;
+
+            $package->update([
+                'customer_id' => $customer->id,
+                'current_status' => 'received_verified_china',
+            ]);
+            $package->setRelation('customer', $customer);
+
+            $this->recordHistory($package, $previous, 'received_verified_china', $package->warehouse?->name ?? 'China warehouse', 'Matched to importer '.$customer->name);
+            $this->queueNotifications($package, 'warehouse_receipt');
+
+            return $package->fresh(['customer', 'warehouse', 'histories']);
+        });
+    }
+
     public function createUnidentified(array $data): Package
     {
         return DB::transaction(function () use ($data): Package {

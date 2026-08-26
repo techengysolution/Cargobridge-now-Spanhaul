@@ -83,7 +83,9 @@ class WarehouseReceiveController extends Controller
             'tracking_numbers' => ['required', 'string', 'max:30000'],
         ]);
 
-        $rows = $this->parsePackingList($data['tracking_numbers']);
+        $customers = Customer::where('company_id', $companyId)->where('is_active', true)->get();
+
+        $rows = $this->parsePackingList($data['tracking_numbers'], $customers);
 
         if ($rows->isEmpty()) {
             return back()->withErrors(['tracking_numbers' => 'Enter at least one tracking number.'])->withInput();
@@ -93,7 +95,6 @@ class WarehouseReceiveController extends Controller
         }
 
         $warehouse = Warehouse::where('company_id', $companyId)->findOrFail((int) $data['warehouse_id']);
-        $customers = Customer::where('company_id', $companyId)->where('is_active', true)->get();
 
         $existing = Package::where('company_id', $companyId)
             ->whereIn('courier_tracking_number', $rows->pluck('tracking'))
@@ -179,23 +180,34 @@ class WarehouseReceiveController extends Controller
      * the text after the first tab is the shipping mark. Any other separator
      * (newline, comma, semicolon, space) splits single-column tracking numbers.
      */
-    private function parsePackingList(string $raw)
+    private function parsePackingList(string $raw, $customers)
     {
         return collect(explode("\n", $raw))
             ->map(fn ($line) => trim($line))
             ->filter(fn ($line) => $line !== '')
-            ->flatMap(function ($line) {
+            ->flatMap(function ($line) use ($customers) {
+                $parts = array_values(array_filter(array_map('trim', preg_split('/[\t,;]+|\s+/', $line)), fn ($t) => $t !== ''));
+
+                if (count($parts) === 0) {
+                    return [];
+                }
+
+                // Two columns pasted together (tab from a sheet, or a space):
+                // "TRACK MARK". Only treat the second token as a mark when it
+                // actually matches an importer's code, so a plain list of two
+                // tracking numbers on one line still behaves as before.
+                if (count($parts) === 2 && $this->matchCustomer($customers, $parts[1]) !== null) {
+                    return [['tracking' => $parts[0], 'mark' => $parts[1]]];
+                }
+
                 if (str_contains($line, "\t")) {
-                    $parts = array_map('trim', explode("\t", $line));
-                    $tracking = (string) ($parts[0] ?? '');
+                    $tracking = $parts[0];
                     $mark = trim(implode(' ', array_slice($parts, 1)));
-                    return $tracking !== '' ? [['tracking' => $tracking, 'mark' => $mark !== '' ? $mark : null]] : [];
+                    return [['tracking' => $tracking, 'mark' => $mark !== '' ? $mark : null]];
                 }
 
                 // Single column: every token on the line is its own tracking number.
-                return collect(preg_split('/[\s,;]+/', $line))
-                    ->map(fn ($t) => trim($t))
-                    ->filter(fn ($t) => $t !== '')
+                return collect($parts)
                     ->map(fn ($t) => ['tracking' => $t, 'mark' => null])
                     ->all();
             })

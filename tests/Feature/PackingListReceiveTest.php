@@ -525,4 +525,39 @@ class PackingListReceiveTest extends TestCase
             ->assertInertia(fn ($page) => $page->has('packages.data', 1)
                 ->where('packages.data.0.courier_tracking_number', 'NO-MARK-1'));
     }
+
+    public function test_space_separated_track_and_mark_also_assigns(): void
+    {
+        $company = Company::create(['name' => 'Space Cargo', 'slug' => 'space-cargo', 'status' => 'active']);
+        $admin = User::create([
+            'company_id' => $company->id, 'name' => 'Space Admin', 'email' => 'space@example.com',
+            'phone' => '+233 20 777 8888', 'role' => 'company_admin', 'is_active' => true,
+            'email_verified_at' => now(), 'password' => bcrypt('ChangeMe!2026'),
+        ]);
+        $known = Customer::create([
+            'company_id' => $company->id, 'customer_code' => 'C-0007', 'name' => 'Kofi Mensah',
+            'phone' => '+233 24 888 9999', 'communication_consent' => true, 'consent_recorded_at' => now(), 'is_active' => true,
+        ]);
+        $wh = Warehouse::create(['company_id' => $company->id, 'name' => 'Space WH', 'code' => 'SP-01', 'country_code' => 'CN', 'city' => 'Guangzhou', 'timezone' => 'Asia/Shanghai']);
+
+        // Space between tracking and a matching mark (a copy that lost its tab).
+        $this->actingAs($admin)->post(route('receive.bulk'), [
+            'warehouse_id' => $wh->id,
+            'tracking_numbers' => "SPACE-1 C-0007",
+        ]);
+
+        $package = Package::where('courier_tracking_number', 'SPACE-1')->firstOrFail();
+        $this->assertSame($known->id, $package->customer_id, 'a space-separated matching mark must assign the package');
+    }
+
+    public function test_two_trackings_on_one_line_are_not_mistaken_for_a_mark(): void
+    {
+        $customers = Customer::limit(2)->get();
+        $this->expectPackage($customers[0], 'TWIN-1');
+        $this->expectPackage($customers[1], 'TWIN-2');
+
+        // Neither token is a customer code, so this is two trackings, not track+mark.
+        $this->pasteList($this->china, ['TWIN-1 TWIN-2'])
+            ->assertSessionHas('bulk_result', fn ($r) => $r['received'] === 2);
+    }
 }

@@ -1,11 +1,171 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Bell, Box, History, MapPin, Scale } from 'lucide-react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { ArrowLeft, CheckCircle2, History, MapPin, Pencil, X } from 'lucide-react';
 import { Avatar, humanStatus, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
+import FormField from '@/Components/FormField';
+import { useState } from 'react';
 
-export default function Show({package:pkg}) {
-    return <OperationsLayout><Head title={pkg.internal_package_id}/><PageHeading eyebrow="Package details" title={pkg.internal_package_id} description={pkg.courier_tracking_number} actions={<Link className="btn btn-secondary" href={route('packages.index')}><ArrowLeft size={17}/>Back</Link>}/>
-        <div className="package-show-grid"><section className="panel package-overview-card"><div className="show-status-line"><StatusBadge status={pkg.current_status}/><MethodBadge method={pkg.shipping_method}/></div><h2>{pkg.description||'Package'}</h2><div className="drawer-section customer-summary"><Avatar name={pkg.customer?.name||'Unidentified'} tone="violet"/><span><small>Customer</small><strong>{pkg.customer?.name||'Unidentified package'}</strong><em>{pkg.customer?.customer_code||'Awaiting customer match'} · {pkg.customer?.phone||''}</em></span></div><div className="info-grid show-info-grid"><div><span>Supplier</span><strong>{pkg.supplier||'—'}</strong></div><div><span>Actual weight</span><strong>{pkg.actual_weight?`${pkg.actual_weight} kg`:'Not recorded'}</strong></div><div><span>Quantity</span><strong>{pkg.received_quantity||pkg.expected_quantity||'—'} {pkg.quantity_unit}</strong></div><div><span>Dimensions</span><strong>{pkg.length_cm?`${pkg.length_cm} × ${pkg.width_cm} × ${pkg.height_cm} cm`:'Not recorded'}</strong></div><div><span>Warehouse</span><strong>{pkg.warehouse?.name||'Not received'}</strong></div><div><span>Storage location</span><strong>{pkg.warehouse_location||'—'}</strong></div></div></section>
-        <section className="panel package-history-card"><div className="panel-head border-head"><div><h2>Status history</h2><p>Immutable operational record</p></div><History size={19}/></div><div className="status-timeline production-timeline">{pkg.histories.map((item,index)=><div className={index===0?'current':''} key={item.id}><span className="timeline-node">{index===0?'✓':''}</span><section><strong>{humanStatus(item.new_status)}</strong><small>{new Date(item.created_at).toLocaleString()}</small><em><MapPin size={13}/>{item.location||'System'}</em>{item.note&&<p>{item.note}</p>}</section></div>)}</div></section></div>
-    </OperationsLayout>;
+export default function Show({ package: pkg, warehouses = [] }) {
+    const [editing, setEditing] = useState(false);
+
+    const form = useForm({
+        supplier: pkg.supplier || '',
+        description: pkg.description || '',
+        shipping_method: pkg.shipping_method || 'air',
+        expected_quantity: pkg.expected_quantity || '',
+        received_quantity: pkg.received_quantity || '',
+        quantity_unit: pkg.quantity_unit || 'cartons',
+        actual_weight: pkg.actual_weight || '',
+        length_cm: pkg.length_cm || '',
+        width_cm: pkg.width_cm || '',
+        height_cm: pkg.height_cm || '',
+        condition: pkg.condition || 'unverified',
+        warehouse_id: pkg.warehouse_id || warehouses[0]?.id || '',
+        warehouse_location: pkg.warehouse_location || '',
+        internal_notes: pkg.internal_notes || '',
+    });
+
+    const save = event => {
+        event.preventDefault();
+        form.put(route('packages.update', pkg.id), { onSuccess: () => setEditing(false) });
+    };
+
+    const detailsComplete = Boolean(pkg.actual_weight && pkg.warehouse_location && pkg.condition && pkg.condition !== 'unverified');
+
+    return (
+        <OperationsLayout>
+            <Head title={pkg.internal_package_id} />
+            <PageHeading
+                eyebrow="Package details"
+                title={pkg.internal_package_id}
+                description={pkg.courier_tracking_number}
+                actions={
+                    <div className="row-actions">
+                        <button type="button" className="btn btn-secondary" onClick={() => setEditing(value => !value)}>
+                            {editing ? <X size={17} /> : <Pencil size={17} />} {editing ? 'Cancel' : 'Add or edit details'}
+                        </button>
+                        <Link className="btn btn-secondary" href={route('packages.index')}><ArrowLeft size={17} />Back</Link>
+                    </div>
+                }
+            />
+
+            {/* Packing-list receipts arrive with numbers only — flag what is
+                still missing so staff know to come back and finish it. */}
+            {!detailsComplete && (
+                <div className="panel detail-incomplete">
+                    <strong>Physical details not recorded yet</strong>
+                    <p>This package was received from a packing list. Add its weight, measurements and shelf location when the carton has been inspected.</p>
+                    {!editing && <button type="button" className="btn btn-primary" onClick={() => setEditing(true)}><Pencil size={16} /> Record details now</button>}
+                </div>
+            )}
+
+            {editing && (
+                <form className="panel detail-edit" onSubmit={save}>
+                    <div className="panel-head border-head">
+                        <div><h2>Package details</h2><p>Changes are saved to the audit trail. The status is not affected.</p></div>
+                    </div>
+
+                    <div className="form-grid measurement-grid">
+                        <FormField label="Description" error={form.errors.description} className="span-2">
+                            <input value={form.data.description} onChange={event => form.setData('description', event.target.value)} />
+                        </FormField>
+                        <FormField label="Supplier" error={form.errors.supplier}>
+                            <input value={form.data.supplier} onChange={event => form.setData('supplier', event.target.value)} />
+                        </FormField>
+                        <FormField label="Shipping method" error={form.errors.shipping_method}>
+                            <select value={form.data.shipping_method} onChange={event => form.setData('shipping_method', event.target.value)}>
+                                <option value="air">Air</option>
+                                <option value="sea">Sea</option>
+                            </select>
+                        </FormField>
+                        <FormField label="Actual weight (kg)" error={form.errors.actual_weight}>
+                            <input type="number" step="0.01" value={form.data.actual_weight} onChange={event => form.setData('actual_weight', event.target.value)} />
+                        </FormField>
+                        <FormField label="Quantity received" error={form.errors.received_quantity}>
+                            <input type="number" min="1" value={form.data.received_quantity} onChange={event => form.setData('received_quantity', event.target.value)} />
+                        </FormField>
+                        <FormField label="Length (cm)"><input type="number" step="0.1" value={form.data.length_cm} onChange={event => form.setData('length_cm', event.target.value)} /></FormField>
+                        <FormField label="Width (cm)"><input type="number" step="0.1" value={form.data.width_cm} onChange={event => form.setData('width_cm', event.target.value)} /></FormField>
+                        <FormField label="Height (cm)"><input type="number" step="0.1" value={form.data.height_cm} onChange={event => form.setData('height_cm', event.target.value)} /></FormField>
+                        <FormField label="Condition" error={form.errors.condition}>
+                            <select value={form.data.condition} onChange={event => form.setData('condition', event.target.value)}>
+                                <option value="unverified">Not inspected yet</option>
+                                <option value="good">Good condition</option>
+                                <option value="damaged">Damaged</option>
+                                <option value="incomplete">Incomplete</option>
+                                <option value="prohibited_hold">Prohibited / hold</option>
+                            </select>
+                        </FormField>
+                        <FormField label="Warehouse" error={form.errors.warehouse_id}>
+                            <select value={form.data.warehouse_id} onChange={event => form.setData('warehouse_id', event.target.value)}>
+                                <option value="">Not received</option>
+                                {warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
+                            </select>
+                        </FormField>
+                        <FormField label="Storage location" error={form.errors.warehouse_location}>
+                            <input value={form.data.warehouse_location} onChange={event => form.setData('warehouse_location', event.target.value)} placeholder="e.g. A-04" />
+                        </FormField>
+                        <FormField label="Internal note" className="span-2" error={form.errors.internal_notes}>
+                            <textarea value={form.data.internal_notes} onChange={event => form.setData('internal_notes', event.target.value)} />
+                        </FormField>
+                    </div>
+
+                    <div className="form-actions">
+                        <button type="submit" className="btn btn-primary" disabled={form.processing}>
+                            <CheckCircle2 size={17} /> {form.processing ? 'Saving…' : 'Save details'}
+                        </button>
+                    </div>
+                </form>
+            )}
+
+            <div className="package-show-grid">
+                <section className="panel package-overview-card">
+                    <div className="show-status-line">
+                        <StatusBadge status={pkg.current_status} />
+                        <MethodBadge method={pkg.shipping_method} />
+                    </div>
+                    <h2>{pkg.description || 'Package'}</h2>
+
+                    <div className="drawer-section customer-summary">
+                        <Avatar name={pkg.customer?.name || 'Unidentified'} tone="violet" />
+                        <span>
+                            <small>Customer</small>
+                            <strong>{pkg.customer?.name || 'Unidentified package'}</strong>
+                            <em>{pkg.customer?.customer_code || 'Awaiting customer match'} · {pkg.customer?.phone || ''}</em>
+                        </span>
+                    </div>
+
+                    <div className="info-grid show-info-grid">
+                        <div><span>Supplier</span><strong>{pkg.supplier || '—'}</strong></div>
+                        <div><span>Actual weight</span><strong>{pkg.actual_weight ? `${pkg.actual_weight} kg` : 'Not recorded'}</strong></div>
+                        <div><span>Quantity</span><strong>{pkg.received_quantity || pkg.expected_quantity || '—'} {pkg.quantity_unit}</strong></div>
+                        <div><span>Dimensions</span><strong>{pkg.length_cm ? `${pkg.length_cm} × ${pkg.width_cm} × ${pkg.height_cm} cm` : 'Not recorded'}</strong></div>
+                        <div><span>Condition</span><strong>{pkg.condition ? humanStatus(pkg.condition) : 'Not inspected'}</strong></div>
+                        <div><span>Warehouse</span><strong>{pkg.warehouse?.name || 'Not received'}</strong></div>
+                        <div><span>Storage location</span><strong>{pkg.warehouse_location || '—'}</strong></div>
+                    </div>
+                </section>
+
+                <section className="panel package-history-card">
+                    <div className="panel-head border-head">
+                        <div><h2>Status history</h2><p>Immutable operational record</p></div>
+                        <History size={19} />
+                    </div>
+                    <div className="status-timeline production-timeline">
+                        {pkg.histories.map((item, index) => (
+                            <div className={index === 0 ? 'current' : ''} key={item.id}>
+                                <span className="timeline-node">{index === 0 ? '✓' : ''}</span>
+                                <section>
+                                    <strong>{humanStatus(item.new_status)}</strong>
+                                    <small>{new Date(item.created_at).toLocaleString()}</small>
+                                    <em><MapPin size={13} />{item.location || 'System'}</em>
+                                    {item.note && <p>{item.note}</p>}
+                                </section>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            </div>
+        </OperationsLayout>
+    );
 }

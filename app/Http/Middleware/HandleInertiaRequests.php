@@ -37,6 +37,9 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
             ],
+            // Result of the most recent packing-list receipt, so the receiving
+            // desk can see what matched and what still needs chasing.
+            'bulk_result' => fn () => $request->session()->get('bulk_result'),
         ];
     }
 }

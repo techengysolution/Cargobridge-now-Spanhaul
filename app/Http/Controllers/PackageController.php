@@ -63,6 +63,44 @@ class PackageController extends Controller
     {
         return Inertia::render('Packages/Show', [
             'package' => $package->load(['customer', 'warehouse', 'batch', 'histories', 'attachments']),
+            'warehouses' => Warehouse::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'city']),
         ]);
+    }
+
+    /**
+     * Add or correct a package's details after the fact.
+     *
+     * A packing list is received with tracking numbers only, so weight,
+     * dimensions, condition and shelf location are filled in here once the
+     * carton has been physically inspected. Status is never changed by this
+     * action — use the shipment or receiving flows for that.
+     */
+    public function update(Request $request, Package $package, PackageWorkflowService $workflow): RedirectResponse
+    {
+        $companyId = (int) $request->user()->company_id;
+
+        $data = $request->validate([
+            'supplier' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'shipping_method' => ['nullable', Rule::in(['air', 'sea'])],
+            'expected_quantity' => ['nullable', 'integer', 'min:1'],
+            'received_quantity' => ['nullable', 'integer', 'min:1'],
+            'quantity_unit' => ['nullable', 'string', 'max:30'],
+            'declared_value' => ['nullable', 'numeric', 'min:0'],
+            'declared_currency' => ['nullable', 'string', 'size:3'],
+            'actual_weight' => ['nullable', 'numeric', 'gt:0'],
+            'length_cm' => ['nullable', 'numeric', 'min:0'],
+            'width_cm' => ['nullable', 'numeric', 'min:0'],
+            'height_cm' => ['nullable', 'numeric', 'min:0'],
+            'condition' => ['nullable', Rule::in(['good', 'damaged', 'incomplete', 'prohibited_hold', 'unverified'])],
+            'warehouse_id' => ['nullable', Rule::exists('warehouses', 'id')->where('company_id', $companyId)],
+            'warehouse_location' => ['nullable', 'string', 'max:100'],
+            'customer_notes' => ['nullable', 'string', 'max:3000'],
+            'internal_notes' => ['nullable', 'string', 'max:3000'],
+        ]);
+
+        $workflow->updateDetails($package, $data);
+
+        return redirect()->route('packages.show', $package)->with('success', 'Package details saved.');
     }
 }

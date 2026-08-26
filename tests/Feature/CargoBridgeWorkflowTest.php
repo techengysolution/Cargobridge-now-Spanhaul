@@ -104,4 +104,20 @@ class CargoBridgeWorkflowTest extends TestCase
         $this->get(route('packages.index', ['search' => 'OTHER-001']))
             ->assertInertia(fn (Assert $page) => $page->has('packages.data', 0));
     }
+
+    public function test_importer_is_shown_the_warehouse_address_to_give_their_supplier(): void
+    {
+        $company = $this->admin->company;
+        $company->update(['china_warehouse_address' => "Room 402, Baiyun District\nGuangzhou, Guangdong, China"]);
+
+        $customer = Customer::firstOrFail();
+        $phone = preg_replace('/\D+/', '', $customer->phone);
+
+        $this->withSession(['customer_phone_digits' => $phone])
+            ->get('http://'.config('portals.customer_domain').'/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Customer/Dashboard')
+                ->where('companies.0.china_warehouse_address', "Room 402, Baiyun District\nGuangzhou, Guangdong, China"));
+    }
 }

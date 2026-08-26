@@ -1,23 +1,293 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
-import { Head, router, useForm } from '@inertiajs/react';
-import { AlertTriangle, ArrowRight, Check, CheckCircle2, Package, Ruler, ScanLine, Search, ShieldCheck, Warehouse } from 'lucide-react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import {
+    AlertTriangle,
+    ArrowRight,
+    Check,
+    CheckCircle2,
+    ClipboardList,
+    Package,
+    ScanLine,
+    Search,
+    ShieldCheck,
+    Warehouse,
+} from 'lucide-react';
 import { Avatar, MethodBadge, PageHeading, PrimaryButton, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
-export default function Index({tracking, matchedPackage, searched, warehouses}) {
-    const [query,setQuery]=useState(tracking||'');
-    const matchedForm=useForm({warehouse_id:warehouses[0]?.id||'',actual_weight:'',received_quantity:matchedPackage?.expected_quantity||1,length_cm:'',width_cm:'',height_cm:'',condition:'good',warehouse_location:'',internal_notes:''});
-    const unknownForm=useForm({courier_tracking_number:tracking||'',warehouse_id:warehouses[0]?.id||'',actual_weight:'',received_quantity:1,description:'',warehouse_location:'UNK-01',internal_notes:''});
-    const search=e=>{e.preventDefault();router.get(route('receive.index'),{tracking:query},{preserveState:false});};
-    const receive=e=>{e.preventDefault();matchedForm.post(route('receive.store',matchedPackage.id));};
-    const saveUnknown=e=>{e.preventDefault();unknownForm.post(route('receive.unidentified'));};
-    return <OperationsLayout><Head title="Fast warehouse receive"/><PageHeading eyebrow="China warehouse" title="Fast warehouse receive" description="Match and verify a physical package in under two minutes." actions={<div className="warehouse-chip"><Warehouse size={16}/><span><strong>{warehouses[0]?.name||'Configure warehouse'}</strong><small>Receiving desk</small></span></div>}/>
-        <div className="receive-layout"><div className="receive-primary"><div className="panel scan-panel"><div className="scan-title"><span className="scan-symbol"><ScanLine size={25}/></span><div><h2>Scan or enter tracking number</h2><p>Chinese domestic courier number</p></div></div><form className="scan-form" onSubmit={search}><label><Search size={21}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="e.g. YT893472501CN" autoFocus/></label><PrimaryButton type="submit" icon={ArrowRight}>Find package</PrimaryButton></form></div>
-        {!searched&&<div className="receive-idle"><div className="idle-illustration"><Package size={54}/></div><h2>Ready to receive</h2><p>Scan a barcode or enter a tracking number. Registered customer and package information will appear immediately.</p></div>}
-        {searched&&matchedPackage&&<form onSubmit={receive} className="matched-stack"><div className="match-banner"><CheckCircle2 size={19}/><span><strong>Package matched automatically</strong><small>Expected registration found for {matchedPackage.customer?.name}</small></span></div><div className="panel package-match-card"><div className="match-head"><div><span className="eyebrow">Expected package</span><h2>{matchedPackage.description}</h2><p>{matchedPackage.internal_package_id} · {matchedPackage.courier_tracking_number}</p></div><StatusBadge status={matchedPackage.current_status}/></div><div className="matched-details"><div className="matched-customer"><Avatar name={matchedPackage.customer?.name} tone="violet"/><span><small>Customer</small><strong>{matchedPackage.customer?.name}</strong><em>{matchedPackage.customer?.customer_code}</em></span></div><div><small>Supplier</small><strong>{matchedPackage.supplier||'—'}</strong></div><div><small>Shipping method</small><MethodBadge method={matchedPackage.shipping_method}/></div><div><small>Expected quantity</small><strong>{matchedPackage.expected_quantity} {matchedPackage.quantity_unit}</strong></div></div></div>
-        <div className="panel verification-card"><div className="section-title"><div><span>2</span><h2>Record physical details</h2></div></div><div className="form-grid measurement-grid"><FormField label="China warehouse" required error={matchedForm.errors.warehouse_id}><select value={matchedForm.data.warehouse_id} onChange={e=>matchedForm.setData('warehouse_id',e.target.value)}>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></FormField><FormField label="Actual weight (kg)" required error={matchedForm.errors.actual_weight}><input type="number" step="0.01" value={matchedForm.data.actual_weight} onChange={e=>matchedForm.setData('actual_weight',e.target.value)}/></FormField><FormField label="Quantity received" required error={matchedForm.errors.received_quantity}><input type="number" min="1" value={matchedForm.data.received_quantity} onChange={e=>matchedForm.setData('received_quantity',e.target.value)}/></FormField><FormField label="Length (cm)"><input type="number" step="0.1" value={matchedForm.data.length_cm} onChange={e=>matchedForm.setData('length_cm',e.target.value)}/></FormField><FormField label="Width (cm)"><input type="number" step="0.1" value={matchedForm.data.width_cm} onChange={e=>matchedForm.setData('width_cm',e.target.value)}/></FormField><FormField label="Height (cm)"><input type="number" step="0.1" value={matchedForm.data.height_cm} onChange={e=>matchedForm.setData('height_cm',e.target.value)}/></FormField><FormField label="Storage location" required error={matchedForm.errors.warehouse_location}><input value={matchedForm.data.warehouse_location} onChange={e=>matchedForm.setData('warehouse_location',e.target.value)} placeholder="e.g. A-04"/></FormField><FormField label="Condition" required error={matchedForm.errors.condition}><select value={matchedForm.data.condition} onChange={e=>matchedForm.setData('condition',e.target.value)}><option value="good">Good condition</option><option value="damaged">Damaged</option><option value="incomplete">Incomplete</option><option value="prohibited_hold">Prohibited / hold</option></select></FormField><FormField label="Internal note" className="span-2"><textarea value={matchedForm.data.internal_notes} onChange={e=>matchedForm.setData('internal_notes',e.target.value)} placeholder="Optional warehouse note"/></FormField></div><div className="form-actions"><PrimaryButton type="submit" icon={CheckCircle2}>Confirm warehouse receipt</PrimaryButton></div></div></form>}
-        {searched&&!matchedPackage&&<form onSubmit={saveUnknown} className="panel unknown-result"><span className="unknown-icon"><AlertTriangle size={28}/></span><div><span className="eyebrow eyebrow-danger">No matching registration</span><h2>Save unidentified package</h2><p>No expected package was found for <strong>{tracking}</strong>. Record the package for later matching.</p></div><div className="unknown-fields form-grid"><FormField label="Warehouse" required error={unknownForm.errors.warehouse_id}><select value={unknownForm.data.warehouse_id} onChange={e=>unknownForm.setData('warehouse_id',e.target.value)}>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></FormField><FormField label="Recorded weight (kg)" error={unknownForm.errors.actual_weight}><input type="number" step="0.01" value={unknownForm.data.actual_weight} onChange={e=>unknownForm.setData('actual_weight',e.target.value)}/></FormField><FormField label="Storage location" required error={unknownForm.errors.warehouse_location}><input value={unknownForm.data.warehouse_location} onChange={e=>unknownForm.setData('warehouse_location',e.target.value)}/></FormField><FormField label="Description" error={unknownForm.errors.description}><input value={unknownForm.data.description} onChange={e=>unknownForm.setData('description',e.target.value)} placeholder="Sealed brown carton"/></FormField></div><div className="form-actions"><PrimaryButton type="submit" icon={AlertTriangle}>Save to exceptions queue</PrimaryButton></div></form>}</div>
-        <aside className="receive-aside"><div className="panel receive-checklist"><h3>Receiving checklist</h3><ol>{['Match the tracking number','Count all physical cartons','Weigh and measure package','Check condition carefully','Capture evidence photographs'].map(item=><li key={item}><Check size={13}/>{item}</li>)}</ol></div><div className="help-note"><ShieldCheck size={19}/><span><strong>Important status rule</strong><p>Courier “delivered” does not mean warehouse verified. Confirm only when the physical package is in hand.</p></span></div></aside></div>
-    </OperationsLayout>;
+/** Split pasted text the same way the server does, so the count shown to
+ *  staff before they submit matches what will actually be processed. */
+function parseTrackingNumbers(text = '') {
+    return [...new Set(
+        text.split(/[\s,;]+/).map(value => value.trim()).filter(Boolean)
+    )];
+}
+
+export default function Index({ tracking, matchedPackage, searched, warehouses }) {
+    const { bulk_result: bulkResult } = usePage().props;
+    const [query, setQuery] = useState(tracking || '');
+    const [bulkOpen, setBulkOpen] = useState(Boolean(bulkResult) || !searched);
+
+    const matchedForm = useForm({
+        warehouse_id: warehouses[0]?.id || '',
+        actual_weight: '',
+        received_quantity: matchedPackage?.expected_quantity || 1,
+        length_cm: '', width_cm: '', height_cm: '',
+        condition: 'good',
+        warehouse_location: '',
+        internal_notes: '',
+    });
+
+    const unknownForm = useForm({
+        courier_tracking_number: tracking || '',
+        warehouse_id: warehouses[0]?.id || '',
+        actual_weight: '', received_quantity: 1,
+        description: '', warehouse_location: 'UNK-01', internal_notes: '',
+    });
+
+    const bulkForm = useForm({
+        warehouse_id: warehouses[0]?.id || '',
+        tracking_numbers: '',
+    });
+
+    const pasted = useMemo(() => parseTrackingNumbers(bulkForm.data.tracking_numbers), [bulkForm.data.tracking_numbers]);
+
+    const search = event => { event.preventDefault(); router.get(route('receive.index'), { tracking: query }, { preserveState: false }); };
+    const receive = event => { event.preventDefault(); matchedForm.post(route('receive.store', matchedPackage.id)); };
+    const saveUnknown = event => { event.preventDefault(); unknownForm.post(route('receive.unidentified')); };
+    const submitBulk = event => { event.preventDefault(); bulkForm.post(route('receive.bulk'), { onSuccess: () => setBulkOpen(false) }); };
+
+    return (
+        <OperationsLayout>
+            <Head title="Fast warehouse receive" />
+            <PageHeading
+                eyebrow="China warehouse"
+                title="Fast warehouse receive"
+                description="Clear a whole day's arrivals from a packing list, or verify one package in detail."
+                actions={<div className="warehouse-chip"><Warehouse size={16} /><span><strong>{warehouses[0]?.name || 'Configure warehouse'}</strong><small>Receiving desk</small></span></div>}
+            />
+
+            {/* ── Packing list ─────────────────────────────────────── */}
+            <section className="panel bulk-panel">
+                <button type="button" className="bulk-head" onClick={() => setBulkOpen(open => !open)}>
+                    <span className="bulk-head-icon"><ClipboardList size={20} /></span>
+                    <span className="bulk-head-copy">
+                        <h2>Receive a whole packing list</h2>
+                        <p>Paste the tracking numbers. Only the numbers are needed — weight and measurements are added later.</p>
+                    </span>
+                    <span className="bulk-head-toggle">{bulkOpen ? 'Hide' : 'Open'}</span>
+                </button>
+
+                {bulkOpen && (
+                    <form className="bulk-body" onSubmit={submitBulk}>
+                        <FormField label="Receiving warehouse" required error={bulkForm.errors.warehouse_id}>
+                            <select
+                                value={bulkForm.data.warehouse_id}
+                                onChange={event => bulkForm.setData('warehouse_id', event.target.value)}
+                            >
+                                {warehouses.map(warehouse => (
+                                    <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>
+                                ))}
+                            </select>
+                        </FormField>
+
+                        <FormField
+                            label="Tracking numbers — one per line, or straight from a spreadsheet"
+                            required
+                            error={bulkForm.errors.tracking_numbers}
+                        >
+                            <textarea
+                                className="bulk-textarea"
+                                rows={8}
+                                value={bulkForm.data.tracking_numbers}
+                                onChange={event => bulkForm.setData('tracking_numbers', event.target.value)}
+                                placeholder={'YT893472501CN\nCN000000000893472502\nCN000000000893472503'}
+                            />
+                        </FormField>
+
+                        <div className="bulk-actions">
+                            <span className="bulk-count">
+                                <strong>{pasted.length}</strong> tracking number{pasted.length === 1 ? '' : 's'} ready
+                            </span>
+                            <PrimaryButton type="submit" icon={CheckCircle2}>
+                                {bulkForm.processing ? 'Receiving…' : 'Receive all and notify customers'}
+                            </PrimaryButton>
+                        </div>
+                    </form>
+                )}
+            </section>
+
+            {/* ── Result of the last paste ─────────────────────────── */}
+            {bulkResult && (
+                <section className="panel bulk-result">
+                    <div className="bulk-result-head">
+                        <CheckCircle2 size={19} />
+                        <div>
+                            <h2>Packing list processed</h2>
+                            <p>
+                                {bulkResult.received} received · {bulkResult.messages} customer message(s) queued
+                            </p>
+                        </div>
+                    </div>
+
+                    {bulkResult.unmatched?.length > 0 && (
+                        <div className="bulk-result-block danger">
+                            <h3><AlertTriangle size={15} /> Not registered by any importer ({bulkResult.unmatched.length})</h3>
+                            <p>These arrived physically but nobody has registered them. Save them to the exceptions queue, or ask the importer to register.</p>
+                            <div className="bulk-chips">
+                                {bulkResult.unmatched.map(number => <span key={number}>{number}</span>)}
+                            </div>
+                        </div>
+                    )}
+
+                    {bulkResult.already_received?.length > 0 && (
+                        <div className="bulk-result-block">
+                            <h3><Check size={15} /> Already received ({bulkResult.already_received.length})</h3>
+                            <div className="bulk-chips">
+                                {bulkResult.already_received.map(item => (
+                                    <span key={item.tracking}>{item.tracking} · {item.status.replaceAll('_', ' ')}</span>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </section>
+            )}
+
+            {/* ── Single package receive ───────────────────────────── */}
+            <div className="receive-layout">
+                <div className="receive-primary">
+                    <div className="panel scan-panel">
+                        <div className="scan-title">
+                            <span className="scan-symbol"><ScanLine size={25} /></span>
+                            <div><h2>Or verify one package in detail</h2><p>Chinese domestic courier number</p></div>
+                        </div>
+                        <form className="scan-form" onSubmit={search}>
+                            <label><Search size={21} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="e.g. YT893472501CN" /></label>
+                            <PrimaryButton type="submit" icon={ArrowRight}>Find package</PrimaryButton>
+                        </form>
+                    </div>
+
+                    {!searched && (
+                        <div className="receive-idle">
+                            <div className="idle-illustration"><Package size={54} /></div>
+                            <h2>Ready to receive</h2>
+                            <p>Paste a packing list above to clear the day's arrivals, or search a single tracking number to record full physical details.</p>
+                        </div>
+                    )}
+
+                    {searched && matchedPackage && (
+                        <form onSubmit={receive} className="matched-stack">
+                            <div className="match-banner">
+                                <CheckCircle2 size={19} />
+                                <span><strong>Package matched automatically</strong><small>Expected registration found for {matchedPackage.customer?.name}</small></span>
+                            </div>
+
+                            <div className="panel package-match-card">
+                                <div className="match-head">
+                                    <div>
+                                        <span className="eyebrow">Expected package</span>
+                                        <h2>{matchedPackage.description}</h2>
+                                        <p>{matchedPackage.internal_package_id} · {matchedPackage.courier_tracking_number}</p>
+                                    </div>
+                                    <StatusBadge status={matchedPackage.current_status} />
+                                </div>
+                                <div className="matched-details">
+                                    <div className="matched-customer">
+                                        <Avatar name={matchedPackage.customer?.name} tone="violet" />
+                                        <span><small>Customer</small><strong>{matchedPackage.customer?.name}</strong><em>{matchedPackage.customer?.customer_code}</em></span>
+                                    </div>
+                                    <div><small>Supplier</small><strong>{matchedPackage.supplier || '—'}</strong></div>
+                                    <div><small>Shipping method</small><MethodBadge method={matchedPackage.shipping_method} /></div>
+                                    <div><small>Expected quantity</small><strong>{matchedPackage.expected_quantity} {matchedPackage.quantity_unit}</strong></div>
+                                </div>
+                            </div>
+
+                            <div className="panel verification-card">
+                                <div className="section-title"><div><span>2</span><h2>Record physical details</h2></div></div>
+                                <div className="form-grid measurement-grid">
+                                    <FormField label="China warehouse" required error={matchedForm.errors.warehouse_id}>
+                                        <select value={matchedForm.data.warehouse_id} onChange={event => matchedForm.setData('warehouse_id', event.target.value)}>
+                                            {warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
+                                        </select>
+                                    </FormField>
+                                    <FormField label="Actual weight (kg)" required error={matchedForm.errors.actual_weight}>
+                                        <input type="number" step="0.01" value={matchedForm.data.actual_weight} onChange={event => matchedForm.setData('actual_weight', event.target.value)} />
+                                    </FormField>
+                                    <FormField label="Quantity received" required error={matchedForm.errors.received_quantity}>
+                                        <input type="number" min="1" value={matchedForm.data.received_quantity} onChange={event => matchedForm.setData('received_quantity', event.target.value)} />
+                                    </FormField>
+                                    <FormField label="Length (cm)"><input type="number" step="0.1" value={matchedForm.data.length_cm} onChange={event => matchedForm.setData('length_cm', event.target.value)} /></FormField>
+                                    <FormField label="Width (cm)"><input type="number" step="0.1" value={matchedForm.data.width_cm} onChange={event => matchedForm.setData('width_cm', event.target.value)} /></FormField>
+                                    <FormField label="Height (cm)"><input type="number" step="0.1" value={matchedForm.data.height_cm} onChange={event => matchedForm.setData('height_cm', event.target.value)} /></FormField>
+                                    <FormField label="Storage location" required error={matchedForm.errors.warehouse_location}>
+                                        <input value={matchedForm.data.warehouse_location} onChange={event => matchedForm.setData('warehouse_location', event.target.value)} placeholder="e.g. A-04" />
+                                    </FormField>
+                                    <FormField label="Condition" required error={matchedForm.errors.condition}>
+                                        <select value={matchedForm.data.condition} onChange={event => matchedForm.setData('condition', event.target.value)}>
+                                            <option value="good">Good condition</option>
+                                            <option value="damaged">Damaged</option>
+                                            <option value="incomplete">Incomplete</option>
+                                            <option value="prohibited_hold">Prohibited / hold</option>
+                                        </select>
+                                    </FormField>
+                                    <FormField label="Internal note" className="span-2">
+                                        <textarea value={matchedForm.data.internal_notes} onChange={event => matchedForm.setData('internal_notes', event.target.value)} placeholder="Optional warehouse note" />
+                                    </FormField>
+                                </div>
+                                <div className="form-actions">
+                                    <PrimaryButton type="submit" icon={CheckCircle2}>Confirm warehouse receipt</PrimaryButton>
+                                </div>
+                            </div>
+                        </form>
+                    )}
+
+                    {searched && !matchedPackage && (
+                        <form onSubmit={saveUnknown} className="panel unknown-result">
+                            <span className="unknown-icon"><AlertTriangle size={28} /></span>
+                            <div>
+                                <span className="eyebrow eyebrow-danger">No matching registration</span>
+                                <h2>Save unidentified package</h2>
+                                <p>No expected package was found for <strong>{tracking}</strong>. Record the package for later matching.</p>
+                            </div>
+                            <div className="unknown-fields form-grid">
+                                <FormField label="Warehouse" required error={unknownForm.errors.warehouse_id}>
+                                    <select value={unknownForm.data.warehouse_id} onChange={event => unknownForm.setData('warehouse_id', event.target.value)}>
+                                        {warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
+                                    </select>
+                                </FormField>
+                                <FormField label="Recorded weight (kg)" error={unknownForm.errors.actual_weight}>
+                                    <input type="number" step="0.01" value={unknownForm.data.actual_weight} onChange={event => unknownForm.setData('actual_weight', event.target.value)} />
+                                </FormField>
+                                <FormField label="Storage location" required error={unknownForm.errors.warehouse_location}>
+                                    <input value={unknownForm.data.warehouse_location} onChange={event => unknownForm.setData('warehouse_location', event.target.value)} />
+                                </FormField>
+                                <FormField label="Description" error={unknownForm.errors.description}>
+                                    <input value={unknownForm.data.description} onChange={event => unknownForm.setData('description', event.target.value)} placeholder="Sealed brown carton" />
+                                </FormField>
+                            </div>
+                            <div className="form-actions">
+                                <PrimaryButton type="submit" icon={AlertTriangle}>Save to exceptions queue</PrimaryButton>
+                            </div>
+                        </form>
+                    )}
+                </div>
+
+                <aside className="receive-aside">
+                    <div className="panel receive-checklist">
+                        <h3>Receiving checklist</h3>
+                        <ol>
+                            {['Match the tracking number', 'Count all physical cartons', 'Weigh and measure package', 'Check condition carefully', 'Capture evidence photographs'].map(item => (
+                                <li key={item}><Check size={13} />{item}</li>
+                            ))}
+                        </ol>
+                    </div>
+                    <div className="help-note">
+                        <ShieldCheck size={19} />
+                        <span><strong>Important status rule</strong><p>Courier “delivered” does not mean warehouse verified. Confirm only when the physical package is in hand.</p></span>
+                    </div>
+                </aside>
+            </div>
+        </OperationsLayout>
+    );
 }

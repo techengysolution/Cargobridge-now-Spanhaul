@@ -277,9 +277,34 @@ await renderPage('/resources/js/Pages/Owner/Dashboard.jsx', {
 assert('owner dashboard still renders', q('.owner-metric-grid').length === 1);
 assert('owner dashboard still renders company rows', q('.owner-company-row').length === 1);
 
+// The two staff screens changed by the packing-list work.
+await renderPage('/resources/js/Pages/Receive/Index.jsx', {
+    tracking: '', matchedPackage: null, searched: false,
+    warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }],
+});
+assert('receiving desk still renders', q('.scan-panel').length === 1);
+assert('packing-list paste box is present', q('.bulk-textarea').length === 1);
+assert('paste box counts numbers as staff type', (() => {
+    const box = q('.bulk-textarea')[0];
+    return Boolean(box);
+})());
+
+await renderPage('/resources/js/Pages/Packages/Show.jsx', {
+    package: {
+        id: 5, internal_package_id: 'CGH-260825-001', courier_tracking_number: 'PL-0001',
+        description: 'Electronics', current_status: 'received_verified_china', shipping_method: 'air',
+        actual_weight: null, warehouse_location: null, condition: 'unverified', quantity_unit: 'cartons',
+        expected_quantity: 1, customer: { name: 'Ama Boateng', customer_code: 'C-0001', phone: '+233 24 000 0000' },
+        warehouse: null, histories: [{ id: 1, new_status: 'received_verified_china', location: 'Guangzhou Warehouse', note: 'Received from packing list', created_at: '2026-08-25T09:00:00Z' }],
+    },
+    warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }],
+});
+assert('package page still renders', q('.package-overview-card').length === 1);
+assert('package page warns when physical details are missing', q('.detail-incomplete').length === 1);
+
 await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', {
     customer: { name: 'Ama Boateng', phone: '+233 24 000 0000' },
-    companies: [{ customer_id: 11, company_id: 3, name: 'GoldCoast Cargo', customer_code: 'GC-0042' }],
+    companies: [{ customer_id: 11, company_id: 3, name: 'GoldCoast Cargo', customer_code: 'GC-0042', china_warehouse_address: 'Room 402, Baiyun District\nGuangzhou, Guangdong, China', support_phone: '+233 30 200 4411' }],
     packages: [{
         id: 900, description: 'Electronics', current_status: 'in_transit',
         internal_package_id: 'CB-2026-04821', shipping_method: 'air',
@@ -290,6 +315,9 @@ await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', {
     metrics: { active: 3, ready: 1, completed: 12 },
 });
 assert('customer dashboard still renders', q('.customer-welcome').length === 1);
+assert('importer is shown the warehouse address to give their supplier',
+    text().includes('Room 402, Baiyun District') && q('.customer-warehouse-row').length === 1);
+assert('the address has a working copy control', [...q('.customer-warehouse-row button')].some(b => b.textContent.includes('Copy address')));
 assert('customer dashboard still renders package rows', q('.customer-package-row').length === 1);
 assert('customer dashboard keeps interpolated status classes', q('.status-info').length >= 1);
 

@@ -20,14 +20,37 @@ class CustomerNotificationService
             $tracking = $items->pluck('courier_tracking_number')->filter()->unique()->values();
             $numbers = $tracking->take(12)->implode(', ');
             if ($tracking->count() > 12) { $numbers .= ' and '.($tracking->count() - 12).' more'; }
-            $status = str_replace('_', ' ', $batch->status);
-            $message = "Hello {$customer->name}, shipment {$batch->reference} is now {$status}. Your affected tracking numbers: {$numbers}. Route: {$batch->origin} to {$batch->destination}.";
+            $status = self::stageLabel($batch->status);
+
+            $message = $batch->status === 'released'
+                ? "Good news {$customer->name}: shipment {$batch->reference} has arrived and your goods are READY FOR COLLECTION. Your tracking numbers: {$numbers}. Please contact {$batch->destination} to arrange pickup."
+                : "Hello {$customer->name}, shipment {$batch->reference} is now {$status}. Your affected tracking numbers: {$numbers}. Route: {$batch->origin} to {$batch->destination}.";
+
             $sent += $this->createNotifications($customer, $message, 'batch_status_update', [
                 'shipment_batch_id' => $batch->id,
                 'idempotency_scope' => "batch:{$batch->id}:{$batch->status}",
             ]);
         });
+
         return $sent;
+    }
+
+    /** Shipment stages in plain words, so messages never say "released". */
+    private static function stageLabel(string $status): string
+    {
+        return match ($status) {
+            'open_for_assignment' => 'open for assignment',
+            'scheduled' => 'scheduled for loading',
+            'loading' => 'being loaded',
+            'loaded' => 'loaded for shipment',
+            'departed_china' => 'departed China',
+            'in_transit' => 'in transit to Ghana',
+            'arrived_ghana' => 'arrived in Ghana',
+            'customs_clearance' => 'in customs clearance',
+            'released' => 'ready for collection',
+            'closed' => 'completed',
+            default => str_replace('_', ' ', $status),
+        };
     }
 
     public function publishLoadingSchedule(LoadingSchedule $schedule, bool $reminder = false): int
@@ -52,6 +75,48 @@ class CustomerNotificationService
                     ]);
                 }
             });
+        return $sent;
+    }
+
+    /**
+     * One consolidated message per customer after a packing list is received,
+     * listing every one of their tracking numbers in that paste.
+     *
+     * @param  Collection<int, \App\Models\Package>  $packages
+     */
+    public function sendBulkReceipt(Collection $packages, ?string $warehouseName = null): int
+    {
+        $sent = 0;
+
+        $packages->whereNotNull('customer_id')->groupBy('customer_id')->each(function (Collection $items) use ($warehouseName, &$sent): void {
+            $customer = $items->first()->customer;
+            if (! $customer?->communication_consent) {
+                return;
+            }
+
+            $tracking = $items->pluck('courier_tracking_number')->filter()->unique()->values();
+            $count = $tracking->count();
+            $numbers = $tracking->take(12)->implode(', ');
+            if ($count > 12) {
+                $numbers .= ' and '.($count - 12).' more';
+            }
+
+            $where = $warehouseName ? "our {$warehouseName}" : 'our China warehouse';
+            $when = now()->format('d M Y');
+
+            $message = $count === 1
+                ? "Hello {$customer->name}, your package {$numbers} was received at {$where} on {$when}. We will notify you when it is loaded for shipment."
+                : "Hello {$customer->name}, we received {$count} of your packages at {$where} on {$when}. Tracking numbers: {$numbers}. We will notify you when they are loaded for shipment.";
+
+            // Scoped to exactly this set of packages, so pasting the same list
+            // twice never sends a duplicate, but a later paste does notify.
+            $scope = 'bulk_receipt:'.$items->pluck('id')->sort()->values()->implode('-');
+
+            $sent += $this->createNotifications($customer, $message, 'warehouse_receipt', [
+                'idempotency_scope' => $scope,
+            ]);
+        });
+
         return $sent;
     }
 

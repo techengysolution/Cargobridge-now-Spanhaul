@@ -45,6 +45,70 @@ class PackageWorkflowService
         });
     }
 
+    /**
+     * Mark a batch of already-registered packages as received from a pasted
+     * packing list.
+     *
+     * Only the tracking number is needed: weight, dimensions, condition and
+     * shelf location are filled in later against each package, so a warehouse
+     * can clear a whole day's receipts in one action and customers hear about
+     * it immediately.
+     *
+     * @param  iterable<Package>  $packages
+     */
+    public function receiveBulk(iterable $packages, int $warehouseId): int
+    {
+        return DB::transaction(function () use ($packages, $warehouseId): int {
+            $received = 0;
+
+            foreach ($packages as $package) {
+                $previous = $package->current_status;
+
+                $package->update([
+                    'current_status' => 'received_verified_china',
+                    'warehouse_id' => $warehouseId,
+                    'received_at' => now(),
+                    'received_by' => Auth::id(),
+                    // Physical inspection still pending — staff record it later.
+                    'condition' => $package->condition ?: 'unverified',
+                ]);
+
+                $this->recordHistory(
+                    $package,
+                    $previous,
+                    'received_verified_china',
+                    $package->warehouse?->name ?? 'China warehouse',
+                    'Received from packing list'
+                );
+
+                $received++;
+            }
+
+            return $received;
+        });
+    }
+
+    /**
+     * Record a change to a package's details without changing its status.
+     * Keeps an audit trail of who edited what and when.
+     */
+    public function updateDetails(Package $package, array $data): Package
+    {
+        return DB::transaction(function () use ($package, $data): Package {
+            $package->fill($data)->save();
+
+            $this->recordHistory(
+                $package,
+                $package->current_status,
+                $package->current_status,
+                $package->warehouse?->name,
+                'Package details updated'
+            );
+
+            return $package->fresh(['customer', 'warehouse', 'histories']);
+        });
+    }
+
     public function transition(Package $package, string $newStatus, ?string $location = null, ?string $note = null, string $eventType = 'status_update', bool $notify = true): Package
     {
         return DB::transaction(function () use ($package, $newStatus, $location, $note, $eventType, $notify): Package {

@@ -72,6 +72,9 @@ class ShipmentBatchController extends Controller
                 'in_transit' => 'in_transit',
                 'arrived_ghana' => 'arrived_ghana',
                 'customs_clearance' => 'customs_clearance',
+                // Goods cleared and sitting at the Ghana warehouse: this is the
+                // step that tells an importer their cargo is ready to collect.
+                'released' => 'ready_for_collection',
                 default => null,
             };
             if (! $packageStatus) { return 0; }

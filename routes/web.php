@@ -100,7 +100,10 @@ Route::domain($staffDomain)->group(function () {
             Route::middleware('staff.role:company_admin,china_warehouse')->group(function () {
                 Route::get('/receive', [WarehouseReceiveController::class, 'index'])->name('receive.index');
                 Route::post('/receive/unidentified', [WarehouseReceiveController::class, 'unidentified'])->name('receive.unidentified');
+                // Must stay above /receive/{package} or "bulk" is read as an id.
+                Route::post('/receive/bulk', [WarehouseReceiveController::class, 'bulk'])->name('receive.bulk');
                 Route::post('/receive/{package}', [WarehouseReceiveController::class, 'receive'])->name('receive.store');
+                Route::put('/packages/{package}', [PackageController::class, 'update'])->name('packages.update');
                 Route::post('/shipments', [ShipmentBatchController::class, 'store'])->name('batches.store');
                 Route::post('/loading-schedules', [LoadingScheduleController::class, 'store'])->name('schedules.store');
                 Route::put('/loading-schedules/{loadingSchedule}', [LoadingScheduleController::class, 'update'])->name('schedules.update');

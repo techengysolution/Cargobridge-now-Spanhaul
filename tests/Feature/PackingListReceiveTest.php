@@ -1,0 +1,312 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Customer;
+use App\Models\Notification;
+use App\Models\Package;
+use App\Models\ShipmentBatch;
+use App\Models\User;
+use App\Models\Warehouse;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * The packing-list workflow.
+ *
+ * An importer registers tracking numbers in advance. When the day's cargo
+ * lands, warehouse staff paste the whole list at once; every registered
+ * package flips to received and each importer gets one consolidated message.
+ * Only tracking numbers are required at that moment — weight, dimensions and
+ * condition are added to each package afterwards.
+ */
+class PackingListReceiveTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $admin;
+
+    protected User $china;
+
+    protected User $ghana;
+
+    protected Warehouse $warehouse;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+
+        $this->admin = User::where('email', 'admin@techengysolutions.com')->firstOrFail();
+        $this->warehouse = Warehouse::where('code', 'CAN-01')->firstOrFail();
+
+        $company = $this->admin->company;
+
+        $this->china = User::create([
+            'company_id' => $company->id, 'name' => 'China Desk', 'email' => 'china@techengysolutions.com',
+            'phone' => '+86 20 0000 0000', 'role' => 'china_warehouse', 'is_active' => true,
+            'email_verified_at' => now(), 'password' => bcrypt('ChangeMe!2026'),
+        ]);
+
+        $this->ghana = User::create([
+            'company_id' => $company->id, 'name' => 'Ghana Desk', 'email' => 'ghana@techengysolutions.com',
+            'phone' => '+233 30 0000 0000', 'role' => 'ghana_operations', 'is_active' => true,
+            'email_verified_at' => now(), 'password' => bcrypt('ChangeMe!2026'),
+        ]);
+    }
+
+    /** Register an expected package the way an importer would. */
+    private function expectPackage(Customer $customer, string $tracking, string $method = 'air'): Package
+    {
+        $this->actingAs($this->admin)->post(route('packages.store'), [
+            'customer_id' => $customer->id,
+            'courier_tracking_number' => $tracking,
+            'shipping_method' => $method,
+            'description' => 'Goods for '.$customer->name,
+            'expected_quantity' => 1,
+        ])->assertRedirect();
+
+        return Package::where('courier_tracking_number', $tracking)->firstOrFail();
+    }
+
+    private function pasteList(User $user, array $trackings, ?int $warehouseId = null)
+    {
+        return $this->actingAs($user)->post(route('receive.bulk'), [
+            'warehouse_id' => $warehouseId ?? $this->warehouse->id,
+            'tracking_numbers' => implode("\n", $trackings),
+        ]);
+    }
+
+    /* ── The core flow ──────────────────────────────────────────────── */
+
+    public function test_pasting_a_packing_list_marks_every_registered_package_received(): void
+    {
+        $customers = Customer::limit(2)->get();
+        $this->expectPackage($customers[0], 'PL-0001');
+        $this->expectPackage($customers[1], 'PL-0002');
+
+        $this->pasteList($this->china, ['PL-0001', 'PL-0002'])->assertRedirect(route('receive.index'));
+
+        foreach (['PL-0001', 'PL-0002'] as $tracking) {
+            $package = Package::where('courier_tracking_number', $tracking)->firstOrFail();
+            $this->assertSame('received_verified_china', $package->current_status, $tracking.' was not received');
+            $this->assertNotNull($package->received_at);
+            $this->assertSame($this->china->id, $package->received_by);
+            $this->assertSame($this->warehouse->id, $package->warehouse_id);
+        }
+    }
+
+    public function test_only_tracking_numbers_are_required(): void
+    {
+        $customer = Customer::firstOrFail();
+        $package = $this->expectPackage($customer, 'PL-NO-DETAILS');
+
+        $this->pasteList($this->china, ['PL-NO-DETAILS'])->assertSessionHasNoErrors();
+
+        $package->refresh();
+        $this->assertSame('received_verified_china', $package->current_status);
+        $this->assertNull($package->actual_weight, 'weight must stay empty until staff record it');
+        $this->assertSame('unverified', $package->condition);
+    }
+
+    public function test_each_importer_gets_one_consolidated_message_listing_their_own_numbers(): void
+    {
+        $customers = Customer::limit(2)->get();
+        // Three packages for the first importer, one for the second.
+        $this->expectPackage($customers[0], 'PL-A1');
+        $this->expectPackage($customers[0], 'PL-A2');
+        $this->expectPackage($customers[0], 'PL-A3');
+        $this->expectPackage($customers[1], 'PL-B1');
+
+        Notification::query()->delete();
+        $this->pasteList($this->china, ['PL-A1', 'PL-A2', 'PL-A3', 'PL-B1']);
+
+        // Some seeded customers accept both WhatsApp and email, so count per
+        // channel: the rule is one message per channel, not one per package.
+        $first = Notification::where('customer_id', $customers[0]->id)
+            ->where('event_type', 'warehouse_receipt')->where('channel', 'whatsapp')->get();
+        $second = Notification::where('customer_id', $customers[1]->id)
+            ->where('event_type', 'warehouse_receipt')->where('channel', 'whatsapp')->get();
+
+        $this->assertCount(1, $first, 'an importer with three packages must get ONE message, not three');
+        $this->assertCount(1, $second);
+
+        $message = $first->first()->rendered_message;
+        $this->assertStringContainsString('PL-A1', $message);
+        $this->assertStringContainsString('PL-A2', $message);
+        $this->assertStringContainsString('PL-A3', $message);
+        $this->assertStringNotContainsString('PL-B1', $message, 'one importer must never see another importer\'s tracking numbers');
+    }
+
+    public function test_details_can_be_added_to_a_package_after_bulk_receipt(): void
+    {
+        $customer = Customer::firstOrFail();
+        $package = $this->expectPackage($customer, 'PL-LATER');
+        $this->pasteList($this->china, ['PL-LATER']);
+
+        $this->actingAs($this->china)->put(route('packages.update', $package), [
+            'actual_weight' => '12.5',
+            'length_cm' => '40',
+            'width_cm' => '30',
+            'height_cm' => '25',
+            'condition' => 'good',
+            'warehouse_location' => 'A-07',
+            'received_quantity' => 1,
+        ])->assertRedirect(route('packages.show', $package));
+
+        $package->refresh();
+        $this->assertSame('12.50', $package->actual_weight);
+        $this->assertSame('good', $package->condition);
+        $this->assertSame('A-07', $package->warehouse_location);
+        $this->assertSame('received_verified_china', $package->current_status, 'editing details must not change the status');
+
+        $this->assertDatabaseHas('status_histories', [
+            'package_id' => $package->id,
+            'note' => 'Package details updated',
+        ]);
+    }
+
+    /* ── Things that must not go wrong ──────────────────────────────── */
+
+    public function test_unregistered_numbers_are_reported_back_not_silently_dropped(): void
+    {
+        $customer = Customer::firstOrFail();
+        $this->expectPackage($customer, 'PL-KNOWN');
+
+        $this->pasteList($this->china, ['PL-KNOWN', 'PL-MYSTERY-1', 'PL-MYSTERY-2'])
+            ->assertSessionHas('bulk_result', function ($result) {
+                return $result['received'] === 1
+                    && $result['unmatched'] === ['PL-MYSTERY-1', 'PL-MYSTERY-2'];
+            });
+
+        $this->assertDatabaseMissing('packages', ['courier_tracking_number' => 'PL-MYSTERY-1']);
+    }
+
+    public function test_receiving_the_same_list_twice_does_not_duplicate_messages(): void
+    {
+        $customer = Customer::firstOrFail();
+        $this->expectPackage($customer, 'PL-TWICE');
+
+        $this->pasteList($this->china, ['PL-TWICE']);
+        $afterFirst = Notification::where('event_type', 'warehouse_receipt')->count();
+
+        $this->pasteList($this->china, ['PL-TWICE'])
+            ->assertSessionHas('bulk_result', fn ($result) => $result['received'] === 0);
+
+        $this->assertSame($afterFirst, Notification::where('event_type', 'warehouse_receipt')->count(),
+            'a second paste of the same list must not send again');
+    }
+
+    public function test_bulk_receipt_never_touches_another_companys_packages(): void
+    {
+        $customer = Customer::firstOrFail();
+        $package = $this->expectPackage($customer, 'PL-CROSS');
+
+        $other = \App\Models\Company::create(['name' => 'Rival Cargo', 'slug' => 'rival-cargo', 'status' => 'active']);
+        $otherWarehouse = Warehouse::create([
+            'company_id' => $other->id, 'name' => 'Rival Warehouse', 'code' => 'RIV-01',
+            'country_code' => 'CN', 'city' => 'Yiwu', 'timezone' => 'Asia/Shanghai',
+        ]);
+        $otherAdmin = User::create([
+            'company_id' => $other->id, 'name' => 'Rival Admin', 'email' => 'rival@example.com',
+            'phone' => '+233 20 111 1111', 'role' => 'company_admin', 'is_active' => true,
+            'email_verified_at' => now(), 'password' => bcrypt('ChangeMe!2026'),
+        ]);
+
+        // A legitimate admin of another company, using their own warehouse.
+        // Isolation means this simply does not match anything of theirs.
+        $this->pasteList($otherAdmin, ['PL-CROSS'], $otherWarehouse->id)
+            ->assertSessionHas('bulk_result', fn ($result) => $result['received'] === 0
+                && $result['unmatched'] === ['PL-CROSS']);
+
+        $this->assertSame('package_expected', $package->refresh()->current_status,
+            'another company must not be able to receive this package');
+        $this->assertSame(0, Notification::where('event_type', 'warehouse_receipt')
+            ->where('rendered_message', 'like', '%PL-CROSS%')->count(),
+            'another company must not trigger a message to this importer');
+    }
+
+    public function test_ghana_operations_staff_cannot_use_the_china_receiving_desk(): void
+    {
+        $customer = Customer::firstOrFail();
+        $this->expectPackage($customer, 'PL-GHANA');
+
+        $this->pasteList($this->ghana, ['PL-GHANA'])->assertForbidden();
+
+        $this->assertSame('package_expected', Package::where('courier_tracking_number', 'PL-GHANA')->firstOrFail()->current_status);
+    }
+
+    public function test_an_empty_or_garbage_paste_changes_nothing(): void
+    {
+        $before = Package::where('current_status', 'received_verified_china')->count();
+
+        $this->pasteList($this->china, ['   ', "\n", ',,,'])
+            ->assertSessionHasErrors('tracking_numbers')
+            ->assertSessionMissing('bulk_result');
+
+        $this->assertSame($before, Package::where('current_status', 'received_verified_china')->count(),
+            'a garbage paste must not receive anything');
+    }
+
+    public function test_separators_from_a_spreadsheet_or_notes_app_all_work(): void
+    {
+        $customers = Customer::limit(2)->get();
+        $this->expectPackage($customers[0], 'PL-SEP-1');
+        $this->expectPackage($customers[1], 'PL-SEP-2');
+
+        // Tabs (Excel), commas and stray spaces rather than clean newlines.
+        $this->actingAs($this->china)->post(route('receive.bulk'), [
+            'warehouse_id' => $this->warehouse->id,
+            'tracking_numbers' => "PL-SEP-1\tPL-SEP-2,  ",
+        ])->assertSessionHas('bulk_result', fn ($result) => $result['received'] === 2);
+    }
+
+    /* ── The Ghana handover ─────────────────────────────────────────── */
+
+    public function test_releasing_a_shipment_marks_packages_ready_for_collection(): void
+    {
+        $customer = Customer::firstOrFail();
+        $package = $this->expectPackage($customer, 'PL-READY');
+        $this->pasteList($this->china, ['PL-READY']);
+
+        $batch = ShipmentBatch::create([
+            'company_id' => $this->admin->company_id, 'reference' => 'AIR-TEST-01', 'shipping_method' => 'air',
+            'origin' => 'Guangzhou, China', 'destination' => 'Accra, Ghana', 'status' => 'open_for_assignment',
+            'created_by' => $this->admin->id,
+        ]);
+        $package->update(['shipment_batch_id' => $batch->id]);
+
+        // Walk the shipment to "released" the way Ghana operations would.
+        foreach (['scheduled', 'loading', 'loaded', 'departed_china', 'in_transit', 'arrived_ghana', 'customs_clearance', 'released'] as $ignored) {
+            $this->actingAs($this->admin)->post(route('batches.advance', $batch))->assertRedirect();
+            $batch->refresh();
+        }
+
+        $this->assertSame('released', $batch->status);
+        $this->assertSame('ready_for_collection', $package->refresh()->current_status,
+            'the importer must be able to reach a ready-for-collection state');
+    }
+
+    public function test_the_collection_message_tells_the_customer_their_goods_are_ready(): void
+    {
+        $customer = Customer::firstOrFail();
+        $package = $this->expectPackage($customer, 'PL-COLLECT');
+        $this->pasteList($this->china, ['PL-COLLECT']);
+
+        $batch = ShipmentBatch::create([
+            'company_id' => $this->admin->company_id, 'reference' => 'AIR-TEST-02', 'shipping_method' => 'air',
+            'origin' => 'Guangzhou, China', 'destination' => 'Accra, Ghana', 'status' => 'customs_clearance',
+            'created_by' => $this->admin->id,
+        ]);
+        $package->update(['shipment_batch_id' => $batch->id]);
+
+        Notification::query()->delete();
+        $this->actingAs($this->admin)->post(route('batches.advance', $batch));
+
+        $message = Notification::where('customer_id', $customer->id)->latest('id')->firstOrFail()->rendered_message;
+        $this->assertStringContainsString('READY FOR COLLECTION', $message);
+        $this->assertStringContainsString('PL-COLLECT', $message);
+        $this->assertStringNotContainsString('is now released', $message, 'customers must not be sent raw internal stage names');
+    }
+}

@@ -3,7 +3,6 @@ import {
     ArrowRight,
     Clock3,
     Info,
-    Lock,
     MessageCircle,
     Search,
     ShieldCheck,
@@ -131,9 +130,9 @@ export default function Login({ status }) {
                     </p>
 
                     <div className="cb-auth-alt">
-                        <span>Shipping company staff?</span>
-                        <Link className="cb-link" href={publicRoute('staff.login')}>
-                            <Lock size={15} /> Use the staff portal <ArrowRight size={15} />
+                        <span>Only checking one package?</span>
+                        <Link className="cb-link" href={publicRoute('tracking.home')}>
+                            <Search size={15} /> Track it without signing in <ArrowRight size={15} />
                         </Link>
                     </div>
                 </div>

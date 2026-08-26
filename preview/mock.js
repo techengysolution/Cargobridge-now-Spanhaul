@@ -72,6 +72,8 @@ const COMPONENTS = {
     tracking: 'Tracking/Show',
     login: 'Customer/Auth/Login',
     verify: 'Customer/Auth/Verify',
+    privacy: 'Legal/Privacy',
+    terms: 'Legal/Terms',
 };
 
 export const NAV = [
@@ -81,6 +83,8 @@ export const NAV = [
     { key: 'tracking-missing', label: 'Tracking · not found' },
     { key: 'login', label: 'Customer login' },
     { key: 'verify', label: 'OTP verify' },
+    { key: 'privacy', label: 'Privacy' },
+    { key: 'terms', label: 'Terms' },
 ];
 
 /** Build the Inertia page object for a given URL search string. */
@@ -105,6 +109,10 @@ export function buildPage(search = '') {
             component: COMPONENTS.tracking,
             props: { ...base.props, query, searched, package: found ? PACKAGE : null },
         };
+    }
+
+    if (key === 'privacy' || key === 'terms') {
+        return { ...base, component: COMPONENTS[key], props: { ...base.props } };
     }
 
     if (key === 'login') {
@@ -135,6 +143,8 @@ const ROUTE_MAP = {
     'tracking.home': '/?p=tracking',
     'tracking.show': '/?p=tracking',
     'marketing.about': '/?p=welcome',
+    'marketing.privacy': '/?p=privacy',
+    'marketing.terms': '/?p=terms',
     'customer.login': '/?p=login',
     'customer.verify': '/?p=verify',
     'customer.request-code': '/?p=verify',

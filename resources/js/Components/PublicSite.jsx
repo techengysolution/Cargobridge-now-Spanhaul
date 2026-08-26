@@ -17,12 +17,16 @@ import { useEffect, useState } from 'react';
 
 /* ════════════════════════════════════════════════════════════════════
    CargoBridge — shared public-site chrome.
-   Used by Welcome.jsx (marketing), Tracking/Show.jsx and the customer
-   OTP screens so every public surface looks like one product.
+   Used by the marketing site, public tracking, the customer OTP screens
+   and the legal pages, so every public surface looks like one product.
+
+   Every link produced here resolves on every page. Section links are
+   rewritten to absolute marketing-page URLs when the current page does
+   not contain those sections, so nothing renders as a dead anchor.
    ════════════════════════════════════════════════════════════════════ */
 
 /** Resolve a named route, but never throw if Ziggy is not booted
- *  (static previews, Storybook-style harnesses, unit renders). */
+ *  (static previews and unit renders). */
 export function publicRoute(name, params) {
     try {
         if (typeof route === 'function') return route(name, params);
@@ -31,6 +35,22 @@ export function publicRoute(name, params) {
     }
     return '#';
 }
+
+/**
+ * A section of the marketing page. On the marketing page itself the link
+ * is a plain in-page anchor; anywhere else it points at the marketing
+ * page so the link still goes somewhere real.
+ */
+export function sectionHref(anchor, onMarketingPage = false) {
+    return onMarketingPage ? anchor : `${publicRoute('marketing.about')}${anchor}`;
+}
+
+const NAV = [
+    { label: 'Track a package', anchor: '#track' },
+    { label: 'How it works', anchor: '#how' },
+    { label: 'Features', anchor: '#features' },
+    { label: 'Routes', anchor: '#routes' },
+];
 
 export function CargobridgeLogo({ dark = true, href = null }) {
     const mark = (
@@ -48,20 +68,14 @@ export function CargobridgeLogo({ dark = true, href = null }) {
     );
 
     const className = `cb-logo ${dark ? 'cb-logo-on-dark' : 'cb-logo-on-light'}`;
+    const visuallyHidden = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' };
 
     return href
-        ? <Link href={href} className={className}><span className="sr-only" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>CargoBridge home</span>{mark}</Link>
+        ? <Link href={href} className={className}><span style={visuallyHidden}>CargoBridge home</span>{mark}</Link>
         : <span className={className} role="img" aria-label="CargoBridge">{mark}</span>;
 }
 
-const NAV = [
-    { label: 'Track a package', anchor: '#track' },
-    { label: 'How it works', anchor: '#how' },
-    { label: 'Features', anchor: '#features' },
-    { label: 'Routes', anchor: '#routes' },
-];
-
-export function PublicHeader({ active = null, showNav = true }) {
+export function PublicHeader({ active = null, showNav = true, showStaffLink = false, marketing = false }) {
     const [open, setOpen] = useState(false);
 
     // Close the mobile drawer whenever we leave the page.
@@ -75,7 +89,11 @@ export function PublicHeader({ active = null, showNav = true }) {
                 {showNav && (
                     <nav className="cb-nav" aria-label="Main">
                         {NAV.map(item => (
-                            <a key={item.anchor} href={item.anchor} className={active === item.anchor ? 'active' : ''}>
+                            <a
+                                key={item.anchor}
+                                href={sectionHref(item.anchor, marketing)}
+                                className={active === item.anchor ? 'active' : ''}
+                            >
                                 {item.label}
                             </a>
                         ))}
@@ -83,9 +101,11 @@ export function PublicHeader({ active = null, showNav = true }) {
                 )}
 
                 <div className="cb-header-cta">
-                    <Link href={publicRoute('staff.login')} className="cb-btn cb-btn-ghost-dark cb-btn-sm">
-                        <Lock size={15} /> Staff portal
-                    </Link>
+                    {showStaffLink && (
+                        <Link href={publicRoute('staff.login')} className="cb-btn cb-btn-ghost-dark cb-btn-sm">
+                            <Lock size={15} /> Staff portal
+                        </Link>
+                    )}
                     <Link href={publicRoute('customer.login')} className="cb-btn cb-btn-gold cb-btn-sm">
                         Customer portal <ArrowRight size={15} />
                     </Link>
@@ -103,25 +123,33 @@ export function PublicHeader({ active = null, showNav = true }) {
             </div>
 
             <div className={`cb-mobile-nav ${open ? 'open' : ''}`}>
-                {showNav && NAV.map(item => <a key={item.anchor} href={item.anchor} onClick={() => setOpen(false)}>{item.label}</a>)}
+                {showNav && NAV.map(item => (
+                    <a key={item.anchor} href={sectionHref(item.anchor, marketing)} onClick={() => setOpen(false)}>
+                        {item.label}
+                    </a>
+                ))}
                 <Link href={publicRoute('customer.login')} className="cb-btn cb-btn-gold" onClick={() => setOpen(false)}>
                     Customer portal <ArrowRight size={15} />
                 </Link>
-                <Link href={publicRoute('staff.login')} className="cb-btn cb-btn-ghost-dark" onClick={() => setOpen(false)}>
-                    <Lock size={15} /> Staff portal
-                </Link>
+                {showStaffLink && (
+                    <Link href={publicRoute('staff.login')} className="cb-btn cb-btn-ghost-dark" onClick={() => setOpen(false)}>
+                        <Lock size={15} /> Staff portal
+                    </Link>
+                )}
             </div>
         </header>
     );
 }
 
-export function PublicFooter() {
+export function PublicFooter({ showStaffLink = false, marketing = false }) {
+    const year = new Date().getFullYear();
+
     return (
         <footer className="cb-footer">
             <div className="cb-shell">
                 <div className="cb-footer-grid">
                     <div className="cb-footer-brand">
-                        <CargobridgeLogo dark />
+                        <CargobridgeLogo dark href={publicRoute('tracking.home')} />
                         <p>
                             Shipment visibility and customer communication for shipping companies
                             moving cargo from China to Ghana.
@@ -131,38 +159,41 @@ export function PublicFooter() {
                     <div className="cb-footer-col">
                         <h4>Customers</h4>
                         <ul>
-                            <li><a href="#track">Track a package</a></li>
+                            <li><a href={sectionHref('#track', marketing)}>Track a package</a></li>
                             <li><Link href={publicRoute('customer.login')}>Sign in to my shipments</Link></li>
-                            <li><a href="#how">How tracking works</a></li>
+                            <li><a href={sectionHref('#how', marketing)}>How tracking works</a></li>
                         </ul>
                     </div>
 
                     <div className="cb-footer-col">
                         <h4>Shipping companies</h4>
                         <ul>
-                            <li><a href="#features">What you get</a></li>
-                            <li><a href="#routes">Routes and lanes</a></li>
-                            <li><Link href={publicRoute('staff.login')}>Staff sign in</Link></li>
+                            <li><a href={sectionHref('#features', marketing)}>What you get</a></li>
+                            <li><a href={sectionHref('#routes', marketing)}>Routes and lanes</a></li>
+                            <li><Link href={publicRoute('marketing.about')}>About CargoBridge</Link></li>
+                            {showStaffLink && <li><Link href={publicRoute('staff.login')}>Staff sign in</Link></li>}
                         </ul>
                     </div>
 
                     <div className="cb-footer-col">
-                        <h4>Support</h4>
+                        <h4>Support &amp; legal</h4>
                         <ul>
-                            <li><a href="#support">Contact support</a></li>
-                            <li><a href="#support">Report a problem</a></li>
+                            <li><a href={sectionHref('#support', marketing)}>Contact support</a></li>
+                            <li><Link href={publicRoute('customer.login')}>Report a problem</Link></li>
+                            <li><Link href={publicRoute('marketing.privacy')}>Privacy notice</Link></li>
+                            <li><Link href={publicRoute('marketing.terms')}>Terms of service</Link></li>
                         </ul>
                     </div>
                 </div>
 
                 <div className="cb-footer-bottom">
-                    <span>© {new Date().getFullYear()} CargoBridge · TechEngy Solutions</span>
+                    <span>© {year} CargoBridge · TechEngy Solutions</span>
                     <span className="sep">·</span>
                     <span>China–Ghana shipment visibility</span>
                     <span className="sep">·</span>
-                    <span>Privacy</span>
+                    <Link href={publicRoute('marketing.privacy')}>Privacy</Link>
                     <span className="sep">·</span>
-                    <span>Terms</span>
+                    <Link href={publicRoute('marketing.terms')}>Terms</Link>
                 </div>
             </div>
         </footer>
@@ -204,7 +235,7 @@ export function SectionHead({ eyebrow, title, lead, center = false }) {
     );
 }
 
-export function SupportCta({ id = 'support' }) {
+export function SupportCta({ id = 'support', marketing = false }) {
     return (
         <section className="cb-cta" id={id}>
             <div className="cb-shell cb-cta-inner">
@@ -219,7 +250,7 @@ export function SupportCta({ id = 'support' }) {
                     </p>
                 </div>
                 <div className="cb-cta-actions">
-                    <a className="cb-btn cb-btn-gold" href="#track">Track a package</a>
+                    <a className="cb-btn cb-btn-gold" href={sectionHref('#track', marketing)}>Track a package</a>
                     <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('customer.login')}>
                         <Building2 size={16} /> Open my shipments
                     </Link>

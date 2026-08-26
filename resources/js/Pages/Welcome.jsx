@@ -178,7 +178,9 @@ export default function Welcome() {
                 />
             </Head>
 
-            <PublicHeader active="#track" />
+            // The marketing page is read by shipping companies, so it is the one
+            // public surface that signposts the staff portal.
+            <PublicHeader active="#track" showStaffLink marketing />
 
             {/* ── Hero ─────────────────────────────────────────────── */}
             <section className="cb-hero" id="track">
@@ -341,8 +343,8 @@ export default function Welcome() {
                 </div>
             </section>
 
-            <SupportCta />
-            <PublicFooter />
+            <SupportCta marketing />
+            <PublicFooter showStaffLink marketing />
         </div>
     );
 }

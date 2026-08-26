@@ -99,7 +99,7 @@ export default function Show({ query, searched, package: pkg }) {
             <PublicHeader />
 
             {/* ── Search hero ──────────────────────────────────────── */}
-            <section className="cb-hero cb-track-hero">
+            <section className="cb-hero cb-track-hero" id="track">
                 <div className="cb-shell cb-track-hero-inner">
                     <span className="cb-eyebrow cb-eyebrow-on-dark">Shipment visibility</span>
 

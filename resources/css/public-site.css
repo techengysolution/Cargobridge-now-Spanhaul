@@ -1791,3 +1791,102 @@
   .cb-header, .cb-footer, .cb-preview-banner, .cb-hero::after { display: none !important; }
   .cb-hero, .cb-cta, .cb-footer { background: #fff !important; color: #000 !important; }
 }
+
+/* ── 19. Legal pages ──────────────────────────────────────────────── */
+
+.cb-legal { background: var(--cb-paper); padding-block: clamp(40px, 5vw, 68px) clamp(64px, 8vw, 104px); }
+
+.cb-legal-inner {
+  max-width: 780px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.cb-legal-back { margin-bottom: 12px; }
+
+.cb-legal-title { margin-top: 4px; }
+
+.cb-legal-updated {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--cb-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.cb-legal-body {
+  width: 100%;
+  margin-top: 18px;
+  padding: clamp(24px, 4vw, 42px);
+  border-radius: var(--cb-r-lg);
+  background: var(--cb-white);
+  border: 1px solid var(--cb-line);
+  box-shadow: var(--cb-shadow-1);
+}
+
+.cb-legal-body > p:first-child { margin-top: 0; }
+
+.cb-legal-body p {
+  margin: 0 0 14px;
+  font-size: 15px;
+  line-height: 1.72;
+  color: var(--cb-text-2);
+}
+
+.cb-legal-body p:last-child { margin-bottom: 0; }
+
+.cb-legal-body strong { color: var(--cb-text); font-weight: 700; }
+
+.cb-legal-body ul {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cb-legal-body li {
+  position: relative;
+  padding-left: 20px;
+  font-size: 14.5px;
+  line-height: 1.62;
+  color: var(--cb-text-2);
+}
+
+.cb-legal-body li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: .62em;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--cb-gold);
+}
+
+.cb-legal-section { padding-top: 26px; margin-top: 26px; border-top: 1px solid var(--cb-line); }
+.cb-legal-section:first-of-type { padding-top: 0; margin-top: 0; border-top: 0; }
+
+.cb-legal-section h2 {
+  font-family: var(--cb-display);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--cb-text);
+  margin: 0 0 12px;
+}
+
+/* Footer legal links sit inline with plain text, so they need their own weight. */
+.cb-footer-bottom a {
+  color: var(--cb-on-dark-2);
+  text-decoration: none;
+  transition: color .18s var(--cb-ease);
+}
+
+.cb-footer-bottom a:hover { color: var(--cb-gold); }
+
+@media (max-width: 620px) {
+  .cb-legal-body { padding: 22px 18px; }
+}

@@ -28,6 +28,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'company.staff' => \App\Http\Middleware\EnsureCompanyStaff::class,
             'staff.role' => \App\Http\Middleware\EnsureRole::class,
             'customer.auth' => \App\Http\Middleware\EnsureCustomerAuthenticated::class,
+            'internal.portal' => \App\Http\Middleware\ConfineToInternalPortals::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

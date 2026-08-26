@@ -35,6 +35,8 @@ Route::domain($customerDomain)->group(function () {
     // same SSL + public_html as the tracking site; move it to the apex
     // domain whenever techengysolutions.com is pointed at this app.
     Route::get('/about', fn () => Inertia::render('Welcome'))->name('marketing.about');
+    Route::get('/privacy', fn () => Inertia::render('Legal/Privacy'))->name('marketing.privacy');
+    Route::get('/terms', fn () => Inertia::render('Legal/Terms'))->name('marketing.terms');
     Route::get('/login', [CustomerPortalController::class, 'login'])->name('customer.login');
     Route::post('/request-code', [CustomerPortalController::class, 'requestCode'])->middleware('throttle:5,1')->name('customer.request-code');
     Route::get('/verify', [CustomerPortalController::class, 'verify'])->name('customer.verify');
@@ -123,12 +125,16 @@ Route::domain($legacyDomain)->group(function () {
     Route::get('/{path?}', [PortalRedirectController::class, 'customerLegacy'])->where('path', '.*');
 });
 
-// Password-reset and profile endpoints remain host-aware and work on the owner
-// or staff host that initiated the request.
-Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-});
+// Staff sign-in, password reset and profile management belong to the two
+// internal portals only. These routes sit outside the Route::domain() groups
+// above, so without this the customer tracking host — and any unrecognised
+// host such as the apex domain — would serve a staff sign-in page.
+Route::middleware('internal.portal')->group(function () {
+    Route::middleware('auth')->group(function () {
+        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    });
 
-require __DIR__.'/auth.php';
+    require __DIR__.'/auth.php';
+});

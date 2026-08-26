@@ -131,7 +131,7 @@ assert('renders all 6 feature cards', q('.cb-card').length >= 6, `found ${q('.cb
 assert('renders 3 route lanes', q('.cb-lane').length === 3, `found ${q('.cb-lane').length}`);
 assert('renders header + footer chrome', q('.cb-header').length === 1 && q('.cb-footer').length === 1);
 assert('links the customer portal to customer.login', [...q('a')].some(a => a.getAttribute('href') === '/?p=login'));
-assert('links the staff portal to staff.login', [...q('a')].some(a => a.getAttribute('href') === '/?p=welcome'));
+assert('signposts the staff portal for shipping companies', text().includes('Staff portal'));
 
 /* ── 2. Tracking — first visit ─────────────────────────────────────── */
 
@@ -142,6 +142,8 @@ await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking
 assert('renders the search field', q('#cb-track-input').length === 1);
 assert('submits disabled while the query is empty', q('.cb-track-search button')[0].disabled === true);
 assert('shows the explainer, not a result', q('.cb-result-card').length === 0 && text().includes('Every stage, recorded once'));
+assert('offers customers no door into the staff portal', !/staff/i.test(text()),
+    'the word "staff" appears on the customer tracking page');
 
 /* ── 3. Tracking — package found ───────────────────────────────────── */
 
@@ -184,6 +186,8 @@ await act(async () => {
 });
 
 assert('captures the typed number', phoneInput.value === '+233 24 000 0000', `value was "${phoneInput.value}"`);
+assert('customer sign-in offers no staff link', !/staff/i.test(text()),
+    'the customer sign-in page still mentions staff');
 
 await act(async () => {
     container.querySelector('form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
@@ -289,11 +293,53 @@ assert('customer dashboard still renders', q('.customer-welcome').length === 1);
 assert('customer dashboard still renders package rows', q('.customer-package-row').length === 1);
 assert('customer dashboard keeps interpolated status classes', q('.status-info').length >= 1);
 
+/* ── 9. Dead-link audit across every public page ──────────────────────
+   A link that goes nowhere is a bug. For each public page we collect
+   every rendered href and require that in-page anchors point at an
+   element that actually exists on that page, and that nothing is a bare
+   "#" placeholder. */
+
+console.log('\nDead-link audit — every href on every public page');
+
+const PUBLIC_PAGES = [
+    { key: 'welcome', component: '/resources/js/Pages/Welcome.jsx', label: 'marketing site' },
+    { key: 'tracking', component: '/resources/js/Pages/Tracking/Show.jsx', label: 'tracking (first visit)' },
+    { key: 'tracking-found', component: '/resources/js/Pages/Tracking/Show.jsx', label: 'tracking (result)' },
+    { key: 'tracking-missing', component: '/resources/js/Pages/Tracking/Show.jsx', label: 'tracking (not found)' },
+    { key: 'login', component: '/resources/js/Pages/Customer/Auth/Login.jsx', label: 'customer sign-in' },
+    { key: 'verify', component: '/resources/js/Pages/Customer/Auth/Verify.jsx', label: 'OTP verify' },
+    { key: 'privacy', component: '/resources/js/Pages/Legal/Privacy.jsx', label: 'privacy notice' },
+    { key: 'terms', component: '/resources/js/Pages/Legal/Terms.jsx', label: 'terms of service' },
+];
+
+let totalLinks = 0;
+let deadLinks = 0;
+
+for (const page of PUBLIC_PAGES) {
+    await renderPage(page.component, buildPage(`?p=${page.key}`).props);
+
+    const hrefs = [...container.querySelectorAll('a')].map(anchor => anchor.getAttribute('href'));
+    totalLinks += hrefs.length;
+
+    const dead = hrefs.filter(href => {
+        if (href === null || href === '' || href === '#') return true;
+        if (href.startsWith('#')) return !container.querySelector(href);
+        return false;
+    });
+
+    deadLinks += dead.length;
+    assert(
+        `${page.label}: all ${hrefs.length} links resolve`,
+        dead.length === 0,
+        `dead -> ${dead.join(', ')}`
+    );
+}
+
 /* ── done ──────────────────────────────────────────────────────────── */
 
 await vite.close();
 
-console.log(`\n${checks - failures}/${checks} checks passed`);
+console.log(`\n${checks - failures}/${checks} checks passed · ${totalLinks} links audited, ${deadLinks} dead`);
 if (failures) {
     console.log(`${failures} FAILED`);
     process.exit(1);

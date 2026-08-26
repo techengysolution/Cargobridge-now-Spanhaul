@@ -107,19 +107,34 @@ if ($appRoot && is_dir($appRoot)) {
         is_file($routes) && str_contains((string) file_get_contents($routes), 'marketing.about') ? 'ok' : 'bad',
     ];
 
-    /* Cached files that would hide the update. */
-    $cached = 0;
-    foreach (['bootstrap/cache', 'storage/framework/views'] as $relative) {
+    /* Only the config/route cache can hide an update. Compiled views are
+       regenerated on every page visit and are always present once anyone
+       has looked at the site — they are harmless, so they get their own,
+       non-alarming row. */
+    $configCache = 0;
+    $viewCache = 0;
+    foreach (['bootstrap/cache' => &$configCache, 'storage/framework/views' => &$viewCache] as $relative => &$target) {
         $dir = $appRoot.'/'.$relative;
         if (is_dir($dir)) {
             foreach (scandir($dir) ?: [] as $entry) {
                 if (str_ends_with($entry, '.php')) {
-                    $cached++;
+                    $target++;
                 }
             }
         }
     }
-    $rows[] = ['Cached files still present', $cached.' file(s)'.($cached ? ' — these can hide an update' : ''), $cached ? 'warn' : 'ok'];
+    unset($target);
+
+    $rows[] = [
+        'Config / route cache',
+        $configCache.' file(s)'.($configCache ? ' — these CAN hide an update' : ' — clear, update is live'),
+        $configCache ? 'warn' : 'ok',
+    ];
+    $rows[] = [
+        'Compiled views',
+        $viewCache.' file(s) — normal; they regenerate whenever a page loads',
+        'ok',
+    ];
 
     /* Backups made by the installer. */
     $backups = [];

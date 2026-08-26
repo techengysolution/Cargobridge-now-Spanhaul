@@ -683,3 +683,6 @@ tr.row-muted { opacity: .58; }
 }
 
 .assign-suggestion > span { flex: 1; min-width: 180px; }
+
+.bulk-result-block.success { background: var(--teal-soft); border-color: #bfe6d8; }
+.bulk-result-block.success h3 { color: #0a7d5f; }

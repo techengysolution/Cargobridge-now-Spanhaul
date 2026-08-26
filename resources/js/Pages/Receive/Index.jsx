@@ -74,7 +74,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses }
                     <span className="bulk-head-icon"><ClipboardList size={20} /></span>
                     <span className="bulk-head-copy">
                         <h2>Receive a whole packing list</h2>
-                        <p>Paste the tracking numbers. Only the numbers are needed — weight and measurements are added later.</p>
+                        <p>Paste one tracking number per line, or copy the tracking + shipping-mark columns straight from your sheet. A matching mark assigns the package to its importer automatically.</p>
                     </span>
                     <span className="bulk-head-toggle">{bulkOpen ? 'Hide' : 'Open'}</span>
                 </button>
@@ -102,7 +102,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses }
                                 rows={8}
                                 value={bulkForm.data.tracking_numbers}
                                 onChange={event => bulkForm.setData('tracking_numbers', event.target.value)}
-                                placeholder={'YT893472501CN\nCN000000000893472502\nCN000000000893472503'}
+                                placeholder={'Paste one tracking number per line,\nor copy two spreadsheet columns:\n\nYT893472501CN\tC-0042\nCN000000000893472502\tC-0007'}
                             />
                         </FormField>
 
@@ -130,6 +130,16 @@ export default function Index({ tracking, matchedPackage, searched, warehouses }
                             </p>
                         </div>
                     </div>
+
+                    {bulkResult.assigned?.length > 0 && (
+                        <div className="bulk-result-block success">
+                            <h3><CheckCircle2 size={15} /> Matched to an importer by shipping mark ({bulkResult.assigned.length})</h3>
+                            <p>These were received and attached to their owner automatically, and each owner was notified.</p>
+                            <div className="bulk-chips">
+                                {bulkResult.assigned.map(item => <span key={item.tracking}>{item.tracking} → {item.customer}</span>)}
+                            </div>
+                        </div>
+                    )}
 
                     {bulkResult.unmatched?.length > 0 && (
                         <div className="bulk-result-block danger">

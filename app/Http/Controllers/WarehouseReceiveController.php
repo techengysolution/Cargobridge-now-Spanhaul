@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Customer;
 use App\Models\Package;
 use App\Models\Warehouse;
 use App\Services\CustomerNotificationService;
@@ -54,77 +55,159 @@ class WarehouseReceiveController extends Controller
      * WhatsApp message listing their own numbers. Anything unmatched is
      * reported back so staff can chase it.
      */
+    /**
+     * Receive a whole packing list at once.
+     *
+     * Two paste formats are accepted:
+     *   - one tracking number per line (or comma/space separated), or
+     *   - two spreadsheet columns pasted together, i.e. "TRACK<tab>MARK" per
+     *     line, where MARK is the shipping mark on the carton (usually the
+     *     importer's own code).
+     *
+     * With a mark, an unregistered package is matched straight to its
+     * importer and they are notified. Without a match it is still recorded
+     * as received, unassigned, so staff can attach it later.
+     */
     public function bulk(Request $request, PackageWorkflowService $workflow, CustomerNotificationService $notifications): RedirectResponse
     {
         $companyId = (int) $request->user()->company_id;
 
         $data = $request->validate([
             'warehouse_id' => ['required', Rule::exists('warehouses', 'id')->where('company_id', $companyId)],
-            'tracking_numbers' => ['required', 'string', 'max:20000'],
+            'tracking_numbers' => ['required', 'string', 'max:30000'],
         ]);
 
-        // Accept newlines, commas, semicolons, tabs or spaces as separators so
-        // a copy straight from Excel or a notes app works unchanged.
-        $numbers = collect(preg_split('/[\s,;]+/', $data['tracking_numbers']))
-            ->map(fn ($number) => trim((string) $number))
-            ->filter(fn ($number) => $number !== '')
-            ->unique()
-            ->values();
+        $rows = $this->parsePackingList($data['tracking_numbers']);
 
-        if ($numbers->isEmpty()) {
+        if ($rows->isEmpty()) {
             return back()->withErrors(['tracking_numbers' => 'Enter at least one tracking number.'])->withInput();
         }
-
-        if ($numbers->count() > 500) {
-            return back()->withErrors(['tracking_numbers' => 'Paste at most 500 tracking numbers at a time.'])->withInput();
+        if ($rows->count() > 500) {
+            return back()->withErrors(['tracking_numbers' => 'Paste at most 500 rows at a time.'])->withInput();
         }
 
+        $warehouse = Warehouse::where('company_id', $companyId)->findOrFail((int) $data['warehouse_id']);
+        $customers = Customer::where('company_id', $companyId)->where('is_active', true)->get();
+
         $existing = Package::where('company_id', $companyId)
-            ->whereIn('courier_tracking_number', $numbers)
+            ->whereIn('courier_tracking_number', $rows->pluck('tracking'))
             ->with('customer')
             ->get()
             ->keyBy('courier_tracking_number');
 
-        $receivable = $existing->filter(fn (Package $package) => $package->current_status === 'package_expected')->values();
+        $received = collect();
+        $alreadyReceived = collect();
+        $autoAssigned = collect();
+        $unassigned = collect();
 
-        $alreadyReceived = $existing
-            ->reject(fn (Package $package) => $package->current_status === 'package_expected')
-            ->map(fn (Package $package) => ['tracking' => $package->courier_tracking_number, 'status' => $package->current_status])
-            ->values()
-            ->all();
+        foreach ($rows as $row) {
+            $tracking = $row['tracking'];
+            $mark = $row['mark'];
 
-        $unmatchedNumbers = $numbers->reject(fn ($number) => $existing->has($number))->values();
+            if ($existing->has($tracking)) {
+                $package = $existing->get($tracking);
+                if ($package->current_status === 'package_expected') {
+                    $received->push($package);
+                } else {
+                    $alreadyReceived->push(['tracking' => $tracking, 'status' => $package->current_status]);
+                }
+                continue;
+            }
 
-        $warehouse = Warehouse::where('company_id', $companyId)->findOrFail((int) $data['warehouse_id']);
+            // Not registered. Try to match by shipping mark to an importer.
+            $match = $mark ? $this->matchCustomer($customers, $mark) : null;
 
-        $receivedCount = $receivable->isEmpty() ? 0 : $workflow->receiveBulk($receivable, $warehouse->id);
-        $messageCount = $receivable->isEmpty() ? 0 : $notifications->sendBulkReceipt($receivable, $warehouse->name);
+            if ($match) {
+                $package = $workflow->createReceivedUnassigned([
+                    'company_id' => $companyId,
+                    'courier_tracking_number' => $tracking,
+                    'shipping_mark' => $mark,
+                    'warehouse_id' => $warehouse->id,
+                    'description' => 'Received from packing list',
+                ]);
+                $workflow->assignToCustomer($package, $match);
+                $autoAssigned->push(['tracking' => $tracking, 'customer' => $match->name]);
+            } else {
+                $package = $workflow->createReceivedUnassigned([
+                    'company_id' => $companyId,
+                    'courier_tracking_number' => $tracking,
+                    'shipping_mark' => $mark,
+                    'warehouse_id' => $warehouse->id,
+                    'description' => 'Unregistered cargo',
+                ]);
+                $unassigned->push(['tracking' => $tracking, 'id' => $package->id, 'mark' => $mark]);
+            }
+        }
 
-        // Nothing that lands in the warehouse goes unrecorded: every pasted
-        // number with no matching registration is still saved as received,
-        // without a customer, so staff can match it to its owner afterwards.
-        $unassigned = $unmatchedNumbers->map(fn ($number) => $workflow->createReceivedUnassigned([
-            'company_id' => $companyId,
-            'courier_tracking_number' => $number,
-            'warehouse_id' => $warehouse->id,
-            'description' => 'Unregistered cargo',
-        ]))->map(fn (Package $package) => ['tracking' => $package->courier_tracking_number, 'id' => $package->id])->all();
+        $receivedCount = $received->isEmpty() ? 0 : $workflow->receiveBulk($received, $warehouse->id);
+        $messageCount = 0;
+        if ($received->isNotEmpty()) {
+            $messageCount += $notifications->sendBulkReceipt($received, $warehouse->name);
+        }
+        // Each auto-assigned package already queued its own message on assign.
+        $messageCount += $autoAssigned->count();
 
         $summary = collect([
-            $receivedCount.' package(s) matched and received',
-            $messageCount.' customer message(s) queued',
-            count($unassigned) ? count($unassigned).' received, awaiting importer match' : null,
-            count($alreadyReceived) ? count($alreadyReceived).' already received' : null,
-        ])->filter()->implode(' · ');
+            $receivedCount ? $receivedCount.' matched and received' : null,
+            $autoAssigned->count() ? $autoAssigned->count().' matched to an importer by mark' : null,
+            $unassigned->count() ? $unassigned->count().' received, awaiting match' : null,
+            $messageCount ? $messageCount.' message(s) queued' : null,
+            $alreadyReceived->count() ? $alreadyReceived->count().' already received' : null,
+        ])->filter()->implode(' · ') ?: 'Nothing to receive.';
 
         return redirect()->route('receive.index')
             ->with('success', $summary)
             ->with('bulk_result', [
                 'received' => $receivedCount,
                 'messages' => $messageCount,
-                'already_received' => $alreadyReceived,
-                'unmatched' => $unassigned,
+                'assigned' => $autoAssigned->all(),
+                'unmatched' => $unassigned->all(),
+                'already_received' => $alreadyReceived->all(),
             ]);
+    }
+
+    /**
+     * Turn a pasted packing list into rows of ['tracking' => ..., 'mark' => ...].
+     *
+     * A tab on a line means two spreadsheet columns were copied together, so
+     * the text after the first tab is the shipping mark. Any other separator
+     * (newline, comma, semicolon, space) splits single-column tracking numbers.
+     */
+    private function parsePackingList(string $raw)
+    {
+        return collect(explode("\n", $raw))
+            ->map(fn ($line) => trim($line))
+            ->filter(fn ($line) => $line !== '')
+            ->flatMap(function ($line) {
+                if (str_contains($line, "\t")) {
+                    $parts = array_map('trim', explode("\t", $line));
+                    $tracking = (string) ($parts[0] ?? '');
+                    $mark = trim(implode(' ', array_slice($parts, 1)));
+                    return $tracking !== '' ? [['tracking' => $tracking, 'mark' => $mark !== '' ? $mark : null]] : [];
+                }
+
+                // Single column: every token on the line is its own tracking number.
+                return collect(preg_split('/[\s,;]+/', $line))
+                    ->map(fn ($t) => trim($t))
+                    ->filter(fn ($t) => $t !== '')
+                    ->map(fn ($t) => ['tracking' => $t, 'mark' => null])
+                    ->all();
+            })
+            ->unique('tracking')
+            ->values();
+    }
+
+    /** Match a shipping mark to an importer, by their customer code. */
+    private function matchCustomer($customers, string $mark): ?Customer
+    {
+        $mark = trim($mark);
+        if ($mark === '') {
+            return null;
+        }
+
+        return $customers->first(fn (Customer $customer) =>
+            strcasecmp((string) $customer->customer_code, $mark) === 0
+        );
     }
 
     public function unidentified(Request $request, PackageWorkflowService $workflow): RedirectResponse

@@ -256,17 +256,21 @@ class PackingListReceiveTest extends TestCase
             'a garbage paste must not receive anything');
     }
 
-    public function test_separators_from_a_spreadsheet_or_notes_app_all_work(): void
+    public function test_single_column_separators_still_work_without_marks(): void
     {
         $customers = Customer::limit(2)->get();
         $this->expectPackage($customers[0], 'PL-SEP-1');
         $this->expectPackage($customers[1], 'PL-SEP-2');
 
-        // Tabs (Excel), commas and stray spaces rather than clean newlines.
+        // Comma + stray spaces on one line and a second line — no tabs, so no marks.
         $this->actingAs($this->china)->post(route('receive.bulk'), [
             'warehouse_id' => $this->warehouse->id,
-            'tracking_numbers' => "PL-SEP-1\tPL-SEP-2,  ",
+            'tracking_numbers' => "PL-SEP-1,  PL-SEP-2",
         ])->assertSessionHas('bulk_result', fn ($result) => $result['received'] === 2);
+
+        foreach (['PL-SEP-1', 'PL-SEP-2'] as $tracking) {
+            $this->assertSame('received_verified_china', Package::where('courier_tracking_number', $tracking)->firstOrFail()->current_status);
+        }
     }
 
     /* ── Attaching cargo to a shipment ─────────────────────────────── */
@@ -448,5 +452,44 @@ class PackingListReceiveTest extends TestCase
             ->assertSessionHasErrors('customer_id'); // the rival's customer is invisible to this company
 
         $this->assertNull($package->refresh()->customer_id);
+    }
+
+    public function test_two_column_paste_assigns_unregistered_cargo_by_shipping_mark(): void
+    {
+        $company = Company::create(['name' => 'Mark Cargo', 'slug' => 'mark-cargo', 'status' => 'active']);
+        $admin = User::create([
+            'company_id' => $company->id, 'name' => 'Mark Admin', 'email' => 'mark@example.com',
+            'phone' => '+233 20 444 5555', 'role' => 'company_admin', 'is_active' => true,
+            'email_verified_at' => now(), 'password' => bcrypt('ChangeMe!2026'),
+        ]);
+        $known = Customer::create([
+            'company_id' => $company->id, 'customer_code' => 'C-0042', 'name' => 'Ama Boateng',
+            'phone' => '+233 24 555 6666', 'communication_consent' => true, 'consent_recorded_at' => now(), 'is_active' => true,
+        ]);
+        Warehouse::create(['company_id' => $company->id, 'name' => 'Mark WH', 'code' => 'MK-01', 'country_code' => 'CN', 'city' => 'Guangzhou', 'timezone' => 'Asia/Shanghai']);
+        $wh = $company->warehouses()->first();
+
+        Notification::query()->delete();
+
+        $this->actingAs($admin)->post(route('receive.bulk'), [
+            'warehouse_id' => $wh->id,
+            'tracking_numbers' => "TRK-1\tC-0042\nTRK-2\tC-9999\nTRK-3",
+        ])->assertSessionHas('bulk_result', function ($r) {
+            return count($r['assigned']) === 1
+                && $r['assigned'][0]['tracking'] === 'TRK-1'
+                && $r['assigned'][0]['customer'] === 'Ama Boateng'
+                && count($r['unmatched']) === 2;
+        });
+
+        $one = Package::where('courier_tracking_number', 'TRK-1')->firstOrFail();
+        $this->assertSame($known->id, $one->customer_id, 'a matching mark must assign the package to its importer');
+        $this->assertSame('received_verified_china', $one->current_status);
+
+        $two = Package::where('courier_tracking_number', 'TRK-2')->firstOrFail();
+        $this->assertNull($two->customer_id, 'an unmatched mark stays unassigned');
+        $this->assertSame('C-9999', $two->shipping_mark, 'the mark is kept for later manual matching');
+
+        $this->assertSame(1, Notification::where('customer_id', $known->id)->where('event_type', 'warehouse_receipt')->where('channel', 'whatsapp')->count(),
+            'the matched importer is notified once');
     }
 }

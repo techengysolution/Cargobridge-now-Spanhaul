@@ -148,6 +148,20 @@ if ($appRoot && is_dir($appRoot)) {
             }
         }
     }
+    /* The features this release ships, checked against the app folder. */
+    $read = fn ($path) => is_file($path) ? (string) file_get_contents($path) : '';
+    $checks = [
+        ['Company self-service settings', is_file($appRoot.'/app/Http/Controllers/CompanySettingsController.php')],
+        ['Companies manage own importers', str_contains($read($appRoot.'/app/Http/Controllers/CustomerController.php'), 'public function toggle')],
+        ['Packing-list bulk receive', str_contains($read($appRoot.'/app/Http/Controllers/WarehouseReceiveController.php'), 'public function bulk')],
+        ['Attach received cargo to a shipment', str_contains($read($appRoot.'/app/Http/Controllers/ShipmentBatchController.php'), 'public function attach')],
+        ['Ready-for-collection step', str_contains($read($appRoot.'/app/Http/Controllers/ShipmentBatchController.php'), 'ready_for_collection')],
+        ['Unregistered-cargo matching (shipping mark)', is_file($appRoot.'/database/migrations/2026_08_26_000100_add_shipping_mark_to_packages.php')],
+    ];
+    foreach ($checks as [$label, $present]) {
+        $rows[] = [$label, $present ? 'installed' : 'NOT installed', $present ? 'ok' : 'bad'];
+    }
+
     $rows[] = ['Backups made by the installer', $backups ? implode(', ', $backups) : 'none found', $backups ? 'ok' : 'warn'];
 }
 

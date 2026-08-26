@@ -204,7 +204,18 @@ try {
         $copied[] = $relative;
     }
 
-    /* ── 4. Clear caches ─────────────────────────────────────────── */
+    /* ── 4. Run database migrations (best effort) then clear caches ── */
+
+    $migrateNote = 'Database migration skipped — this host does not allow it. Run "php artisan migrate --force" once from the app folder.';
+    $disabled = explode(',', strtolower((string) ini_get('disable_functions')));
+    if (function_exists('exec') && ! in_array('exec', $disabled, true)) {
+        $output = [];
+        @exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg($appRoot.'/artisan').' migrate --force 2>&1', $output, $status);
+        $migrateNote = $status === 0
+            ? 'Database migrations ran successfully.'
+            : 'Database migration reported a problem: '.trim(implode(' ', array_slice($output, -2)));
+    }
+    $notes[] = $migrateNote;
 
     $cleared = clearLaravelCaches($appRoot);
     $notes[] = 'Cleared '.$cleared.' cached file(s), so the new rules apply immediately.';

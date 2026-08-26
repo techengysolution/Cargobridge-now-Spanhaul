@@ -215,6 +215,13 @@ try {
         @unlink($folder.'/'.ZIP_NAME);
     }
 
+    // Keep the confirmation page. Everything else in this folder is removed,
+    // but check.php is copied up into public_html so one upload and one
+    // extract leaves both the installer and the page that proves it worked.
+    if (is_file(__DIR__.'/check.php')) {
+        @copy(__DIR__.'/check.php', dirname(__DIR__).'/check.php');
+    }
+
     register_shutdown_function(static function (): void {
         removeDirectory(__DIR__);
     });

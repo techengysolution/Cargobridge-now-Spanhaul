@@ -126,7 +126,9 @@ if ($appRoot && is_dir($appRoot)) {
     $backupRoot = $appRoot.'/storage/app';
     if (is_dir($backupRoot)) {
         foreach (scandir($backupRoot) ?: [] as $entry) {
-            if (str_starts_with($entry, 'website-redesign-backup-')) {
+            // The installer's backup folder name has changed over releases,
+            // so accept any of them rather than reporting a false "none".
+            if (preg_match('/^(?:website-redesign|portal-separation)-backup-/', $entry)) {
                 $backups[] = $entry;
             }
         }

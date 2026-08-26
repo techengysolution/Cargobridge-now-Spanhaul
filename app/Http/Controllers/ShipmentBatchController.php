@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Package;
 use App\Models\ShipmentBatch;
 use App\Models\StatusHistory;
 use App\Services\CustomerNotificationService;
@@ -38,6 +39,32 @@ class ShipmentBatchController extends Controller
         $data += ['company_id' => $companyId, 'created_by' => $request->user()->id, 'status' => 'open_for_assignment'];
         ShipmentBatch::create($data);
         return back()->with('success', 'Shipment batch created.');
+    }
+
+    /**
+     * Attach the day's received cargo to a batch in one action.
+     *
+     * Staff group everything the warehouse has physically received (for the
+     * batch's air/sea method) onto the shipment, exactly like folding the
+     * day's packing list into one consignment. Only packages that are
+     * received, verified and not already on another shipment are picked up.
+     */
+    public function attach(Request $request, ShipmentBatch $shipmentBatch): RedirectResponse
+    {
+        abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
+        abort_if($shipmentBatch->status === 'closed', 422, 'A closed shipment can no longer take cargo.');
+
+        $eligible = Package::where('company_id', $shipmentBatch->company_id)
+            ->whereNull('shipment_batch_id')
+            ->where('shipping_method', $shipmentBatch->shipping_method)
+            ->where('current_status', 'received_verified_china')
+            ->get();
+
+        abort_if($eligible->isEmpty(), 422, 'There are no received '.strtoupper($shipmentBatch->shipping_method)." packages waiting to be loaded. Receive them on the receiving desk first.");
+
+        $eligible->each(fn (Package $package) => $package->update(['shipment_batch_id' => $shipmentBatch->id]));
+
+        return back()->with('success', count($eligible).' received package(s) attached to '.$shipmentBatch->reference.'.');
     }
 
     public function advance(Request $request, ShipmentBatch $shipmentBatch, PackageWorkflowService $workflow, CustomerNotificationService $notifications): RedirectResponse

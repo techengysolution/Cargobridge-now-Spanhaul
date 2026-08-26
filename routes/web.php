@@ -115,6 +115,7 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/receive/{package}', [WarehouseReceiveController::class, 'receive'])->name('receive.store');
                 Route::put('/packages/{package}', [PackageController::class, 'update'])->name('packages.update');
                 Route::post('/shipments', [ShipmentBatchController::class, 'store'])->name('batches.store');
+                Route::post('/shipments/{shipmentBatch}/attach', [ShipmentBatchController::class, 'attach'])->name('batches.attach');
                 Route::post('/loading-schedules', [LoadingScheduleController::class, 'store'])->name('schedules.store');
                 Route::put('/loading-schedules/{loadingSchedule}', [LoadingScheduleController::class, 'update'])->name('schedules.update');
                 Route::post('/loading-schedules/{loadingSchedule}/publish', [LoadingScheduleController::class, 'publish'])->name('schedules.publish');

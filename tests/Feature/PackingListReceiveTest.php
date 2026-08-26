@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Notification;
 use App\Models\Package;
@@ -260,6 +261,76 @@ class PackingListReceiveTest extends TestCase
             'warehouse_id' => $this->warehouse->id,
             'tracking_numbers' => "PL-SEP-1\tPL-SEP-2,  ",
         ])->assertSessionHas('bulk_result', fn ($result) => $result['received'] === 2);
+    }
+
+    /* ── Attaching cargo to a shipment ─────────────────────────────── */
+
+    public function test_staff_attach_received_cargo_to_a_shipment_in_one_action(): void
+    {
+        $customer = Customer::firstOrFail();
+        $this->expectPackage($customer, 'ATT-001');
+        $this->expectPackage($customer, 'ATT-002');
+        $this->pasteList($this->china, ['ATT-001', 'ATT-002']);
+
+        $batch = ShipmentBatch::create([
+            'company_id' => $this->admin->company_id, 'reference' => 'AIR-ATT-01', 'shipping_method' => 'air',
+            'origin' => 'Guangzhou, China', 'destination' => 'Accra, Ghana', 'status' => 'open_for_assignment',
+            'created_by' => $this->admin->id,
+        ]);
+
+        $this->actingAs($this->admin)->post(route('batches.attach', $batch))->assertRedirect();
+
+        foreach (['ATT-001', 'ATT-002'] as $tracking) {
+            $this->assertSame($batch->id, Package::where('courier_tracking_number', $tracking)->firstOrFail()->shipment_batch_id,
+                $tracking.' must land on the shipment');
+        }
+    }
+
+    public function test_attach_only_takes_received_unassigned_packages_of_the_same_method(): void
+    {
+        // A fresh company has no seeded cargo, so the guarantees are tested
+        // in isolation.
+        $company = Company::create(['name' => 'Clean Cargo', 'slug' => 'clean-cargo', 'status' => 'active']);
+        $cleanAdmin = User::create([
+            'company_id' => $company->id, 'name' => 'Clean Admin', 'email' => 'clean@example.com',
+            'phone' => '+233 20 222 2222', 'role' => 'company_admin', 'is_active' => true,
+            'email_verified_at' => now(), 'password' => bcrypt('ChangeMe!2026'),
+        ]);
+        $customer = Customer::create([
+            'company_id' => $company->id, 'customer_code' => 'CC-0001', 'name' => 'Test Importer',
+            'phone' => '+233 24 111 2222', 'whatsapp_number' => '+233 24 111 2222',
+            'communication_consent' => true, 'consent_recorded_at' => now(), 'is_active' => true,
+        ]);
+
+        $expect = fn (string $tracking, string $method) => $this->actingAs($cleanAdmin)
+            ->post(route('packages.store'), [
+                'customer_id' => $customer->id, 'courier_tracking_number' => $tracking,
+                'shipping_method' => $method, 'description' => 'Goods', 'expected_quantity' => 1,
+            ]);
+        $expect('CLEAN-SEA-1', 'sea');
+        $expect('CLEAN-AIR-WAIT', 'air');
+
+        $batch = ShipmentBatch::create([
+            'company_id' => $company->id, 'reference' => 'AIR-CLEAN', 'shipping_method' => 'air',
+            'origin' => 'Guangzhou, China', 'destination' => 'Accra, Ghana', 'status' => 'open_for_assignment',
+            'created_by' => $cleanAdmin->id,
+        ]);
+
+        // Nothing received yet in this company: attaching must refuse.
+        $this->actingAs($cleanAdmin)->post(route('batches.attach', $batch))->assertStatus(422);
+
+        // Receive both by packing list.
+        $this->actingAs($cleanAdmin)->post(route('receive.bulk'), [
+            'warehouse_id' => Warehouse::create(['company_id' => $company->id, 'name' => 'Clean WH', 'code' => 'CL-01', 'country_code' => 'CN', 'city' => 'Guangzhou', 'timezone' => 'Asia/Shanghai'])->id,
+            'tracking_numbers' => "CLEAN-SEA-1\nCLEAN-AIR-WAIT",
+        ]);
+
+        $this->actingAs($cleanAdmin)->post(route('batches.attach', $batch))->assertRedirect();
+
+        $this->assertSame($batch->id, Package::where('courier_tracking_number', 'CLEAN-AIR-WAIT')->firstOrFail()->shipment_batch_id,
+            'the received air package must join the air shipment');
+        $this->assertNull(Package::where('courier_tracking_number', 'CLEAN-SEA-1')->firstOrFail()->shipment_batch_id,
+            'sea cargo must not be loaded onto an air shipment');
     }
 
     /* ── The Ghana handover ─────────────────────────────────────────── */

@@ -659,3 +659,6 @@ tr.row-muted { opacity: .58; }
 .customer-package-batch.waiting { color: var(--muted); }
 
 @media (max-width: 900px) { .settings-columns { grid-template-columns: 1fr; } }
+
+/* ── Batch row actions ─────────────────────────────────────────────── */
+.batch-row-actions { display: inline-flex; gap: 6px; }

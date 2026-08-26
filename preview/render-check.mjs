@@ -301,6 +301,16 @@ assert('customer directory renders', text().includes('Ama Boateng'));
 assert('company can edit an importer', [...q('button')].some(b => b.textContent.trim().startsWith('Edit')));
 assert('company can deactivate an importer', [...q('button')].some(b => b.textContent.includes('Deactivate')));
 
+// Shipments page: the attach-cargo control must be present.
+await renderPage('/resources/js/Pages/Batches/Index.jsx', {
+    batches: {
+        total: 1, from: 1, to: 1, links: [],
+        data: [{ id: 3, reference: 'AIR-2609-01', shipping_method: 'air', origin: 'Guangzhou, China', destination: 'Accra, Ghana', packages_count: 2, packages_sum_actual_weight: 30, estimated_arrival_at: '2026-09-08T00:00:00Z', status: 'open_for_assignment' }],
+    },
+});
+assert('shipments page renders', text().includes('AIR-2609-01'));
+assert('staff can attach received cargo to a shipment', [...q('button')].some(b => b.textContent.includes('Attach received')));
+
 // The two staff screens changed by the packing-list work.
 await renderPage('/resources/js/Pages/Receive/Index.jsx', {
     tracking: '', matchedPackage: null, searched: false,

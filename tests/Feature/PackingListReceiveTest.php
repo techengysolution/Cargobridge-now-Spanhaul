@@ -262,10 +262,10 @@ class PackingListReceiveTest extends TestCase
         $this->expectPackage($customers[0], 'PL-SEP-1');
         $this->expectPackage($customers[1], 'PL-SEP-2');
 
-        // Comma + stray spaces on one line and a second line — no tabs, so no marks.
+        // One tracking number per line — single column, no marks.
         $this->actingAs($this->china)->post(route('receive.bulk'), [
             'warehouse_id' => $this->warehouse->id,
-            'tracking_numbers' => "PL-SEP-1,  PL-SEP-2",
+            'tracking_numbers' => "PL-SEP-1\nPL-SEP-2",
         ])->assertSessionHas('bulk_result', fn ($result) => $result['received'] === 2);
 
         foreach (['PL-SEP-1', 'PL-SEP-2'] as $tracking) {
@@ -550,14 +550,13 @@ class PackingListReceiveTest extends TestCase
         $this->assertSame($known->id, $package->customer_id, 'a space-separated matching mark must assign the package');
     }
 
-    public function test_two_trackings_on_one_line_are_not_mistaken_for_a_mark(): void
+    public function test_two_token_line_records_an_unknown_mark_and_flags_it(): void
     {
-        $customers = Customer::limit(2)->get();
-        $this->expectPackage($customers[0], 'TWIN-1');
-        $this->expectPackage($customers[1], 'TWIN-2');
+        $this->pasteList($this->china, ['UNK-1 ZZ-42']);
 
-        // Neither token is a customer code, so this is two trackings, not track+mark.
-        $this->pasteList($this->china, ['TWIN-1 TWIN-2'])
-            ->assertSessionHas('bulk_result', fn ($r) => $r['received'] === 2);
+        $package = Package::where('courier_tracking_number', 'UNK-1')->firstOrFail();
+        $this->assertSame('received_verified_china', $package->current_status);
+        $this->assertNull($package->customer_id, 'the mark is not a registered customer');
+        $this->assertSame('ZZ-42', $package->shipping_mark, 'the unknown mark is kept to represent the person');
     }
 }

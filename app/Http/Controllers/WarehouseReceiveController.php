@@ -192,18 +192,16 @@ class WarehouseReceiveController extends Controller
                     return [];
                 }
 
-                // Two columns pasted together (tab from a sheet, or a space):
-                // "TRACK MARK". Only treat the second token as a mark when it
-                // actually matches an importer's code, so a plain list of two
-                // tracking numbers on one line still behaves as before.
-                if (count($parts) === 2 && $this->matchCustomer($customers, $parts[1]) !== null) {
+                // A two-column row (tab from a sheet, or two tokens) is
+                // TRACK MARK. The mark may belong to an importer who is not in
+                // the system yet; it is still recorded so it can represent the
+                // person and alert staff as unidentified.
+                if (count($parts) === 2) {
                     return [['tracking' => $parts[0], 'mark' => $parts[1]]];
                 }
 
-                if (str_contains($line, "\t")) {
-                    $tracking = $parts[0];
-                    $mark = trim(implode(' ', array_slice($parts, 1)));
-                    return [['tracking' => $tracking, 'mark' => $mark !== '' ? $mark : null]];
+                if (count($parts) > 2 && str_contains($line, "\t")) {
+                    return [['tracking' => $parts[0], 'mark' => trim(implode(' ', array_slice($parts, 1)))]];
                 }
 
                 // Single column: every token on the line is its own tracking number.

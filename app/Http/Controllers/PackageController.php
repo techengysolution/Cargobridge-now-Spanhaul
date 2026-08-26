@@ -26,9 +26,18 @@ class PackageController extends Controller
             })
             ->when($request->string('status')->toString(), fn ($query, $status) => $query->where('current_status', $status))
             ->when($request->string('method')->toString(), fn ($query, $method) => $query->where('shipping_method', $method))
+            ->when($request->boolean('awaiting_owner'), fn ($query) => $query
+                ->whereNull('customer_id')
+                ->where('current_status', 'received_verified_china'))
             ->latest()->paginate(20)->withQueryString();
 
-        return Inertia::render('Packages/Index', ['packages' => $packages, 'filters' => $request->only('search', 'status', 'method')]);
+        $awaitingOwner = Package::whereNull('customer_id')->where('current_status', 'received_verified_china')->count();
+
+        return Inertia::render('Packages/Index', [
+            'packages' => $packages,
+            'filters' => $request->only('search', 'status', 'method', 'awaiting_owner'),
+            'awaitingOwner' => $awaitingOwner,
+        ]);
     }
 
     public function create(): Response

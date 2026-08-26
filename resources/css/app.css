@@ -686,3 +686,11 @@ tr.row-muted { opacity: .58; }
 
 .bulk-result-block.success { background: var(--teal-soft); border-color: #bfe6d8; }
 .bulk-result-block.success h3 { color: #0a7d5f; }
+
+/* ── Owner alert + needs-owner badges ──────────────────────────────── */
+.owner-alert { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 15px; border-left: 3px solid var(--amber); background: var(--amber-soft); }
+.owner-alert > svg { color: var(--amber); flex: 0 0 auto; }
+.owner-alert-copy { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 3px; }
+.owner-alert-copy strong { font-size: 13.5px; color: #8a6106; }
+.owner-alert-copy p { margin: 0; font-size: 12.5px; color: #8a6106; line-height: 1.5; }
+.needs-owner { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--amber-soft); border: 1px solid #eadfc4; color: #8a6106; font-size: 10px; font-weight: 800; letter-spacing: .04em; }

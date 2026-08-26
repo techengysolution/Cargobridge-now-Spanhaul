@@ -1,5 +1,5 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowRight,
@@ -24,7 +24,7 @@ function parseTrackingNumbers(text = '') {
     )];
 }
 
-export default function Index({ tracking, matchedPackage, searched, warehouses }) {
+export default function Index({ tracking, matchedPackage, searched, warehouses, awaitingOwner = [] }) {
     const { bulk_result: bulkResult } = usePage().props;
     const [query, setQuery] = useState(tracking || '');
     const [bulkOpen, setBulkOpen] = useState(Boolean(bulkResult) || !searched);
@@ -165,6 +165,17 @@ export default function Index({ tracking, matchedPackage, searched, warehouses }
             )}
 
             {/* ── Single package receive ───────────────────────────── */}
+            {awaitingOwner.length > 0 && (
+                <div className="panel owner-alert">
+                    <AlertTriangle size={19} />
+                    <div className="owner-alert-copy">
+                        <strong>{awaitingOwner.length} received package{awaitingOwner.length === 1 ? '' : 's'} with no owner yet</strong>
+                        <p>These arrived but no importer registered them and no shipping mark matched. Open each one and match it to its owner.</p>
+                    </div>
+                    <Link className="btn btn-secondary" href={route('packages.index', { awaiting_owner: 1 })}>Review &amp; match</Link>
+                </div>
+            )}
+
             <div className="receive-layout">
                 <div className="receive-primary">
                     <div className="panel scan-panel">

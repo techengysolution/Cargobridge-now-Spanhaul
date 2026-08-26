@@ -25,6 +25,12 @@ class WarehouseReceiveController extends Controller
             'matchedPackage' => $package,
             'searched' => $tracking !== '',
             'warehouses' => Warehouse::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'city']),
+            // Received packages with no owner yet — staff must chase these.
+            'awaitingOwner' => Package::where('company_id', $request->user()->company_id)
+                ->whereNull('customer_id')
+                ->where('current_status', 'received_verified_china')
+                ->with('warehouse')
+                ->latest('received_at')->limit(20)->get(),
         ]);
     }
 

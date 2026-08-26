@@ -492,4 +492,37 @@ class PackingListReceiveTest extends TestCase
         $this->assertSame(1, Notification::where('customer_id', $known->id)->where('event_type', 'warehouse_receipt')->where('channel', 'whatsapp')->count(),
             'the matched importer is notified once');
     }
+
+    public function test_registered_importer_wins_over_a_pasted_mark(): void
+    {
+        $customer = Customer::firstOrFail();
+        $this->expectPackage($customer, 'REG-MARK');
+
+        // Paste with a mark that does NOT belong to the registered importer.
+        $this->pasteList($this->china, ["REG-MARK\tSOMEONE-ELSE"]);
+
+        $package = Package::where('courier_tracking_number', 'REG-MARK')->firstOrFail();
+        $this->assertSame($customer->id, $package->customer_id, 'the registered importer keeps the package');
+        $this->assertNotSame('SOMEONE-ELSE', $package->customer?->customer_code);
+        $this->assertSame('received_verified_china', $package->current_status);
+    }
+
+    public function test_unregistered_no_mark_package_is_received_and_flagged_for_staff(): void
+    {
+        $this->pasteList($this->china, ['NO-MARK-1']);
+
+        $package = Package::where('courier_tracking_number', 'NO-MARK-1')->firstOrFail();
+        $this->assertSame('received_verified_china', $package->current_status);
+        $this->assertNull($package->customer_id);
+
+        // Staff see it on the receiving desk and in the awaiting-owner filter.
+        $this->actingAs($this->admin)->get(route('receive.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('awaitingOwner', 1));
+
+        $this->actingAs($this->admin)->get(route('packages.index', ['awaiting_owner' => 1]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('packages.data', 1)
+                ->where('packages.data.0.courier_tracking_number', 'NO-MARK-1'));
+    }
 }

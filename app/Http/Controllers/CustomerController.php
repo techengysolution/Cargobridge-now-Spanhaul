@@ -39,4 +39,48 @@ class CustomerController extends Controller
 
         return back()->with('success', 'Customer created successfully.');
     }
+
+    /**
+     * A shipping company manages its own importers: correct a phone number,
+     * change how they are contacted, or withdraw their consent.
+     */
+    public function update(Request $request, Customer $customer): RedirectResponse
+    {
+        abort_unless($customer->company_id === $request->user()->company_id, 403);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:40'],
+            'whatsapp_number' => ['nullable', 'string', 'max:40'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'preferred_channels' => ['required', 'array', 'min:1'],
+            'preferred_channels.*' => [Rule::in(['whatsapp', 'email'])],
+            'communication_consent' => ['boolean'],
+        ]);
+
+        // Consent withdrawn means updates stop immediately, so record when it
+        // was given again rather than leaving a stale timestamp behind.
+        if (! empty($data['communication_consent']) && ! $customer->communication_consent) {
+            $data['consent_recorded_at'] = now();
+        }
+
+        $customer->update($data);
+
+        return back()->with('success', 'Customer updated.');
+    }
+
+    /**
+     * Deactivating an importer keeps their shipment history intact but stops
+     * portal access and notifications. Used when a customer leaves.
+     */
+    public function toggle(Request $request, Customer $customer): RedirectResponse
+    {
+        abort_unless($customer->company_id === $request->user()->company_id, 403);
+
+        $customer->update(['is_active' => ! $customer->is_active]);
+
+        return back()->with('success', $customer->is_active
+            ? 'Customer reactivated.'
+            : 'Customer deactivated. They can no longer sign in and will receive no further updates.');
+    }
 }

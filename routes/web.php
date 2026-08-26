@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\CompanySettingsController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerPortalController;
 use App\Http\Controllers\DashboardController;
@@ -94,6 +95,15 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
                 Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
                 Route::post('/notifications/{notification}/retry', [NotificationController::class, 'retry'])->name('notifications.retry');
+
+                // A shipping company runs its own importers and its own
+                // contact details, without TechEngy touching the database.
+                Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+                Route::post('/customers/{customer}/toggle', [CustomerController::class, 'toggle'])->name('customers.toggle');
+                Route::get('/company-settings', [CompanySettingsController::class, 'edit'])->name('company.settings.edit');
+                Route::put('/company-settings', [CompanySettingsController::class, 'update'])->name('company.settings.update');
+                Route::post('/company-settings/warehouses', [CompanySettingsController::class, 'storeWarehouse'])->name('company.warehouses.store');
+                Route::post('/company-settings/warehouses/{warehouse}', [CompanySettingsController::class, 'toggleWarehouse'])->name('company.warehouses.toggle');
             });
             Route::get('/packages/{package}', [PackageController::class, 'show'])->name('packages.show');
 

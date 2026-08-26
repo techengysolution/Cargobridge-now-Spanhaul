@@ -99,7 +99,9 @@ class CustomerPortalController extends Controller
         return Inertia::render('Customer/Dashboard', [
             'customer' => ['name' => $customers->first()->name, 'phone' => $customers->first()->phone],
             'companies' => $customers->map(fn ($customer) => ['customer_id' => $customer->id, 'company_id' => $customer->company_id, 'name' => $customer->company->name, 'customer_code' => $customer->customer_code, 'china_warehouse_address' => $customer->company->china_warehouse_address, 'support_phone' => $customer->company->support_phone]),
-            'packages' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->with('company:id,name')->latest()->limit(12)->get(),
+            'packages' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)
+                ->with(['company:id,name', 'batch:id,reference,status,shipping_method,estimated_arrival_at'])
+                ->latest()->limit(12)->get(),
             'loadingSchedules' => LoadingSchedule::withoutGlobalScopes()
                 ->whereIn('company_id', $customers->pluck('company_id'))->where('status', 'published')
                 ->where('cargo_cutoff_at', '>', now())->with('company:id,name')

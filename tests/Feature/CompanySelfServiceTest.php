@@ -1,0 +1,212 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Company;
+use App\Models\Customer;
+use App\Models\Package;
+use App\Models\ShipmentBatch;
+use App\Models\User;
+use App\Models\Warehouse;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+/**
+ * A shipping company runs itself.
+ *
+ * Company administrators maintain their own contact details, the warehouse
+ * address their importers are shown, and their own importer records —
+ * without TechEngy editing the database, and without ever reaching another
+ * company's data.
+ */
+class CompanySelfServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $admin;
+
+    protected Company $company;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+        $this->admin = User::where('email', 'admin@techengysolutions.com')->firstOrFail();
+        $this->company = $this->admin->company;
+    }
+
+    private function staff(string $role, string $email): User
+    {
+        return User::create([
+            'company_id' => $this->company->id, 'name' => ucfirst($role).' Staff', 'email' => $email,
+            'phone' => '+233 30 000 0000', 'role' => $role, 'is_active' => true,
+            'email_verified_at' => now(), 'password' => bcrypt('ChangeMe!2026'),
+        ]);
+    }
+
+    /* ── Company settings ───────────────────────────────────────────── */
+
+    public function test_company_admin_can_open_their_own_settings(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('company.settings.edit'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Settings/Company')->has('company')->has('warehouses'));
+    }
+
+    public function test_company_admin_saves_the_address_their_importers_are_shown(): void
+    {
+        $this->actingAs($this->admin)->put(route('company.settings.update'), [
+            'china_warehouse_address' => "Room 402, Baiyun District\nGuangzhou, China",
+            'ghana_office_address' => '12 Airport City, Accra',
+            'support_phone' => '+233 30 200 4411',
+            'support_email' => 'help@example.com',
+        ])->assertRedirect();
+
+        $this->company->refresh();
+        $this->assertSame("Room 402, Baiyun District\nGuangzhou, China", $this->company->china_warehouse_address);
+        $this->assertSame('+233 30 200 4411', $this->company->support_phone);
+    }
+
+    public function test_a_saved_address_reaches_the_importer_portal_immediately(): void
+    {
+        $this->company->update(['china_warehouse_address' => null]);
+
+        $this->actingAs($this->admin)->put(route('company.settings.update'), [
+            'china_warehouse_address' => 'New Guangzhou address',
+        ]);
+
+        $customer = Customer::firstOrFail();
+        $this->withSession(['customer_phone_digits' => preg_replace('/\D+/', '', $customer->phone)])
+            ->get('http://'.config('portals.customer_domain').'/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('companies.0.china_warehouse_address', 'New Guangzhou address'));
+    }
+
+    public function test_warehouse_staff_cannot_change_company_settings(): void
+    {
+        $this->actingAs($this->staff('china_warehouse', 'china@example.com'))
+            ->get(route('company.settings.edit'))
+            ->assertForbidden();
+
+        $this->actingAs($this->staff('china_warehouse', 'china2@example.com'))
+            ->put(route('company.settings.update'), ['support_phone' => '+233 00 000 0000'])
+            ->assertForbidden();
+
+        $this->assertNotSame('+233 00 000 0000', $this->company->refresh()->support_phone);
+    }
+
+    public function test_company_admin_manages_their_own_warehouses(): void
+    {
+        $this->actingAs($this->admin)->post(route('company.warehouses.store'), [
+            'name' => 'Yiwu Warehouse', 'city' => 'Yiwu', 'country_code' => 'CN',
+            'address' => 'Yiwu market road 8',
+        ])->assertRedirect();
+
+        $warehouse = Warehouse::where('name', 'Yiwu Warehouse')->firstOrFail();
+        $this->assertSame($this->company->id, $warehouse->company_id);
+        $this->assertTrue((bool) $warehouse->is_active);
+        $this->assertNotEmpty($warehouse->code, 'a code must be generated automatically');
+
+        $this->actingAs($this->admin)->post(route('company.warehouses.toggle', $warehouse))->assertRedirect();
+        $this->assertFalse((bool) $warehouse->refresh()->is_active);
+    }
+
+    public function test_a_company_cannot_touch_another_companys_warehouse(): void
+    {
+        $other = Company::create(['name' => 'Rival Cargo', 'slug' => 'rival-cargo', 'status' => 'active']);
+        $theirs = Warehouse::create([
+            'company_id' => $other->id, 'name' => 'Rival Warehouse', 'code' => 'RIV-01',
+            'country_code' => 'CN', 'city' => 'Yiwu', 'timezone' => 'Asia/Shanghai',
+        ]);
+
+        // Not 403: the company global scope makes another company's warehouse
+        // invisible entirely, so route binding cannot even find it. That is a
+        // stronger guarantee than refusing an action on a record you can see.
+        $this->actingAs($this->admin)->post(route('company.warehouses.toggle', $theirs))->assertNotFound();
+        $this->assertTrue((bool) $theirs->refresh()->is_active);
+    }
+
+    /* ── Importer records ───────────────────────────────────────────── */
+
+    public function test_company_admin_edits_their_own_importer(): void
+    {
+        $customer = Customer::firstOrFail();
+
+        $this->actingAs($this->admin)->put(route('customers.update', $customer), [
+            'name' => 'Ama Boateng-Adjie',
+            'phone' => '+233 24 999 8888',
+            'whatsapp_number' => '+233 24 999 8888',
+            'email' => 'ama@example.com',
+            'preferred_channels' => ['whatsapp', 'email'],
+            'communication_consent' => true,
+        ])->assertRedirect();
+
+        $customer->refresh();
+        $this->assertSame('Ama Boateng-Adjie', $customer->name);
+        $this->assertSame('+233 24 999 8888', $customer->phone);
+        $this->assertSame(['whatsapp', 'email'], $customer->preferred_channels);
+    }
+
+    public function test_a_company_cannot_edit_another_companys_importer(): void
+    {
+        $customer = Customer::firstOrFail();
+
+        $other = Company::create(['name' => 'Rival Cargo', 'slug' => 'rival-cargo-2', 'status' => 'active']);
+        $rival = User::create([
+            'company_id' => $other->id, 'name' => 'Rival Admin', 'email' => 'rival@example.com',
+            'phone' => '+233 20 111 1111', 'role' => 'company_admin', 'is_active' => true,
+            'email_verified_at' => now(), 'password' => bcrypt('ChangeMe!2026'),
+        ]);
+
+        $this->actingAs($rival)->put(route('customers.update', $customer), [
+            'name' => 'Hijacked', 'phone' => '+233 00 000 0000',
+            'preferred_channels' => ['whatsapp'], 'communication_consent' => true,
+        ])->assertNotFound();
+
+        $this->assertNotSame('Hijacked', $customer->refresh()->name,
+            'another company must not be able to rename this importer');
+        $this->assertNotSame('+233 00 000 0000', $customer->phone,
+            'another company must not be able to redirect this importer\'s messages');
+    }
+
+    public function test_deactivating_an_importer_ends_their_portal_access_but_keeps_history(): void
+    {
+        $customer = Customer::firstOrFail();
+        $phone = preg_replace('/\D+/', '', $customer->phone);
+        $packagesBefore = Package::where('customer_id', $customer->id)->count();
+
+        $this->actingAs($this->admin)->post(route('customers.toggle', $customer))->assertRedirect();
+        $this->assertFalse((bool) $customer->refresh()->is_active);
+
+        // They can no longer open the portal.
+        $this->withSession(['customer_phone_digits' => $phone])
+            ->get('http://'.config('portals.customer_domain').'/dashboard')
+            ->assertRedirect('http://'.config('portals.customer_domain').'/login');
+
+        // Their shipment history is untouched.
+        $this->assertSame($packagesBefore, Package::where('customer_id', $customer->id)->count());
+    }
+
+    /* ── Importer sees their shipment ───────────────────────────────── */
+
+    public function test_importer_sees_which_shipment_their_package_is_on(): void
+    {
+        $customer = Customer::firstOrFail();
+        $package = Package::where('customer_id', $customer->id)->firstOrFail();
+
+        $batch = ShipmentBatch::create([
+            'company_id' => $this->company->id, 'reference' => 'AIR-2609-77', 'shipping_method' => 'air',
+            'origin' => 'Guangzhou, China', 'destination' => 'Accra, Ghana', 'status' => 'in_transit',
+            'estimated_arrival_at' => now()->addDays(9), 'created_by' => $this->admin->id,
+        ]);
+        $package->update(['shipment_batch_id' => $batch->id]);
+
+        $this->withSession(['customer_phone_digits' => preg_replace('/\D+/', '', $customer->phone)])
+            ->get('http://'.config('portals.customer_domain').'/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('packages.0.batch.reference', 'AIR-2609-77'));
+    }
+}

@@ -1,15 +1,215 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Check, Filter, Mail, MessageCircle, Plus, Search, X } from 'lucide-react';
+import { Check, Mail, MessageCircle, Pencil, Plus, Power, Search, X } from 'lucide-react';
 import { Avatar, PageHeading, PrimaryButton, SecondaryButton } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
 
-export default function Index({customers,filters}) {
- const [open,setOpen]=useState(false); const [search,setSearch]=useState(filters.search||'');
- const form=useForm({name:'',phone:'',whatsapp_number:'',email:'',preferred_channels:['whatsapp'],communication_consent:true});
- const submit=e=>{e.preventDefault();form.post(route('customers.store'),{onSuccess:()=>{setOpen(false);form.reset();}})};
- return <OperationsLayout><Head title="Customers"/><PageHeading eyebrow="Customer records" title="Customers" description="Manage contact details and communication preferences." actions={<PrimaryButton icon={Plus} onClick={()=>setOpen(true)}>Add customer</PrimaryButton>}/><div className="customer-stats"><div><strong>{customers.total}</strong><span>Total customers</span></div><div><strong>{customers.data.filter(c=>c.is_active).length}</strong><span>Active on this page</span></div><div><strong>{customers.data.filter(c=>c.preferred_channels?.includes('whatsapp')).length}</strong><span>WhatsApp enabled</span></div><div><strong>{customers.data.reduce((n,c)=>n+c.packages_count,0)}</strong><span>Recorded packages</span></div></div><div className="panel list-panel"><div className="list-tabs simple-tools"><div><h2>Customer directory</h2><p>Contact and notification preferences</p></div><div className="list-tools"><form className="table-search" onSubmit={e=>{e.preventDefault();router.get(route('customers.index'),{search});}}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search customers"/></form><button className="btn btn-secondary"><Filter size={17}/>Filters</button></div></div><div className="table-wrap"><table className="data-table customer-table"><thead><tr><th>Customer</th><th>Contact</th><th>Preferred channel</th><th>Packages</th><th>Status</th></tr></thead><tbody>{customers.data.map((customer,i)=><tr key={customer.id}><td><div className="person-cell"><Avatar name={customer.name} tone={i%2?'blue':'violet'}/><span><strong>{customer.name}</strong><small>{customer.customer_code}</small></span></div></td><td><div className="primary-cell"><strong>{customer.phone}</strong><span>{customer.email||'No email'}</span></div></td><td><span className="channel-cell">{customer.preferred_channels?.includes('whatsapp')&&<MessageCircle size={15}/>} {customer.preferred_channels?.includes('email')&&<Mail size={15}/>} {customer.preferred_channels?.join(' + ')}</span></td><td>{customer.packages_count}</td><td><span className="active-customer"><i/>{customer.is_active?'Active':'Inactive'}</span></td></tr>)}</tbody></table></div></div>
- {open&&<div className="modal-layer"><div className="modal-scrim" onClick={()=>setOpen(false)}/><form className="modal" onSubmit={submit}><div className="modal-head"><div><span className="eyebrow">Customer record</span><h2>Add customer</h2><p>Communication consent is required for automatic updates.</p></div><button type="button" className="icon-btn" onClick={()=>setOpen(false)}><X size={20}/></button></div><div className="modal-body"><div className="form-grid"><FormField label="Full name" required error={form.errors.name}><input value={form.data.name} onChange={e=>form.setData('name',e.target.value)}/></FormField><FormField label="Phone" required error={form.errors.phone}><input value={form.data.phone} onChange={e=>form.setData('phone',e.target.value)} placeholder="+233..."/></FormField><FormField label="WhatsApp number"><input value={form.data.whatsapp_number} onChange={e=>form.setData('whatsapp_number',e.target.value)} placeholder="+233..."/></FormField><FormField label="Email" error={form.errors.email}><input type="email" value={form.data.email} onChange={e=>form.setData('email',e.target.value)}/></FormField></div><div className="channel-checkboxes"><label><input type="checkbox" checked={form.data.preferred_channels.includes('whatsapp')} onChange={e=>form.setData('preferred_channels',e.target.checked?[...new Set([...form.data.preferred_channels,'whatsapp'])]:form.data.preferred_channels.filter(v=>v!=='whatsapp'))}/><MessageCircle size={16}/>WhatsApp</label><label><input type="checkbox" checked={form.data.preferred_channels.includes('email')} onChange={e=>form.setData('preferred_channels',e.target.checked?[...new Set([...form.data.preferred_channels,'email'])]:form.data.preferred_channels.filter(v=>v!=='email'))}/><Mail size={16}/>Email</label></div><label className="consent-check"><input type="checkbox" checked={form.data.communication_consent} onChange={e=>form.setData('communication_consent',e.target.checked)}/><span><strong>Customer communication consent recorded</strong><small>The customer agrees to receive shipment updates on the selected channels.</small></span></label></div><div className="modal-footer"><SecondaryButton onClick={()=>setOpen(false)}>Cancel</SecondaryButton><PrimaryButton type="submit" icon={Check}>Create customer</PrimaryButton></div></form></div>}
- </OperationsLayout>;
+const blank = { name: '', phone: '', whatsapp_number: '', email: '', preferred_channels: ['whatsapp'], communication_consent: true };
+
+export default function Index({ customers, filters }) {
+    const [createOpen, setCreateOpen] = useState(false);
+    const [editing, setEditing] = useState(null);
+    const [search, setSearch] = useState(filters.search || '');
+
+    const form = useForm(blank);
+    const editForm = useForm(blank);
+
+    const openEdit = customer => {
+        setEditing(customer);
+        editForm.setData({
+            name: customer.name || '',
+            phone: customer.phone || '',
+            whatsapp_number: customer.whatsapp_number || '',
+            email: customer.email || '',
+            preferred_channels: customer.preferred_channels?.length ? customer.preferred_channels : ['whatsapp'],
+            communication_consent: Boolean(customer.communication_consent),
+        });
+    };
+
+    const submitCreate = event => {
+        event.preventDefault();
+        form.post(route('customers.store'), { onSuccess: () => { setCreateOpen(false); form.reset(); } });
+    };
+
+    const submitEdit = event => {
+        event.preventDefault();
+        editForm.put(route('customers.update', editing.id), { onSuccess: () => setEditing(null) });
+    };
+
+    const toggleChannel = (setData, current, channel, checked) => setData(
+        'preferred_channels',
+        checked ? [...new Set([...current, channel])] : current.filter(value => value !== channel)
+    );
+
+    const CustomerFields = ({ data, setData, errors }) => (
+        <>
+            <div className="form-grid">
+                <FormField label="Full name" required error={errors.name}>
+                    <input value={data.name} onChange={event => setData('name', event.target.value)} />
+                </FormField>
+                <FormField label="Phone" required error={errors.phone}>
+                    <input value={data.phone} onChange={event => setData('phone', event.target.value)} placeholder="+233..." />
+                </FormField>
+                <FormField label="WhatsApp number">
+                    <input value={data.whatsapp_number} onChange={event => setData('whatsapp_number', event.target.value)} placeholder="+233..." />
+                </FormField>
+                <FormField label="Email" error={errors.email}>
+                    <input type="email" value={data.email} onChange={event => setData('email', event.target.value)} />
+                </FormField>
+            </div>
+
+            <div className="channel-checkboxes">
+                <label>
+                    <input
+                        type="checkbox"
+                        checked={data.preferred_channels.includes('whatsapp')}
+                        onChange={event => toggleChannel(setData, data.preferred_channels, 'whatsapp', event.target.checked)}
+                    />
+                    <MessageCircle size={16} />WhatsApp
+                </label>
+                <label>
+                    <input
+                        type="checkbox"
+                        checked={data.preferred_channels.includes('email')}
+                        onChange={event => toggleChannel(setData, data.preferred_channels, 'email', event.target.checked)}
+                    />
+                    <Mail size={16} />Email
+                </label>
+            </div>
+
+            <label className="consent-check">
+                <input
+                    type="checkbox"
+                    checked={Boolean(data.communication_consent)}
+                    onChange={event => setData('communication_consent', event.target.checked)}
+                />
+                <span>
+                    <strong>Customer communication consent recorded</strong>
+                    <small>The customer agrees to receive shipment updates on the selected channels.</small>
+                </span>
+            </label>
+        </>
+    );
+
+    return (
+        <OperationsLayout>
+            <Head title="Customers" />
+            <PageHeading
+                eyebrow="Your importers"
+                title="Customers"
+                description="Manage contact details, how each importer is contacted, and their access."
+                actions={<PrimaryButton icon={Plus} onClick={() => setCreateOpen(true)}>Add customer</PrimaryButton>}
+            />
+
+            <div className="customer-stats">
+                <div><strong>{customers.total}</strong><span>Total customers</span></div>
+                <div><strong>{customers.data.filter(customer => customer.is_active).length}</strong><span>Active on this page</span></div>
+                <div><strong>{customers.data.filter(customer => customer.preferred_channels?.includes('whatsapp')).length}</strong><span>WhatsApp enabled</span></div>
+                <div><strong>{customers.data.reduce((total, customer) => total + customer.packages_count, 0)}</strong><span>Recorded packages</span></div>
+            </div>
+
+            <div className="panel list-panel">
+                <div className="list-tabs simple-tools">
+                    <div><h2>Customer directory</h2><p>Contact and notification preferences</p></div>
+                    <div className="list-tools">
+                        <form className="table-search" onSubmit={event => { event.preventDefault(); router.get(route('customers.index'), { search }); }}>
+                            <Search size={17} />
+                            <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search customers" />
+                        </form>
+                    </div>
+                </div>
+
+                <div className="table-wrap">
+                    <table className="data-table customer-table">
+                        <thead>
+                            <tr><th>Customer</th><th>Contact</th><th>Preferred channel</th><th>Packages</th><th>Status</th><th /></tr>
+                        </thead>
+                        <tbody>
+                            {customers.data.map((customer, index) => (
+                                <tr key={customer.id} className={customer.is_active ? '' : 'row-muted'}>
+                                    <td>
+                                        <div className="person-cell">
+                                            <Avatar name={customer.name} tone={index % 2 ? 'blue' : 'violet'} />
+                                            <span><strong>{customer.name}</strong><small>{customer.customer_code}</small></span>
+                                        </div>
+                                    </td>
+                                    <td><div className="primary-cell"><strong>{customer.phone}</strong><span>{customer.email || 'No email'}</span></div></td>
+                                    <td>
+                                        <span className="channel-cell">
+                                            {customer.preferred_channels?.includes('whatsapp') && <MessageCircle size={15} />}
+                                            {customer.preferred_channels?.includes('email') && <Mail size={15} />}
+                                            {customer.preferred_channels?.join(' + ')}
+                                        </span>
+                                    </td>
+                                    <td>{customer.packages_count}</td>
+                                    <td><span className="active-customer"><i />{customer.is_active ? 'Active' : 'Inactive'}</span></td>
+                                    <td>
+                                        <div className="row-actions">
+                                            <button type="button" className="btn btn-secondary btn-tiny" onClick={() => openEdit(customer)}>
+                                                <Pencil size={14} /> Edit
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className={`btn btn-secondary btn-tiny ${customer.is_active ? 'danger-ghost' : ''}`}
+                                                onClick={() => router.post(route('customers.toggle', customer.id))}
+                                            >
+                                                <Power size={14} /> {customer.is_active ? 'Deactivate' : 'Reactivate'}
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {createOpen && (
+                <div className="modal-layer">
+                    <div className="modal-scrim" onClick={() => setCreateOpen(false)} />
+                    <form className="modal" onSubmit={submitCreate}>
+                        <div className="modal-head">
+                            <div>
+                                <span className="eyebrow">Customer record</span>
+                                <h2>Add customer</h2>
+                                <p>Communication consent is required for automatic updates.</p>
+                            </div>
+                            <button type="button" className="icon-btn" onClick={() => setCreateOpen(false)}><X size={20} /></button>
+                        </div>
+                        <div className="modal-body">
+                            <CustomerFields data={form.data} setData={form.setData} errors={form.errors} />
+                        </div>
+                        <div className="modal-footer">
+                            <SecondaryButton onClick={() => setCreateOpen(false)}>Cancel</SecondaryButton>
+                            <PrimaryButton type="submit" icon={Check}>Create customer</PrimaryButton>
+                        </div>
+                    </form>
+                </div>
+            )}
+
+            {editing && (
+                <div className="modal-layer">
+                    <div className="modal-scrim" onClick={() => setEditing(null)} />
+                    <form className="modal" onSubmit={submitEdit}>
+                        <div className="modal-head">
+                            <div>
+                                <span className="eyebrow">{editing.customer_code}</span>
+                                <h2>Edit {editing.name}</h2>
+                                <p>Turning consent off stops all automatic updates to this importer immediately.</p>
+                            </div>
+                            <button type="button" className="icon-btn" onClick={() => setEditing(null)}><X size={20} /></button>
+                        </div>
+                        <div className="modal-body">
+                            <CustomerFields data={editForm.data} setData={editForm.setData} errors={editForm.errors} />
+                        </div>
+                        <div className="modal-footer">
+                            <SecondaryButton onClick={() => setEditing(null)}>Cancel</SecondaryButton>
+                            <PrimaryButton type="submit" icon={Check}>Save changes</PrimaryButton>
+                        </div>
+                    </form>
+                </div>
+            )}
+        </OperationsLayout>
+    );
 }

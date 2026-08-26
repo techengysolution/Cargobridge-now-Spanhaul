@@ -21,4 +21,5 @@ class Company extends Model
     public function customers(): HasMany { return $this->hasMany(Customer::class); }
     public function packages(): HasMany { return $this->hasMany(Package::class); }
     public function loadingSchedules(): HasMany { return $this->hasMany(LoadingSchedule::class); }
+    public function warehouses(): HasMany { return $this->hasMany(Warehouse::class); }
 }

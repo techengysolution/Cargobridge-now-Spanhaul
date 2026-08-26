@@ -277,6 +277,30 @@ await renderPage('/resources/js/Pages/Owner/Dashboard.jsx', {
 assert('owner dashboard still renders', q('.owner-metric-grid').length === 1);
 assert('owner dashboard still renders company rows', q('.owner-company-row').length === 1);
 
+// Company self-service settings and importer management.
+await renderPage('/resources/js/Pages/Settings/Company.jsx', {
+    company: {
+        name: 'GoldCoast Cargo', contact_name: 'Kofi Mensah', contact_email: 'kofi@example.com',
+        contact_phone: '+233 20 000 0000', support_email: 'help@example.com', support_phone: '+233 30 200 4411',
+        china_warehouse_address: '', ghana_office_address: '12 Airport City, Accra',
+    },
+    warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'GUA-01', city: 'Guangzhou', address: 'Baiyun District', is_active: true }],
+});
+assert('company settings page renders', q('.settings-card').length >= 2);
+assert('settings page warns when no China address is set', q('.settings-warning').length === 1);
+assert('company can manage its own warehouses', q('.data-table').length >= 1 && text().includes('Guangzhou Warehouse'));
+
+await renderPage('/resources/js/Pages/Customers/Index.jsx', {
+    customers: {
+        total: 1, from: 1, to: 1, links: [],
+        data: [{ id: 7, name: 'Ama Boateng', customer_code: 'C-0001', phone: '+233 24 000 0000', email: 'ama@example.com', preferred_channels: ['whatsapp'], packages_count: 3, is_active: true, communication_consent: true }],
+    },
+    filters: {},
+});
+assert('customer directory renders', text().includes('Ama Boateng'));
+assert('company can edit an importer', [...q('button')].some(b => b.textContent.trim().startsWith('Edit')));
+assert('company can deactivate an importer', [...q('button')].some(b => b.textContent.includes('Deactivate')));
+
 // The two staff screens changed by the packing-list work.
 await renderPage('/resources/js/Pages/Receive/Index.jsx', {
     tracking: '', matchedPackage: null, searched: false,

@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Bell, CalendarDays, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, Plus, ScanLine, Search, Settings, Users, X } from 'lucide-react';
+import { Bell, Building2, CalendarDays, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, Plus, ScanLine, Search, Settings, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Avatar, FlashToast, Logo } from '@/Components/ProductUI';
 
@@ -20,7 +20,7 @@ export default function OperationsLayout({ children }) {
             { route: 'schedules.index', label: 'Loading dates', icon: CalendarDays },
             { route: 'batches.index', label: 'Shipments', icon: Plane },
         ];
-        const manage = isAdmin ? [{ route: 'customers.index', label: 'Customers', icon: Users }, { route: 'notifications.index', label: 'Notifications', icon: Bell }] : [];
+        const manage = isAdmin ? [{ route: 'customers.index', label: 'Customers', icon: Users }, { route: 'notifications.index', label: 'Notifications', icon: Bell }, { route: 'company.settings.edit', label: 'Company settings', icon: Building2 }] : [];
         return [{ label: 'WORKSPACE', items: workspace }, ...(manage.length ? [{ label: 'MANAGE', items: manage }] : [])];
     }, [role]);
 

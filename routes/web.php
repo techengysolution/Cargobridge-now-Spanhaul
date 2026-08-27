@@ -125,6 +125,7 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/packages/{package}/assign', [PackageController::class, 'assign'])->name('packages.assign');
                 Route::post('/packages/bulk', [PackageController::class, 'bulkAction'])->name('packages.bulk');
                 Route::post('/shipments', [ShipmentBatchController::class, 'store'])->name('batches.store');
+                Route::post('/shipments/from-selection', [ShipmentBatchController::class, 'storeFromSelection'])->name('batches.storeFrom');
                 Route::post('/shipments/{shipmentBatch}/attach', [ShipmentBatchController::class, 'attach'])->name('batches.attach');
                 Route::put('/shipments/{shipmentBatch}', [ShipmentBatchController::class, 'update'])->name('batches.update');
                 Route::delete('/shipments/{shipmentBatch}', [ShipmentBatchController::class, 'destroy'])->name('batches.destroy');

@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Download, Filter, Link2, MoreHorizontal, Pencil, Plus, Search, UserCheck, X } from 'lucide-react';
+import { Download, Filter, Link2, MoreHorizontal, Pencil, Plane, Plus, Search, UserCheck, X } from 'lucide-react';
 import { Avatar, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useEffect, useState } from 'react';
@@ -13,6 +13,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
     const [selected, setSelected] = useState([]);
     const [bulkStatus, setBulkStatus] = useState('loaded_for_shipment');
     const [bulkBatch, setBulkBatch] = useState('');
+    const [newShipment, setNewShipment] = useState(false);
     const [copied, setCopied] = useState(null);
 
     // Close the row menu on any outside click / escape.
@@ -93,6 +94,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                             {batches.map(b => <option key={b.id} value={b.id}>{b.reference}</option>)}
                         </select>
                         <button type="button" className="btn btn-secondary btn-tiny" disabled={!bulkBatch} onClick={() => runBulk('assign_batch', { shipment_batch_id: bulkBatch })}>Add selected</button>
+                        <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setNewShipment(true)}><Plane size={14} />New shipment from selected</button>
                         <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setSelected([])}>Clear</button>
                     </div>
                 )}
@@ -145,6 +147,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
 
             {assignFor && <AssignModal pkg={assignFor} customers={customers} onClose={() => setAssignFor(null)} />}
             {detailsFor && <DetailsModal pkg={detailsFor} onClose={() => setDetailsFor(null)} />}
+            {newShipment && <NewShipmentModal ids={selected} onDone={() => { setNewShipment(false); setSelected([]); }} onClose={() => setNewShipment(false)} />}
         </OperationsLayout>
     );
 }
@@ -243,3 +246,37 @@ function DetailsModal({ pkg, onClose }) {
         </div>
     );
 }
+
+function NewShipmentModal({ ids, onDone, onClose }) {
+    const form = useForm({
+        reference: 'AIR-' + new Date().toISOString().slice(2, 10).replaceAll('-', '') + '-01',
+        shipping_method: 'air', origin: 'Guangzhou, China', destination: 'Accra, Ghana',
+        estimated_loading_at: '', estimated_departure_at: '', estimated_arrival_at: '',
+    });
+    const submit = event => {
+        event.preventDefault();
+        form.post(route('batches.storeFrom'), { data: { ...form.data, ids }, onSuccess: onDone });
+    };
+    return (
+        <div className="modal-layer">
+            <div className="modal-scrim" onClick={onClose} />
+            <form className="modal batch-modal" onSubmit={submit}>
+                <div className="modal-head"><div><span className="eyebrow">{ids.length} received package(s)</span><h2>New shipment from selected</h2><p>The ticked packages are placed on this shipment as you create it.</p></div><button type="button" className="icon-btn" onClick={onClose}><X size={20} /></button></div>
+                <div className="modal-body">
+                    <div className="method-options">
+                        <button type="button" className={form.data.shipping_method === 'air' ? 'selected' : ''} onClick={() => form.setData('shipping_method', 'air')}><Plane size={21} /><span><strong>Air freight</strong><small>Fast consignments</small></span></button>
+                        <button type="button" className={form.data.shipping_method === 'sea' ? 'selected' : ''} onClick={() => form.setData('shipping_method', 'sea')}><ShipIcon /><span><strong>Sea freight</strong><small>Container loads</small></span></button>
+                    </div>
+                    <div className="form-grid">
+                        <FormField label="Batch reference" required error={form.errors.reference}><input value={form.data.reference} onChange={e => form.setData('reference', e.target.value)} /></FormField>
+                        <FormField label="Origin" required><input value={form.data.origin} onChange={e => form.setData('origin', e.target.value)} /></FormField>
+                        <FormField label="Destination" required><input value={form.data.destination} onChange={e => form.setData('destination', e.target.value)} /></FormField>
+                        <FormField label="Est. arrival"><input type="datetime-local" value={form.data.estimated_arrival_at} onChange={e => form.setData('estimated_arrival_at', e.target.value)} /></FormField>
+                    </div>
+                </div>
+                <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button><button type="submit" className="btn btn-primary" disabled={form.processing}>Create shipment</button></div>
+            </form>
+        </div>
+    );
+}
+import { Ship as ShipIcon } from 'lucide-react';

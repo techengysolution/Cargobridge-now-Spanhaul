@@ -678,4 +678,23 @@ class PackingListReceiveTest extends TestCase
         $this->assertSame($batch->id, $a->refresh()->shipment_batch_id);
         $this->assertNull($b->refresh()->shipment_batch_id);
     }
+
+    public function test_a_shipment_can_be_created_directly_from_selected_received_packages(): void
+    {
+        $customer = Customer::firstOrFail();
+        $a = $this->expectPackage($customer, 'FROMSEL-A');
+        $b = $this->expectPackage($customer, 'FROMSEL-B');
+        $this->pasteList($this->china, ['FROMSEL-A', 'FROMSEL-B']);
+
+        $this->actingAs($this->admin)->post(route('batches.storeFrom'), [
+            'ids' => [$a->id, $b->id],
+            'reference' => 'AIR-FROMSEL', 'shipping_method' => 'air',
+            'origin' => 'Guangzhou', 'destination' => 'Accra',
+        ])->assertRedirect();
+
+        $batch = ShipmentBatch::where('reference', 'AIR-FROMSEL')->firstOrFail();
+        $this->assertSame($batch->id, $a->refresh()->shipment_batch_id);
+        $this->assertSame($batch->id, $b->refresh()->shipment_batch_id);
+        $this->assertSame(2, $batch->packages()->count());
+    }
 }

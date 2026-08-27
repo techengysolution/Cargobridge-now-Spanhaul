@@ -67,6 +67,50 @@ class ShipmentBatchController extends Controller
         return back()->with('success', count($eligible).' received package(s) attached to '.$shipmentBatch->reference.'.');
     }
 
+    /**
+     * Create a shipment directly from a hand-picked group of received packages.
+     *
+     * Staff tick the packages on the Packages page and choose "New shipment",
+     * so a batch always starts from real received cargo rather than being
+     * created empty and filled in afterwards.
+     */
+    public function storeFromSelection(Request $request): RedirectResponse
+    {
+        $companyId = (int) $request->user()->company_id;
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+            'reference' => ['required', 'string', 'max:50', Rule::unique('shipment_batches')->where('company_id', $companyId)],
+            'shipping_method' => ['required', Rule::in(['air', 'sea'])],
+            'origin' => ['required', 'string', 'max:255'],
+            'destination' => ['required', 'string', 'max:255'],
+            'estimated_loading_at' => ['nullable', 'date'],
+            'estimated_departure_at' => ['nullable', 'date'],
+            'estimated_arrival_at' => ['nullable', 'date'],
+        ]);
+
+        $packages = Package::where('company_id', $companyId)->whereIn('id', $data['ids'])->get();
+        abort_if($packages->isEmpty(), 404);
+
+        $batch = ShipmentBatch::create([
+            'company_id' => $companyId,
+            'created_by' => $request->user()->id,
+            'reference' => $data['reference'],
+            'shipping_method' => $data['shipping_method'],
+            'origin' => $data['origin'],
+            'destination' => $data['destination'],
+            'estimated_loading_at' => $data['estimated_loading_at'] ?? null,
+            'estimated_departure_at' => $data['estimated_departure_at'] ?? null,
+            'estimated_arrival_at' => $data['estimated_arrival_at'] ?? null,
+            'status' => 'open_for_assignment',
+        ]);
+
+        $packages->each(fn (Package $package) => $package->update(['shipment_batch_id' => $batch->id]));
+
+        return back()->with('success', 'Shipment '.$batch->reference.' created with '.$packages->count().' received package(s).');
+    }
+
     public function update(Request $request, ShipmentBatch $shipmentBatch): RedirectResponse
     {
         abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);

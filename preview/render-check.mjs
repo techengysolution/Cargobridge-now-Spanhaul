@@ -326,7 +326,7 @@ await renderPage('/resources/js/Pages/Batches/Index.jsx', {
     },
 });
 assert('shipments page renders', text().includes('AIR-2609-01'));
-assert('staff can attach received cargo to a shipment', [...q('button')].some(b => b.textContent.includes('Attach received')));
+assert('shipments expose the attach/edit/delete menu', [...q('button[aria-label="Shipment actions"]')].length >= 1);
 
 // Company-managed team: create staff with own logins + roles.
 await renderPage('/resources/js/Pages/Team/Index.jsx', {

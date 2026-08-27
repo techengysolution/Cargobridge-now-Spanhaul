@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Notification;
+use App\Models\LoadingSchedule;
 use App\Models\Package;
 use App\Models\ShipmentBatch;
 use App\Models\User;
@@ -595,5 +596,44 @@ class PackingListReceiveTest extends TestCase
 
         $package = Package::where('courier_tracking_number', 'NAME-MATCH-1')->firstOrFail();
         $this->assertSame($customer->id, $package->customer_id, 'a mark equal to a customer name must assign them');
+    }
+
+    public function test_a_batch_can_only_be_deleted_when_empty(): void
+    {
+        $batch = ShipmentBatch::create([
+            'company_id' => $this->admin->company_id, 'reference' => 'AIR-DEL-1', 'shipping_method' => 'air',
+            'origin' => 'Guangzhou', 'destination' => 'Accra', 'status' => 'open_for_assignment', 'created_by' => $this->admin->id,
+        ]);
+        $this->actingAs($this->admin)->delete(route('batches.destroy', $batch))->assertRedirect();
+        $this->assertDatabaseMissing('shipment_batches', ['id' => $batch->id]);
+
+        $full = ShipmentBatch::create([
+            'company_id' => $this->admin->company_id, 'reference' => 'AIR-DEL-2', 'shipping_method' => 'air',
+            'origin' => 'Guangzhou', 'destination' => 'Accra', 'status' => 'open_for_assignment', 'created_by' => $this->admin->id,
+        ]);
+        $customer = Customer::firstOrFail();
+        $this->expectPackage($customer, 'ONBATCH-1');
+        Package::where('courier_tracking_number', 'ONBATCH-1')->update(['shipment_batch_id' => $full->id]);
+
+        $this->actingAs($this->admin)->delete(route('batches.destroy', $full))->assertStatus(422);
+        $this->assertDatabaseHas('shipment_batches', ['id' => $full->id]);
+    }
+
+    public function test_a_draft_schedule_can_be_deleted_but_not_a_loading_one(): void
+    {
+        $draft = LoadingSchedule::create([
+            'company_id' => $this->admin->company_id, 'reference' => 'LOAD-DEL-1', 'shipping_method' => 'air',
+            'origin' => 'Guangzhou', 'destination' => 'Accra', 'status' => 'draft',
+            'cargo_cutoff_at' => now()->addDays(2), 'loading_at' => now()->addDays(3), 'created_by' => $this->admin->id,
+        ]);
+        $this->actingAs($this->admin)->delete(route('schedules.destroy', $draft))->assertRedirect();
+        $this->assertDatabaseMissing('loading_schedules', ['id' => $draft->id]);
+
+        $loading = LoadingSchedule::create([
+            'company_id' => $this->admin->company_id, 'reference' => 'LOAD-DEL-2', 'shipping_method' => 'air',
+            'origin' => 'Guangzhou', 'destination' => 'Accra', 'status' => 'loading',
+            'cargo_cutoff_at' => now()->addDays(2), 'loading_at' => now()->addDays(3), 'created_by' => $this->admin->id,
+        ]);
+        $this->actingAs($this->admin)->delete(route('schedules.destroy', $loading))->assertStatus(422);
     }
 }

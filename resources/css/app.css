@@ -706,3 +706,7 @@ tr.row-muted { opacity: .58; }
 /* ── Team role select ──────────────────────────────────────────────── */
 .role-select { height: 34px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 7px; background: #fff; font-size: 12.5px; font-weight: 600; color: var(--text-2, #40506a); }
 .role-select:disabled { opacity: .55; }
+
+.row-menu button.danger-ghost { color: #b74349; }
+.row-menu button.danger-ghost:hover { background: var(--red-soft); color: #a8332c; }
+.row-menu button:disabled { opacity: .45; cursor: not-allowed; }

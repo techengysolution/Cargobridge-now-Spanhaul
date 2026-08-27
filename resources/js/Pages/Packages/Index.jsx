@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Download, Filter, MoreHorizontal, Pencil, Plus, Search, UserCheck, X } from 'lucide-react';
+import { Download, Filter, Link2, MoreHorizontal, Pencil, Plus, Search, UserCheck, X } from 'lucide-react';
 import { Avatar, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useEffect, useState } from 'react';
@@ -9,6 +9,8 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
     const [search, setSearch] = useState(filters.search || '');
     const [menuId, setMenuId] = useState(null);
     const [assignFor, setAssignFor] = useState(null);
+    const [detailsFor, setDetailsFor] = useState(null);
+    const [copied, setCopied] = useState(null);
 
     // Close the row menu on any outside click / escape.
     useEffect(() => {
@@ -22,6 +24,13 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
     const submit = event => { event.preventDefault(); router.get(route('packages.index'), { ...filters, search }, { preserveState: true, replace: true }); };
 
     const openMenu = (event, id) => { event.preventDefault(); event.stopPropagation(); setMenuId(current => current === id ? null : id); };
+
+    const copyLink = pkg => {
+        const url = `${route('tracking.home').replace(/\/$/, '')}/?q=${encodeURIComponent(pkg.internal_package_id)}`;
+        const done = () => { setCopied(pkg.id); setTimeout(() => setCopied(null), 1600); setMenuId(null); };
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(done).catch(done);
+        else done();
+    };
 
     return (
         <OperationsLayout>
@@ -78,7 +87,9 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                                             {menuId === pkg.id && (
                                                 <div className="row-menu" onClick={event => event.stopPropagation()}>
                                                     <button type="button" onClick={() => { setAssignFor(pkg); setMenuId(null); }}><UserCheck size={15} />{pkg.customer ? 'Change importer' : 'Match to importer'}</button>
-                                                    <button type="button" onClick={() => router.visit(route('packages.show', pkg.id))}><Pencil size={15} />Edit details</button>
+                                                    <button type="button" onClick={() => { setDetailsFor(pkg); setMenuId(null); }}><Pencil size={15} />Record details & note</button>
+                                                    <button type="button" onClick={() => copyLink(pkg)}><Link2 size={15} />{copied === pkg.id ? 'Link copied' : 'Copy tracking link'}</button>
+                                                    <button type="button" onClick={() => router.visit(route('packages.show', pkg.id))}><MoreHorizontal size={15} />Full page</button>
                                                 </div>
                                             )}
                                         </div>
@@ -94,6 +105,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
             </div>
 
             {assignFor && <AssignModal pkg={assignFor} customers={customers} onClose={() => setAssignFor(null)} />}
+            {detailsFor && <DetailsModal pkg={detailsFor} onClose={() => setDetailsFor(null)} />}
         </OperationsLayout>
     );
 }
@@ -147,6 +159,47 @@ function AssignModal({ pkg, customers, onClose }) {
                     <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
                     <button type="submit" className="btn btn-primary" disabled={form.processing || !form.data.customer_id}><UserCheck size={17} />Assign & notify</button>
                 </div>
+            </form>
+        </div>
+    );
+}
+
+function DetailsModal({ pkg, onClose }) {
+    const form = useForm({
+        actual_weight: pkg.actual_weight || '', received_quantity: pkg.received_quantity || '',
+        length_cm: pkg.length_cm || '', width_cm: pkg.width_cm || '', height_cm: pkg.height_cm || '',
+        condition: pkg.condition || 'unverified', warehouse_location: pkg.warehouse_location || '',
+        internal_notes: pkg.internal_notes || '',
+    });
+    const submit = event => { event.preventDefault(); form.put(route('packages.update', pkg.id), { onSuccess: onClose }); };
+
+    return (
+        <div className="modal-layer">
+            <div className="modal-scrim" onClick={onClose} />
+            <form className="modal" onSubmit={submit}>
+                <div className="modal-head">
+                    <div><span className="eyebrow">{pkg.internal_package_id}</span><h2>Record details & note</h2><p>Physical details added after receipt. Status is not changed.</p></div>
+                    <button type="button" className="icon-btn" onClick={onClose}><X size={20} /></button>
+                </div>
+                <div className="modal-body">
+                    <div className="form-grid">
+                        <FormField label="Actual weight (kg)" error={form.errors.actual_weight}><input type="number" step="0.01" value={form.data.actual_weight} onChange={e => form.setData('actual_weight', e.target.value)} /></FormField>
+                        <FormField label="Quantity received" error={form.errors.received_quantity}><input type="number" min="1" value={form.data.received_quantity} onChange={e => form.setData('received_quantity', e.target.value)} /></FormField>
+                        <FormField label="Length (cm)"><input type="number" step="0.1" value={form.data.length_cm} onChange={e => form.setData('length_cm', e.target.value)} /></FormField>
+                        <FormField label="Width (cm)"><input type="number" step="0.1" value={form.data.width_cm} onChange={e => form.setData('width_cm', e.target.value)} /></FormField>
+                        <FormField label="Height (cm)"><input type="number" step="0.1" value={form.data.height_cm} onChange={e => form.setData('height_cm', e.target.value)} /></FormField>
+                        <FormField label="Condition" error={form.errors.condition}>
+                            <select value={form.data.condition} onChange={e => form.setData('condition', e.target.value)}>
+                                <option value="unverified">Not inspected</option><option value="good">Good</option>
+                                <option value="damaged">Damaged</option><option value="incomplete">Incomplete</option>
+                                <option value="prohibited_hold">Prohibited / hold</option>
+                            </select>
+                        </FormField>
+                        <FormField label="Storage location" error={form.errors.warehouse_location} className="span-2"><input value={form.data.warehouse_location} onChange={e => form.setData('warehouse_location', e.target.value)} placeholder="e.g. A-04" /></FormField>
+                        <FormField label="Internal note" className="span-2"><textarea value={form.data.internal_notes} onChange={e => form.setData('internal_notes', e.target.value)} /></FormField>
+                    </div>
+                </div>
+                <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button><button type="submit" className="btn btn-primary" disabled={form.processing}>Save details</button></div>
             </form>
         </div>
     );

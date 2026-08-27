@@ -125,6 +125,9 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/packages/{package}/assign', [PackageController::class, 'assign'])->name('packages.assign');
                 Route::post('/shipments', [ShipmentBatchController::class, 'store'])->name('batches.store');
                 Route::post('/shipments/{shipmentBatch}/attach', [ShipmentBatchController::class, 'attach'])->name('batches.attach');
+                Route::put('/shipments/{shipmentBatch}', [ShipmentBatchController::class, 'update'])->name('batches.update');
+                Route::delete('/shipments/{shipmentBatch}', [ShipmentBatchController::class, 'destroy'])->name('batches.destroy');
+                Route::delete('/loading-schedules/{loadingSchedule}', [LoadingScheduleController::class, 'destroy'])->name('schedules.destroy');
                 Route::post('/loading-schedules', [LoadingScheduleController::class, 'store'])->name('schedules.store');
                 Route::put('/loading-schedules/{loadingSchedule}', [LoadingScheduleController::class, 'update'])->name('schedules.update');
                 Route::post('/loading-schedules/{loadingSchedule}/publish', [LoadingScheduleController::class, 'publish'])->name('schedules.publish');

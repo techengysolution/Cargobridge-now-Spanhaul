@@ -51,6 +51,15 @@ class LoadingScheduleController extends Controller
         return back()->with('success', 'Loading schedule cancelled.');
     }
 
+    public function destroy(Request $request, LoadingSchedule $loadingSchedule): RedirectResponse
+    {
+        abort_unless($loadingSchedule->company_id === $request->user()->company_id, 403);
+        abort_if(in_array($loadingSchedule->status, ['loading', 'completed'], true), 422, 'A schedule that is loading or completed cannot be deleted — cancel it instead.');
+
+        $loadingSchedule->delete();
+        return back()->with('success', 'Loading schedule deleted.');
+    }
+
     private function validated(Request $request, ?LoadingSchedule $schedule = null): array
     {
         $companyId = $request->user()->company_id;

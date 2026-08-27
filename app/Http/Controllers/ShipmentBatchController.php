@@ -67,6 +67,34 @@ class ShipmentBatchController extends Controller
         return back()->with('success', count($eligible).' received package(s) attached to '.$shipmentBatch->reference.'.');
     }
 
+    public function update(Request $request, ShipmentBatch $shipmentBatch): RedirectResponse
+    {
+        abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
+        abort_if($shipmentBatch->status === 'closed', 422, 'A closed shipment can no longer be edited.');
+
+        $data = $request->validate([
+            'reference' => ['required', 'string', 'max:50'],
+            'origin' => ['required', 'string', 'max:255'],
+            'destination' => ['required', 'string', 'max:255'],
+            'estimated_loading_at' => ['nullable', 'date'],
+            'estimated_departure_at' => ['nullable', 'date'],
+            'estimated_arrival_at' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string', 'max:3000'],
+        ]);
+
+        $shipmentBatch->update($data);
+        return back()->with('success', 'Shipment updated.');
+    }
+
+    public function destroy(Request $request, ShipmentBatch $shipmentBatch): RedirectResponse
+    {
+        abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
+        abort_if($shipmentBatch->packages()->count() > 0, 422, 'This shipment still has packages on it. Remove them first.');
+
+        $shipmentBatch->delete();
+        return back()->with('success', 'Shipment deleted.');
+    }
+
     public function advance(Request $request, ShipmentBatch $shipmentBatch, PackageWorkflowService $workflow, CustomerNotificationService $notifications): RedirectResponse
     {
         $statuses = ['draft', 'open_for_assignment', 'scheduled', 'loading', 'loaded', 'departed_china', 'in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed'];

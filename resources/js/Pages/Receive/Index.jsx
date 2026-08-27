@@ -19,8 +19,12 @@ import { useMemo, useState } from 'react';
 /** Split pasted text the same way the server does, so the count shown to
  *  staff before they submit matches what will actually be processed. */
 function parseTrackingNumbers(text = '') {
+    // One package per line: the first value is the tracking number, the rest
+    // of the line is the shipping mark. Count lines, not words.
     return [...new Set(
-        text.split(/[\s,;]+/).map(value => value.trim()).filter(Boolean)
+        text.split('\n')
+            .map(line => (line.trim().split(/[\s,;]+/)[0] || '').trim())
+            .filter(Boolean)
     )];
 }
 

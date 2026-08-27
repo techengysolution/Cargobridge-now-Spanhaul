@@ -182,32 +182,21 @@ class WarehouseReceiveController extends Controller
      */
     private function parsePackingList(string $raw, $customers)
     {
+        // Each line is one package: the FIRST value is the tracking number and
+        // everything after it (which may itself contain spaces, e.g. a name) is
+        // the shipping mark. A line with a single value has no mark.
         return collect(explode("\n", $raw))
             ->map(fn ($line) => trim($line))
             ->filter(fn ($line) => $line !== '')
-            ->flatMap(function ($line) use ($customers) {
-                $parts = array_values(array_filter(array_map('trim', preg_split('/[\t,;]+|\s+/', $line)), fn ($t) => $t !== ''));
-
-                if (count($parts) === 0) {
+            ->flatMap(function ($line) {
+                $parts = preg_split('/[\s,;]+/', $line, 2);
+                $tracking = trim((string) ($parts[0] ?? ''));
+                if ($tracking === '') {
                     return [];
                 }
+                $mark = trim((string) ($parts[1] ?? ''));
 
-                // A two-column row (tab from a sheet, or two tokens) is
-                // TRACK MARK. The mark may belong to an importer who is not in
-                // the system yet; it is still recorded so it can represent the
-                // person and alert staff as unidentified.
-                if (count($parts) === 2) {
-                    return [['tracking' => $parts[0], 'mark' => $parts[1]]];
-                }
-
-                if (count($parts) > 2 && str_contains($line, "\t")) {
-                    return [['tracking' => $parts[0], 'mark' => trim(implode(' ', array_slice($parts, 1)))]];
-                }
-
-                // Single column: every token on the line is its own tracking number.
-                return collect($parts)
-                    ->map(fn ($t) => ['tracking' => $t, 'mark' => null])
-                    ->all();
+                return [['tracking' => $tracking, 'mark' => $mark !== '' ? $mark : null]];
             })
             ->unique('tracking')
             ->values();

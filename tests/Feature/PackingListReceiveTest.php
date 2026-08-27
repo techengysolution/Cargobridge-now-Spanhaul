@@ -559,4 +559,14 @@ class PackingListReceiveTest extends TestCase
         $this->assertNull($package->customer_id, 'the mark is not a registered customer');
         $this->assertSame('ZZ-42', $package->shipping_mark, 'the unknown mark is kept to represent the person');
     }
+
+    public function test_a_mark_with_spaces_is_kept_whole(): void
+    {
+        $this->pasteList($this->china, ['HFUTHVHFY ama accra']);
+
+        $package = Package::where('courier_tracking_number', 'HFUTHVHFY')->firstOrFail();
+        $this->assertSame('received_verified_china', $package->current_status);
+        $this->assertNull($package->customer_id);
+        $this->assertSame('ama accra', $package->shipping_mark, 'the full mark after the tracking number is kept');
+    }
 }

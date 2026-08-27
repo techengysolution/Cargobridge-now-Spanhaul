@@ -53,6 +53,38 @@ function removeDirectory(string $path): void
     @rmdir($path);
 }
 
+function ensureFrontController(string $publicHtml): void
+{
+    if (is_file($publicHtml.'/index.php')) {
+        return;
+    }
+    $index = <<<'PHP'
+<?php
+
+use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
+
+define('LARAVEL_START', microtime(true));
+
+$appRoot = realpath(__DIR__.'/../../cargo.techengysolutions.com/app');
+if (! $appRoot) {
+    http_response_code(503);
+    exit('Application files are unavailable.');
+}
+
+if (file_exists($maintenance = $appRoot.'/storage/framework/maintenance.php')) {
+    require $maintenance;
+}
+
+require $appRoot.'/vendor/autoload.php';
+
+/** @var Application $app */
+$app = require_once $appRoot.'/bootstrap/app.php';
+$app->handleRequest(Request::capture());
+PHP;
+    @file_put_contents($publicHtml.'/index.php', $index);
+}
+
 function copyDirectory(string $from, string $to): bool
 {
     @mkdir($to, 0755, true);
@@ -176,7 +208,7 @@ try {
 
     /* ── 3. Publish ──────────────────────────────────────────────── */
 
-    foreach (['control', 'staff', 'track', 'cargo'] as $name) {
+foreach (['control.techengysolutions.com', 'staff.techengysolutions.com', 'track.techengysolutions.com', 'spanhaul.techengysolutions.com', 'cargo.techengysolutions.com'] as $domain) {
         $domain = $name.'.techengysolutions.com';
         $publicHtml = $domainsRoot.'/'.$domain.'/public_html';
         if (! is_dir($publicHtml)) {
@@ -185,6 +217,7 @@ try {
         if (is_dir($publicHtml.'/build')) {
             removeDirectory($publicHtml.'/build');
         }
+        ensureFrontController($publicHtml);
         if (! copyDirectory($sourceBuild, $publicHtml.'/build') || ! is_file($publicHtml.'/build/manifest.json')) {
             throw new RuntimeException('Could not update the website files for '.$domain.'.');
         }

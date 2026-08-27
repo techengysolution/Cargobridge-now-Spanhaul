@@ -27,6 +27,7 @@ $ownerDomain = config('portals.owner_domain');
 $staffDomain = config('portals.staff_domain');
 $customerDomain = config('portals.customer_domain');
 $legacyDomain = config('portals.legacy_domain');
+$oldDomain = config('portals.old_domain');
 
 // Customer tracking and passwordless portal live on their own simple subdomain.
 Route::domain($customerDomain)->group(function () {
@@ -150,11 +151,20 @@ Route::domain($staffDomain)->group(function () {
 
 // Keep Meta's verified callback on the existing cargo host and redirect all
 // human visitors from that legacy host to the new customer tracking address.
+// The Meta webhook is signature-verified, so it is safe on any host. Meta still
+// points at cargo...; once you re-verify on spanhaul..., both keep working.
+Route::get('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->name('webhooks.whatsapp.verify');
+Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->name('webhooks.whatsapp.receive');
+
+// Service domain (spanhaul...).
 Route::domain($legacyDomain)->group(function () {
-    Route::get('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->name('webhooks.whatsapp.verify');
-    Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->name('webhooks.whatsapp.receive');
     Route::get('/login', [PortalRedirectController::class, 'staffLogin']);
     Route::get('/owner/{path?}', [PortalRedirectController::class, 'ownerLegacy'])->where('path', '.*');
+    Route::get('/{path?}', [PortalRedirectController::class, 'customerLegacy'])->where('path', '.*');
+});
+
+// Old cargo address keeps forwarding people during the switch.
+Route::domain($oldDomain)->group(function () {
     Route::get('/{path?}', [PortalRedirectController::class, 'customerLegacy'])->where('path', '.*');
 });
 

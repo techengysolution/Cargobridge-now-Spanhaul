@@ -209,4 +209,50 @@ class CompanySelfServiceTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('packages.0.batch.reference', 'AIR-2609-77'));
     }
+
+    public function test_company_admin_creates_staff_with_their_own_login(): void
+    {
+        $this->actingAs($this->admin)->post(route('team.store'), [
+            'name' => 'Ghana Desk Officer',
+            'email' => 'ghana@speedgh.com',
+            'phone' => '+233 30 123 9876',
+            'role' => 'ghana_operations',
+            'password' => 'ChangeMe!2026',
+        ])->assertRedirect();
+
+        $staff = User::where('email', 'ghana@speedgh.com')->firstOrFail();
+        $this->assertSame($this->admin->company_id, $staff->company_id);
+        $this->assertSame('ghana_operations', $staff->role);
+        $this->assertTrue((bool) $staff->is_active);
+
+        // The new staff member signs in with their own login and lands on
+        // their own role's dashboard.
+        $this->post('http://'.config('portals.staff_domain').'/login', [
+            'email' => 'ghana@speedgh.com', 'password' => 'ChangeMe!2026',
+        ])->assertRedirect();
+
+        $this->actingAs($staff)->get(route('dashboard'))->assertOk();
+    }
+
+    public function test_company_admin_cannot_manage_another_companys_staff(): void
+    {
+        $other = Company::create(['name' => 'Rival', 'slug' => 'rival-team', 'status' => 'active']);
+        $theirs = User::create([
+            'company_id' => $other->id, 'name' => 'Rival Staff', 'email' => 'rivalstaff@example.com',
+            'role' => 'ghana_operations', 'is_active' => true, 'email_verified_at' => now(), 'password' => bcrypt('ChangeMe!2026'),
+        ]);
+
+        $this->actingAs($this->admin)->post(route('team.toggle', $theirs))->assertForbidden();
+        $this->assertTrue((bool) $theirs->refresh()->is_active);
+    }
+
+    public function test_non_admin_staff_cannot_open_the_team_page(): void
+    {
+        $china = User::create([
+            'company_id' => $this->admin->company_id, 'name' => 'China Staff', 'email' => 'china@speedgh.com',
+            'role' => 'china_warehouse', 'is_active' => true, 'email_verified_at' => now(), 'password' => bcrypt('ChangeMe!2026'),
+        ]);
+
+        $this->actingAs($china)->get(route('team.index'))->assertForbidden();
+    }
 }

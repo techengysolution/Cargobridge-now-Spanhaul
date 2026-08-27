@@ -328,6 +328,16 @@ await renderPage('/resources/js/Pages/Batches/Index.jsx', {
 assert('shipments page renders', text().includes('AIR-2609-01'));
 assert('staff can attach received cargo to a shipment', [...q('button')].some(b => b.textContent.includes('Attach received')));
 
+// Company-managed team: create staff with own logins + roles.
+await renderPage('/resources/js/Pages/Team/Index.jsx', {
+    team: [
+        { id: 1, name: 'Admin', email: 'a@x.com', role: 'company_admin', is_active: true },
+        { id: 2, name: 'Ghana Desk', email: 'g@x.com', role: 'ghana_operations', is_active: true },
+    ],
+    staffLimit: 10, ownId: 1,
+});
+assert('team page lists staff with role controls', text().includes('Ghana operations') || text().includes('Ghana Desk'));
+
 // The two staff screens changed by the packing-list work.
 await renderPage('/resources/js/Pages/Receive/Index.jsx', {
     tracking: '', matchedPackage: null, searched: false,

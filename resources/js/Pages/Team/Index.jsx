@@ -1,0 +1,123 @@
+import OperationsLayout from '@/Layouts/OperationsLayout';
+import { Head, router, useForm } from '@inertiajs/react';
+import { Power, ShieldCheck, UserPlus, Users, X } from 'lucide-react';
+import { Avatar, PageHeading, PrimaryButton } from '@/Components/ProductUI';
+import FormField from '@/Components/FormField';
+import { useState } from 'react';
+
+const ROLE_LABEL = {
+    company_admin: 'Company admin',
+    china_warehouse: 'China warehouse',
+    ghana_operations: 'Ghana operations',
+};
+
+const ROLE_HINT = {
+    company_admin: 'Full company control: customers, team, settings, notifications.',
+    china_warehouse: 'Receives cargo in China, records weight and photos, builds shipments.',
+    ghana_operations: 'Handles arrivals, customs and ready-for-collection in Ghana.',
+};
+
+export default function Team({ team, staffLimit, ownId }) {
+    const [open, setOpen] = useState(false);
+
+    const form = useForm({ name: '', email: '', phone: '', role: 'ghana_operations', password: '' });
+
+    const submit = event => {
+        event.preventDefault();
+        form.post(route('team.store'), { onSuccess: () => { setOpen(false); form.reset(); } });
+    };
+
+    return (
+        <OperationsLayout>
+            <Head title="Team & staff" />
+            <PageHeading
+                eyebrow="Your people"
+                title="Team & staff"
+                description="Give each colleague their own login and control what they can do."
+                actions={<PrimaryButton icon={UserPlus} onClick={() => setOpen(true)}>Add staff</PrimaryButton>}
+            />
+
+            <div className="customer-stats">
+                <div><strong>{team.filter(u => u.is_active).length}</strong><span>Active staff</span></div>
+                <div><strong>{team.length}</strong><span>Total accounts</span></div>
+                <div><strong>{staffLimit}</strong><span>Staff limit on your plan</span></div>
+            </div>
+
+            <div className="panel list-panel">
+                <div className="list-tabs simple-tools">
+                    <div><h2>Staff accounts</h2><p>Each person signs in with their own email and password.</p></div>
+                </div>
+                <div className="table-wrap">
+                    <table className="data-table customer-table">
+                        <thead><tr><th>Staff member</th><th>Role</th><th>What they can do</th><th>Status</th><th /></tr></thead>
+                        <tbody>
+                            {team.map(user => (
+                                <tr key={user.id} className={user.is_active ? '' : 'row-muted'}>
+                                    <td>
+                                        <div className="person-cell">
+                                            <Avatar name={user.name} tone="blue" size="sm" />
+                                            <span><strong>{user.name}{user.id === ownId ? ' (you)' : ''}</strong><small>{user.email}</small></span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <select
+                                            className="role-select"
+                                            value={user.role}
+                                            disabled={user.id === ownId}
+                                            onChange={event => router.put(route('team.update', user.id), { role: event.target.value })}
+                                        >
+                                            {Object.entries(ROLE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                        </select>
+                                    </td>
+                                    <td className="muted-cell">{ROLE_HINT[user.role]}</td>
+                                    <td><span className="active-customer"><i />{user.is_active ? 'Active' : 'Suspended'}</span></td>
+                                    <td>
+                                        {user.id !== ownId && (
+                                            <button type="button" className={`btn btn-secondary btn-tiny ${user.is_active ? 'danger-ghost' : ''}`} onClick={() => router.post(route('team.toggle', user.id))}>
+                                                <Power size={14} /> {user.is_active ? 'Suspend' : 'Reactivate'}
+                                            </button>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {open && (
+                <div className="modal-layer">
+                    <div className="modal-scrim" onClick={() => setOpen(false)} />
+                    <form className="modal" onSubmit={submit}>
+                        <div className="modal-head">
+                            <div>
+                                <span className="eyebrow">Staff account</span>
+                                <h2>Add staff</h2>
+                                <p>They sign in at staff.techengysolutions.com with this email and password.</p>
+                            </div>
+                            <button type="button" className="icon-btn" onClick={() => setOpen(false)}><X size={20} /></button>
+                        </div>
+                        <div className="modal-body">
+                            <div className="form-grid">
+                                <FormField label="Full name" required error={form.errors.name}><input value={form.data.name} onChange={event => form.setData('name', event.target.value)} /></FormField>
+                                <FormField label="Email (their login)" required error={form.errors.email}><input type="email" value={form.data.email} onChange={event => form.setData('email', event.target.value)} /></FormField>
+                                <FormField label="Phone" error={form.errors.phone}><input value={form.data.phone} onChange={event => form.setData('phone', event.target.value)} /></FormField>
+                                <FormField label="Password" required error={form.errors.password}><input type="password" value={form.data.password} onChange={event => form.setData('password', event.target.value)} /></FormField>
+                                <FormField label="Role" required error={form.errors.role} className="span-2">
+                                    <select value={form.data.role} onChange={event => form.setData('role', event.target.value)}>
+                                        {Object.entries(ROLE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                    </select>
+                                </FormField>
+                            </div>
+                            <div className="assign-suggestion"><ShieldCheck size={16} /><span>{ROLE_HINT[form.data.role]}</span></div>
+                        </div>
+                        <div className="modal-footer">
+                            <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Cancel</button>
+                            <PrimaryButton type="submit" icon={UserPlus}>Create account</PrimaryButton>
+                        </div>
+                    </form>
+                </div>
+            )}
+        </OperationsLayout>
+    );
+}

@@ -16,6 +16,7 @@ use App\Http\Controllers\PackageController;
 use App\Http\Controllers\PortalRedirectController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ShipmentBatchController;
+use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\WarehouseReceiveController;
 use App\Http\Controllers\WhatsAppWebhookController;
@@ -104,6 +105,13 @@ Route::domain($staffDomain)->group(function () {
                 Route::put('/company-settings', [CompanySettingsController::class, 'update'])->name('company.settings.update');
                 Route::post('/company-settings/warehouses', [CompanySettingsController::class, 'storeWarehouse'])->name('company.warehouses.store');
                 Route::post('/company-settings/warehouses/{warehouse}', [CompanySettingsController::class, 'toggleWarehouse'])->name('company.warehouses.toggle');
+
+                // A company manages its own team: create staff with their own
+                // logins, assign roles, suspend or reactivate them.
+                Route::get('/team', [TeamController::class, 'index'])->name('team.index');
+                Route::post('/team', [TeamController::class, 'store'])->name('team.store');
+                Route::put('/team/{user}', [TeamController::class, 'update'])->name('team.update');
+                Route::post('/team/{user}/toggle', [TeamController::class, 'toggle'])->name('team.toggle');
             });
             Route::get('/packages/{package}', [PackageController::class, 'show'])->name('packages.show');
 

@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * A shipping company manages its own team.
+ *
+ * The company administrator creates staff accounts (China warehouse, Ghana
+ * operations, further admins), each with its own login, assigns what each can
+ * do via the role, and can suspend or reactivate them. Everything is scoped to
+ * the acting admin's own company — never another company, never the owner.
+ */
+class TeamController extends Controller
+{
+    private const ROLES = ['company_admin', 'china_warehouse', 'ghana_operations'];
+
+    public function index(Request $request): Response
+    {
+        $company = $request->user()->company;
+
+        return Inertia::render('Team/Index', [
+            'team' => $company->users()->orderBy('name')->get(['id', 'name', 'email', 'phone', 'role', 'is_active']),
+            'staffLimit' => $company->staff_limit,
+            'ownId' => $request->user()->id,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $company = $request->user()->company;
+
+        abort_if($company->users()->count() >= $company->staff_limit, 422, 'This company has reached its staff limit. Ask the platform owner to raise it.');
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:191'],
+            'email' => ['required', 'email', 'max:191', 'unique:users,email'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'role' => ['required', Rule::in(self::ROLES)],
+            'password' => ['required', 'string', 'min:8'],
+        ]);
+
+        User::create([
+            ...$data,
+            'company_id' => $company->id,
+            'password' => Hash::make($data['password']),
+            'email_verified_at' => now(),
+            'is_active' => true,
+        ]);
+
+        return back()->with('success', $data['name'].' can now sign in as '.str_replace('_', ' ', $data['role']).'.');
+    }
+
+    public function update(Request $request, User $user): RedirectResponse
+    {
+        $this->assertOwnStaff($request, $user);
+
+        $data = $request->validate(['role' => ['required', Rule::in(self::ROLES)]]);
+
+        $user->update(['role' => $data['role']]);
+
+        return back()->with('success', $user->name.' is now '.str_replace('_', ' ', $data['role']).'.');
+    }
+
+    public function toggle(Request $request, User $user): RedirectResponse
+    {
+        $this->assertOwnStaff($request, $user);
+        abort_if($user->id === $request->user()->id, 422, 'You cannot suspend your own account.');
+
+        $user->update(['is_active' => ! $user->is_active]);
+
+        return back()->with('success', $user->is_active ? $user->name.' reactivated.' : $user->name.' suspended — they can no longer sign in.');
+    }
+
+    private function assertOwnStaff(Request $request, User $user): void
+    {
+        abort_unless($user->company_id === $request->user()->company_id && ! $user->isPlatformOwner(), 403);
+    }
+}

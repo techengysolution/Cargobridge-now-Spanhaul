@@ -710,3 +710,13 @@ tr.row-muted { opacity: .58; }
 .row-menu button.danger-ghost { color: #b74349; }
 .row-menu button.danger-ghost:hover { background: var(--red-soft); color: #a8332c; }
 .row-menu button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ── Bulk selection ────────────────────────────────────────────────── */
+.sel-col { width: 34px; }
+.sel-col input { width: 15px; height: 15px; accent-color: var(--blue); }
+tr.row-selected { background: var(--blue-soft); }
+.bulk-bar { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 13px; background: var(--ink, #172235); border-radius: 10px; }
+.bulk-bar strong { color: #fff; font-size: 13px; }
+.bulk-bar select { height: 32px; padding: 0 8px; border-radius: 7px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; font-size: 12.5px; }
+.bulk-bar select option { color: #172235; }
+.bulk-bar .bulk-sep { width: 1px; height: 20px; background: rgba(255,255,255,.2); }

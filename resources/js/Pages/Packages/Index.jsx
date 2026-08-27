@@ -5,11 +5,14 @@ import { Avatar, MethodBadge, PageHeading, StatusBadge } from '@/Components/Prod
 import FormField from '@/Components/FormField';
 import { useEffect, useState } from 'react';
 
-export default function Index({ packages, filters, awaitingOwner = 0, customers = [] }) {
+export default function Index({ packages, filters, awaitingOwner = 0, customers = [], batches = [] }) {
     const [search, setSearch] = useState(filters.search || '');
     const [menuId, setMenuId] = useState(null);
     const [assignFor, setAssignFor] = useState(null);
     const [detailsFor, setDetailsFor] = useState(null);
+    const [selected, setSelected] = useState([]);
+    const [bulkStatus, setBulkStatus] = useState('loaded_for_shipment');
+    const [bulkBatch, setBulkBatch] = useState('');
     const [copied, setCopied] = useState(null);
 
     // Close the row menu on any outside click / escape.
@@ -30,6 +33,16 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
         const done = () => { setCopied(pkg.id); setTimeout(() => setCopied(null), 1600); setMenuId(null); };
         if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(done).catch(done);
         else done();
+    };
+
+    const idsOnPage = packages.data.map(pkg => pkg.id);
+    const allOnPage = idsOnPage.length > 0 && idsOnPage.every(id => selected.includes(id));
+    const toggle = id => setSelected(current => current.includes(id) ? current.filter(x => x !== id) : [...current, id]);
+    const toggleAll = () => setSelected(allOnPage ? selected.filter(id => !idsOnPage.includes(id)) : [...new Set([...selected, ...idsOnPage])]);
+    const runBulk = (action, extra = {}) => {
+        router.post(route('packages.bulk'), { ids: selected, action, ...extra }, {
+            onSuccess: () => setSelected([]),
+        });
     };
 
     return (
@@ -59,12 +72,38 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
 
                 <div className="active-filter-line"><span>{packages.total} results</span></div>
 
+                {selected.length > 0 && (
+                    <div className="bulk-bar">
+                        <strong>{selected.length} selected</strong>
+                        <span className="bulk-sep" />
+                        <select value={bulkStatus} onChange={event => setBulkStatus(event.target.value)} aria-label="New status">
+                            <option value="received_verified_china">Received & verified</option>
+                            <option value="loaded_for_shipment">Loaded</option>
+                            <option value="departed_china">Departed China</option>
+                            <option value="in_transit">In transit / shipped</option>
+                            <option value="arrived_ghana">Arrived Ghana</option>
+                            <option value="customs_clearance">Customs clearance</option>
+                            <option value="ready_for_collection">Ready for collection</option>
+                            <option value="delivered">Delivered</option>
+                        </select>
+                        <button type="button" className="btn btn-primary btn-tiny" onClick={() => runBulk('status', { status: bulkStatus })}>Apply status</button>
+                        <span className="bulk-sep" />
+                        <select value={bulkBatch} onChange={event => setBulkBatch(event.target.value)} aria-label="Shipment">
+                            <option value="">Add to shipment…</option>
+                            {batches.map(b => <option key={b.id} value={b.id}>{b.reference}</option>)}
+                        </select>
+                        <button type="button" className="btn btn-secondary btn-tiny" disabled={!bulkBatch} onClick={() => runBulk('assign_batch', { shipment_batch_id: bulkBatch })}>Add selected</button>
+                        <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setSelected([])}>Clear</button>
+                    </div>
+                )}
+
                 <div className="table-wrap">
                     <table className="data-table package-table">
-                        <thead><tr><th>Package</th><th>Customer</th><th>Description</th><th>Method</th><th>Status</th><th>Weight</th><th>Location</th><th /></tr></thead>
+                        <thead><tr><th className="sel-col"><input type="checkbox" aria-label="Select all on page" checked={allOnPage} onChange={toggleAll} /></th><th>Package</th><th>Customer</th><th>Description</th><th>Method</th><th>Status</th><th>Weight</th><th>Location</th><th /></tr></thead>
                         <tbody>
                             {packages.data.map((pkg, i) => (
-                                <tr key={pkg.id} onContextMenu={event => openMenu(event, pkg.id)}>
+                                <tr key={pkg.id} onContextMenu={event => openMenu(event, pkg.id)} className={selected.includes(pkg.id) ? 'row-selected' : ''}>
+                                    <td className="sel-col"><input type="checkbox" aria-label="Select package" checked={selected.includes(pkg.id)} onChange={() => toggle(pkg.id)} /></td>
                                     <td><div className="primary-cell"><strong>{pkg.internal_package_id}</strong><span>{pkg.courier_tracking_number}</span></div></td>
                                     <td>
                                         <div className="person-cell">

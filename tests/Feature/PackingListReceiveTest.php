@@ -636,4 +636,46 @@ class PackingListReceiveTest extends TestCase
         ]);
         $this->actingAs($this->admin)->delete(route('schedules.destroy', $loading))->assertStatus(422);
     }
+
+    public function test_bulk_status_change_applies_only_to_selected_packages(): void
+    {
+        $customer = Customer::firstOrFail();
+        $a = $this->expectPackage($customer, 'BULK-A');
+        $b = $this->expectPackage($customer, 'BULK-B');
+        $c = $this->expectPackage($customer, 'BULK-C');
+        // receive them
+        $this->pasteList($this->china, ['BULK-A', 'BULK-B', 'BULK-C']);
+
+        Notification::query()->delete();
+
+        // Move only A and B to loaded.
+        $this->actingAs($this->admin)->post(route('packages.bulk'), [
+            'ids' => [$a->id, $b->id], 'action' => 'status', 'status' => 'loaded_for_shipment',
+        ])->assertRedirect();
+
+        $this->assertSame('loaded_for_shipment', $a->refresh()->current_status);
+        $this->assertSame('loaded_for_shipment', $b->refresh()->current_status);
+        $this->assertSame('received_verified_china', $c->refresh()->current_status, 'unselected package untouched');
+
+        $this->assertTrue(Notification::where('package_id', $a->id)->count() >= 1, 'selected packages queue a customer notification');
+    }
+
+    public function test_bulk_assign_adds_only_selected_to_a_batch(): void
+    {
+        $customer = Customer::firstOrFail();
+        $a = $this->expectPackage($customer, 'BSEL-A');
+        $b = $this->expectPackage($customer, 'BSEL-B');
+
+        $batch = ShipmentBatch::create([
+            'company_id' => $this->admin->company_id, 'reference' => 'AIR-BSEL', 'shipping_method' => 'air',
+            'origin' => 'Guangzhou', 'destination' => 'Accra', 'status' => 'open_for_assignment', 'created_by' => $this->admin->id,
+        ]);
+
+        $this->actingAs($this->admin)->post(route('packages.bulk'), [
+            'ids' => [$a->id], 'action' => 'assign_batch', 'shipment_batch_id' => $batch->id,
+        ])->assertRedirect();
+
+        $this->assertSame($batch->id, $a->refresh()->shipment_batch_id);
+        $this->assertNull($b->refresh()->shipment_batch_id);
+    }
 }

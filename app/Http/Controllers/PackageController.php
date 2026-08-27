@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\ShipmentBatch;
 use App\Models\Package;
 use App\Models\Warehouse;
 use App\Services\PackageWorkflowService;
@@ -38,6 +39,7 @@ class PackageController extends Controller
             'filters' => $request->only('search', 'status', 'method', 'awaiting_owner'),
             'awaitingOwner' => $awaitingOwner,
             'customers' => Customer::where('is_active', true)->orderBy('name')->get(['id', 'name', 'customer_code']),
+            'batches' => ShipmentBatch::where('company_id', (int) $request->user()->company_id)->whereNotIn('status', ['closed'])->orderByDesc('id')->get(['id', 'reference']),
         ]);
     }
 
@@ -67,6 +69,51 @@ class PackageController extends Controller
         $package = $workflow->createExpected($data);
 
         return redirect()->route('packages.index')->with('success', "Package {$package->internal_package_id} registered successfully.");
+    }
+
+    private const BULK_STATUSES = [
+        'received_verified_china', 'loaded_for_shipment', 'departed_china', 'in_transit',
+        'arrived_ghana', 'customs_clearance', 'ready_for_collection', 'delivered',
+    ];
+
+    /**
+     * Apply one action to a hand-picked group of packages.
+     *
+     * Staff tick the packages they mean, then either move just those to a
+     * status (loaded, shipped, ready for collection, ...) — each change
+     * queues the customer notification — or add just those to a shipment.
+     */
+    public function bulkAction(Request $request, PackageWorkflowService $workflow): RedirectResponse
+    {
+        $companyId = (int) $request->user()->company_id;
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+            'action' => ['required', Rule::in(['status', 'assign_batch'])],
+            'status' => ['required_if:action,status', Rule::in(self::BULK_STATUSES)],
+            'shipment_batch_id' => ['required_if:action,assign_batch', 'integer'],
+        ]);
+
+        $packages = Package::where('company_id', $companyId)->whereIn('id', $data['ids'])->get();
+        abort_if($packages->isEmpty(), 404);
+
+        if ($data['action'] === 'assign_batch') {
+            $batch = ShipmentBatch::where('company_id', $companyId)->findOrFail((int) $data['shipment_batch_id']);
+            $packages->each(fn (Package $package) => $package->update(['shipment_batch_id' => $batch->id]));
+
+            return back()->with('success', $packages->count().' package(s) added to '.$batch->reference.'.');
+        }
+
+        $changed = 0;
+        foreach ($packages as $package) {
+            if ($package->current_status !== $data['status']) {
+                $workflow->transition($package, $data['status'], null, 'Bulk update by staff', 'status_update', true);
+                $changed++;
+            }
+        }
+
+        return back()->with('success', $changed.' package(s) moved to '.str_replace('_', ' ', $data['status']).'. Customers queued for notification.');
     }
 
     /**
@@ -103,6 +150,7 @@ class PackageController extends Controller
             'package' => $package->load(['customer', 'warehouse', 'batch', 'histories', 'attachments']),
             'warehouses' => Warehouse::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'city']),
             'customers' => Customer::where('is_active', true)->orderBy('name')->get(['id', 'name', 'customer_code']),
+            'batches' => ShipmentBatch::where('company_id', (int) $request->user()->company_id)->whereNotIn('status', ['closed'])->orderByDesc('id')->get(['id', 'reference']),
         ]);
     }
 

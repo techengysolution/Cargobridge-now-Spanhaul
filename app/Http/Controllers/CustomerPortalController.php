@@ -124,10 +124,28 @@ class CustomerPortalController extends Controller
 
     public function verify(): Response
     {
+        $phone = (string) session('otp_phone');
+        $branding = null;
+        if ($phone) {
+            $customer = Customer::withoutGlobalScopes()->with('company')
+                ->where(function ($q) use ($phone) {
+                    $q->whereRaw("REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', '') = ?", [$phone])
+                        ->orWhereRaw("REPLACE(REPLACE(REPLACE(whatsapp_number, ' ', ''), '-', ''), '+', '') = ?", [$phone]);
+                })->first();
+            if ($customer && $customer->company) {
+                $branding = [
+                    'name' => $customer->company->name,
+                    'brand_color' => $customer->company->brand_color,
+                    'logo_data' => $customer->company->logo_data,
+                ];
+            }
+        }
+
         return Inertia::render('Customer/Auth/Verify', [
-            'phone' => session('otp_phone'),
+            'phone' => $phone,
             'status' => session('status'),
             'previewCode' => session('otp_preview'),
+            'branding' => $branding,
         ]);
     }
 

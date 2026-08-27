@@ -22,7 +22,7 @@ import { CargobridgeLogo, publicRoute } from '@/Components/PublicSite';
 const LENGTH = 6;
 const EMPTY = Array(LENGTH).fill('');
 
-export default function Verify({ phone, status, previewCode }) {
+export default function Verify({ phone, status, previewCode, branding = null }) {
     const { post, processing, errors, clearErrors } = useForm({ code: '' });
 
     // Positional slots so a box in the middle can be edited without the
@@ -79,6 +79,12 @@ export default function Verify({ phone, status, previewCode }) {
                 <CargobridgeLogo dark href={publicRoute('tracking.home')} />
 
                 <div className="cb-auth-brand-copy">
+                    {branding && (
+                        <div className="brand-chip" style={{ marginBottom: 8 }}>
+                            {branding.logo_data ? <img className="company-logo-sm" src={branding.logo_data} alt={`${branding.name} logo`} /> : null}
+                            <strong style={{ color: branding.brand_color || '#fff' }}>{branding.name}</strong>
+                        </div>
+                    )}
                     <span className="cb-eyebrow cb-eyebrow-on-dark">One-time verification</span>
                     <h2 className="cb-h2">Check your <span className="cb-mark">WhatsApp.</span></h2>
                     <p>

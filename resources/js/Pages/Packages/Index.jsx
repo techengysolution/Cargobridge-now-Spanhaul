@@ -1,15 +1,153 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
-import { Head, Link, router } from '@inertiajs/react';
-import { Download, Filter, MoreHorizontal, Plus, Search } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Download, Filter, MoreHorizontal, Pencil, Plus, Search, UserCheck, X } from 'lucide-react';
 import { Avatar, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
-import { useState } from 'react';
+import FormField from '@/Components/FormField';
+import { useEffect, useState } from 'react';
 
-export default function Index({ packages, filters, awaitingOwner = 0 }) {
+export default function Index({ packages, filters, awaitingOwner = 0, customers = [] }) {
     const [search, setSearch] = useState(filters.search || '');
-    const submit = e => { e.preventDefault(); router.get(route('packages.index'), {...filters, search}, {preserveState:true, replace:true}); };
-    return <OperationsLayout><Head title="Packages"/><PageHeading eyebrow="Inventory" title="Packages" description="Search, filter and manage every registered item." actions={<><button className="btn btn-secondary"><Download size={17}/>Export</button><Link className="btn btn-primary" href={route('packages.create')}><Plus size={17}/>Register package</Link></>}/>
-        <div className="panel list-panel"><div className="list-tabs"><div className="tab-row"><Link className={!filters.status?'active':''} href={route('packages.index')}>All packages</Link>{['package_expected','received_verified_china','in_transit','delivered'].map(status => <Link className={filters.status===status?'active':''} key={status} href={route('packages.index',{status})}>{status.replaceAll('_',' ')}</Link>)}<Link className={filters.awaiting_owner?'active':''} href={route('packages.index',{awaiting_owner:1})}>Awaiting owner{awaitingOwner>0?` (${awaitingOwner})`:''}</Link></div><div className="list-tools"><form className="table-search" onSubmit={submit}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search packages"/></form><button className="btn btn-secondary"><Filter size={17}/>Filters</button></div></div>
-        <div className="active-filter-line"><span>{packages.total} results</span></div><div className="table-wrap"><table className="data-table package-table"><thead><tr><th>Package</th><th>Customer</th><th>Description</th><th>Method</th><th>Status</th><th>Weight</th><th>Location</th><th/></tr></thead><tbody>{packages.data.map((pkg,i)=><tr key={pkg.id} onClick={()=>router.visit(route('packages.show',pkg.id))}><td><div className="primary-cell"><strong>{pkg.internal_package_id}</strong><span>{pkg.courier_tracking_number}</span></div></td><td><div className="person-cell"><Avatar name={pkg.customer?.name||pkg.shipping_mark||'Unidentified'} tone={i%2?'blue':'violet'} size="sm"/><span><strong>{pkg.customer?.name||pkg.shipping_mark||'Unidentified'}</strong><small>{pkg.customer?.customer_code||(pkg.shipping_mark?'Shipping mark — not in system':'No mark')}</small></span>{!pkg.customer&&<span className={"needs-owner"+(pkg.shipping_mark?" not-in-system":"")}>{pkg.shipping_mark?'Not in system':'Needs owner'}</span>}</div></td><td>{pkg.description||'—'}</td><td><MethodBadge method={pkg.shipping_method}/></td><td><StatusBadge status={pkg.current_status}/></td><td>{pkg.actual_weight?`${pkg.actual_weight} kg`:'—'}</td><td className="muted-cell">{pkg.warehouse_location||pkg.warehouse?.name||'—'}</td><td><MoreHorizontal size={17}/></td></tr>)}</tbody></table>{!packages.data.length&&<div className="empty-state"><Search size={30}/><h3>No packages found</h3><p>Register a package or try another search.</p></div>}</div>
-        <div className="pagination"><span>Showing {packages.from||0}–{packages.to||0} of {packages.total}</span><div>{packages.links.map((link,i)=><button key={i} disabled={!link.url} className={link.active?'active':''} onClick={()=>link.url&&router.get(link.url)} dangerouslySetInnerHTML={{__html:link.label}}/>)}</div></div></div>
-    </OperationsLayout>;
+    const [menuId, setMenuId] = useState(null);
+    const [assignFor, setAssignFor] = useState(null);
+
+    // Close the row menu on any outside click / escape.
+    useEffect(() => {
+        const close = () => setMenuId(null);
+        const key = event => { if (event.key === 'Escape') setMenuId(null); };
+        window.addEventListener('click', close);
+        window.addEventListener('keydown', key);
+        return () => { window.removeEventListener('click', close); window.removeEventListener('keydown', key); };
+    }, []);
+
+    const submit = event => { event.preventDefault(); router.get(route('packages.index'), { ...filters, search }, { preserveState: true, replace: true }); };
+
+    const openMenu = (event, id) => { event.preventDefault(); event.stopPropagation(); setMenuId(current => current === id ? null : id); };
+
+    return (
+        <OperationsLayout>
+            <Head title="Packages" />
+            <PageHeading
+                eyebrow="Inventory"
+                title="Packages"
+                description="Search, filter and manage every registered item."
+                actions={<><button className="btn btn-secondary"><Download size={17} />Export</button><Link className="btn btn-primary" href={route('packages.create')}><Plus size={17} />Register package</Link></>}
+            />
+
+            <div className="panel list-panel">
+                <div className="list-tabs">
+                    <div className="tab-row">
+                        <Link className={!filters.status && !filters.awaiting_owner ? 'active' : ''} href={route('packages.index')}>All packages</Link>
+                        {['package_expected', 'received_verified_china', 'in_transit', 'delivered'].map(status => (
+                            <Link className={filters.status === status ? 'active' : ''} key={status} href={route('packages.index', { status })}>{status.replaceAll('_', ' ')}</Link>
+                        ))}
+                        <Link className={filters.awaiting_owner ? 'active' : ''} href={route('packages.index', { awaiting_owner: 1 })}>Awaiting owner{awaitingOwner > 0 ? ` (${awaitingOwner})` : ''}</Link>
+                    </div>
+                    <div className="list-tools">
+                        <form className="table-search" onSubmit={submit}><Search size={17} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search packages" /></form>
+                        <button className="btn btn-secondary"><Filter size={17} />Filters</button>
+                    </div>
+                </div>
+
+                <div className="active-filter-line"><span>{packages.total} results</span></div>
+
+                <div className="table-wrap">
+                    <table className="data-table package-table">
+                        <thead><tr><th>Package</th><th>Customer</th><th>Description</th><th>Method</th><th>Status</th><th>Weight</th><th>Location</th><th /></tr></thead>
+                        <tbody>
+                            {packages.data.map((pkg, i) => (
+                                <tr key={pkg.id} onContextMenu={event => openMenu(event, pkg.id)}>
+                                    <td><div className="primary-cell"><strong>{pkg.internal_package_id}</strong><span>{pkg.courier_tracking_number}</span></div></td>
+                                    <td>
+                                        <div className="person-cell">
+                                            <Avatar name={pkg.customer?.name || pkg.shipping_mark || 'Unidentified'} tone={i % 2 ? 'blue' : 'violet'} size="sm" />
+                                            <span>
+                                                <strong>{pkg.customer?.name || pkg.shipping_mark || 'Unidentified'}</strong>
+                                                <small>{pkg.customer?.customer_code || (pkg.shipping_mark ? 'Shipping mark — not in system' : 'No mark')}</small>
+                                            </span>
+                                            {!pkg.customer && <span className={`needs-owner${pkg.shipping_mark ? ' not-in-system' : ''}`}>{pkg.shipping_mark ? 'Not in system' : 'Needs owner'}</span>}
+                                        </div>
+                                    </td>
+                                    <td>{pkg.description || '—'}</td>
+                                    <td><MethodBadge method={pkg.shipping_method} /></td>
+                                    <td><StatusBadge status={pkg.current_status} /></td>
+                                    <td>{pkg.actual_weight ? `${pkg.actual_weight} kg` : '—'}</td>
+                                    <td className="muted-cell">{pkg.warehouse_location || pkg.warehouse?.name || '—'}</td>
+                                    <td>
+                                        <div className="row-menu-wrap">
+                                            <button type="button" className="icon-btn" aria-label="Package actions" onClick={event => openMenu(event, pkg.id)}><MoreHorizontal size={17} /></button>
+                                            {menuId === pkg.id && (
+                                                <div className="row-menu" onClick={event => event.stopPropagation()}>
+                                                    <button type="button" onClick={() => { setAssignFor(pkg); setMenuId(null); }}><UserCheck size={15} />{pkg.customer ? 'Change importer' : 'Match to importer'}</button>
+                                                    <button type="button" onClick={() => router.visit(route('packages.show', pkg.id))}><Pencil size={15} />Edit details</button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    {!packages.data.length && <div className="empty-state"><Search size={30} /><h3>No packages found</h3><p>Register a package or try another search.</p></div>}
+                </div>
+
+                <div className="pagination"><span>Showing {packages.from || 0}–{packages.to || 0} of {packages.total}</span><div>{packages.links.map((link, i) => <button key={i} disabled={!link.url} className={link.active ? 'active' : ''} onClick={() => link.url && router.get(link.url)} dangerouslySetInnerHTML={{ __html: link.label }} />)}</div></div>
+            </div>
+
+            {assignFor && <AssignModal pkg={assignFor} customers={customers} onClose={() => setAssignFor(null)} />}
+        </OperationsLayout>
+    );
+}
+
+function AssignModal({ pkg, customers, onClose }) {
+    const form = useForm({ customer_id: '', shipping_mark: pkg.shipping_mark || '' });
+
+    const suggested = customers.find(c =>
+        c.customer_code && c.customer_code.toLowerCase() === form.data.shipping_mark.trim().toLowerCase()
+    ) || customers.find(c => c.name && c.name.toLowerCase() === form.data.shipping_mark.trim().toLowerCase());
+
+    const submit = event => {
+        event.preventDefault();
+        if (suggested && !form.data.customer_id) form.setData('customer_id', String(suggested.id));
+        form.put(route('packages.assign', pkg.id), { onSuccess: onClose });
+    };
+
+    return (
+        <div className="modal-layer">
+            <div className="modal-scrim" onClick={onClose} />
+            <form className="modal" onSubmit={submit}>
+                <div className="modal-head">
+                    <div>
+                        <span className="eyebrow">{pkg.internal_package_id}</span>
+                        <h2>{pkg.customer ? 'Change importer' : 'Match to importer'}</h2>
+                        <p>Attach this package to the importer it belongs to. They'll be notified it was received.</p>
+                    </div>
+                    <button type="button" className="icon-btn" onClick={onClose}><X size={20} /></button>
+                </div>
+                <div className="modal-body">
+                    <div className="form-grid">
+                        <FormField label="Shipping mark" error={form.errors.shipping_mark}>
+                            <input value={form.data.shipping_mark} onChange={event => form.setData('shipping_mark', event.target.value)} placeholder="e.g. C-0042 or the name on the carton" />
+                        </FormField>
+                        <FormField label="Importer" required error={form.errors.customer_id}>
+                            <select value={form.data.customer_id} onChange={event => form.setData('customer_id', event.target.value)}>
+                                <option value="">Choose importer…</option>
+                                {customers.map(c => <option key={c.id} value={c.id}>{c.name} · {c.customer_code}</option>)}
+                            </select>
+                        </FormField>
+                    </div>
+                    {suggested && (
+                        <div className="assign-suggestion">
+                            <UserCheck size={16} />
+                            <span>Mark matches <strong>{suggested.name}</strong>.</span>
+                            <button type="button" className="btn btn-secondary btn-tiny" onClick={() => form.setData('customer_id', String(suggested.id))}>Use {suggested.name}</button>
+                        </div>
+                    )}
+                </div>
+                <div className="modal-footer">
+                    <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+                    <button type="submit" className="btn btn-primary" disabled={form.processing || !form.data.customer_id}><UserCheck size={17} />Assign & notify</button>
+                </div>
+            </form>
+        </div>
+    );
 }

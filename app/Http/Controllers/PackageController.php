@@ -37,6 +37,7 @@ class PackageController extends Controller
             'packages' => $packages,
             'filters' => $request->only('search', 'status', 'method', 'awaiting_owner'),
             'awaitingOwner' => $awaitingOwner,
+            'customers' => Customer::where('is_active', true)->orderBy('name')->get(['id', 'name', 'customer_code']),
         ]);
     }
 

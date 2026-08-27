@@ -696,3 +696,9 @@ tr.row-muted { opacity: .58; }
 .needs-owner { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--amber-soft); border: 1px solid #eadfc4; color: #8a6106; font-size: 10px; font-weight: 800; letter-spacing: .04em; }
 
 .needs-owner.not-in-system { background: var(--blue-soft); border-color: #cfdcf6; color: #2f5db3; }
+
+/* ── Row quick-action menu ─────────────────────────────────────────── */
+.row-menu-wrap { position: relative; display: inline-block; }
+.row-menu { position: absolute; right: 0; top: 30px; z-index: 40; min-width: 190px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-md); padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.row-menu button { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border: 0; background: transparent; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--text-2, #40506a); text-align: left; }
+.row-menu button:hover { background: var(--canvas, #f4f6f9); color: var(--ink, #172235); }

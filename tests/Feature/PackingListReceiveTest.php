@@ -585,4 +585,15 @@ class PackingListReceiveTest extends TestCase
         $this->assertSame('kwaku', $package->shipping_mark);
         $this->assertNull($package->customer_id);
     }
+
+    public function test_a_mark_matching_a_customer_name_assigns_them(): void
+    {
+        $customer = Customer::firstOrFail(); // e.g. "Adjoa Mensah"
+        $name = $customer->name;
+
+        $this->pasteList($this->china, ['NAME-MATCH-1 '.$name]);
+
+        $package = Package::where('courier_tracking_number', 'NAME-MATCH-1')->firstOrFail();
+        $this->assertSame($customer->id, $package->customer_id, 'a mark equal to a customer name must assign them');
+    }
 }

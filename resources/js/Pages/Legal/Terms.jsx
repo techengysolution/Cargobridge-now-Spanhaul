@@ -6,7 +6,7 @@ export default function Terms() {
             <p>
                 These terms apply to everyone using CargoBridge — customers tracking a shipment, staff of
                 a shipping company, and the shipping companies themselves. CargoBridge is operated by
-                <strong> TechEngy Solutions</strong>, Accra, Ghana.
+                <strong> Techengy Solutions</strong>, Accra, Ghana.
             </p>
 
             <LegalSection heading="1. What CargoBridge is">
@@ -19,7 +19,7 @@ export default function Terms() {
                     <strong>CargoBridge does not carry goods, arrange carriage, clear customs, insure cargo
                     or set prices.</strong> Those are the responsibility of the shipping company you
                     contracted with. Any contract for the carriage of your goods is between you and that
-                    company, not with TechEngy Solutions.
+                    company, not with Techengy Solutions.
                 </p>
             </LegalSection>
 
@@ -40,7 +40,7 @@ export default function Terms() {
                 <ul>
                     <li>Sign-in uses a one-time code sent to the phone number your shipping company holds for you.</li>
                     <li>Codes are single-use, expire after ten minutes, and are invalidated after five failed attempts.</li>
-                    <li>Do not share a code with anyone. TechEngy Solutions and shipping company staff will never ask you for a code.</li>
+                    <li>Do not share a code with anyone. Techengy Solutions and shipping company staff will never ask you for a code.</li>
                     <li>You may only access shipments registered to your own phone number.</li>
                 </ul>
             </LegalSection>
@@ -83,12 +83,12 @@ export default function Terms() {
 
             <LegalSection heading="7. Limitation of liability">
                 <p>
-                    To the maximum extent permitted by law, TechEngy Solutions is not liable for loss
+                    To the maximum extent permitted by law, Techengy Solutions is not liable for loss
                     arising from the carriage, handling, delay, loss of or damage to goods, or from customs
                     decisions — those matters sit with the shipping company and the carriers involved.
                 </p>
                 <p>
-                    TechEngy Solutions' liability in respect of the platform itself is limited to the
+                    Techengy Solutions' liability in respect of the platform itself is limited to the
                     subscription fees paid by the relevant shipping company in the three months preceding
                     the event giving rise to the claim. Nothing in these terms excludes liability that
                     cannot lawfully be excluded, including liability for fraud.
@@ -99,7 +99,7 @@ export default function Terms() {
                 <p>
                     CargoBridge is licensed to shipping companies on a subscription basis. Customers of
                     those companies are not charged for tracking or for receiving notifications. Pricing,
-                    plan limits and payment terms are set out in the agreement between TechEngy Solutions
+                    plan limits and payment terms are set out in the agreement between Techengy Solutions
                     and the shipping company.
                 </p>
             </LegalSection>
@@ -120,7 +120,7 @@ export default function Terms() {
 
             <LegalSection heading="11. Contact">
                 <p>
-                    TechEngy Solutions — Accra, Greater Accra Region, Ghana. Questions about a specific
+                    Techengy Solutions — Accra, Greater Accra Region, Ghana. Questions about a specific
                     shipment should go to the shipping company handling it; their contact details appear
                     on the tracking page for that package.
                 </p>

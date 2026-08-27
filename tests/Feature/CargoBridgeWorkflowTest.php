@@ -127,4 +127,13 @@ class CargoBridgeWorkflowTest extends TestCase
             ->expectsOutput('No pending update to apply.')
             ->assertExitCode(0);
     }
+
+    public function test_public_tracking_accepts_the_courier_tracking_number(): void
+    {
+        $package = \App\Models\Package::whereNotNull('courier_tracking_number')->firstOrFail();
+
+        $this->get('http://'.config('portals.customer_domain').'/?q='.urlencode($package->courier_tracking_number))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('package.internal_id', $package->internal_package_id));
+    }
 }

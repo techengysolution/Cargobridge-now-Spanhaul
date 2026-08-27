@@ -9,6 +9,7 @@ export default function Index({ batches }) {
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState(null);
     const [menuId, setMenuId] = useState(null);
+    const [menuPos, setMenuPos] = useState({ x: 0, y: 0 });
     const [statusFor, setStatusFor] = useState(null);
     const [targetStatus, setTargetStatus] = useState('loaded');
 

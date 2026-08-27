@@ -4,7 +4,7 @@ export default function Privacy() {
     return (
         <LegalShell title="Privacy notice" updated="25 August 2026">
             <p>
-                CargoBridge is operated by <strong>TechEngy Solutions</strong>, Accra, Ghana. This notice
+                CargoBridge is operated by <strong>Techengy Solutions</strong>, Accra, Ghana. This notice
                 explains what personal information the platform holds about you, why it is held, who can
                 see it, and what you can ask us to do with it.
             </p>
@@ -13,11 +13,11 @@ export default function Privacy() {
                 <p>
                     CargoBridge is used by independent shipping companies to manage their own customers.
                     For the cargo records described below, <strong>your shipping company decides why your
-                    data is processed and is responsible for it</strong>. TechEngy Solutions operates the
+                    data is processed and is responsible for it</strong>. Techengy Solutions operates the
                     platform on their behalf and processes that data only to provide the service.
                 </p>
                 <p>
-                    TechEngy Solutions is directly responsible for platform account records, sign-in
+                    Techengy Solutions is directly responsible for platform account records, sign-in
                     security and the operation of the service itself.
                 </p>
             </LegalSection>
@@ -81,7 +81,7 @@ export default function Privacy() {
                         by their role within that company.
                     </li>
                     <li>
-                        <strong>TechEngy Solutions</strong> — to operate, secure and support the platform.
+                        <strong>Techengy Solutions</strong> — to operate, secure and support the platform.
                         Support staff can view a portal view when diagnosing a reported problem.
                     </li>
                 </ul>
@@ -108,7 +108,7 @@ export default function Privacy() {
                 </p>
                 <p>
                     Where your shipping company stops using the platform, the handling of its retained
-                    records is governed by its agreement with TechEngy Solutions.
+                    records is governed by its agreement with Techengy Solutions.
                 </p>
             </LegalSection>
 
@@ -130,14 +130,14 @@ export default function Privacy() {
                 </p>
                 <p>
                     Because your shipping company is responsible for your cargo records, the fastest route
-                    is to contact that company directly. You may also contact TechEngy Solutions and we
+                    is to contact that company directly. You may also contact Techengy Solutions and we
                     will pass the request on or handle it where we are the responsible party.
                 </p>
             </LegalSection>
 
             <LegalSection heading="10. Contact">
                 <p>
-                    TechEngy Solutions — Accra, Greater Accra Region, Ghana.
+                    Techengy Solutions — Accra, Greater Accra Region, Ghana.
                     Contact details for your specific shipment are shown on its tracking page, under
                     package details.
                 </p>

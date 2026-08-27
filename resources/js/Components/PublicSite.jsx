@@ -187,7 +187,7 @@ export function PublicFooter({ showStaffLink = false, marketing = false }) {
                 </div>
 
                 <div className="cb-footer-bottom">
-                    <span>© {year} CargoBridge · TechEngy Solutions</span>
+                    <span>© {year} CargoBridge · Techengy Solutions</span>
                     <span className="sep">·</span>
                     <span>China–Ghana shipment visibility</span>
                     <span className="sep">·</span>

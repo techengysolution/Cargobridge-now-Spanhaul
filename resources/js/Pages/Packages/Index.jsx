@@ -8,6 +8,7 @@ import React, { useEffect, useState } from 'react';
 export default function Index({ packages, filters, awaitingOwner = 0, customers = [], batches = [] }) {
     const [search, setSearch] = useState(filters.search || '');
     const [menuId, setMenuId] = useState(null);
+    const [menuPos, setMenuPos] = useState({ x: 0, y: 0 });
     const [assignFor, setAssignFor] = useState(null);
     const [detailsFor, setDetailsFor] = useState(null);
     const [selected, setSelected] = useState([]);
@@ -29,7 +30,14 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
 
     const submit = event => { event.preventDefault(); router.get(route('packages.index'), { ...filters, search }, { preserveState: true, replace: true }); };
 
-    const openMenu = (event, id) => { event.preventDefault(); event.stopPropagation(); setMenuId(current => current === id ? null : id); };
+    const openMenu = (event, id) => {
+        event.preventDefault(); event.stopPropagation();
+        setMenuPos({
+            x: Math.min(event.clientX, window.innerWidth - 230),
+            y: Math.min(event.clientY + 4, window.innerHeight - 280),
+        });
+        setMenuId(current => current === id ? null : id);
+    };
 
     const copyLink = pkg => {
         const url = `${route('tracking.home').replace(/\/$/, '')}/?q=${encodeURIComponent(pkg.internal_package_id)}`;
@@ -142,7 +150,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                                         <div className="row-menu-wrap">
                                             <button type="button" className="icon-btn" aria-label="Package actions" onClick={event => openMenu(event, pkg.id)}><MoreHorizontal size={17} /></button>
                                             {menuId === pkg.id && (
-                                                <div className="row-menu" onClick={event => event.stopPropagation()}>
+                                                <div className="row-menu" style={{ top: menuPos.y, left: menuPos.x }} onClick={event => event.stopPropagation()}>
                                                     <button type="button" onClick={() => { setAssignFor(pkg); setMenuId(null); }}><UserCheck size={15} />{pkg.customer ? 'Change importer' : 'Match to importer'}</button>
                                                     <button type="button" onClick={() => { setDetailsFor(pkg); setMenuId(null); }}><Pencil size={15} />Record details & note</button>
                                                     <button type="button" onClick={() => copyLink(pkg)}><Link2 size={15} />{copied === pkg.id ? 'Link copied' : 'Copy tracking link'}</button>

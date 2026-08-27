@@ -19,6 +19,7 @@ class TrackingController extends Controller
                 ->with(['company:id,name,support_email,support_phone', 'histories' => fn ($q) => $q->latest('created_at'), 'batch:id,reference,estimated_arrival_at'])
                 ->where('secure_token', $query)
                 ->orWhere('internal_package_id', $query)
+                ->orWhere('courier_tracking_number', $query)
                 ->first();
         }
 

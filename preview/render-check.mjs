@@ -124,7 +124,7 @@ const text = () => container.textContent;
 console.log('\nWelcome.jsx — public marketing site');
 await renderPage('/resources/js/Pages/Welcome.jsx', buildPage('?p=welcome').props);
 
-assert('renders the CargoBridge wordmark', text().includes('CargoBridge'));
+assert('renders the Spanhaul wordmark', text().includes('Spanhaul'));
 assert('no Laravel starter-kit remnants', !text().includes('Laravel') && !text().includes('Vibrant Ecosystem'));
 assert('renders all 5 journey stages', q('.cb-journey-step').length === 5, `found ${q('.cb-journey-step').length}`);
 assert('renders all 6 feature cards', q('.cb-card').length >= 6, `found ${q('.cb-card').length}`);

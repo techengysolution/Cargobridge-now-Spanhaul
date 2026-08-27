@@ -27,7 +27,7 @@ import {
 } from '@/Components/PublicSite';
 
 /* ════════════════════════════════════════════════════════════════════
-   CargoBridge — public marketing site.
+   Spanhaul — public marketing site.
    This replaces the stock Laravel scaffold page that shipped with the
    starter kit and was never wired to a route.
    ════════════════════════════════════════════════════════════════════ */
@@ -171,10 +171,10 @@ export default function Welcome() {
     return (
         <div className="cb-site">
             <Head>
-                <title>CargoBridge — China to Ghana shipment visibility</title>
+                <title>Spanhaul — China to Ghana shipment visibility</title>
                 <meta
                     name="description"
-                    content="CargoBridge gives shipping companies and their customers live visibility of cargo moving from China to Ghana — public tracking, WhatsApp sign-in, loading schedules and automated updates."
+                    content="Spanhaul gives shipping companies and their customers live visibility of cargo moving from China to Ghana — public tracking, WhatsApp sign-in, loading schedules and automated updates."
                 />
             </Head>
 
@@ -194,7 +194,7 @@ export default function Welcome() {
                         </h1>
 
                         <p className="cb-lead">
-                            CargoBridge is the shipment platform for shipping companies moving cargo between
+                            Spanhaul is the shipment platform for shipping companies moving cargo between
                             China and Ghana. Customers track their own packages, sign in with a WhatsApp code,
                             and get told the moment their cargo is loaded, landed or ready to collect.
                         </p>

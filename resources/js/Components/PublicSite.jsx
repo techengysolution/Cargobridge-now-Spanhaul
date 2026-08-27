@@ -16,7 +16,7 @@ import {
 import { useEffect, useState } from 'react';
 
 /* ════════════════════════════════════════════════════════════════════
-   CargoBridge — shared public-site chrome.
+   Spanhaul — shared public-site chrome.
    Used by the marketing site, public tracking, the customer OTP screens
    and the legal pages, so every public surface looks like one product.
 
@@ -61,7 +61,7 @@ export function CargobridgeLogo({ dark = true, href = null }) {
                 <Route size={17} strokeWidth={2.6} />
             </span>
             <span className="cb-logo-text">
-                <strong>CargoBridge</strong>
+                <strong>Spanhaul</strong>
                 <small>China · Ghana</small>
             </span>
         </>
@@ -71,8 +71,8 @@ export function CargobridgeLogo({ dark = true, href = null }) {
     const visuallyHidden = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' };
 
     return href
-        ? <Link href={href} className={className}><span style={visuallyHidden}>CargoBridge home</span>{mark}</Link>
-        : <span className={className} role="img" aria-label="CargoBridge">{mark}</span>;
+        ? <Link href={href} className={className}><span style={visuallyHidden}>Spanhaul home</span>{mark}</Link>
+        : <span className={className} role="img" aria-label="Spanhaul">{mark}</span>;
 }
 
 export function PublicHeader({ active = null, showNav = true, showStaffLink = false, marketing = false }) {
@@ -170,7 +170,7 @@ export function PublicFooter({ showStaffLink = false, marketing = false }) {
                         <ul>
                             <li><a href={sectionHref('#features', marketing)}>What you get</a></li>
                             <li><a href={sectionHref('#routes', marketing)}>Routes and lanes</a></li>
-                            <li><Link href={publicRoute('marketing.about')}>About CargoBridge</Link></li>
+                            <li><Link href={publicRoute('marketing.about')}>About Spanhaul</Link></li>
                             {showStaffLink && <li><Link href={publicRoute('staff.login')}>Staff sign in</Link></li>}
                         </ul>
                     </div>
@@ -187,7 +187,7 @@ export function PublicFooter({ showStaffLink = false, marketing = false }) {
                 </div>
 
                 <div className="cb-footer-bottom">
-                    <span>© {year} CargoBridge · Techengy Solutions</span>
+                    <span>© {year} Spanhaul · Techengy Solutions</span>
                     <span className="sep">·</span>
                     <span>China–Ghana shipment visibility</span>
                     <span className="sep">·</span>
@@ -209,7 +209,7 @@ const TRUST = [
 
 export function TrustBar() {
     return (
-        <section className="cb-trust" aria-label="Why customers trust CargoBridge">
+        <section className="cb-trust" aria-label="Why customers trust Spanhaul">
             <div className="cb-trust-inner">
                 {TRUST.map(({ icon: Icon, title, body }) => (
                     <div className="cb-trust-item" key={title}>

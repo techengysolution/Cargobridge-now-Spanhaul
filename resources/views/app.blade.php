@@ -5,11 +5,11 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title inertia>{{ config('app.name', 'CargoBridge') }}</title>
+        <title inertia>{{ config('app.name', 'Spanhaul') }}</title>
 
-        <meta name="application-name" content="CargoBridge">
+        <meta name="application-name" content="Spanhaul">
         <meta name="theme-color" content="#060d18">
-        <meta name="description" content="CargoBridge — shipment visibility and customer communication for cargo moving from China to Ghana.">
+        <meta name="description" content="Spanhaul — shipment visibility and customer communication for cargo moving from China to Ghana.">
 
         <!-- Fonts: Figtree for the internal portals, Manrope + Inter for the public site -->
         <link rel="preconnect" href="https://fonts.bunny.net">

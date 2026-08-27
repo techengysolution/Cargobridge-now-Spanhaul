@@ -34,7 +34,7 @@ export default function Login({ status }) {
         <div className="cb-site cb-auth">
             <Head>
                 <title>Customer sign in</title>
-                <meta name="description" content="Sign in to your CargoBridge shipments with a one-time WhatsApp code. No password needed." />
+                <meta name="description" content="Sign in to your Spanhaul shipments with a one-time WhatsApp code. No password needed." />
             </Head>
 
             {/* ── Brand panel ─────────────────────────────────────── */}
@@ -59,15 +59,15 @@ export default function Login({ status }) {
                 <div className="cb-wa-mock" aria-hidden="true">
                     <div className="cb-wa-mock-head">
                         <span className="dot"><MessageCircle size={14} /></span>
-                        <strong>CargoBridge</strong>
+                        <strong>Spanhaul</strong>
                     </div>
-                    <p>Your CargoBridge sign-in code is</p>
+                    <p>Your Spanhaul sign-in code is</p>
                     <span className="cb-wa-code">482916</span>
                     <time>Just now · WhatsApp</time>
                 </div>
 
                 <div className="cb-auth-brand-foot">
-                    <span>© {new Date().getFullYear()} CargoBridge</span>
+                    <span>© {new Date().getFullYear()} Spanhaul</span>
                     <span>·</span>
                     <span>China–Ghana shipment visibility</span>
                 </div>

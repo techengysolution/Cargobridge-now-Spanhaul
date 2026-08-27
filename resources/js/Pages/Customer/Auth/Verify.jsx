@@ -97,15 +97,15 @@ export default function Verify({ phone, status, previewCode }) {
                 <div className="cb-wa-mock" aria-hidden="true">
                     <div className="cb-wa-mock-head">
                         <span className="dot"><MessageCircle size={14} /></span>
-                        <strong>CargoBridge</strong>
+                        <strong>Spanhaul</strong>
                     </div>
-                    <p>Your CargoBridge sign-in code is</p>
+                    <p>Your Spanhaul sign-in code is</p>
                     <span className="cb-wa-code">{previewCode || '••••••'}</span>
                     <time>{previewCode ? 'Test mode · on-screen code' : 'Just now · WhatsApp'}</time>
                 </div>
 
                 <div className="cb-auth-brand-foot">
-                    <span>© {new Date().getFullYear()} CargoBridge</span>
+                    <span>© {new Date().getFullYear()} Spanhaul</span>
                     <span>·</span>
                     <span>China–Ghana shipment visibility</span>
                 </div>

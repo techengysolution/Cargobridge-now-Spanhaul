@@ -4,14 +4,14 @@ export default function Privacy() {
     return (
         <LegalShell title="Privacy notice" updated="25 August 2026">
             <p>
-                CargoBridge is operated by <strong>Techengy Solutions</strong>, Accra, Ghana. This notice
+                Spanhaul is operated by <strong>Techengy Solutions</strong>, Accra, Ghana. This notice
                 explains what personal information the platform holds about you, why it is held, who can
                 see it, and what you can ask us to do with it.
             </p>
 
             <LegalSection heading="1. Which role we play">
                 <p>
-                    CargoBridge is used by independent shipping companies to manage their own customers.
+                    Spanhaul is used by independent shipping companies to manage their own customers.
                     For the cargo records described below, <strong>your shipping company decides why your
                     data is processed and is responsible for it</strong>. Techengy Solutions operates the
                     platform on their behalf and processes that data only to provide the service.
@@ -47,7 +47,7 @@ export default function Privacy() {
                     <li>Message delivery outcomes, so a failed notification can be retried</li>
                 </ul>
                 <p>
-                    <strong>Customers have no password on CargoBridge.</strong> Access is by one-time code
+                    <strong>Customers have no password on Spanhaul.</strong> Access is by one-time code
                     sent to the phone number your shipping company already holds for you.
                 </p>
             </LegalSection>

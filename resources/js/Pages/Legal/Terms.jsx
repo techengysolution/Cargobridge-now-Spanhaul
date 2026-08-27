@@ -4,19 +4,19 @@ export default function Terms() {
     return (
         <LegalShell title="Terms of service" updated="25 August 2026">
             <p>
-                These terms apply to everyone using CargoBridge — customers tracking a shipment, staff of
-                a shipping company, and the shipping companies themselves. CargoBridge is operated by
+                These terms apply to everyone using Spanhaul — customers tracking a shipment, staff of
+                a shipping company, and the shipping companies themselves. Spanhaul is operated by
                 <strong> Techengy Solutions</strong>, Accra, Ghana.
             </p>
 
-            <LegalSection heading="1. What CargoBridge is">
+            <LegalSection heading="1. What Spanhaul is">
                 <p>
-                    CargoBridge is software that records the movement of cargo between China and Ghana and
+                    Spanhaul is software that records the movement of cargo between China and Ghana and
                     communicates that status to the customers of the shipping companies using it. It is a
                     record-keeping and notification service.
                 </p>
                 <p>
-                    <strong>CargoBridge does not carry goods, arrange carriage, clear customs, insure cargo
+                    <strong>Spanhaul does not carry goods, arrange carriage, clear customs, insure cargo
                     or set prices.</strong> Those are the responsibility of the shipping company you
                     contracted with. Any contract for the carriage of your goods is between you and that
                     company, not with Techengy Solutions.
@@ -25,13 +25,13 @@ export default function Terms() {
 
             <LegalSection heading="2. Tracking information">
                 <p>
-                    Status information shown on CargoBridge is recorded by staff of the shipping company
+                    Status information shown on Spanhaul is recorded by staff of the shipping company
                     handling your cargo, at the point they physically handle it. Physical verification at
                     the warehouse is the authoritative record.
                 </p>
                 <p>
                     Estimated arrival dates and loading dates are estimates. They change with carrier
-                    schedules, weather, port congestion and customs processing. CargoBridge publishes the
+                    schedules, weather, port congestion and customs processing. Spanhaul publishes the
                     most recent estimate recorded; it does not guarantee a delivery date.
                 </p>
             </LegalSection>
@@ -61,7 +61,7 @@ export default function Terms() {
             </LegalSection>
 
             <LegalSection heading="5. Responsibilities of shipping companies">
-                <p>Shipping companies using CargoBridge are responsible for:</p>
+                <p>Shipping companies using Spanhaul are responsible for:</p>
                 <ul>
                     <li>The accuracy of the cargo records their staff enter</li>
                     <li>Having a lawful basis to share their customers' contact details with the platform</li>
@@ -73,7 +73,7 @@ export default function Terms() {
 
             <LegalSection heading="6. Availability">
                 <p>
-                    We aim to keep CargoBridge available at all times, but the service is provided on an
+                    We aim to keep Spanhaul available at all times, but the service is provided on an
                     "as available" basis. Maintenance, hosting failures, carrier outages and failures of
                     third-party services — including the WhatsApp Business Platform — may interrupt access
                     or delay notifications. A delayed notification does not change the underlying status of
@@ -97,7 +97,7 @@ export default function Terms() {
 
             <LegalSection heading="8. Subscriptions and billing">
                 <p>
-                    CargoBridge is licensed to shipping companies on a subscription basis. Customers of
+                    Spanhaul is licensed to shipping companies on a subscription basis. Customers of
                     those companies are not charged for tracking or for receiving notifications. Pricing,
                     plan limits and payment terms are set out in the agreement between Techengy Solutions
                     and the shipping company.

@@ -145,6 +145,16 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                         </div>
                     )}
 
+                    {bulkResult.marks_updated?.length > 0 && (
+                        <div className="bulk-result-block success">
+                            <h3><CheckCircle2 size={15} /> Shipping marks recorded ({bulkResult.marks_updated.length})</h3>
+                            <p>These packages already existed with no owner; the pasted mark now represents each person and is flagged as not in system.</p>
+                            <div className="bulk-chips">
+                                {bulkResult.marks_updated.map(item => <span key={item.tracking}>{item.tracking} → {item.mark}</span>)}
+                            </div>
+                        </div>
+                    )}
+
                     {bulkResult.unmatched?.length > 0 && (
                         <div className="bulk-result-block danger">
                             <h3><AlertTriangle size={15} /> Received but not yet matched to an importer ({bulkResult.unmatched.length})</h3>

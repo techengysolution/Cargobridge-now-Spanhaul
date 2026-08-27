@@ -569,4 +569,20 @@ class PackingListReceiveTest extends TestCase
         $this->assertNull($package->customer_id);
         $this->assertSame('ama accra', $package->shipping_mark, 'the full mark after the tracking number is kept');
     }
+
+    public function test_repasting_backfills_the_mark_on_an_unowned_package(): void
+    {
+        // First paste has no usable mark column.
+        $this->pasteList($this->china, ['BACKFILL-1']);
+        $this->assertNull(Package::where('courier_tracking_number', 'BACKFILL-1')->firstOrFail()->shipping_mark);
+
+        // Re-paste with the mark: it must be recorded on the existing package.
+        $this->pasteList($this->china, ['BACKFILL-1 kwaku'])
+            ->assertSessionHas('bulk_result', fn ($r) => count($r['marks_updated']) === 1
+                && $r['marks_updated'][0]['mark'] === 'kwaku');
+
+        $package = Package::where('courier_tracking_number', 'BACKFILL-1')->firstOrFail();
+        $this->assertSame('kwaku', $package->shipping_mark);
+        $this->assertNull($package->customer_id);
+    }
 }

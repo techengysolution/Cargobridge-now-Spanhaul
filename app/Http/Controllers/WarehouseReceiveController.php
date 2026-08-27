@@ -105,6 +105,7 @@ class WarehouseReceiveController extends Controller
         $received = collect();
         $alreadyReceived = collect();
         $autoAssigned = collect();
+        $marksUpdated = collect();
         $unassigned = collect();
 
         foreach ($rows as $row) {
@@ -113,11 +114,28 @@ class WarehouseReceiveController extends Controller
 
             if ($existing->has($tracking)) {
                 $package = $existing->get($tracking);
+
                 if ($package->current_status === 'package_expected') {
                     $received->push($package);
-                } else {
-                    $alreadyReceived->push(['tracking' => $tracking, 'status' => $package->current_status]);
+                    continue;
                 }
+
+                // Already received. If it has no owner and this paste supplies a
+                // mark, back-fill it so the mark represents the person; assign
+                // straight away when the mark matches a customer.
+                if (! $package->customer_id && $mark) {
+                    $package->update(['shipping_mark' => $mark]);
+                    $match = $this->matchCustomer($customers, $mark);
+                    if ($match) {
+                        $workflow->assignToCustomer($package, $match);
+                        $autoAssigned->push(['tracking' => $tracking, 'customer' => $match->name]);
+                    } else {
+                        $marksUpdated->push(['tracking' => $tracking, 'mark' => $mark]);
+                    }
+                    continue;
+                }
+
+                $alreadyReceived->push(['tracking' => $tracking, 'status' => $package->current_status]);
                 continue;
             }
 
@@ -157,6 +175,7 @@ class WarehouseReceiveController extends Controller
         $summary = collect([
             $receivedCount ? $receivedCount.' matched and received' : null,
             $autoAssigned->count() ? $autoAssigned->count().' matched to an importer by mark' : null,
+            $marksUpdated->count() ? $marksUpdated->count().' mark(s) recorded' : null,
             $unassigned->count() ? $unassigned->count().' received, awaiting match' : null,
             $messageCount ? $messageCount.' message(s) queued' : null,
             $alreadyReceived->count() ? $alreadyReceived->count().' already received' : null,
@@ -168,6 +187,7 @@ class WarehouseReceiveController extends Controller
                 'received' => $receivedCount,
                 'messages' => $messageCount,
                 'assigned' => $autoAssigned->all(),
+                'marks_updated' => $marksUpdated->all(),
                 'unmatched' => $unassigned->all(),
                 'already_received' => $alreadyReceived->all(),
             ]);

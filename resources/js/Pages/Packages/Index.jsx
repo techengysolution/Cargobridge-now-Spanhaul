@@ -14,6 +14,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
     const [selected, setSelected] = useState([]);
     const [bulkStatus, setBulkStatus] = useState('loaded_for_shipment');
     const [bulkBatch, setBulkBatch] = useState('');
+    const [bulkCustomer, setBulkCustomer] = useState('');
     const [newShipment, setNewShipment] = useState(false);
     const [allMatching, setAllMatching] = useState(false);
     const lastIndex = React.useRef(null);
@@ -118,6 +119,12 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                             {batches.map(b => <option key={b.id} value={b.id}>{b.reference}</option>)}
                         </select>
                         <button type="button" className="btn btn-secondary btn-tiny" disabled={!bulkBatch} onClick={() => runBulk('assign_batch', { shipment_batch_id: bulkBatch })}>Add selected</button>
+                        <span className="bulk-sep" />
+                        <select value={bulkCustomer} onChange={event => setBulkCustomer(event.target.value)} aria-label="Importer">
+                            <option value="">Assign to importer…</option>
+                            {customers.map(c => <option key={c.id} value={c.id}>{c.name} · {c.customer_code}</option>)}
+                        </select>
+                        <button type="button" className="btn btn-secondary btn-tiny" disabled={!bulkCustomer} onClick={() => runBulk('assign_customer', { customer_id: bulkCustomer })}>Assign selected</button>
                         <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setNewShipment(true)}><Plane size={14} />New shipment from selected</button>
                         <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setSelected([])}>Clear</button>
                     </div>

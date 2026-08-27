@@ -95,9 +95,10 @@ class PackageController extends Controller
             'f_status' => ['nullable', 'string', 'max:50'],
             'f_method' => ['nullable', Rule::in(['air', 'sea'])],
             'f_awaiting' => ['nullable', 'boolean'],
-            'action' => ['required', Rule::in(['status', 'assign_batch'])],
+            'action' => ['required', Rule::in(['status', 'assign_batch', 'assign_customer'])],
             'status' => ['required_if:action,status', Rule::in(self::BULK_STATUSES)],
             'shipment_batch_id' => ['required_if:action,assign_batch', 'integer'],
+            'customer_id' => ['required_if:action,assign_customer', 'integer'],
         ]);
 
         $query = Package::where('company_id', $companyId);
@@ -120,6 +121,18 @@ class PackageController extends Controller
             $packages = $query->whereIn('id', $data['ids'] ?? [])->get();
         }
         abort_if($packages->isEmpty(), 404);
+
+        if ($data['action'] === 'assign_customer') {
+            $customer = Customer::where('company_id', $companyId)->findOrFail((int) $data['customer_id']);
+            $count = 0;
+            foreach ($packages as $package) {
+                if ($package->customer_id !== $customer->id) {
+                    $workflow->assignToCustomer($package, $customer);
+                    $count++;
+                }
+            }
+            return back()->with('success', $count.' package(s) assigned to '.$customer->name.'. They have been notified.');
+        }
 
         if ($data['action'] === 'assign_batch') {
             $batch = ShipmentBatch::where('company_id', $companyId)->findOrFail((int) $data['shipment_batch_id']);

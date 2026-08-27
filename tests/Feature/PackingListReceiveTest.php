@@ -733,4 +733,23 @@ class PackingListReceiveTest extends TestCase
         $this->assertSame('loaded_for_shipment', Package::where('courier_tracking_number', 'ALLM-1')->firstOrFail()->current_status);
         $this->assertSame('loaded_for_shipment', Package::where('courier_tracking_number', 'ALLM-2')->firstOrFail()->current_status);
     }
+
+    public function test_bulk_assign_attaches_selected_unowned_packages_to_one_importer(): void
+    {
+        $customer = Customer::firstOrFail();
+        $this->pasteList($this->china, ['MASS-1 kwaku', 'MASS-2 kwaku']);
+
+        $ids = Package::whereIn('courier_tracking_number', ['MASS-1', 'MASS-2'])->pluck('id')->all();
+        $this->assertSame(2, count($ids));
+
+        Notification::query()->delete();
+        $this->actingAs($this->admin)->post(route('packages.bulk'), [
+            'ids' => $ids, 'action' => 'assign_customer', 'customer_id' => $customer->id,
+        ])->assertRedirect();
+
+        foreach (['MASS-1', 'MASS-2'] as $t) {
+            $this->assertSame($customer->id, Package::where('courier_tracking_number', $t)->firstOrFail()->customer_id);
+        }
+        $this->assertTrue(Notification::where('customer_id', $customer->id)->where('event_type', 'warehouse_receipt')->count() >= 1);
+    }
 }

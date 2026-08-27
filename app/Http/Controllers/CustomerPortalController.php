@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\SendNotificationJob;
+use App\Models\Company;
 use App\Models\Customer;
 use App\Models\CustomerAccessCode;
 use App\Models\CustomerProblemReport;
@@ -20,6 +21,60 @@ use Inertia\Response;
 
 class CustomerPortalController extends Controller
 {
+    /**
+     * Hassle-free onboarding: a shipping company shares one invite link; an
+     * importer opens it, enters name + phone, and is created under THAT
+     * company — no manual matching, no wrong company.
+     */
+    public function joinForm(Company $company): Response
+    {
+        abort_unless($company->status === 'active', 404);
+
+        return Inertia::render('Customer/Auth/Join', [
+            'company' => [
+                'id' => $company->id,
+                'name' => $company->name,
+                'brand_color' => $company->brand_color,
+                'logo_data' => $company->logo_data,
+            ],
+        ]);
+    }
+
+    public function join(Request $request, Company $company): RedirectResponse
+    {
+        abort_unless($company->status === 'active', 404);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:40'],
+        ]);
+
+        $digits = preg_replace('/\D+/', '', $data['phone']);
+
+        $exists = Customer::withoutGlobalScopes()
+            ->where('company_id', $company->id)
+            ->where(function ($q) use ($digits) {
+                $q->whereRaw("REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', '') = ?", [$digits])
+                    ->orWhereRaw("REPLACE(REPLACE(REPLACE(whatsapp_number, ' ', ''), '-', ''), '+', '') = ?", [$digits]);
+            })->first();
+
+        if (! $exists) {
+            $next = (int) Customer::withoutGlobalScopes()->where('company_id', $company->id)->max('id') + 1;
+            Customer::create([
+                'company_id' => $company->id,
+                'customer_code' => 'C-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT),
+                'name' => $data['name'],
+                'phone' => $data['phone'],
+                'whatsapp_number' => $data['phone'],
+                'communication_consent' => true,
+                'consent_recorded_at' => now(),
+                'is_active' => true,
+            ]);
+        }
+
+        return redirect()->route('customer.login')->with('status', "Welcome! You're linked to {$company->name}. Enter your phone number to get your login code.");
+    }
+
     public function login(): Response
     {
         return Inertia::render('Customer/Auth/Login', ['status' => session('status')]);
@@ -98,7 +153,7 @@ class CustomerPortalController extends Controller
         $ids = $customers->pluck('id');
         return Inertia::render('Customer/Dashboard', [
             'customer' => ['name' => $customers->first()->name, 'phone' => $customers->first()->phone],
-            'companies' => $customers->map(fn ($customer) => ['customer_id' => $customer->id, 'company_id' => $customer->company_id, 'name' => $customer->company->name, 'customer_code' => $customer->customer_code, 'china_warehouse_address' => $customer->company->china_warehouse_address, 'support_phone' => $customer->company->support_phone]),
+            'companies' => $customers->map(fn ($customer) => ['customer_id' => $customer->id, 'company_id' => $customer->company_id, 'name' => $customer->company->name, 'customer_code' => $customer->customer_code, 'china_warehouse_address' => $customer->company->china_warehouse_address, 'support_phone' => $customer->company->support_phone, 'brand_color' => $customer->company->brand_color, 'logo_data' => $customer->company->logo_data]),
             'packages' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)
                 ->with(['company:id,name', 'batch:id,reference,status,shipping_method,estimated_arrival_at'])
                 ->latest()->limit(12)->get(),

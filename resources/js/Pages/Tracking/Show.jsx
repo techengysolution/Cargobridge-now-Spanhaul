@@ -237,6 +237,12 @@ export default function Show({ query, searched, package: pkg }) {
                                 </div>
 
                                 <aside className="cb-result-aside">
+                                    {pkg.company && (
+                                        <div className="brand-chip" style={{ marginBottom: 4 }}>
+                                            {pkg.company.logo_data ? <img className="company-logo-sm" src={pkg.company.logo_data} alt={`${pkg.company.name} logo`} /> : null}
+                                            <strong style={pkg.company.brand_color ? { color: pkg.company.brand_color } : undefined}>{pkg.company.name}</strong>
+                                        </div>
+                                    )}
                                     <div className="cb-facts">
                                         <h3><PackageSearch size={16} /> Package details</h3>
                                         <dl>

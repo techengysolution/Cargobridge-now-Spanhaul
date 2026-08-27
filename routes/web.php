@@ -39,6 +39,8 @@ Route::domain($customerDomain)->group(function () {
     Route::get('/about', fn () => Inertia::render('Welcome'))->name('marketing.about');
     Route::get('/privacy', fn () => Inertia::render('Legal/Privacy'))->name('marketing.privacy');
     Route::get('/terms', fn () => Inertia::render('Legal/Terms'))->name('marketing.terms');
+    Route::get('/join/{company}', [CustomerPortalController::class, 'joinForm'])->name('customer.join');
+    Route::post('/join/{company}', [CustomerPortalController::class, 'join'])->name('customer.join.store');
     Route::get('/login', [CustomerPortalController::class, 'login'])->name('customer.login');
     Route::post('/request-code', [CustomerPortalController::class, 'requestCode'])->middleware('throttle:5,1')->name('customer.request-code');
     Route::get('/verify', [CustomerPortalController::class, 'verify'])->name('customer.verify');

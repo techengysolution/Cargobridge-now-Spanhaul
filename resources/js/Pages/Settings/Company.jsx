@@ -16,7 +16,24 @@ export default function Company({ company, warehouses = [] }) {
         support_phone: company.support_phone || '',
         china_warehouse_address: company.china_warehouse_address || '',
         ghana_office_address: company.ghana_office_address || '',
+        brand_color: company.brand_color || '#2563eb',
+        logo_data: company.logo_data || '',
     });
+
+    const [copied, setCopied] = useState(false);
+    const inviteUrl = `${window.location.origin}/join/${company.id}`;
+    const copyInvite = () => {
+        const done = () => { setCopied(true); setTimeout(() => setCopied(false), 1600); };
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(inviteUrl).then(done).catch(done);
+        else done();
+    };
+    const onLogoFile = event => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => form.setData('logo_data', String(reader.result));
+        reader.readAsDataURL(file);
+    };
 
     const warehouseForm = useForm({ name: '', city: '', country_code: 'CN', address: '', timezone: 'Asia/Shanghai' });
 
@@ -101,6 +118,30 @@ export default function Company({ company, warehouses = [] }) {
                     </div>
                 </form>
             </div>
+
+            <section className="panel settings-card">
+                <div className="panel-head border-head">
+                    <div><h2>Your branding & importer invite</h2><p>Your logo and colour appear to your importers; share one invite link to onboard them.</p></div>
+                </div>
+                <div className="form-grid" style={{ padding: '18px 20px 0' }}>
+                    <FormField label="Company logo">
+                        <input type="file" accept="image/*" onChange={onLogoFile} />
+                    </FormField>
+                    <FormField label="Brand colour">
+                        <input type="color" value={form.data.brand_color} onChange={event => form.setData('brand_color', event.target.value)} style={{ height: 42, width: '100%', border: '1px solid var(--line-strong)', borderRadius: 8, background: '#fff' }} />
+                    </FormField>
+                    <div className="span-2 brand-chip" style={{ padding: '0 0 6px' }}>
+                        {form.data.logo_data ? <img className="company-logo-sm" src={form.data.logo_data} alt="logo preview" /> : <span className="join-logo-fallback" style={{ background: form.data.brand_color, width: 34, height: 34, fontSize: 13 }}>{company.name.split(' ').map(w => w[0]).slice(0,2).join('')}</span>}
+                        <strong style={{ color: form.data.brand_color }}>{company.name}</strong>
+                    </div>
+                    <FormField label="Importer invite link" className="span-2">
+                        <div style={{ display: 'flex', gap: 8 }}>
+                            <input readOnly value={inviteUrl} style={{ flex: 1 }} onFocus={e => e.target.select()} />
+                            <button type="button" className="btn btn-secondary" onClick={copyInvite}>{copied ? 'Copied' : 'Copy link'}</button>
+                        </div>
+                    </FormField>
+                </div>
+            </section>
 
             <section className="panel settings-card">
                 <div className="panel-head border-head">

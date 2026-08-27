@@ -23,6 +23,7 @@ class CompanySettingsController extends Controller
 
         return Inertia::render('Settings/Company', [
             'company' => [
+                'id' => $company->id,
                 'name' => $company->name,
                 'contact_name' => $company->contact_name,
                 'contact_email' => $company->contact_email,
@@ -31,6 +32,8 @@ class CompanySettingsController extends Controller
                 'support_phone' => $company->support_phone,
                 'china_warehouse_address' => $company->china_warehouse_address,
                 'ghana_office_address' => $company->ghana_office_address,
+                'brand_color' => $company->brand_color,
+                'logo_data' => $company->logo_data,
             ],
             'warehouses' => $company->warehouses()->orderBy('name')->get(['id', 'name', 'code', 'city', 'address', 'is_active']),
         ]);
@@ -48,6 +51,8 @@ class CompanySettingsController extends Controller
             'support_phone' => ['nullable', 'string', 'max:40'],
             'china_warehouse_address' => ['nullable', 'string', 'max:1000'],
             'ghana_office_address' => ['nullable', 'string', 'max:1000'],
+            'brand_color' => ['nullable', 'string', 'max:20'],
+            'logo_data' => ['nullable', 'string', 'max:300000'],
         ]);
 
         $company->update($data);

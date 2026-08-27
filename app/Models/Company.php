@@ -10,7 +10,7 @@ class Company extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'contact_name', 'contact_email', 'contact_phone', 'logo_path', 'support_email', 'support_phone', 'ghana_office_address', 'china_warehouse_address', 'timezone', 'status', 'plan', 'staff_limit', 'activated_at', 'suspended_at', 'settings'];
+    protected $fillable = ['name', 'slug', 'contact_name', 'contact_email', 'contact_phone', 'logo_path', 'brand_color', 'logo_data', 'support_email', 'support_phone', 'ghana_office_address', 'china_warehouse_address', 'timezone', 'status', 'plan', 'staff_limit', 'activated_at', 'suspended_at', 'settings'];
 
     protected function casts(): array
     {

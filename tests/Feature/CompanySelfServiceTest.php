@@ -280,4 +280,30 @@ class CompanySelfServiceTest extends TestCase
         $this->actingAs($owner)->post(route('owner.staff.reset', $staff), ['password' => 'OwnerSet!2026'])->assertRedirect();
         $this->assertTrue(Hash::check('OwnerSet!2026', $staff->refresh()->password));
     }
+
+    public function test_an_importer_self_onboards_via_a_company_invite_link(): void
+    {
+        $company = $this->admin->company;
+
+        $this->get('http://'.config('portals.customer_domain').'/join/'.$company->id)->assertOk();
+
+        $this->post('http://'.config('portals.customer_domain').'/join/'.$company->id, [
+            'name' => 'Hazel Importer', 'phone' => '+233 24 777 0001',
+        ])->assertRedirect();
+
+        $customer = \App\Models\Customer::where('phone', '+233 24 777 0001')->firstOrFail();
+        $this->assertSame($company->id, $customer->company_id, 'the importer is linked to the inviting company');
+        $this->assertTrue((bool) $customer->communication_consent);
+    }
+
+    public function test_a_company_can_save_branding(): void
+    {
+        $this->actingAs($this->admin)->put(route('company.settings.update'), [
+            'brand_color' => '#0a7d5f',
+            'logo_data' => 'data:image/png;base64,AAAA',
+        ])->assertRedirect();
+
+        $this->assertSame('#0a7d5f', $this->admin->company->refresh()->brand_color);
+        $this->assertNotNull($this->admin->company->logo_data);
+    }
 }

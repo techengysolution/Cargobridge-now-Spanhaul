@@ -209,7 +209,6 @@ try {
     /* ── 3. Publish ──────────────────────────────────────────────── */
 
 foreach (['control.techengysolutions.com', 'staff.techengysolutions.com', 'track.techengysolutions.com', 'spanhaul.techengysolutions.com', 'cargo.techengysolutions.com'] as $domain) {
-        $domain = $name.'.techengysolutions.com';
         $publicHtml = $domainsRoot.'/'.$domain.'/public_html';
         if (! is_dir($publicHtml)) {
             continue;

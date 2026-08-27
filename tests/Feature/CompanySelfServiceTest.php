@@ -9,6 +9,7 @@ use App\Models\ShipmentBatch;
 use App\Models\User;
 use App\Models\Warehouse;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -254,5 +255,29 @@ class CompanySelfServiceTest extends TestCase
         ]);
 
         $this->actingAs($china)->get(route('team.index'))->assertForbidden();
+    }
+
+    public function test_company_admin_can_reset_a_staff_password(): void
+    {
+        $staff = User::create([
+            'company_id' => $this->admin->company_id, 'name' => 'Reset Me', 'email' => 'reset@speedgh.com',
+            'role' => 'ghana_operations', 'is_active' => true, 'email_verified_at' => now(), 'password' => bcrypt('OldPass!2026'),
+        ]);
+
+        $this->actingAs($this->admin)->post(route('team.reset', $staff), ['password' => 'NewPass!2026'])->assertRedirect();
+
+        $this->assertTrue(Hash::check('NewPass!2026', $staff->refresh()->password));
+    }
+
+    public function test_owner_can_reset_a_company_staff_password(): void
+    {
+        $owner = User::where('role', 'system_admin')->firstOrFail();
+        $staff = User::create([
+            'company_id' => $this->admin->company_id, 'name' => 'Owner Reset', 'email' => 'ownerreset@speedgh.com',
+            'role' => 'china_warehouse', 'is_active' => true, 'email_verified_at' => now(), 'password' => bcrypt('Old!2026aa'),
+        ]);
+
+        $this->actingAs($owner)->post(route('owner.staff.reset', $staff), ['password' => 'OwnerSet!2026'])->assertRedirect();
+        $this->assertTrue(Hash::check('OwnerSet!2026', $staff->refresh()->password));
     }
 }

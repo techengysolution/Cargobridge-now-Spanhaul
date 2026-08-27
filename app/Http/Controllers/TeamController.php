@@ -79,6 +79,17 @@ class TeamController extends Controller
         return back()->with('success', $user->is_active ? $user->name.' reactivated.' : $user->name.' suspended — they can no longer sign in.');
     }
 
+    public function resetPassword(Request $request, User $user): RedirectResponse
+    {
+        $this->assertOwnStaff($request, $user);
+        abort_if($user->id === $request->user()->id, 422, 'Use My Account to change your own password.');
+
+        $data = $request->validate(['password' => ['required', 'string', 'min:8']]);
+        $user->update(['password' => Hash::make($data['password'])]);
+
+        return back()->with('success', $user->name."'s password was reset. Share it with them securely.");
+    }
+
     private function assertOwnStaff(Request $request, User $user): void
     {
         abort_unless($user->company_id === $request->user()->company_id && ! $user->isPlatformOwner(), 403);

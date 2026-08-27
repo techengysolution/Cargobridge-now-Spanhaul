@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Power, ShieldCheck, UserPlus, Users, X } from 'lucide-react';
+import { KeyRound, Power, ShieldCheck, UserPlus, Users, X } from 'lucide-react';
 import { Avatar, PageHeading, PrimaryButton } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
@@ -19,6 +19,7 @@ const ROLE_HINT = {
 
 export default function Team({ team, staffLimit, ownId }) {
     const [open, setOpen] = useState(false);
+    const [resetFor, setResetFor] = useState(null);
 
     const form = useForm({ name: '', email: '', phone: '', role: 'ghana_operations', password: '' });
 
@@ -72,11 +73,12 @@ export default function Team({ team, staffLimit, ownId }) {
                                     <td className="muted-cell">{ROLE_HINT[user.role]}</td>
                                     <td><span className="active-customer"><i />{user.is_active ? 'Active' : 'Suspended'}</span></td>
                                     <td>
-                                        {user.id !== ownId && (
+                                        {user.id !== ownId && (<>
+                                            <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setResetFor(user)}><KeyRound size={14} /> Reset password</button>
                                             <button type="button" className={`btn btn-secondary btn-tiny ${user.is_active ? 'danger-ghost' : ''}`} onClick={() => router.post(route('team.toggle', user.id))}>
                                                 <Power size={14} /> {user.is_active ? 'Suspend' : 'Reactivate'}
                                             </button>
-                                        )}
+                                        </>)}
                                     </td>
                                 </tr>
                             ))}
@@ -84,6 +86,8 @@ export default function Team({ team, staffLimit, ownId }) {
                     </table>
                 </div>
             </div>
+
+            {resetFor && <ResetModal user={resetFor} onClose={() => setResetFor(null)} />}
 
             {open && (
                 <div className="modal-layer">
@@ -119,5 +123,25 @@ export default function Team({ team, staffLimit, ownId }) {
                 </div>
             )}
         </OperationsLayout>
+    );
+}
+
+
+function ResetModal({ user, onClose }) {
+    const form = useForm({ password: '' });
+    const submit = e => { e.preventDefault(); form.post(route('team.reset', user.id), { onSuccess: onClose }); };
+    return (
+        <div className="modal-layer">
+            <div className="modal-scrim" onClick={onClose} />
+            <form className="modal" onSubmit={submit}>
+                <div className="modal-head"><div><span className="eyebrow">{user.email}</span><h2>Reset password</h2><p>Set a new password for {user.name}. Share it with them securely — it is stored hashed and can't be revealed later.</p></div><button type="button" className="icon-btn" onClick={onClose}><X size={20} /></button></div>
+                <div className="modal-body">
+                    <FormField label="New password (min 8)" required error={form.errors.password}>
+                        <input type="text" value={form.data.password} onChange={e => form.setData('password', e.target.value)} autoFocus />
+                    </FormField>
+                </div>
+                <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button><button type="submit" className="btn btn-primary" disabled={form.processing}>Set password</button></div>
+            </form>
+        </div>
     );
 }

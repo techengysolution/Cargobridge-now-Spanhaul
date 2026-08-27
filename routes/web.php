@@ -67,6 +67,7 @@ Route::domain($ownerDomain)->group(function () {
         Route::post('/companies/{company}/toggle', [OwnerCompanyController::class, 'toggle'])->name('owner.companies.toggle');
         Route::post('/companies/{company}/staff', [OwnerStaffController::class, 'store'])->name('owner.staff.store');
         Route::post('/staff/{user}/toggle', [OwnerStaffController::class, 'toggle'])->name('owner.staff.toggle');
+        Route::post('/staff/{user}/reset-password', [OwnerStaffController::class, 'resetPassword'])->name('owner.staff.reset');
         Route::post('/staff/{user}/preview', [SupportAccessController::class, 'staff'])->name('owner.staff.preview');
         Route::post('/customers/{customer}/preview', [SupportAccessController::class, 'customer'])->name('owner.customers.preview');
         Route::get('/integrations/whatsapp', [OwnerWhatsAppController::class, 'index'])->name('owner.integrations.whatsapp');
@@ -112,6 +113,7 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/team', [TeamController::class, 'store'])->name('team.store');
                 Route::put('/team/{user}', [TeamController::class, 'update'])->name('team.update');
                 Route::post('/team/{user}/toggle', [TeamController::class, 'toggle'])->name('team.toggle');
+                Route::post('/team/{user}/reset-password', [TeamController::class, 'resetPassword'])->name('team.reset');
             });
             Route::get('/packages/{package}', [PackageController::class, 'show'])->name('packages.show');
 

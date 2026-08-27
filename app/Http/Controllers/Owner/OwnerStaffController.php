@@ -26,6 +26,14 @@ class OwnerStaffController extends Controller
         return back()->with('success', 'Staff account created.');
     }
 
+    public function resetPassword(Request $request, User $user): RedirectResponse
+    {
+        abort_if($user->isPlatformOwner(), 403);
+        $data = $request->validate(['password' => ['required', 'string', 'min:8']]);
+        $user->update(['password' => Hash::make($data['password'])]);
+        return back()->with('success', $user->name."'s password was reset.");
+    }
+
     public function toggle(User $user): RedirectResponse
     {
         abort_if($user->isPlatformOwner(), 403);

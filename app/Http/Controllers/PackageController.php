@@ -88,14 +88,37 @@ class PackageController extends Controller
         $companyId = (int) $request->user()->company_id;
 
         $data = $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
+            'ids' => ['required_without_all:all_matching', 'nullable', 'array'],
             'ids.*' => ['integer'],
+            'all_matching' => ['nullable', 'boolean'],
+            'f_search' => ['nullable', 'string', 'max:100'],
+            'f_status' => ['nullable', 'string', 'max:50'],
+            'f_method' => ['nullable', Rule::in(['air', 'sea'])],
+            'f_awaiting' => ['nullable', 'boolean'],
             'action' => ['required', Rule::in(['status', 'assign_batch'])],
             'status' => ['required_if:action,status', Rule::in(self::BULK_STATUSES)],
             'shipment_batch_id' => ['required_if:action,assign_batch', 'integer'],
         ]);
 
-        $packages = Package::where('company_id', $companyId)->whereIn('id', $data['ids'])->get();
+        $query = Package::where('company_id', $companyId);
+        if (! empty($data['all_matching'])) {
+            // Apply to every package matching the current filter, not just the
+            // ticked page — companies receive thousands at a time.
+            $query
+                ->when($data['f_search'] ?? null, function ($q, $search) {
+                    $q->where(function ($q) use ($search) {
+                        $q->where('internal_package_id', 'like', "%{$search}%")
+                            ->orWhere('courier_tracking_number', 'like', "%{$search}%")
+                            ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"));
+                    });
+                })
+                ->when($data['f_status'] ?? null, fn ($q, $status) => $q->where('current_status', $status))
+                ->when($data['f_method'] ?? null, fn ($q, $method) => $q->where('shipping_method', $method))
+                ->when($data['f_awaiting'] ?? false, fn ($q) => $q->whereNull('customer_id')->where('current_status', 'received_verified_china'));
+            $packages = $query->get();
+        } else {
+            $packages = $query->whereIn('id', $data['ids'] ?? [])->get();
+        }
         abort_if($packages->isEmpty(), 404);
 
         if ($data['action'] === 'assign_batch') {

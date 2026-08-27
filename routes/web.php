@@ -139,6 +139,7 @@ Route::domain($staffDomain)->group(function () {
             Route::get('/loading-schedules', [LoadingScheduleController::class, 'index'])->name('schedules.index');
             Route::get('/shipments', [ShipmentBatchController::class, 'index'])->name('batches.index');
             Route::post('/shipments/{shipmentBatch}/advance', [ShipmentBatchController::class, 'advance'])->name('batches.advance');
+            Route::post('/shipments/{shipmentBatch}/set-status', [ShipmentBatchController::class, 'setStatus'])->name('batches.setStatus');
         });
     });
 });

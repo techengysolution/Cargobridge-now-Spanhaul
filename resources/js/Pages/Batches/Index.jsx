@@ -9,6 +9,8 @@ export default function Index({ batches }) {
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState(null);
     const [menuId, setMenuId] = useState(null);
+    const [statusFor, setStatusFor] = useState(null);
+    const [targetStatus, setTargetStatus] = useState('loaded');
 
     useEffect(() => {
         const close = () => setMenuId(null);
@@ -70,6 +72,7 @@ export default function Index({ batches }) {
                                                 <div className="row-menu" onClick={e => e.stopPropagation()}>
                                                     <button type="button" onClick={() => { router.post(route('batches.attach', batch.id)); setMenuId(null); }}><PackagePlus size={15} />Attach received cargo</button>
                                                     <button type="button" onClick={() => openEdit(batch)}><Pencil size={15} />Edit shipment</button>
+                                                    <button type="button" onClick={() => { setStatusFor(batch); setTargetStatus(batch.status); setMenuId(null); }}><RefreshCw size={15} />Set exact status</button>
                                                     <button type="button" onClick={() => { router.post(route('batches.advance', batch.id)); setMenuId(null); }}><RefreshCw size={15} />Advance stage</button>
                                                     <button type="button" className="danger-ghost" disabled={batch.packages_count > 0} onClick={() => remove(batch)}><Trash2 size={15} />Delete</button>
                                                 </div>
@@ -86,6 +89,22 @@ export default function Index({ batches }) {
 
             {open && <BatchModal title="Create shipment batch" form={form} onSubmit={submitCreate} onClose={() => setOpen(false)} submitLabel="Create batch" />}
             {editing && <BatchModal title={`Edit ${editing.reference}`} form={form} onSubmit={submitEdit} onClose={() => setEditing(null)} submitLabel="Save changes" />}
+            {statusFor && (
+                <div className="modal-layer">
+                    <div className="modal-scrim" onClick={() => setStatusFor(null)} />
+                    <form className="modal" onSubmit={e => { e.preventDefault(); router.post(route('batches.setStatus', statusFor.id), { status: targetStatus }, { onSuccess: () => setStatusFor(null) }); }}>
+                        <div className="modal-head"><div><span className="eyebrow">{statusFor.reference}</span><h2>Set exact status</h2><p>Moves the shipment to the chosen stage and updates its packages + notifications.</p></div><button type="button" className="icon-btn" onClick={() => setStatusFor(null)}><X size={20} /></button></div>
+                        <div className="modal-body">
+                            <FormField label="Status" required>
+                                <select value={targetStatus} onChange={e => setTargetStatus(e.target.value)}>
+                                    {['draft','open_for_assignment','scheduled','loading','loaded','departed_china','in_transit','arrived_ghana','customs_clearance','released','closed'].map(st => <option key={st} value={st}>{st.replaceAll('_',' ')}</option>)}
+                                </select>
+                            </FormField>
+                        </div>
+                        <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={() => setStatusFor(null)}>Cancel</button><button type="submit" className="btn btn-primary">Set status</button></div>
+                    </form>
+                </div>
+            )}
         </OperationsLayout>
     );
 }

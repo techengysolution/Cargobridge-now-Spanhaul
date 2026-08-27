@@ -152,7 +152,42 @@ class ShipmentBatchController extends Controller
         }
         $next = $statuses[min(($current === false ? 0 : $current) + 1, count($statuses) - 1)];
 
-        $messageCount = DB::transaction(function () use ($shipmentBatch, $next, $workflow, $notifications, $request): int {
+        $messageCount = $this->applyBatchStatus($shipmentBatch, $next, $workflow, $notifications, $request);
+
+        return back()->with('success', "Batch advanced to ".str_replace('_', ' ', $next).". {$messageCount} customer notification(s) generated.");
+    }
+
+    /**
+     * Set a batch to an exact status (not just the next one), updating its
+     * packages and queueing the consolidated customer notification.
+     */
+    public function setStatus(Request $request, ShipmentBatch $shipmentBatch, PackageWorkflowService $workflow, CustomerNotificationService $notifications): RedirectResponse
+    {
+        abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
+
+        $data = $request->validate(['status' => ['required', \Illuminate\Validation\Rule::in(self::BATCH_STATUSES)]]);
+        $next = $data['status'];
+        $user = $request->user();
+
+        $ghanaStages = ['arrived_ghana', 'customs_clearance', 'released', 'closed'];
+        $chinaStages = ['loading', 'loaded', 'departed_china', 'in_transit'];
+        if ($user->isChinaWarehouseStaff() && in_array($next, $ghanaStages, true)) {
+            abort(403, 'Ghana operations must handle the remaining shipment stages.');
+        }
+        if ($user->isGhanaOperationsStaff() && in_array($next, $chinaStages, true)) {
+            abort(403, 'China operations must complete departure before Ghana can update this shipment.');
+        }
+
+        $messageCount = $this->applyBatchStatus($shipmentBatch, $next, $workflow, $notifications, $request);
+
+        return back()->with('success', "Shipment set to ".str_replace('_', ' ', $next).". {$messageCount} customer notification(s) generated.");
+    }
+
+    private const BATCH_STATUSES = ['draft', 'open_for_assignment', 'scheduled', 'loading', 'loaded', 'departed_china', 'in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed'];
+
+    private function applyBatchStatus(ShipmentBatch $shipmentBatch, string $next, PackageWorkflowService $workflow, CustomerNotificationService $notifications, Request $request): int
+    {
+        return DB::transaction(function () use ($shipmentBatch, $next, $workflow, $notifications, $request): int {
             $previous = $shipmentBatch->status;
             $shipmentBatch->update(['status' => $next]);
             StatusHistory::create([
@@ -171,21 +206,20 @@ class ShipmentBatchController extends Controller
                 'in_transit' => 'in_transit',
                 'arrived_ghana' => 'arrived_ghana',
                 'customs_clearance' => 'customs_clearance',
-                // Goods cleared and sitting at the Ghana warehouse: this is the
-                // step that tells an importer their cargo is ready to collect.
                 'released' => 'ready_for_collection',
                 default => null,
             };
-            if (! $packageStatus) { return 0; }
+            if (! $packageStatus) {
+                return 0;
+            }
 
             $packages = $shipmentBatch->packages()->with('customer')
                 ->whereNotIn('current_status', ['delivered', 'collected', 'cancelled'])->get();
             $packages->each(fn ($package) => $workflow->transition(
                 $package, $packageStatus, $shipmentBatch->destination, null, 'batch_status_update', false
             ));
+
             return $notifications->sendBatchStatus($shipmentBatch->fresh(), $packages);
         });
-
-        return back()->with('success', "Batch advanced to ".str_replace('_', ' ', $next).". {$messageCount} customer notification(s) generated.");
     }
 }

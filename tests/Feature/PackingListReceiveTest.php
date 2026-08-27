@@ -697,4 +697,40 @@ class PackingListReceiveTest extends TestCase
         $this->assertSame($batch->id, $b->refresh()->shipment_batch_id);
         $this->assertSame(2, $batch->packages()->count());
     }
+
+    public function test_a_batch_can_be_set_to_an_exact_status(): void
+    {
+        $customer = Customer::firstOrFail();
+        $pkg = $this->expectPackage($customer, 'EXACT-1');
+        $this->pasteList($this->china, ['EXACT-1']);
+
+        $batch = ShipmentBatch::create([
+            'company_id' => $this->admin->company_id, 'reference' => 'AIR-EXACT', 'shipping_method' => 'air',
+            'origin' => 'Guangzhou', 'destination' => 'Accra', 'status' => 'open_for_assignment', 'created_by' => $this->admin->id,
+        ]);
+        $pkg->update(['shipment_batch_id' => $batch->id]);
+
+        Notification::query()->delete();
+        $this->actingAs($this->admin)->post(route('batches.setStatus', $batch), ['status' => 'in_transit'])->assertRedirect();
+
+        $this->assertSame('in_transit', $batch->refresh()->status);
+        $this->assertSame('in_transit', $pkg->refresh()->current_status);
+        $this->assertTrue(Notification::where('customer_id', $customer->id)->where('event_type', 'batch_status_update')->count() >= 1);
+    }
+
+    public function test_bulk_all_matching_applies_to_every_package_in_the_filter(): void
+    {
+        // Unregistered cargo, so it is received with no owner.
+        $this->pasteList($this->china, ['ALLM-1', 'ALLM-2']);
+
+        $preCount = Package::where('company_id', $this->admin->company_id)->whereNull('customer_id')->where('current_status', 'received_verified_china')->count();
+        $this->assertSame(2, $preCount, 'pre-condition: two received unassigned packages exist');
+
+        $this->actingAs($this->admin)->post(route('packages.bulk'), [
+            'all_matching' => true, 'f_awaiting' => 1, 'action' => 'status', 'status' => 'loaded_for_shipment',
+        ])->assertRedirect();
+
+        $this->assertSame('loaded_for_shipment', Package::where('courier_tracking_number', 'ALLM-1')->firstOrFail()->current_status);
+        $this->assertSame('loaded_for_shipment', Package::where('courier_tracking_number', 'ALLM-2')->firstOrFail()->current_status);
+    }
 }

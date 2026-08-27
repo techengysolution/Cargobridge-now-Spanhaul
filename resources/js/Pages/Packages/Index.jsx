@@ -3,7 +3,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Download, Filter, Link2, MoreHorizontal, Pencil, Plane, Plus, Search, UserCheck, X } from 'lucide-react';
 import { Avatar, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 export default function Index({ packages, filters, awaitingOwner = 0, customers = [], batches = [] }) {
     const [search, setSearch] = useState(filters.search || '');
@@ -14,6 +14,8 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
     const [bulkStatus, setBulkStatus] = useState('loaded_for_shipment');
     const [bulkBatch, setBulkBatch] = useState('');
     const [newShipment, setNewShipment] = useState(false);
+    const [allMatching, setAllMatching] = useState(false);
+    const lastIndex = React.useRef(null);
     const [copied, setCopied] = useState(null);
 
     // Close the row menu on any outside click / escape.
@@ -38,13 +40,25 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
 
     const idsOnPage = packages.data.map(pkg => pkg.id);
     const allOnPage = idsOnPage.length > 0 && idsOnPage.every(id => selected.includes(id));
-    const toggle = id => setSelected(current => current.includes(id) ? current.filter(x => x !== id) : [...current, id]);
+    const toggle = (id, index, shiftKey) => {
+        if (shiftKey && lastIndex.current !== null) {
+            const [a, b] = [lastIndex.current, index].sort((x, y) => x - y);
+            const range = idsOnPage.slice(a, b + 1);
+            setSelected(current => [...new Set([...current, ...range])]);
+        } else {
+            setSelected(current => current.includes(id) ? current.filter(x => x !== id) : [...current, id]);
+        }
+        lastIndex.current = index;
+        setAllMatching(false);
+    };
     const toggleAll = () => setSelected(allOnPage ? selected.filter(id => !idsOnPage.includes(id)) : [...new Set([...selected, ...idsOnPage])]);
     const runBulk = (action, extra = {}) => {
-        router.post(route('packages.bulk'), { ids: selected, action, ...extra }, {
-            onSuccess: () => setSelected([]),
-        });
+        const payload = allMatching
+            ? { all_matching: true, f_search: filters.search || '', f_status: filters.status || '', f_method: filters.method || '', f_awaiting: filters.awaiting_owner ? 1 : 0, action, ...extra }
+            : { ids: selected, action, ...extra };
+        router.post(route('packages.bulk'), payload, { onSuccess: () => { setSelected([]); setAllMatching(false); } });
     };
+    const selectedCount = allMatching ? packages.total : selected.length;
 
     return (
         <OperationsLayout>
@@ -75,7 +89,9 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
 
                 {selected.length > 0 && (
                     <div className="bulk-bar">
-                        <strong>{selected.length} selected</strong>
+                        <strong>{allMatching ? `All ${packages.total} matching` : `${selected.length} selected`}</strong>
+                        {!allMatching && packages.total > idsOnPage.length && <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setAllMatching(true)}>Select all {packages.total} matching</button>}
+                        {allMatching && <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setAllMatching(false)}>Back to ticked only</button>}
                         <span className="bulk-sep" />
                         <select value={bulkStatus} onChange={event => setBulkStatus(event.target.value)} aria-label="New status">
                             <option value="received_verified_china">Received & verified</option>
@@ -105,7 +121,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                         <tbody>
                             {packages.data.map((pkg, i) => (
                                 <tr key={pkg.id} onContextMenu={event => openMenu(event, pkg.id)} className={selected.includes(pkg.id) ? 'row-selected' : ''}>
-                                    <td className="sel-col"><input type="checkbox" aria-label="Select package" checked={selected.includes(pkg.id)} onChange={() => toggle(pkg.id)} /></td>
+                                    <td className="sel-col"><input type="checkbox" aria-label="Select package" checked={allMatching || selected.includes(pkg.id)} onChange={event => toggle(pkg.id, i, event.nativeEvent.shiftKey)} /></td>
                                     <td><div className="primary-cell"><strong>{pkg.internal_package_id}</strong><span>{pkg.courier_tracking_number}</span></div></td>
                                     <td>
                                         <div className="person-cell">

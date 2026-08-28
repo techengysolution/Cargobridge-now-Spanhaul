@@ -22,6 +22,7 @@
         @inertiaHead
     </head>
     <body class="font-sans antialiased">
+        <noscript><div style="padding:24px;font-family:Arial,sans-serif">Spanhaul needs JavaScript enabled to run. Please turn on JavaScript or update your browser.</div></noscript>
         @inertia
     </body>
 </html>

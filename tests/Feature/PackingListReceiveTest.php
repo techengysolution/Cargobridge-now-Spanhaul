@@ -752,4 +752,25 @@ class PackingListReceiveTest extends TestCase
         }
         $this->assertTrue(Notification::where('customer_id', $customer->id)->where('event_type', 'warehouse_receipt')->count() >= 1);
     }
+
+    public function test_packages_tabs_filter_by_status_and_awaiting_owner(): void
+    {
+        $customer = Customer::firstOrFail();
+        $this->expectPackage($customer, 'TAB-1');           // package_expected
+        $this->pasteList($this->china, ['TAB-2 kwaku']);    // received, unowned
+        $companyId = $this->admin->company_id;
+
+        // The "Awaiting owner" tab query.
+        $awaiting = Package::where('company_id', $companyId)
+            ->whereNull('customer_id')->where('current_status', 'received_verified_china')
+            ->pluck('courier_tracking_number');
+        $this->assertTrue($awaiting->contains('TAB-2'));
+        $this->assertFalse($awaiting->contains('TAB-1'));
+
+        // The "Package expected" tab query.
+        $expected = Package::where('company_id', $companyId)
+            ->where('current_status', 'package_expected')->pluck('courier_tracking_number');
+        $this->assertTrue($expected->contains('TAB-1'));
+        $this->assertFalse($expected->contains('TAB-2'));
+    }
 }

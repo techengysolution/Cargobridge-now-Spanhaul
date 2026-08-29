@@ -107,9 +107,26 @@ Both checks are real and both currently pass. **Do not report work as done witho
 ## 6. Deploying to production
 
 Pattern: build a ZIP containing `apply.php`, `check.php`, `build/` and the changed `app/` files;
-upload to a portal's `public_html`; extract; open `/apply.php` in the browser once. The installer
-loops the five portals (control, staff, track, spanhaul, cargo), rewrites each `index.php` front
-controller, runs `artisan migrate --force`, clears Laravel caches, then deletes itself.
+upload to a portal's `public_html`; extract; open the installer **once**. The installer loops the five
+portals (control, staff, track, spanhaul, cargo), rewrites each `index.php` front controller, runs
+`artisan migrate --force`, clears Laravel caches, then deletes itself.
+
+The exact URLs, confirmed against the live server on 29 Aug 2026:
+
+| | |
+|---|---|
+| Extract the ZIP into | `/home/techengy/domains/spanhaul.techengysolutions.com/public_html/` |
+| Installer | `https://spanhaul.techengysolutions.com/website-redesign/apply.php` |
+| Read-only status check | `https://spanhaul.techengysolutions.com/check.php` |
+
+⚠️ **`apply.php` executes the moment it is opened — including by `curl`.** It cannot be inspected
+over HTTP first. On success it deletes its own folder, so a second request returns 404; that 404 is
+the success signal, not a failure. Verify with `check.php` and by looking at the site, never by
+re-loading the installer.
+
+`spanhaul.techengysolutions.com/` redirects to `track.techengysolutions.com`, so the deployed assets
+are read from `https://track.techengysolutions.com/build/...`. The live `build/manifest.json` is the
+fastest proof of which build is deployed — check whether a page's entry exists in it.
 
 Current package: **`~/Spanhaul-Full-Update.zip`** — rebuilt 29 Aug 2026 at commit `7378c1d`.
 It contains the compiled frontend plus the 39 app-side files that changed since the last release,

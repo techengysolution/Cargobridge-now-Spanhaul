@@ -1,6 +1,11 @@
-# CargoBridge — Simple InterServer Setup
+> ⚠️ **SUPERSEDED.** This was the very first guided setup. Everything in it is already done.
+> See `HANDOVER.md` for the current state.
 
-Live address: **cargo.techengysolutions.com**
+---
+
+# Spanhaul — Simple InterServer Setup
+
+Live address: **spanhaul.techengysolutions.com**
 
 You do not need to be a developer. We will complete one small step at a time.
 
@@ -8,12 +13,12 @@ You do not need to be a developer. We will complete one small step at a time.
 
 - [x] Cargo subdomain created
 - [x] PHP 8.4 confirmed
-- [x] CargoBridge application built
+- [x] Spanhaul application built
 - [x] DirectAdmin upload files prepared
 - [x] Checked DirectAdmin access: no Terminal shown; SSH Keys are available
 - [x] SSL activated for the cargo subdomain
-- [x] CargoBridge database created
-- [ ] Confirm/reset the CargoBridge database-user password and access
+- [x] Spanhaul database created
+- [ ] Confirm/reset the Spanhaul database-user password and access
 - [x] Upload the single prepared ZIP file
 - [x] Complete the one-time setup form
 - [x] Create the first administrator

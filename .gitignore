@@ -30,3 +30,6 @@ Homestead.yaml
 Thumbs.db
 
 /GITHUB-DEPLOY-KEY.txt
+
+# Archived one-off deployment packages and session screenshots (not part of the app)
+/archive/

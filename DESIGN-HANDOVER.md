@@ -1,3 +1,8 @@
+> ⚠️ **SUPERSEDED.** Public-site design record from 25 Aug 2026, written under the CargoBridge
+> name. See `HANDOVER.md`.
+
+---
+
 # CargoBridge — Public Website Design Handover
 
 **Taken over:** 25 August 2026

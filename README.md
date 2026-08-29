@@ -1,27 +1,43 @@
-# CargoBridge Production MVP
+# Spanhaul
 
-Production foundation for the China-to-Ghana shipment visibility platform.
+Multi-company shipment visibility platform for goods moving China → Ghana.
+
+Built and operated by **Techengy Solutions**.
+
+## Live addresses
+
+| Address | Portal |
+|---|---|
+| `control.techengysolutions.com` | Platform owner control panel |
+| `staff.techengysolutions.com` | Shipping-company staff |
+| `track.techengysolutions.com` | Public tracking |
+| `spanhaul.techengysolutions.com` | Customer app |
 
 ## Stack
 
-- Laravel 12 / PHP 8.2+
+- Laravel 12 / PHP `^8.2` (production runs 8.4)
 - MySQL or MariaDB in production; SQLite for local development
 - Inertia.js + React
-- Compiled Vite assets (no Node.js runtime required on cPanel)
+- Compiled Vite assets — no Node.js runtime needed on the server
 - Database-backed sessions, jobs, cache, status history and notifications
+
+> `vite.config.js` targets **es2015**. This is deliberate: older Android phones in Ghana showed a
+> blank white page on a modern build. Do not raise the target without a reason.
 
 ## Implemented
 
 - Staff authentication; public staff registration disabled
-- Company-level data isolation
-- Customers and communication consent
+- Company-level data isolation across all five portals
+- Company self-service branding (logo + brand colour shown to that company's importers)
+- Importers and communication consent; invite-link onboarding
 - Expected package registration
-- Warehouse receiving and unidentified package workflow
+- Warehouse receiving, bulk packing-list paste (tracking number + shipping mark), and the
+  unidentified-package workflow
 - Status history
-- Air/sea shipment batches and bulk transition service
+- Air/sea shipment batches and bulk status transitions
 - Notification simulation with idempotency keys
+- WhatsApp Cloud API connector with signature-verified webhooks
 - Public customer-safe tracking page
-- Responsive CargoBridge operations interface
 
 ## Local demo
 
@@ -33,20 +49,28 @@ npm run build
 php artisan serve
 ```
 
-Demo login:
+Seeded demo login: `admin@techengysolutions.com` / `ChangeMe!2026`
+Seeded demo tracking number: `YT893472501CN`
 
-- Email: `admin@techengysolutions.com`
-- Password: `ChangeMe!2026`
-
-This password is for the local seeded dataset only and must never be used in production.
-
-Demo receiving tracking number: `YT893472501CN`
+That password exists only for the local seeded dataset and must never be used in production.
 
 ## Verification
 
 ```bash
-php artisan test
-npm run build
+npm run build          # must run BEFORE the tests — they render Blade views
+php artisan test                 # 125 passed (631 assertions)
+node preview/render-check.mjs    # 73/73 checks, 152 links, 0 dead
 ```
 
-See `DEPLOYMENT-INTERSERVER.md` for the guided cPanel rollout.
+`npm i jsdom --no-save` is needed once before `render-check.mjs`.
+
+## Documentation
+
+| File | What it is |
+|---|---|
+| `HANDOVER.md` | **Start here.** Current state of everything and how to run it |
+| `docs/CONTROL-PORTAL-AUDIT.md` | What's wrong with the owner control portal, and the fix order |
+| `DIRECTADMIN-DEPLOYMENT.md` | Deploying to the DirectAdmin server |
+| `SUBDOMAIN-DEPLOYMENT.md` | The multi-subdomain portal architecture |
+| `TEST-CHECKLIST.md` | Manual end-to-end workflow test |
+| `docs/PRODUCT-AND-DEVELOPER-HANDOVER.md` | Deep product plan and data model (older, background only) |

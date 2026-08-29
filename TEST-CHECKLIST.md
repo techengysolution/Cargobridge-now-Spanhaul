@@ -1,4 +1,9 @@
-# CargoBridge — Full Test Checklist (Test Mode)
+> ℹ️ Still useful as a manual end-to-end test, but it predates the rebrand and the bulk
+> packing-list/receive features. `HANDOVER.md` §14 explains how to work with the owner.
+
+---
+
+# Spanhaul — Full Test Checklist (Test Mode)
 
 Everything below runs in **simulation mode**: notifications are logged inside the app, no real WhatsApp messages are sent, nothing can break. Work top to bottom. If any step shows an error, stop and paste it to the assistant.
 
@@ -59,8 +64,8 @@ Everything below runs in **simulation mode**: notifications are logged inside th
 ## Part E — One-time switch for customer login (DirectAdmin)
 
 18. In DirectAdmin → **File Manager** → go to `domains/cargo.techengysolutions.com/public_html`
-19. **Upload** `CargoBridge-Otp-Preview.zip` there, then right-click → **Extract**.
-20. Open `https://cargo.techengysolutions.com/enable-otp-preview.php` in your browser.
+19. **Upload** `Spanhaul-Otp-Preview.zip` there, then right-click → **Extract**.
+20. Open `https://spanhaul.techengysolutions.com/enable-otp-preview.php` in your browser.
 21. You should see **"Test mode is on"** plus a PHP path and a cron command.
     **Copy the cron command somewhere** — we need it in the next step. The page deletes itself.
 22. Back in File Manager, delete the uploaded ZIP file.

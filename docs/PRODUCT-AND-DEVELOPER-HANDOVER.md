@@ -1,3 +1,9 @@
+> ⚠️ **BACKGROUND ONLY — written 18 Aug 2026, before the Spanhaul rebrand.** Still the best
+> description of the product plan, roles, data model and roadmap, but the name, domains and
+> live-status details in it are out of date. `HANDOVER.md` is the current source of truth.
+
+---
+
 # CargoBridge Product Plan and Developer Handover
 
 **Owner:** TechEngy Solutions  

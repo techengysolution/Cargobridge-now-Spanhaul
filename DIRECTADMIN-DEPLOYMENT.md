@@ -1,4 +1,11 @@
-# CargoBridge deployment — InterServer DirectAdmin
+> ⚠️ **SUPERSEDED — historical reference only.** The original one-time DirectAdmin install is already
+> done. The app now lives at `/home/techengy/domains/cargo.techengysolutions.com/app` and is deployed
+> with `Spanhaul-Full-Update.zip`. For the **current** deployment procedure see `HANDOVER.md` §6.
+> The package names in step 1 below refer to the original two-part install and no longer exist.
+
+---
+
+# Spanhaul deployment — InterServer DirectAdmin
 
 ## Confirmed hosting details
 
@@ -7,7 +14,7 @@
 - Web document root: `/domains/cargo.techengysolutions.com/public_html`
 - Control panel: DirectAdmin Evolution, not cPanel
 
-Each existing subdomain is isolated under its own `/domains/<subdomain>/` directory. CargoBridge will not overwrite or interact with `smartssystem`, `solar`, `supply`, or the main website.
+Each existing subdomain is isolated under its own `/domains/<subdomain>/` directory. Spanhaul will not overwrite or interact with `smartssystem`, `solar`, `supply`, or the main website.
 
 ## Recommended directory layout
 
@@ -33,8 +40,8 @@ The prepared `public_html/index.php` already points securely to `../app`.
 
 ## Prepared upload archives
 
-1. `CargoBridge-DirectAdmin-App.zip` — upload into `/domains/cargo.techengysolutions.com/` and extract. It creates the private `app` folder.
-2. `CargoBridge-DirectAdmin-Public.zip` — upload into `/domains/cargo.techengysolutions.com/public_html/` and extract there.
+1. `Spanhaul-Full-Update.zip` — upload into `/domains/cargo.techengysolutions.com/` and extract. It creates the private `app` folder.
+2. `Spanhaul-Full-Update.zip` — upload into `/domains/cargo.techengysolutions.com/public_html/` and extract there.
 
 Do not place the private application archive inside `public_html`.
 
@@ -50,7 +57,7 @@ Open **SSL Certificates**, select `cargo.techengysolutions.com`, request a free 
 
 ### 3. Create the database
 
-Open **Databases** and create a dedicated database for CargoBridge. Suggested labels:
+Open **Databases** and create a dedicated database for Spanhaul. Suggested labels:
 
 - Database: `cargo`
 - Database user: `cargo_app`
@@ -61,8 +68,8 @@ DirectAdmin may automatically prefix both with your account username. Choose a u
 
 Use DirectAdmin File Manager or FTP:
 
-- Extract `CargoBridge-DirectAdmin-App.zip` in `/domains/cargo.techengysolutions.com/`.
-- Extract `CargoBridge-DirectAdmin-Public.zip` in `/domains/cargo.techengysolutions.com/public_html/`.
+- Extract `Spanhaul-Full-Update.zip` in `/domains/cargo.techengysolutions.com/`.
+- Extract `Spanhaul-Full-Update.zip` in `/domains/cargo.techengysolutions.com/public_html/`.
 - Preserve any `.well-known` folder created for SSL.
 
 ### 5. Configure the environment

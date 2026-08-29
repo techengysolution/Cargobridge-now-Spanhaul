@@ -3,10 +3,12 @@
 **Owner / operator:** Techengy Solutions (the user is **non-technical** — write for a lay reader)
 **Product:** **Spanhaul** — multi-company shipment visibility for goods moving China → Ghana, expanding to other corridors later
 **Last updated:** 29 August 2026
-**Head commit:** `ec9a9bf` (documentation only — no application code changed from `4aa9160`)
-**Last verified:** 29 Aug 2026 — `php artisan test` → **125 passed (631 assertions)**;
-`node preview/render-check.mjs` → **73/73 checks, 152 links, 0 dead**. Both were re-run after these
-documentation edits and returned the same result.
+**Last verified:** 29 Aug 2026 at commit `62e7408` — `php artisan test` → **125 passed (631 assertions)**;
+`node preview/render-check.mjs` → **73/73 checks, 152 links, 0 dead**. Both were re-run after
+documentation-only edits and returned the same result.
+
+Compare the live repo against that: `git log --oneline -1` — anything after `62e7408` is newer work.
+Always re-run both checks before reporting anything as done.
 
 > **Start here.** This file is the single current handover. Anything in
 > `docs/PRODUCT-AND-DEVELOPER-HANDOVER.md`, `DESIGN-HANDOVER.md` or `START-HERE.md` is older and
@@ -215,18 +217,25 @@ Also open elsewhere:
 │   ├── docs/CONTROL-PORTAL-AUDIT.md  ← current working plan
 │   ├── docs/PRODUCT-AND-DEVELOPER-HANDOVER.md  ← older deep product doc (background only)
 │   ├── deploy/                       ← one-time server installer scripts
-│   ├── preview/render-check.mjs      ← render + dead-link checker
-│   └── archive/                      ← old CargoBridge-*.zip packages + session screenshots
-├── Spanhaul-Full-Update.zip          ← pending production update
+│   └── preview/render-check.mjs      ← render + dead-link checker
+├── Spanhaul-Full-Update.zip          ← pending production update (NOT yet applied on the server)
 ├── Spanhaul-Tech-Provider-Requirements.md
 ├── set-domains.php                   ← pending server script
 ├── set-webhook-token.php             ← writes the webhook verify token into .env
 ├── spanhaul-logo.png                 ← Spanhaul logo asset
 ├── cargobridge-onboarding-pack.html  ← company onboarding pack
-└── cargobridge-commits.bundle        ← Git history backup (restores the repo if the remote is lost)
+└── cargobridge-commits.bundle        ← full Git history backup, refreshed 29 Aug at 62e7408
 ```
 
 To restore the repo from the bundle: `git clone cargobridge-commits.bundle cargobridge`
+
+**Workspace was cleaned on 29 Aug 2026.** The seven superseded `CargoBridge-*.zip` install packages
+(38 MB), the session screenshots, the Laravel logs/compiled-view cache and the PHPUnit cache were
+deleted. Nothing in them was referenced by the app, and the installer scripts that built them are
+still in `deploy/`. The Git bundle was stale — it stopped at `e87ab30` — and has been regenerated.
+
+`vendor/`, `node_modules/` and `public/build/` are generated, not source. They are wiped between
+sessions and rebuilt with the commands in §5. Do not commit them.
 
 ## 13. Security reminders
 

@@ -104,6 +104,19 @@ node preview/render-check.mjs     # expect: 73/73, 152 links, 0 dead
 
 Both checks are real and both currently pass. **Do not report work as done without running them.**
 
+⚠️ **Two traps that have each bitten this project twice:**
+
+1. **`npm run build` must run before `php artisan test`.** Without `public/build/manifest.json`
+   roughly 30 tests fail with "Vite manifest not found".
+2. **The sandbox half-restores `vendor/`.** It comes back missing some packages' `dist/` folders —
+   `tightenco/ziggy` loses `dist/route.umd.js`, and exactly one test fails:
+   `AuthenticationTest > login screen can be rendered`, with a 500. That is not a code bug. Fix:
+   `rm -rf vendor && composer install`. Composer itself is usually gone too and must be reinstalled.
+
+Also: `git remote -v` comes back empty every session, and the local branch can be behind GitHub.
+Always `git fetch origin` and compare `git rev-parse --short HEAD refs/remotes/origin/main` before
+committing, or work will be duplicated.
+
 ## 6. Deploying to production
 
 Pattern: build a ZIP containing `apply.php`, `check.php`, `build/` and the changed `app/` files;

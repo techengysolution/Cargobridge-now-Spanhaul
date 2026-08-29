@@ -1,0 +1,286 @@
+import OwnerLayout from '@/Layouts/OwnerLayout';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { ArrowLeft, Ban, Check, Plus, RotateCcw, X } from 'lucide-react';
+import { useState } from 'react';
+import Pagination from '@/Components/Pagination';
+import FormField from '@/Components/FormField';
+import { PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
+
+const PLANS = ['pilot', 'starter', 'growth', 'enterprise'];
+const CYCLES = [['monthly', 'Monthly'], ['quarterly', 'Quarterly'], ['annual', 'Annual']];
+const METHODS = [
+    ['mobile_money', 'Mobile money'],
+    ['bank_transfer', 'Bank transfer'],
+    ['cash', 'Cash'],
+    ['card', 'Card'],
+    ['other', 'Other'],
+];
+
+const STATUS_LABEL = {
+    paid: 'Paid',
+    due_soon: 'Due soon',
+    overdue: 'Overdue',
+    not_billed: 'Not billed yet',
+    cancelled: 'Cancelled',
+};
+
+/**
+ * Subscription and payment records for one shipping company.
+ *
+ * Spanhaul collects the money itself — mobile money or bank transfer — and
+ * whoever receives it records it here. Payments are voided rather than deleted
+ * so the ledger always explains itself.
+ */
+export default function Billing({ company, subscription, billingStatus, payments, summary }) {
+    const [showPayment, setShowPayment] = useState(false);
+    const money = (amount, currency = subscription?.currency || 'GHS') =>
+        `${currency} ${Number(amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    const planForm = useForm({
+        plan: subscription?.plan || company.plan || 'starter',
+        amount: subscription?.amount ?? '',
+        currency: subscription?.currency || 'GHS',
+        billing_cycle: subscription?.billing_cycle || 'monthly',
+        billing_start: subscription?.billing_start?.slice(0, 10) || '',
+        renews_on: subscription?.renews_on?.slice(0, 10) || '',
+        is_active: subscription ? subscription.is_active : true,
+        notes: subscription?.notes || '',
+        sync_plan: true,
+    });
+
+    const paymentForm = useForm({
+        amount: '',
+        currency: subscription?.currency || 'GHS',
+        paid_on: new Date().toISOString().slice(0, 10),
+        method: 'mobile_money',
+        reference: '',
+        period_start: '',
+        period_end: '',
+        notes: '',
+    });
+
+    return (
+        <OwnerLayout>
+            <Head title={`Billing — ${company.name}`} />
+            <PageHeading
+                eyebrow="Subscription"
+                title={`Billing — ${company.name}`}
+                description="What this company pays, when it renews, and what has actually been collected."
+                actions={
+                    <>
+                        <Link className="btn btn-secondary" href={route('owner.companies.show', company.id)}>
+                            <ArrowLeft size={17} />Back to company
+                        </Link>
+                        <PrimaryButton icon={Plus} onClick={() => setShowPayment(true)}>Record payment</PrimaryButton>
+                    </>
+                }
+            />
+
+            <div className="billing-summary">
+                <div className="panel">
+                    <span>Billing state</span>
+                    <strong><span className={`status-pill ${billingStatus}`}>{STATUS_LABEL[billingStatus] || billingStatus}</span></strong>
+                </div>
+                <div className="panel">
+                    <span>Collected this month</span>
+                    <strong className="money">{money(summary.collected_this_month)}</strong>
+                </div>
+                <div className="panel">
+                    <span>Collected all time</span>
+                    <strong className="money">{money(summary.collected_total)}</strong>
+                </div>
+                <div className="panel">
+                    <span>Payments recorded</span>
+                    <strong>{summary.payment_count}{summary.voided_count ? ` (+${summary.voided_count} voided)` : ''}</strong>
+                </div>
+            </div>
+
+            <div className="owner-detail-grid">
+                <section className="panel">
+                    <div className="panel-head border-head">
+                        <div>
+                            <h2>Subscription</h2>
+                            <p>Set the amount and the renewal date. Billing state is worked out from these.</p>
+                        </div>
+                        <StatusBadge status={company.status} />
+                    </div>
+                    <form className="form-body" onSubmit={(event) => { event.preventDefault(); planForm.post(route('owner.billing.subscription', company.id)); }}>
+                        <div className="form-grid">
+                            <FormField label="Plan" error={planForm.errors.plan}>
+                                <select value={planForm.data.plan} onChange={(event) => planForm.setData('plan', event.target.value)}>
+                                    {PLANS.map((plan) => <option key={plan} value={plan}>{plan[0].toUpperCase()}{plan.slice(1)}</option>)}
+                                </select>
+                            </FormField>
+                            <FormField label="Amount" required error={planForm.errors.amount}>
+                                <input type="number" step="0.01" min="0" value={planForm.data.amount} onChange={(event) => planForm.setData('amount', event.target.value)} />
+                            </FormField>
+                            <FormField label="Currency" error={planForm.errors.currency}>
+                                <select value={planForm.data.currency} onChange={(event) => planForm.setData('currency', event.target.value)}>
+                                    <option value="GHS">GHS — Ghana cedi</option>
+                                    <option value="USD">USD — US dollar</option>
+                                </select>
+                            </FormField>
+                            <FormField label="Billing cycle" error={planForm.errors.billing_cycle}>
+                                <select value={planForm.data.billing_cycle} onChange={(event) => planForm.setData('billing_cycle', event.target.value)}>
+                                    {CYCLES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                </select>
+                            </FormField>
+                            <FormField label="Billing starts" error={planForm.errors.billing_start}>
+                                <input type="date" value={planForm.data.billing_start} onChange={(event) => planForm.setData('billing_start', event.target.value)} />
+                            </FormField>
+                            <FormField label="Renews on" error={planForm.errors.renews_on}>
+                                <input type="date" value={planForm.data.renews_on} onChange={(event) => planForm.setData('renews_on', event.target.value)} />
+                            </FormField>
+                            <FormField label="Notes" className="span-2" error={planForm.errors.notes}>
+                                <textarea rows="2" value={planForm.data.notes} onChange={(event) => planForm.setData('notes', event.target.value)} />
+                            </FormField>
+                        </div>
+
+                        <label className="checkbox-line">
+                            <input
+                                type="checkbox"
+                                checked={planForm.data.sync_plan}
+                                onChange={(event) => planForm.setData('sync_plan', event.target.checked)}
+                            />
+                            <span>Also change the company's plan label to match</span>
+                        </label>
+
+                        <label className="checkbox-line">
+                            <input
+                                type="checkbox"
+                                checked={planForm.data.is_active}
+                                onChange={(event) => planForm.setData('is_active', event.target.checked)}
+                            />
+                            <span>Subscription is active</span>
+                        </label>
+
+                        <div className="modal-footer">
+                            <PrimaryButton type="submit" icon={Check} disabled={planForm.processing}>Save subscription</PrimaryButton>
+                        </div>
+                    </form>
+                </section>
+
+                <section className="panel">
+                    <div className="panel-head border-head">
+                        <div>
+                            <h2>Payments</h2>
+                            <p>Record what the company actually paid. Void a mistake rather than deleting it.</p>
+                        </div>
+                    </div>
+                    <div className="table-wrap">
+                        <table className="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th className="num">Amount</th>
+                                    <th>Method</th>
+                                    <th>Reference</th>
+                                    <th>Covers</th>
+                                    <th>Recorded by</th>
+                                    <th />
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {payments.data.map((payment) => (
+                                    <tr key={payment.id} style={payment.is_void ? { opacity: 0.5 } : undefined}>
+                                        <td>{payment.paid_on?.slice(0, 10)}</td>
+                                        <td className="num money">
+                                            {money(payment.amount, payment.currency)}
+                                            {payment.is_void ? ' · voided' : ''}
+                                        </td>
+                                        <td>{METHODS.find(([value]) => value === payment.method)?.[1] || payment.method}</td>
+                                        <td>{payment.reference || '—'}</td>
+                                        <td>
+                                            {payment.period_start
+                                                ? `${payment.period_start.slice(0, 10)} → ${payment.period_end?.slice(0, 10) || '—'}`
+                                                : '—'}
+                                        </td>
+                                        <td>{payment.recorder?.name || '—'}</td>
+                                        <td>
+                                            <button
+                                                className="preview-account"
+                                                onClick={() => router.post(route('owner.billing.payments.toggle', payment.id))}
+                                            >
+                                                {payment.is_void ? <RotateCcw size={13} /> : <Ban size={13} />}
+                                                {payment.is_void ? 'Restore' : 'Void'}
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                        {!payments.data.length && (
+                            <div className="empty-state">
+                                <Plus size={28} />
+                                <h3>No payments recorded</h3>
+                                <p>Record the first payment when this company pays.</p>
+                            </div>
+                        )}
+                    </div>
+                    <Pagination paginator={payments} />
+                </section>
+            </div>
+
+            {showPayment && (
+                <div className="modal-layer">
+                    <div className="modal-scrim" onClick={() => setShowPayment(false)} />
+                    <form
+                        className="modal"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            paymentForm.post(route('owner.billing.payments.store', company.id), {
+                                onSuccess: () => { setShowPayment(false); paymentForm.reset('amount', 'reference', 'notes'); },
+                            });
+                        }}
+                    >
+                        <div className="modal-head">
+                            <div>
+                                <span className="eyebrow">{company.name}</span>
+                                <h2>Record a payment</h2>
+                                <p>For money already received by mobile money, bank transfer or cash.</p>
+                            </div>
+                            <button type="button" className="icon-btn" onClick={() => setShowPayment(false)}><X size={20} /></button>
+                        </div>
+                        <div className="modal-body">
+                            <div className="form-grid">
+                                <FormField label="Amount" required error={paymentForm.errors.amount}>
+                                    <input type="number" step="0.01" min="0.01" value={paymentForm.data.amount} onChange={(event) => paymentForm.setData('amount', event.target.value)} />
+                                </FormField>
+                                <FormField label="Currency" error={paymentForm.errors.currency}>
+                                    <select value={paymentForm.data.currency} onChange={(event) => paymentForm.setData('currency', event.target.value)}>
+                                        <option value="GHS">GHS — Ghana cedi</option>
+                                        <option value="USD">USD — US dollar</option>
+                                    </select>
+                                </FormField>
+                                <FormField label="Date paid" required error={paymentForm.errors.paid_on}>
+                                    <input type="date" max={new Date().toISOString().slice(0, 10)} value={paymentForm.data.paid_on} onChange={(event) => paymentForm.setData('paid_on', event.target.value)} />
+                                </FormField>
+                                <FormField label="Method" error={paymentForm.errors.method}>
+                                    <select value={paymentForm.data.method} onChange={(event) => paymentForm.setData('method', event.target.value)}>
+                                        {METHODS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                    </select>
+                                </FormField>
+                                <FormField label="Reference" error={paymentForm.errors.reference}>
+                                    <input value={paymentForm.data.reference} onChange={(event) => paymentForm.setData('reference', event.target.value)} placeholder="Mobile money or bank reference" />
+                                </FormField>
+                                <FormField label="Notes" error={paymentForm.errors.notes}>
+                                    <input value={paymentForm.data.notes} onChange={(event) => paymentForm.setData('notes', event.target.value)} />
+                                </FormField>
+                                <FormField label="Covers from" error={paymentForm.errors.period_start}>
+                                    <input type="date" value={paymentForm.data.period_start} onChange={(event) => paymentForm.setData('period_start', event.target.value)} />
+                                </FormField>
+                                <FormField label="Covers until" error={paymentForm.errors.period_end}>
+                                    <input type="date" value={paymentForm.data.period_end} onChange={(event) => paymentForm.setData('period_end', event.target.value)} />
+                                </FormField>
+                            </div>
+                        </div>
+                        <div className="modal-footer">
+                            <SecondaryButton onClick={() => setShowPayment(false)}>Cancel</SecondaryButton>
+                            <PrimaryButton type="submit" icon={Check} disabled={paymentForm.processing}>Record payment</PrimaryButton>
+                        </div>
+                    </form>
+                </div>
+            )}
+        </OwnerLayout>
+    );
+}

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Company extends Model
 {
@@ -22,4 +23,9 @@ class Company extends Model
     public function packages(): HasMany { return $this->hasMany(Package::class); }
     public function loadingSchedules(): HasMany { return $this->hasMany(LoadingSchedule::class); }
     public function warehouses(): HasMany { return $this->hasMany(Warehouse::class); }
+    public function batches(): HasMany { return $this->hasMany(ShipmentBatch::class); }
+
+    public function subscription(): HasOne { return $this->hasOne(CompanySubscription::class); }
+    public function payments(): HasMany { return $this->hasMany(Payment::class); }
+    public function activity(): HasMany { return $this->hasMany(ActivityLog::class); }
 }

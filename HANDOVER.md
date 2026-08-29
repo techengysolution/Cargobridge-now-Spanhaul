@@ -3,11 +3,9 @@
 **Owner / operator:** Techengy Solutions (the user is **non-technical** — write for a lay reader)
 **Product:** **Spanhaul** — multi-company shipment visibility for goods moving China → Ghana, expanding to other corridors later
 **Last updated:** 29 August 2026
-**Last verified:** 29 Aug 2026 at commit `62e7408` — `php artisan test` → **125 passed (631 assertions)**;
-`node preview/render-check.mjs` → **73/73 checks, 152 links, 0 dead**. Both were re-run after
-documentation-only edits and returned the same result.
+**Last verified:** 29 Aug 2026 — `php artisan test` → **163 passed (1070 assertions)**;
+`node preview/render-check.mjs` → **138/138 checks, 152 links, 0 dead**.
 
-Compare the live repo against that: `git log --oneline -1` — anything after `62e7408` is newer work.
 Always re-run both checks before reporting anything as done.
 
 > **Start here.** This file is the single current handover. Anything in
@@ -194,21 +192,63 @@ Full requirements, including the Ghana-specific blockers, are in
       database, `app/storage/app` (photos/attachments) and `app/.env`. Daily DB, weekly files.
 - [ ] Turn off `CUSTOMER_OTP_PREVIEW` when WhatsApp goes live.
 
-## 11. Known problems in the product
+## 11. Control portal: what was added on 29 Aug 2026
 
-**`docs/CONTROL-PORTAL-AUDIT.md` is a full audit of the owner control portal** — six on-screen
-controls that do nothing, seven missing capabilities, leftover CargoBridge branding, and a suggested
-order of work. That audit is the current working plan.
+`docs/CONTROL-PORTAL-AUDIT.md` records the audit that prompted this work and is now marked
+addressed. Summary of what exists now:
 
-Also open elsewhere:
-- The link checker (`preview/render-check.mjs`) only scans **public** pages. Authenticated portal
-  pages are not covered, and it cannot detect a button with no handler — only a broken `href`.
+**Pages that did not exist before**
+
+| Route | Page | Purpose |
+|---|---|---|
+| `owner.staff.index` | All staff | Every staff account across every company, filterable |
+| `owner.shipments.index` | All shipments | Every air/sea batch platform-wide, filterable |
+| `owner.reports.index` | Reports | Volume per company per month **and** revenue/renewals |
+| `owner.search` | Search | Platform-wide: tracking number, mark, importer, company, staff |
+| `owner.activity.index` | Activity log | Who changed what in the control panel |
+| `owner.companies.edit` | Company edit | Correct contacts, plan, staff allowance after creation |
+| `owner.billing.show` | Company billing | Subscription + recorded payments |
+
+**Capabilities added**
+- Company editing (`OwnerCompanyController::edit` / `update`).
+- Subscriptions and payments: `company_subscriptions`, `payments`, migration
+  `2026_08_29_000100_add_billing_and_activity_log.php`. Payments are **voided, never deleted**.
+  Billing state (`paid` / `due_soon` / `overdue`) is derived, never stored.
+- Audit trail: `activity_logs`, written by `App\Services\ActivityLogger`. It swallows its own
+  failures so logging can never break the action being logged.
+- Company logos and brand colours now appear in the control portal (`Components/CompanyLogo.jsx`).
+- Staff and importer lists paginate instead of silently truncating at 20 and 12.
+- Platform health is **measured**: database, WhatsApp credentials, simulation mode, OTP preview,
+  queue staleness, failed jobs. It used to be hardcoded to "Operational".
+- Password minimum is 12 characters for both create and reset (it was 12 then 8).
+- Working global search with ⌘K, working plan/status/method/role filters, working pagination.
+
+**Deliberately removed rather than wired up**
+- The topbar notification bell — there is no notification feed, so it would have stayed dead.
+  The render checker asserts it stays gone.
+
+**Gotchas found while building this (do not re-break them)**
+- Laravel's `route()` **drops extra query params** unless they are inside the parameters array:
+  `route('x', $model, ['page' => 2])` → no query string, but `route('x', [$model->id, 'page' => 2])`
+  works. This silently broke pagination in tests.
+- Paginating two lists on one page needs `Paginator::currentPageResolver()`. The query builder
+  slices using the **default** `page` name regardless of the custom name passed to `paginate()`, so
+  a custom-named page returns page 1's rows while claiming to be on page 2.
+  `currentPageResolver()` accepts only a Closure — it cannot be reset to `null`.
+- Reports group by month with `DATE_FORMAT` on MySQL and `strftime` on SQLite
+  (`OwnerReportsController::monthExpression`). Hardcoding either one breaks the other environment.
+
+## 12. Other things worth knowing
+
 - `vite.config.js` targets **es2015** so old Android phones in Ghana can run the app. Do not raise
   this target without a reason; a modern build produced a white screen on the user's phone.
 - `Auth/Login.jsx` uses a **native full-page POST** rather than an Inertia submit, because the Inertia
   version appeared to do nothing until the page was reloaded.
+- `preview/render-check.mjs` now covers the control portal as well as the public pages, and asserts
+  that sidebar items are real `<a>` links — that is the check that would have caught the original
+  dead menu items.
 
-## 12. Workspace contents
+## 13. Workspace contents
 
 ```
 /home/user
@@ -237,7 +277,7 @@ still in `deploy/`. The Git bundle was stale — it stopped at `e87ab30` — and
 `vendor/`, `node_modules/` and `public/build/` are generated, not source. They are wiped between
 sessions and rebuilt with the commands in §5. Do not commit them.
 
-## 13. Security reminders
+## 14. Security reminders
 
 - Never share: `.env` contents, DB password, APP_KEY, Meta access token, App Secret, verify token,
   GitHub or Facebook passwords.
@@ -245,7 +285,7 @@ sessions and rebuilt with the commands in §5. Do not commit them.
 - The GitHub repo stays **private**; deploy keys are created per use.
 - Customer OTP codes are hashed; `CUSTOMER_OTP_PREVIEW` must go back to `false` at go-live.
 
-## 14. Working with this user
+## 15. Working with this user
 
 - Non-technical. Explain in plain English, one step at a time. If they say "come again", re-explain
   more simply — not more thoroughly.

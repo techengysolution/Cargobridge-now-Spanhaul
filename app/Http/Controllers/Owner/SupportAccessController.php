@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class SupportAccessController extends Controller
 {
+    public function __construct(private readonly ActivityLogger $activity) {}
+
     public function staff(Request $request, User $user): RedirectResponse
     {
         abort_if($user->isPlatformOwner() || ! $user->company_id || ! $user->is_active, 422, 'Choose an active company staff account.');
@@ -19,6 +22,9 @@ class SupportAccessController extends Controller
             'support_company_id' => $user->company_id,
             'support_staff_name' => $user->name,
         ]);
+        $this->activity->record('support.previewed_staff', $user,
+            "Previewed the staff interface as {$user->name} (".$user->company?->name.").");
+
         Auth::login($user);
         $request->session()->regenerate();
         return redirect()->route('dashboard');
@@ -45,6 +51,9 @@ class SupportAccessController extends Controller
             'customer_preview_owner_id' => $request->user()->id,
             'customer_preview_company_id' => $customer->company_id,
         ]);
+        $this->activity->record('support.previewed_customer', $customer,
+            "Previewed the customer portal as {$customer->name} (".$customer->company?->name.").");
+
         return redirect()->route('customer.dashboard');
     }
 

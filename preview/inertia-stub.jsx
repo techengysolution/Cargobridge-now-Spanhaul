@@ -83,10 +83,14 @@ export function useForm(initial = {}) {
     };
 }
 
+/* The checker sets this before rendering a page that expects a signed-in
+   user. It stays null for the public pages, exactly as in production. */
+export const pageAuth = { current: null };
+
 export function usePage() {
     return {
         props: {
-            auth: { user: null, company: null },
+            auth: { user: pageAuth.current, company: null },
             customer_portal: null,
             support_preview: null,
             flash: { success: null, error: null },

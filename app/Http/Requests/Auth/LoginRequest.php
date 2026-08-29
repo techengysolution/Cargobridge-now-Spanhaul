@@ -54,7 +54,7 @@ class LoginRequest extends FormRequest
         if (! $user->is_active || (! $user->isPlatformOwner() && $user->company?->status !== 'active')) {
             Auth::logout();
             throw ValidationException::withMessages([
-                'email' => 'This account is currently disabled. Contact your CargoBridge administrator.',
+                'email' => 'This account is currently disabled. Contact your Spanhaul administrator.',
             ]);
         }
 

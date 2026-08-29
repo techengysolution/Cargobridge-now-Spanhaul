@@ -1,5 +1,16 @@
 # Control Portal — what's wrong and what's missing
 
+> ✅ **ADDRESSED — 29 August 2026.** Every item in Parts 1, 2 and 3 below has been fixed, and
+> Batch 4 (test coverage) is in place. This document is kept as the record of what was wrong and
+> why. Verification after the fixes: `php artisan test` → **163 passed (1070 assertions)**;
+> `node preview/render-check.mjs` → **138/138 checks, 152 links, 0 dead** (the checker now covers
+> the control portal, which is how the defects below escaped in the first place).
+>
+> One item was **removed rather than wired up**: the notification bell. There is no notification
+> feed in the product, so a bell would have been a second dead control. The checker now asserts it
+> stays gone.
+
+
 **Portal:** `https://control.techengysolutions.com` — the owner (Techengy) control panel
 **Audited:** 29 August 2026, against commit `4aa9160`
 **Baseline:** `php artisan test` → 125 passed (631 assertions) · `node preview/render-check.mjs` → 73/73, 152 links, 0 dead

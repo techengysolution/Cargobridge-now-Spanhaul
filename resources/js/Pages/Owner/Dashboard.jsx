@@ -1,7 +1,185 @@
 import OwnerLayout from '@/Layouts/OwnerLayout';
 import { Head, Link } from '@inertiajs/react';
-import { Building2, CheckCircle2, Globe2, Package, Plane, Plus, Users } from 'lucide-react';
-import { Avatar, humanStatus, PageHeading, StatusBadge } from '@/Components/ProductUI';
+import { AlertTriangle, Building2, CheckCircle2, Globe2, History, Package, Plane, Plus, Users, XCircle } from 'lucide-react';
+import CompanyLogo from '@/Components/CompanyLogo';
+import { Avatar, PageHeading, StatusBadge } from '@/Components/ProductUI';
 
-function OwnerMetric({icon:Icon,label,value,note,color}){return <div className="metric-card owner-metric"><div className={`metric-icon metric-${color}`}><Icon size={20}/></div><div className="metric-copy"><span>{label}</span><strong>{value}</strong><small>{note}</small></div></div>}
-export default function Dashboard({metrics,companies,recentPackages}){return <OwnerLayout><Head title="Platform owner overview"/><PageHeading eyebrow="Spanhaul platform" title="Owner control center" description="Manage every shipping company and monitor activity across the platform." actions={<Link className="btn btn-primary" href={route('owner.companies.index')}><Plus size={17}/>Add shipping company</Link>}/><section className="metric-grid owner-metric-grid"><OwnerMetric icon={Building2} label="Shipping companies" value={metrics.companies} note={`${metrics.active_companies} currently active`} color="blue"/><OwnerMetric icon={Users} label="Company staff" value={metrics.staff} note={`${metrics.customers} registered customers`} color="green"/><OwnerMetric icon={Package} label="Packages platform-wide" value={metrics.packages} note="Across all company accounts" color="amber"/><OwnerMetric icon={Plane} label="Active shipments" value={metrics.active_shipments} note="Air and sea batches" color="red"/></section><div className="owner-dashboard-grid"><section className="panel owner-company-panel"><div className="panel-head"><div><h2>Shipping companies</h2><p>Account status and platform activity</p></div><Link className="text-button" href={route('owner.companies.index')}>Manage all</Link></div><div className="owner-company-list">{companies.map((company,i)=><Link href={route('owner.companies.show',company.id)} className="owner-company-row" key={company.id}><span className={`company-avatar company-avatar-${i%4}`}>{company.name.split(' ').map(v=>v[0]).slice(0,2).join('')}</span><span className="owner-company-name"><strong>{company.name}</strong><small>{company.plan} plan · {company.users_count} staff</small></span><span className="owner-company-stat"><strong>{company.customers_count}</strong><small>customers</small></span><span className="owner-company-stat"><strong>{company.packages_count}</strong><small>packages</small></span><StatusBadge status={company.status}/></Link>)}</div></section><section className="panel owner-health-panel"><div className="panel-head"><div><h2>Platform health</h2><p>Current production status</p></div></div><div className="platform-health-score"><span><Globe2 size={27}/></span><strong>Operational</strong><small>All core services available</small></div><ul><li><CheckCircle2 size={15}/>Customer tracking online</li><li><CheckCircle2 size={15}/>Company data isolation active</li><li><CheckCircle2 size={15}/>Database and sessions healthy</li><li><CheckCircle2 size={15}/>Notifications in simulation mode</li></ul></section></div><section className="panel recent-panel"><div className="panel-head"><div><h2>Recent activity across companies</h2><p>Latest package records platform-wide</p></div></div><div className="table-wrap"><table className="data-table"><thead><tr><th>Company</th><th>Package</th><th>Customer</th><th>Description</th><th>Status</th></tr></thead><tbody>{recentPackages.map(pkg=><tr key={pkg.id}><td><strong>{pkg.company?.name}</strong></td><td><div className="primary-cell"><strong>{pkg.internal_package_id}</strong><span>{pkg.courier_tracking_number}</span></div></td><td>{pkg.customer?.name||'Unidentified'}</td><td>{pkg.description||'—'}</td><td><StatusBadge status={pkg.current_status}/></td></tr>)}</tbody></table>{!recentPackages.length&&<div className="empty-state"><Package size={30}/><h3>No platform activity yet</h3><p>Company package records will appear here.</p></div>}</div></section></OwnerLayout>}
+function OwnerMetric({ icon: Icon, label, value, note, color }) {
+    return (
+        <div className="metric-card owner-metric">
+            <div className={`metric-icon metric-${color}`}><Icon size={20} /></div>
+            <div className="metric-copy">
+                <span>{label}</span>
+                <strong>{value}</strong>
+                <small>{note}</small>
+            </div>
+        </div>
+    );
+}
+
+const HEALTH_LABEL = {
+    operational: 'Operational',
+    warning: 'Needs a decision',
+    attention: 'Needs attention',
+};
+
+export default function Dashboard({ metrics, companies, recentPackages, recentActivity, health }) {
+    return (
+        <OwnerLayout>
+            <Head title="Platform owner overview" />
+            <PageHeading
+                eyebrow="Spanhaul platform"
+                title="Owner control center"
+                description="Manage every shipping company and monitor activity across the platform."
+                actions={
+                    <Link className="btn btn-primary" href={route('owner.companies.index')}>
+                        <Plus size={17} />Add shipping company
+                    </Link>
+                }
+            />
+
+            <section className="metric-grid owner-metric-grid">
+                <OwnerMetric icon={Building2} label="Shipping companies" value={metrics.companies} note={`${metrics.active_companies} currently active`} color="blue" />
+                <OwnerMetric icon={Users} label="Company staff" value={metrics.staff} note={`${metrics.customers} registered importers`} color="green" />
+                <OwnerMetric icon={Package} label="Packages platform-wide" value={metrics.packages} note="Across all company accounts" color="amber" />
+                <OwnerMetric icon={Plane} label="Active shipments" value={metrics.active_shipments} note="Air and sea batches" color="red" />
+            </section>
+
+            <div className="owner-dashboard-grid">
+                <section className="panel owner-company-panel">
+                    <div className="panel-head">
+                        <div>
+                            <h2>Shipping companies</h2>
+                            <p>Account status and platform activity</p>
+                        </div>
+                        <Link className="text-button" href={route('owner.companies.index')}>Manage all</Link>
+                    </div>
+                    <div className="owner-company-list">
+                        {companies.map((company) => (
+                            <Link href={route('owner.companies.show', company.id)} className="owner-company-row" key={company.id}>
+                                <CompanyLogo company={company} size={34} />
+                                <span className="owner-company-name">
+                                    <strong>{company.name}</strong>
+                                    <small>
+                                        {company.plan} plan · {company.users_count} staff
+                                        {company.subscription ? ` · ${company.subscription.currency} ${Number(company.subscription.amount).toLocaleString()}` : ' · not billed'}
+                                    </small>
+                                </span>
+                                <span className="owner-company-stat"><strong>{company.customers_count}</strong><small>importers</small></span>
+                                <span className="owner-company-stat"><strong>{company.packages_count}</strong><small>packages</small></span>
+                                <StatusBadge status={company.status} />
+                            </Link>
+                        ))}
+                        {!companies.length && (
+                            <div className="empty-state">
+                                <Building2 size={28} />
+                                <h3>No shipping companies yet</h3>
+                                <p>Add the first company to get started.</p>
+                            </div>
+                        )}
+                    </div>
+                </section>
+
+                <section className="panel owner-health-panel">
+                    <div className="panel-head">
+                        <div>
+                            <h2>Platform health</h2>
+                            <p>Measured live, not a fixed message</p>
+                        </div>
+                    </div>
+                    <div className={`platform-health-score ${health.state}`}>
+                        <span><Globe2 size={27} /></span>
+                        <strong>{HEALTH_LABEL[health.state] || health.state}</strong>
+                        <small>{health.summary}</small>
+                    </div>
+                    <div className="platform-health-checks">
+                        {health.checks.map((check) => {
+                            const tone = check.ok ? 'ok' : (check.warning ? 'warning' : 'fail');
+                            const Icon = check.ok ? CheckCircle2 : (check.warning ? AlertTriangle : XCircle);
+                            return (
+                                <div className={`health-check ${tone}`} key={check.label}>
+                                    <Icon size={15} />
+                                    <span>
+                                        <strong>{check.label}</strong>
+                                        <small>{check.detail}</small>
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </section>
+            </div>
+
+            <section className="panel recent-panel">
+                <div className="panel-head">
+                    <div>
+                        <h2>Recent activity across companies</h2>
+                        <p>Latest package records platform-wide</p>
+                    </div>
+                </div>
+                <div className="table-wrap">
+                    <table className="data-table">
+                        <thead>
+                            <tr>
+                                <th>Company</th>
+                                <th>Package</th>
+                                <th>Importer</th>
+                                <th>Description</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {recentPackages.map((pkg) => (
+                                <tr key={pkg.id}>
+                                    <td><strong>{pkg.company?.name}</strong></td>
+                                    <td>
+                                        <div className="primary-cell">
+                                            <strong>{pkg.internal_package_id}</strong>
+                                            <span>{pkg.courier_tracking_number}</span>
+                                        </div>
+                                    </td>
+                                    <td>{pkg.customer?.name || 'Unidentified'}</td>
+                                    <td>{pkg.description || '—'}</td>
+                                    <td><StatusBadge status={pkg.current_status} /></td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    {!recentPackages.length && (
+                        <div className="empty-state">
+                            <Package size={30} />
+                            <h3>No platform activity yet</h3>
+                            <p>Company package records will appear here.</p>
+                        </div>
+                    )}
+                </div>
+            </section>
+
+            <section className="panel recent-panel">
+                <div className="panel-head">
+                    <div>
+                        <h2>Control panel activity</h2>
+                        <p>Who changed what, most recent first</p>
+                    </div>
+                    <Link className="text-button" href={route('owner.activity.index')}><History size={13} /> Full log</Link>
+                </div>
+                {recentActivity.map((entry) => (
+                    <div className="activity-row" key={entry.id}>
+                        <Avatar name={entry.user?.name || 'System'} tone="amber" />
+                        <span>
+                            <strong>{entry.action.replaceAll(/[._]/g, ' ')}</strong>
+                            <span>{entry.description || '—'}{entry.user ? ` — ${entry.user.name}` : ''}</span>
+                        </span>
+                        <time>{entry.created_at ? new Date(entry.created_at).toLocaleString() : ''}</time>
+                    </div>
+                ))}
+                {!recentActivity.length && (
+                    <div className="empty-state">
+                        <History size={28} />
+                        <p>Changes you make in the control panel will be listed here.</p>
+                    </div>
+                )}
+            </section>
+        </OwnerLayout>
+    );
+}

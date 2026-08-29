@@ -7,7 +7,9 @@ use App\Models\Company;
 use App\Models\Package;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -18,13 +20,41 @@ use Inertia\Response;
 
 class OwnerCompanyController extends Controller
 {
+    public const PLANS = ['pilot', 'starter', 'growth', 'enterprise'];
+
+    public function __construct(private readonly ActivityLogger $activity) {}
+
     public function index(Request $request): Response
     {
+        $search = trim((string) $request->query('search'));
+        $plan = (string) $request->query('plan');
+        $status = (string) $request->query('status');
+
+        $companies = Company::query()
+            ->withCount(['users', 'customers', 'packages'])
+            ->with('subscription:id,company_id,amount,currency,billing_cycle,renews_on,is_active')
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($inner) use ($search): void {
+                    $inner->where('name', 'like', "%{$search}%")
+                        ->orWhere('slug', 'like', "%{$search}%")
+                        ->orWhere('contact_email', 'like', "%{$search}%")
+                        ->orWhere('contact_name', 'like', "%{$search}%");
+                });
+            })
+            ->when(in_array($plan, self::PLANS, true), fn ($query) => $query->where('plan', $plan))
+            ->when(in_array($status, ['active', 'suspended'], true), fn ($query) => $query->where('status', $status))
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
+
         return Inertia::render('Owner/Companies/Index', [
-            'companies' => Company::withCount(['users', 'customers', 'packages'])
-                ->when($request->string('search')->toString(), fn ($q, $search) => $q->where('name', 'like', "%{$search}%")->orWhere('contact_email', 'like', "%{$search}%"))
-                ->latest()->paginate(20)->withQueryString(),
-            'filters' => $request->only('search'),
+            'companies' => $companies,
+            'filters' => ['search' => $search, 'plan' => $plan, 'status' => $status],
+            'totals' => [
+                'all' => Company::count(),
+                'active' => Company::where('status', 'active')->count(),
+                'suspended' => Company::where('status', 'suspended')->count(),
+            ],
         ]);
     }
 
@@ -35,14 +65,14 @@ class OwnerCompanyController extends Controller
             'contact_name' => ['required', 'string', 'max:191'],
             'contact_email' => ['required', 'email', 'max:191'],
             'contact_phone' => ['required', 'string', 'max:40'],
-            'plan' => ['required', Rule::in(['pilot', 'starter', 'growth', 'enterprise'])],
+            'plan' => ['required', Rule::in(self::PLANS)],
             'staff_limit' => ['required', 'integer', 'min:1', 'max:500'],
             'admin_name' => ['required', 'string', 'max:191'],
             'admin_email' => ['required', 'email', 'max:191', 'unique:users,email'],
             'admin_password' => ['required', 'string', 'min:12'],
         ]);
 
-        DB::transaction(function () use ($data): void {
+        $company = DB::transaction(function () use ($data): Company {
             $company = Company::create([
                 'name' => $data['name'],
                 'slug' => Str::slug($data['name']).'-'.Str::lower(Str::random(4)),
@@ -73,23 +103,98 @@ class OwnerCompanyController extends Controller
                 'city' => 'Guangzhou',
                 'timezone' => 'Asia/Shanghai',
             ]);
+
+            return $company;
         });
+
+        $this->activity->record('company.created', $company, "Created {$company->name} on the {$company->plan} plan.", [
+            'admin_email' => $data['admin_email'],
+        ]);
 
         return back()->with('success', 'Shipping company and its first administrator were created.');
     }
 
-    public function show(Company $company): Response
+    public function edit(Company $company): Response
     {
-        return Inertia::render('Owner/Companies/Show', [
-            'company' => $company->loadCount(['users', 'customers', 'packages'])->load([
-                'users' => fn ($q) => $q->latest()->limit(20),
-                'customers' => fn ($q) => $q->latest()->limit(12),
+        return Inertia::render('Owner/Companies/Edit', [
+            'company' => $company->only([
+                'id', 'name', 'slug', 'contact_name', 'contact_email', 'contact_phone',
+                'support_email', 'support_phone', 'ghana_office_address', 'china_warehouse_address',
+                'timezone', 'status', 'plan', 'staff_limit', 'brand_color', 'logo_data',
             ]),
-            'packageMetrics' => Package::withoutGlobalScopes()->where('company_id', $company->id)
-                ->selectRaw('current_status, count(*) as total')->groupBy('current_status')->pluck('total', 'current_status'),
+        ]);
+    }
+
+    public function update(Request $request, Company $company): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:191', Rule::unique('companies', 'name')->ignore($company->id)],
+            'contact_name' => ['required', 'string', 'max:191'],
+            'contact_email' => ['required', 'email', 'max:191'],
+            'contact_phone' => ['required', 'string', 'max:40'],
+            'support_email' => ['nullable', 'email', 'max:191'],
+            'support_phone' => ['nullable', 'string', 'max:40'],
+            'ghana_office_address' => ['nullable', 'string', 'max:1000'],
+            'china_warehouse_address' => ['nullable', 'string', 'max:1000'],
+            'plan' => ['required', Rule::in(self::PLANS)],
+            'staff_limit' => ['required', 'integer', 'min:1', 'max:500'],
+        ]);
+
+        $before = $company->only(['name', 'contact_name', 'contact_email', 'contact_phone', 'plan', 'staff_limit']);
+        $company->fill($data)->save();
+
+        $changed = collect($data)
+            ->only(array_keys($before))
+            ->reject(fn ($value, $key) => (string) $before[$key] === (string) $value)
+            ->keys()
+            ->all();
+
+        $this->activity->record('company.updated', $company,
+            $changed
+                ? 'Updated '.implode(', ', array_map(fn ($f) => str_replace('_', ' ', $f), $changed))." for {$company->name}."
+                : "Saved {$company->name} with no changes.",
+            ['changed' => $changed],
+        );
+
+        return redirect()
+            ->route('owner.companies.show', $company)
+            ->with('success', $changed ? 'Company details saved.' : 'Nothing needed changing.');
+    }
+
+    public function show(Request $request, Company $company): Response
+    {
+        // The staff and importer lists paginate independently on one page, so
+        // each needs its own page-name. Laravel's query builder slices results
+        // using the DEFAULT page name regardless of the custom one passed to
+        // paginate(), so without a resolver a custom-named page silently
+        // returns page 1's rows while claiming to be on page 2.
+        Paginator::currentPageResolver(fn (string $name) => $name === 'staff_page'
+            ? max(1, (int) $request->query('staff_page', 1))
+            : max(1, (int) $request->query('page', 1)));
+
+        $response = Inertia::render('Owner/Companies/Show', [
+            'company' => $company->loadCount(['users', 'customers', 'packages'])
+                ->load('subscription')
+                ->only([
+                    'id', 'name', 'slug', 'status', 'plan', 'staff_limit', 'contact_name',
+                    'contact_email', 'contact_phone', 'brand_color', 'logo_data',
+                    'users_count', 'customers_count', 'packages_count', 'subscription',
+                ]),
+            'staff' => $company->users()->orderBy('name')->paginate(15, ['*'], 'staff_page')->withQueryString(),
+            'customers' => $company->customers()->withCount('packages')->latest()->paginate(15),
             'recentPackages' => Package::withoutGlobalScopes()->where('company_id', $company->id)
                 ->with('customer:id,name')->latest()->limit(10)->get(),
+            'packageMetrics' => Package::withoutGlobalScopes()->where('company_id', $company->id)
+                ->selectRaw('current_status, count(*) as total')->groupBy('current_status')->pluck('total', 'current_status'),
+            'recentActivity' => $company->activity()->with('user:id,name')->latest()->limit(8)->get(),
         ]);
+
+        // currentPageResolver() only accepts a Closure, so it cannot be unset.
+        // Restore Laravel's normal behaviour instead of leaving the staff-page
+        // resolver in place for anything else that runs in this request.
+        Paginator::currentPageResolver(fn () => max(1, (int) $request->query('page', 1)));
+
+        return $response;
     }
 
     public function toggle(Company $company): RedirectResponse
@@ -100,6 +205,13 @@ class OwnerCompanyController extends Controller
             'activated_at' => $active ? now() : $company->activated_at,
             'suspended_at' => $active ? null : now(),
         ]);
+
+        $this->activity->record(
+            $active ? 'company.activated' : 'company.suspended',
+            $company,
+            ($active ? 'Activated ' : 'Suspended ').$company->name.'.',
+        );
+
         return back()->with('success', $active ? 'Shipping company activated.' : 'Shipping company suspended.');
     }
 }

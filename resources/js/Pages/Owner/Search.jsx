@@ -1,0 +1,161 @@
+import OwnerLayout from '@/Layouts/OwnerLayout';
+import { Head, Link, router } from '@inertiajs/react';
+import { Building2, Package, Search as SearchIcon, User, Users } from 'lucide-react';
+import { useState } from 'react';
+import CompanyLogo from '@/Components/CompanyLogo';
+import { Avatar, PageHeading, StatusBadge } from '@/Components/ProductUI';
+
+/**
+ * Platform-wide search.
+ *
+ * The usual trigger is a phone call: someone reads out a tracking number and
+ * has no idea which shipping company handles it. So results are grouped by
+ * type and every row names its company.
+ */
+export default function Search({ term, results, total }) {
+    const [query, setQuery] = useState(term || '');
+
+    const submit = (event) => {
+        event.preventDefault();
+        const trimmed = query.trim();
+        if (trimmed) {
+            router.get(route('owner.search'), { q: trimmed });
+        }
+    };
+
+    const groups = [
+        {
+            key: 'packages',
+            label: 'Packages',
+            icon: Package,
+            rows: results.packages,
+            render: (item) => (
+                <div className="primary-cell">
+                    <strong>{item.internal_package_id}</strong>
+                    <span>{item.courier_tracking_number}{item.shipping_mark ? ` · mark ${item.shipping_mark}` : ''}</span>
+                </div>
+            ),
+            meta: (item) => item.customer?.name || 'Unidentified',
+            badge: (item) => <StatusBadge status={item.current_status} />,
+        },
+        {
+            key: 'companies',
+            label: 'Shipping companies',
+            icon: Building2,
+            rows: results.companies,
+            render: (item) => (
+                <div className="primary-cell">
+                    <strong>{item.name}</strong>
+                    <span>{item.slug}</span>
+                </div>
+            ),
+            meta: (item) => `${item.packages_count} packages · ${item.customers_count} importers`,
+            badge: (item) => <StatusBadge status={item.status} />,
+        },
+        {
+            key: 'customers',
+            label: 'Importers',
+            icon: Users,
+            rows: results.customers,
+            render: (item) => (
+                <div className="primary-cell">
+                    <strong>{item.name}</strong>
+                    <span>{item.customer_code}{item.phone ? ` · ${item.phone}` : ''}</span>
+                </div>
+            ),
+            meta: (item) => `${item.packages_count} packages`,
+        },
+        {
+            key: 'staff',
+            label: 'Staff',
+            icon: User,
+            rows: results.staff,
+            render: (item) => (
+                <div className="primary-cell">
+                    <strong>{item.name}</strong>
+                    <span>{item.email}</span>
+                </div>
+            ),
+            meta: (item) => item.role.replaceAll('_', ' '),
+            badge: (item) => <StatusBadge status={item.is_active ? 'active' : 'suspended'} />,
+        },
+    ];
+
+    return (
+        <OwnerLayout>
+            <Head title={term ? `Search: ${term}` : 'Search'} />
+            <PageHeading
+                eyebrow="Platform-wide"
+                title="Search"
+                description={term
+                    ? `${total} result${total === 1 ? '' : 's'} for “${term}” across every company.`
+                    : 'Find a package, importer, company or staff member without knowing which company it belongs to.'}
+            />
+
+            <div className="panel list-panel">
+                <form className="filter-bar" onSubmit={submit}>
+                    <div className="table-search">
+                        <SearchIcon size={17} />
+                        <input
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                            placeholder="Tracking number, shipping mark, name, phone or company"
+                            aria-label="Search the platform"
+                        />
+                    </div>
+                </form>
+
+                {term && total === 0 && (
+                    <div className="empty-state">
+                        <SearchIcon size={30} />
+                        <h3>Nothing matched “{term}”</h3>
+                        <p>Try the courier tracking number, the shipping mark written on the carton, or the importer's phone number.</p>
+                    </div>
+                )}
+
+                {!term && (
+                    <div className="empty-state">
+                        <SearchIcon size={30} />
+                        <h3>What would you like to find?</h3>
+                        <p>Tracking numbers, shipping marks, importer names and phone numbers, company names and staff email addresses all work.</p>
+                    </div>
+                )}
+
+                {groups.map((group) => {
+                    if (!group.rows?.length) {
+                        return null;
+                    }
+                    const Icon = group.icon;
+                    return (
+                        <div className="search-result-group" key={group.key}>
+                            <h3><Icon size={12} /> {group.label} ({group.rows.length})</h3>
+                            {group.rows.map((item) => (
+                                <div className="search-result-row" key={`${group.key}-${item.id}`}>
+                                    {group.key === 'companies'
+                                        ? <CompanyLogo company={item} size={30} />
+                                        : <Avatar name={item.name || item.internal_package_id} tone={item.id % 2 ? 'blue' : 'green'} />}
+                                    <span>{group.render(item)}</span>
+                                    <small>{group.meta(item)}</small>
+                                    <small>{item.company?.name || ''}</small>
+                                    {group.badge ? group.badge(item) : null}
+                                    {group.key === 'companies' && (
+                                        <Link className="text-button" href={route('owner.companies.show', item.id)}>Open</Link>
+                                    )}
+                                    {group.key === 'staff' && item.company_id && (
+                                        <Link className="text-button" href={route('owner.companies.show', item.company_id)}>Manage</Link>
+                                    )}
+                                    {group.key === 'customers' && item.company_id && (
+                                        <Link className="text-button" href={route('owner.companies.show', item.company_id)}>Company</Link>
+                                    )}
+                                    {group.key === 'packages' && item.company_id && (
+                                        <Link className="text-button" href={route('owner.companies.show', item.company_id)}>Company</Link>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    );
+                })}
+            </div>
+        </OwnerLayout>
+    );
+}

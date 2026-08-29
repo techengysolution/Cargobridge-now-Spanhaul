@@ -1,21 +1,292 @@
 import OwnerLayout from '@/Layouts/OwnerLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { KeyRound,  ArrowLeft, Building2, Check, Eye, Package, Power, UserPlus, Users, X } from 'lucide-react';
-import PasswordInput from '@/Components/PasswordInput';
-import { Avatar, PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
-import FormField from '@/Components/FormField';
+import { ArrowLeft, Building2, Check, CreditCard, Eye, History, KeyRound, Package, Pencil, Power, UserPlus, Users, X } from 'lucide-react';
 import { useState } from 'react';
+import CompanyLogo from '@/Components/CompanyLogo';
+import Pagination from '@/Components/Pagination';
+import PasswordInput from '@/Components/PasswordInput';
+import FormField from '@/Components/FormField';
+import { Avatar, PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 
-export default function Show({company,packageMetrics,recentPackages}) {
-    const [open,setOpen]=useState(false); const [resetFor,setResetFor]=useState(null); const [resetPwd,setResetPwd]=useState('');
-    const form=useForm({name:'',email:'',phone:'',role:'china_warehouse',password:''});
-    const submit=e=>{e.preventDefault();form.post(route('owner.staff.store',company.id),{onSuccess:()=>{setOpen(false);form.reset()}})};
-    return <OwnerLayout><Head title={company.name}/>
-        <PageHeading eyebrow="Shipping company" title={company.name} description={`${company.plan} plan · ${company.status}`} actions={<><Link className="btn btn-secondary" href={route('owner.companies.index')}><ArrowLeft size={17}/>Companies</Link><button className={`btn ${company.status==='active'?'btn-danger-soft':'btn-primary'}`} onClick={()=>router.post(route('owner.companies.toggle',company.id))}><Power size={17}/>{company.status==='active'?'Suspend':'Activate'}</button></>}/>
-        <div className="owner-company-summary"><div className="panel company-profile-card"><span className="company-avatar company-avatar-0 large">{company.name.split(' ').map(v=>v[0]).slice(0,2).join('')}</span><div><StatusBadge status={company.status}/><h2>{company.name}</h2><p>{company.contact_name||'No contact'} · {company.contact_email||company.support_email}</p></div><dl><div><dt>Plan</dt><dd>{company.plan}</dd></div><div><dt>Staff allowance</dt><dd>{company.users_count} / {company.staff_limit}</dd></div><div><dt>Customers</dt><dd>{company.customers_count}</dd></div><div><dt>Packages</dt><dd>{company.packages_count}</dd></div></dl></div><div className="owner-count-cards"><div className="panel"><Users size={19}/><strong>{company.users_count}</strong><span>Staff accounts</span></div><div className="panel"><Package size={19}/><strong>{packageMetrics.in_transit||0}</strong><span>In transit</span></div><div className="panel"><Building2 size={19}/><strong>{packageMetrics.received_verified_china||0}</strong><span>At warehouse</span></div></div></div>
-        <div className="owner-detail-grid"><section className="panel"><div className="panel-head border-head"><div><h2>Company staff</h2><p>Create each role, then preview its exact interface.</p></div><PrimaryButton icon={UserPlus} onClick={()=>setOpen(true)}>Add staff</PrimaryButton></div><div className="staff-account-list">{company.users.map((user,i)=><div key={user.id}><Avatar name={user.name} tone={i%2?'blue':'violet'}/><span><strong>{user.name}</strong><small>{user.email}</small></span><span className="role-badge">{user.role.replaceAll('_',' ')}</span><button className="preview-account" onClick={()=>setResetFor(user)}><KeyRound size={13}/>Reset</button><button className="preview-account" onClick={()=>router.post(route('owner.staff.preview',user.id))}><Eye size={13}/>Preview</button><button onClick={()=>router.post(route('owner.staff.toggle',user.id))}>{user.is_active?'Disable':'Enable'}</button></div>)}{!company.users.length&&<div className="empty-state"><Users size={28}/><h3>No company staff yet</h3><p>Add a company administrator, China warehouse employee or Ghana operations employee.</p></div>}</div></section><section className="panel"><div className="panel-head border-head"><div><h2>Customers</h2><p>Preview the simple customer experience safely.</p></div></div><div className="staff-account-list customer-preview-list">{company.customers.map((customer,i)=><div key={customer.id}><Avatar name={customer.name} tone={i%2?'green':'blue'}/><span><strong>{customer.name}</strong><small>{customer.customer_code} · {customer.phone}</small></span><button className="preview-account" onClick={()=>router.post(route('owner.customers.preview',customer.id))}><Eye size={13}/>Preview portal</button></div>)}{!company.customers.length&&<div className="empty-state"><Users size={28}/><h3>No customers yet</h3><p>Preview as a company administrator and create a test customer first.</p></div>}</div></section></div>
-        <section className="panel owner-packages-wide"><div className="panel-head border-head"><div><h2>Recent packages</h2><p>Full operational visibility for this shipping company</p></div></div><div className="company-recent-list">{recentPackages.map(pkg=><div key={pkg.id}><span><strong>{pkg.internal_package_id}</strong><small>{pkg.customer?.name||'Unidentified'} · {pkg.description}</small></span><StatusBadge status={pkg.current_status}/></div>)}{!recentPackages.length&&<div className="empty-state"><Package size={28}/><p>No packages yet.</p></div>}</div></section>
-        {open&&<div className="modal-layer"><div className="modal-scrim" onClick={()=>setOpen(false)}/><form className="modal" onSubmit={submit}><div className="modal-head"><div><span className="eyebrow">{company.name}</span><h2>Add staff account</h2><p>Assign the correct operational interface.</p></div><button type="button" className="icon-btn" onClick={()=>setOpen(false)}><X size={20}/></button></div><div className="modal-body"><div className="form-grid"><FormField label="Full name" required><input value={form.data.name} onChange={e=>form.setData('name',e.target.value)}/></FormField><FormField label="Email" required><input type="email" value={form.data.email} onChange={e=>form.setData('email',e.target.value)}/></FormField><FormField label="Phone"><input value={form.data.phone} onChange={e=>form.setData('phone',e.target.value)}/></FormField><FormField label="Staff interface" required><select value={form.data.role} onChange={e=>form.setData('role',e.target.value)}><option value="company_admin">Company administrator</option><option value="china_warehouse">China warehouse staff</option><option value="ghana_operations">Ghana operations staff</option></select></FormField><FormField label="Temporary password" required className="span-2"><PasswordInput minLength={12} value={form.data.password} onChange={e=>form.setData('password',e.target.value)} autoComplete="new-password"/></FormField></div></div><div className="modal-footer"><SecondaryButton onClick={()=>setOpen(false)}>Cancel</SecondaryButton><PrimaryButton type="submit" icon={Check}>Create staff account</PrimaryButton></div></form></div>}
-    {resetFor&&<div className="modal-layer"><div className="modal-scrim" onClick={()=>setResetFor(null)}/><form className="modal" onSubmit={e=>{e.preventDefault(); router.post(route('owner.staff.reset',resetFor.id),{password:resetPwd},{onSuccess:()=>{setResetFor(null);setResetPwd('');}});}}><div className="modal-head"><div><span className="eyebrow">{resetFor.email}</span><h2>Reset password</h2><p>Set a new password for {resetFor.name}. It is stored hashed and can't be revealed later.</p></div><button type="button" className="icon-btn" onClick={()=>setResetFor(null)}><X size={20}/></button></div><div className="modal-body"><FormField label="New password (min 8)" required><input type="text" value={resetPwd} onChange={e=>setResetPwd(e.target.value)} autoFocus/></FormField></div><div className="modal-footer"><SecondaryButton onClick={()=>setResetFor(null)}>Cancel</SecondaryButton><PrimaryButton type="submit" icon={Check}>Set password</PrimaryButton></div></form></div>}
-    </OwnerLayout>;
+export default function Show({ company, staff, customers, recentPackages, packageMetrics, recentActivity }) {
+    const [open, setOpen] = useState(false);
+    const [resetFor, setResetFor] = useState(null);
+    const [resetPwd, setResetPwd] = useState('');
+    const form = useForm({ name: '', email: '', phone: '', role: 'china_warehouse', password: '' });
+
+    const submit = (event) => {
+        event.preventDefault();
+        form.post(route('owner.staff.store', company.id), {
+            onSuccess: () => { setOpen(false); form.reset(); },
+        });
+    };
+
+    return (
+        <OwnerLayout>
+            <Head title={company.name} />
+            <PageHeading
+                eyebrow="Shipping company"
+                title={company.name}
+                description={`${company.plan} plan · ${company.status}`}
+                actions={
+                    <>
+                        <Link className="btn btn-secondary" href={route('owner.companies.index')}><ArrowLeft size={17} />Companies</Link>
+                        <Link className="btn btn-secondary" href={route('owner.billing.show', company.id)}><CreditCard size={17} />Billing</Link>
+                        <Link className="btn btn-secondary" href={route('owner.companies.edit', company.id)}><Pencil size={17} />Edit</Link>
+                        <button
+                            className={`btn ${company.status === 'active' ? 'btn-danger-soft' : 'btn-primary'}`}
+                            onClick={() => router.post(route('owner.companies.toggle', company.id))}
+                        >
+                            <Power size={17} />{company.status === 'active' ? 'Suspend' : 'Activate'}
+                        </button>
+                    </>
+                }
+            />
+
+            <div className="owner-company-summary">
+                <div className="panel company-profile-card">
+                    <CompanyLogo company={company} size={54} className="large" />
+                    <div>
+                        <StatusBadge status={company.status} />
+                        <h2>{company.name}</h2>
+                        <p>{company.contact_name || 'No contact'} · {company.contact_email || company.support_email}</p>
+                    </div>
+                    <dl>
+                        <div><dt>Plan</dt><dd>{company.plan}</dd></div>
+                        <div><dt>Staff allowance</dt><dd>{company.users_count} / {company.staff_limit}</dd></div>
+                        <div><dt>Importers</dt><dd>{company.customers_count}</dd></div>
+                        <div><dt>Packages</dt><dd>{company.packages_count}</dd></div>
+                    </dl>
+                </div>
+                <div className="owner-count-cards">
+                    <div className="panel"><Users size={19} /><strong>{company.users_count}</strong><span>Staff accounts</span></div>
+                    <div className="panel"><Package size={19} /><strong>{packageMetrics.in_transit || 0}</strong><span>In transit</span></div>
+                    <div className="panel"><Building2 size={19} /><strong>{packageMetrics.received_verified_china || 0}</strong><span>At warehouse</span></div>
+                    <div className="panel">
+                        <CreditCard size={19} />
+                        <strong>
+                            {company.subscription
+                                ? `${company.subscription.currency} ${Number(company.subscription.amount).toLocaleString()}`
+                                : '—'}
+                        </strong>
+                        <span>{company.subscription ? `${company.subscription.billing_cycle} subscription` : 'No subscription set'}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div className="owner-detail-grid">
+                <section className="panel">
+                    <div className="panel-head border-head">
+                        <div>
+                            <h2>Company staff</h2>
+                            <p>Create each role, then preview its exact interface.</p>
+                        </div>
+                        <PrimaryButton icon={UserPlus} onClick={() => setOpen(true)}>Add staff</PrimaryButton>
+                    </div>
+                    <div className="staff-account-list">
+                        {staff.data.map((user, index) => (
+                            <div key={user.id}>
+                                <Avatar name={user.name} tone={index % 2 ? 'blue' : 'violet'} />
+                                <span>
+                                    <strong>{user.name}</strong>
+                                    <small>{user.email}</small>
+                                </span>
+                                <span className="role-badge">{user.role.replaceAll('_', ' ')}</span>
+                                <button className="preview-account" onClick={() => setResetFor(user)}>
+                                    <KeyRound size={13} />Reset
+                                </button>
+                                <button className="preview-account" onClick={() => router.post(route('owner.staff.preview', user.id))}>
+                                    <Eye size={13} />Preview
+                                </button>
+                                <button onClick={() => router.post(route('owner.staff.toggle', user.id))}>
+                                    {user.is_active ? 'Disable' : 'Enable'}
+                                </button>
+                            </div>
+                        ))}
+                        {!staff.data.length && (
+                            <div className="empty-state">
+                                <Users size={28} />
+                                <h3>No company staff yet</h3>
+                                <p>Add a company administrator, China warehouse employee or Ghana operations employee.</p>
+                            </div>
+                        )}
+                    </div>
+                    <Pagination paginator={staff} />
+                </section>
+
+                <section className="panel">
+                    <div className="panel-head border-head">
+                        <div>
+                            <h2>Importers</h2>
+                            <p>Preview the simple customer experience safely.</p>
+                        </div>
+                    </div>
+                    <div className="staff-account-list customer-preview-list">
+                        {customers.data.map((customer, index) => (
+                            <div key={customer.id}>
+                                <Avatar name={customer.name} tone={index % 2 ? 'green' : 'blue'} />
+                                <span>
+                                    <strong>{customer.name}</strong>
+                                    <small>{customer.customer_code} · {customer.phone} · {customer.packages_count} packages</small>
+                                </span>
+                                <button className="preview-account" onClick={() => router.post(route('owner.customers.preview', customer.id))}>
+                                    <Eye size={13} />Preview portal
+                                </button>
+                            </div>
+                        ))}
+                        {!customers.data.length && (
+                            <div className="empty-state">
+                                <Users size={28} />
+                                <h3>No importers yet</h3>
+                                <p>Preview as a company administrator and create a test importer first.</p>
+                            </div>
+                        )}
+                    </div>
+                    <Pagination paginator={customers} />
+                </section>
+            </div>
+
+            <section className="panel owner-packages-wide">
+                <div className="panel-head border-head">
+                    <div>
+                        <h2>Recent packages</h2>
+                        <p>Full operational visibility for this shipping company</p>
+                    </div>
+                </div>
+                <div className="company-recent-list">
+                    {recentPackages.map((pkg) => (
+                        <div key={pkg.id}>
+                            <span>
+                                <strong>{pkg.internal_package_id}</strong>
+                                <small>{pkg.customer?.name || 'Unidentified'} · {pkg.description}</small>
+                            </span>
+                            <StatusBadge status={pkg.current_status} />
+                        </div>
+                    ))}
+                    {!recentPackages.length && (
+                        <div className="empty-state">
+                            <Package size={28} />
+                            <p>No packages yet.</p>
+                        </div>
+                    )}
+                </div>
+            </section>
+
+            <section className="panel owner-packages-wide">
+                <div className="panel-head border-head">
+                    <div>
+                        <h2>Recent control panel activity</h2>
+                        <p>Changes made to this company</p>
+                    </div>
+                    <Link className="text-button" href={route('owner.activity.index', { company: company.id })}>
+                        <History size={13} /> Full log
+                    </Link>
+                </div>
+                {recentActivity.map((entry) => (
+                    <div className="activity-row" key={entry.id}>
+                        <Avatar name={entry.user?.name || 'System'} tone="amber" />
+                        <span>
+                            <strong>{entry.action.replaceAll(/[._]/g, ' ')}</strong>
+                            <span>{entry.description || '—'}</span>
+                        </span>
+                        <time>{entry.created_at ? new Date(entry.created_at).toLocaleString() : ''}</time>
+                    </div>
+                ))}
+                {!recentActivity.length && (
+                    <div className="empty-state">
+                        <History size={28} />
+                        <p>Nothing recorded for this company yet.</p>
+                    </div>
+                )}
+            </section>
+
+            {open && (
+                <div className="modal-layer">
+                    <div className="modal-scrim" onClick={() => setOpen(false)} />
+                    <form className="modal" onSubmit={submit}>
+                        <div className="modal-head">
+                            <div>
+                                <span className="eyebrow">{company.name}</span>
+                                <h2>Add staff account</h2>
+                                <p>Assign the correct operational interface.</p>
+                            </div>
+                            <button type="button" className="icon-btn" onClick={() => setOpen(false)}><X size={20} /></button>
+                        </div>
+                        <div className="modal-body">
+                            <div className="form-grid">
+                                <FormField label="Full name" required>
+                                    <input value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} />
+                                </FormField>
+                                <FormField label="Email" required>
+                                    <input type="email" value={form.data.email} onChange={(event) => form.setData('email', event.target.value)} />
+                                </FormField>
+                                <FormField label="Phone">
+                                    <input value={form.data.phone} onChange={(event) => form.setData('phone', event.target.value)} />
+                                </FormField>
+                                <FormField label="Staff interface" required>
+                                    <select value={form.data.role} onChange={(event) => form.setData('role', event.target.value)}>
+                                        <option value="company_admin">Company administrator</option>
+                                        <option value="china_warehouse">China warehouse staff</option>
+                                        <option value="ghana_operations">Ghana operations staff</option>
+                                    </select>
+                                </FormField>
+                                <FormField label="Temporary password" required error={form.errors.password} className="span-2">
+                                    <PasswordInput
+                                        minLength={12}
+                                        value={form.data.password}
+                                        onChange={(event) => form.setData('password', event.target.value)}
+                                        autoComplete="new-password"
+                                        placeholder="At least 12 characters"
+                                    />
+                                </FormField>
+                            </div>
+                        </div>
+                        <div className="modal-footer">
+                            <SecondaryButton onClick={() => setOpen(false)}>Cancel</SecondaryButton>
+                            <PrimaryButton type="submit" icon={Check}>Create staff account</PrimaryButton>
+                        </div>
+                    </form>
+                </div>
+            )}
+
+            {resetFor && (
+                <div className="modal-layer">
+                    <div className="modal-scrim" onClick={() => setResetFor(null)} />
+                    <form
+                        className="modal"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            router.post(route('owner.staff.reset', resetFor.id), { password: resetPwd }, {
+                                onSuccess: () => { setResetFor(null); setResetPwd(''); },
+                            });
+                        }}
+                    >
+                        <div className="modal-head">
+                            <div>
+                                <span className="eyebrow">{resetFor.email}</span>
+                                <h2>Reset password</h2>
+                                <p>Set a new password for {resetFor.name}. It is stored hashed and can't be revealed later.</p>
+                            </div>
+                            <button type="button" className="icon-btn" onClick={() => setResetFor(null)}><X size={20} /></button>
+                        </div>
+                        <div className="modal-body">
+                            <FormField label="New password (minimum 12 characters)" required>
+                                <PasswordInput
+                                    minLength={12}
+                                    value={resetPwd}
+                                    onChange={(event) => setResetPwd(event.target.value)}
+                                    autoComplete="new-password"
+                                    placeholder="At least 12 characters"
+                                />
+                            </FormField>
+                        </div>
+                        <div className="modal-footer">
+                            <SecondaryButton onClick={() => setResetFor(null)}>Cancel</SecondaryButton>
+                            <PrimaryButton type="submit" icon={Check}>Set password</PrimaryButton>
+                        </div>
+                    </form>
+                </div>
+            )}
+        </OwnerLayout>
+    );
 }

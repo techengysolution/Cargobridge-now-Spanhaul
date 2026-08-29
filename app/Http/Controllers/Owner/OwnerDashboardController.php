@@ -3,16 +3,24 @@
 namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Company;
+use App\Models\CompanySubscription;
 use App\Models\Customer;
 use App\Models\Package;
 use App\Models\ShipmentBatch;
 use App\Models\User;
+use App\Services\WhatsAppCloudService;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class OwnerDashboardController extends Controller
 {
+    /** A queue job older than this means the scheduler is not draining it. */
+    private const QUEUE_STALE_SECONDS = 900;
+
     public function __invoke(): Response
     {
         return Inertia::render('Owner/Dashboard', [
@@ -23,11 +31,127 @@ class OwnerDashboardController extends Controller
                 'customers' => Customer::withoutGlobalScopes()->count(),
                 'packages' => Package::withoutGlobalScopes()->count(),
                 'active_shipments' => ShipmentBatch::withoutGlobalScopes()->whereNotIn('status', ['closed', 'cancelled'])->count(),
+                'overdue_accounts' => CompanySubscription::with('company.payments')
+                    ->get()
+                    ->filter(fn (CompanySubscription $subscription) => $subscription->billingStatus() === 'overdue')
+                    ->count(),
             ],
             'companies' => Company::withCount(['users', 'customers', 'packages'])
-                ->latest()->limit(8)->get(),
+                ->with('subscription:id,company_id,amount,currency,renews_on,is_active')
+                ->orderBy('name')
+                ->limit(8)
+                ->get(),
             'recentPackages' => Package::withoutGlobalScopes()->with(['company:id,name', 'customer:id,name'])
                 ->latest()->limit(8)->get(),
+            'recentActivity' => ActivityLog::with(['user:id,name', 'company:id,name'])
+                ->latest()->limit(6)->get(),
+            'health' => $this->health(),
         ]);
+    }
+
+    /**
+     * Real production status, measured rather than asserted.
+     *
+     * The previous version of this panel was hardcoded to "Operational", which
+     * meant it reported a healthy platform while WhatsApp was paused or the
+     * queue had stopped draining.
+     */
+    private function health(): array
+    {
+        $checks = [];
+
+        // Database reachability.
+        try {
+            DB::connection()->getPdo();
+            $checks[] = ['label' => 'Database connection', 'ok' => true, 'warning' => false, 'detail' => 'Reachable'];
+        } catch (Throwable $exception) {
+            $checks[] = ['label' => 'Database connection', 'ok' => false, 'warning' => false, 'detail' => 'Not reachable'];
+        }
+
+        // WhatsApp credentials and delivery mode.
+        $configured = false;
+        try {
+            $configured = app(WhatsAppCloudService::class)->configured();
+        } catch (Throwable) {
+            $configured = false;
+        }
+        $simulating = (bool) config('services.notifications.simulate');
+
+        $checks[] = [
+            'label' => 'WhatsApp credentials',
+            'ok' => $configured,
+            'warning' => false,
+            'detail' => $configured ? 'Configured' : 'Missing — see the WhatsApp page',
+        ];
+        $checks[] = [
+            'label' => 'Notification delivery',
+            // Simulation is a deliberate test mode, not a fault, but it is not
+            // "operational" either, so it is reported as a warning rather than
+            // a pass.
+            'ok' => ! $simulating,
+            'warning' => $simulating,
+            'detail' => $simulating ? 'Simulation mode — nothing is being sent' : 'Live',
+        ];
+        $otpPreview = (bool) config('services.customer_portal.preview_code');
+        $checks[] = [
+            'label' => 'Customer login codes',
+            'ok' => ! $otpPreview,
+            'warning' => $otpPreview,
+            'detail' => $otpPreview
+                ? 'Shown on screen — turn off before go-live'
+                : 'Sent by message only',
+        ];
+
+        // Queue backlog: a stale pending job means the scheduler is not running.
+        $oldestPending = null;
+        try {
+            $oldestPending = DB::table('jobs')->min('created_at');
+        } catch (Throwable) {
+            $oldestPending = null;
+        }
+
+        if ($oldestPending === null) {
+            $checks[] = ['label' => 'Notification queue', 'ok' => true, 'warning' => false, 'detail' => 'Empty'];
+        } else {
+            $age = now()->timestamp - (int) $oldestPending;
+            $stale = $age > self::QUEUE_STALE_SECONDS;
+            $checks[] = [
+                'label' => 'Notification queue',
+                'ok' => ! $stale,
+                // A stuck queue is a fault to fix, not a decision to make, so
+                // it must count as a failure or the panel reads "needs a
+                // decision" while notifications silently stop going out.
+                'warning' => false,
+                'detail' => $stale
+                    ? 'Jobs waiting '.now()->createFromTimestamp((int) $oldestPending)->diffForHumans().' — check the cron job'
+                    : 'Draining normally',
+            ];
+        }
+
+        $failed = 0;
+        try {
+            $failed = (int) DB::table('failed_jobs')->count();
+        } catch (Throwable) {
+            $failed = 0;
+        }
+        $checks[] = [
+            'label' => 'Failed jobs',
+            'ok' => $failed === 0,
+            'warning' => false,
+            'detail' => $failed === 0 ? 'None' : "{$failed} needing attention",
+        ];
+
+        $failing = collect($checks)->where('ok', false)->where('warning', false)->count();
+        $warning = collect($checks)->where('warning', true)->count();
+
+        return [
+            'checks' => $checks,
+            'state' => $failing > 0 ? 'attention' : ($warning > 0 ? 'warning' : 'operational'),
+            'summary' => $failing > 0
+                ? "{$failing} check".($failing === 1 ? ' needs' : 's need').' attention'
+                : ($warning > 0
+                    ? "{$warning} check".($warning === 1 ? ' needs' : 's need').' a decision'
+                    : 'All checks passing'),
+        ];
     }
 }

@@ -105,7 +105,7 @@ class CustomerPortalController extends Controller
                 'event_type' => 'customer_login_code',
                 'channel' => 'whatsapp',
                 'recipient' => $customer->whatsapp_number ?: $customer->phone,
-                'rendered_message' => "Your CargoBridge login code is {$code}. It expires in 10 minutes.",
+                'rendered_message' => "Your Spanhaul login code is {$code}. It expires in 10 minutes.",
                 'template_name' => config('services.whatsapp.templates.login_code', 'cargobridge_login_code'),
                 'template_data' => ['code' => $code],
                 'idempotency_key' => hash('sha256', "customer-login:{$customer->id}:".Str::uuid()),

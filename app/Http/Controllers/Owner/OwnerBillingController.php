@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Http\Controllers\Owner;
+
+use App\Http\Controllers\Controller;
+use App\Models\Company;
+use App\Models\Payment;
+use App\Services\ActivityLogger;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Subscription and payment records for one shipping company.
+ *
+ * Spanhaul collects money itself (mobile money, bank transfer) and an operator
+ * records it here. There is no payment gateway: nothing in this controller
+ * talks to a bank, so a mistake can always be corrected by voiding a payment.
+ */
+class OwnerBillingController extends Controller
+{
+    public function __construct(private readonly ActivityLogger $activity) {}
+
+    public function show(Request $request, Company $company): Response
+    {
+        $subscription = $company->subscription;
+
+        $payments = $company->payments()
+            ->with('recorder:id,name')
+            ->latest('paid_on')
+            ->latest('id')
+            ->paginate(20);
+
+        $validPayments = $company->payments()->where('is_void', false);
+
+        return Inertia::render('Owner/Companies/Billing', [
+            'company' => $company->only(['id', 'name', 'slug', 'status', 'plan']),
+            'subscription' => $subscription?->only([
+                'id', 'plan', 'currency', 'amount', 'billing_cycle', 'billing_start', 'renews_on', 'is_active', 'notes',
+            ]),
+            'billingStatus' => $subscription?->billingStatus() ?? 'not_billed',
+            'payments' => $payments,
+            'summary' => [
+                'collected_total' => (float) (clone $validPayments)->sum('amount'),
+                'collected_this_month' => (float) (clone $validPayments)
+                    ->whereBetween('paid_on', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
+                    ->sum('amount'),
+                'voided_count' => $company->payments()->where('is_void', true)->count(),
+                'payment_count' => (clone $validPayments)->count(),
+            ],
+        ]);
+    }
+
+    public function saveSubscription(Request $request, Company $company): RedirectResponse
+    {
+        $data = $request->validate([
+            'plan' => ['required', Rule::in(OwnerCompanyController::PLANS)],
+            'amount' => ['required', 'numeric', 'min:0', 'max:9999999'],
+            'currency' => ['required', 'string', 'size:3'],
+            'billing_cycle' => ['required', Rule::in(['monthly', 'quarterly', 'annual'])],
+            'billing_start' => ['nullable', 'date'],
+            'renews_on' => ['nullable', 'date', 'after_or_equal:billing_start'],
+            'is_active' => ['boolean'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            // Keeping companies.plan and the subscription plan in step avoids
+            // the two disagreeing, which is what confuses a renewal review.
+            'sync_plan' => ['boolean'],
+        ]);
+
+        $company->subscription()->updateOrCreate(
+            ['company_id' => $company->id],
+            [
+                'plan' => $data['plan'],
+                'amount' => $data['amount'],
+                'currency' => strtoupper($data['currency']),
+                'billing_cycle' => $data['billing_cycle'],
+                'billing_start' => $data['billing_start'] ?? null,
+                'renews_on' => $data['renews_on'] ?? null,
+                'is_active' => (bool) ($data['is_active'] ?? true),
+                'notes' => $data['notes'] ?? null,
+            ],
+        );
+
+        if (! empty($data['sync_plan']) && $company->plan !== $data['plan']) {
+            $company->update(['plan' => $data['plan']]);
+        }
+
+        $this->activity->record('billing.subscription_saved', $company,
+            "Set {$company->name} to {$data['plan']} at ".number_format((float) $data['amount'], 2)." {$data['currency']} {$data['billing_cycle']}.");
+
+        return back()->with('success', 'Subscription saved.');
+    }
+
+    public function storePayment(Request $request, Company $company): RedirectResponse
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:9999999'],
+            'currency' => ['required', 'string', 'size:3'],
+            'paid_on' => ['required', 'date', 'before_or_equal:today'],
+            'method' => ['required', Rule::in(Payment::METHODS)],
+            'reference' => ['nullable', 'string', 'max:100'],
+            'period_start' => ['nullable', 'date'],
+            'period_end' => ['nullable', 'date', 'after_or_equal:period_start'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $payment = $company->payments()->create([
+            ...$data,
+            'currency' => strtoupper($data['currency']),
+            'recorded_by' => $request->user()->id,
+        ]);
+
+        $this->activity->record('billing.payment_recorded', $payment,
+            "Recorded ".number_format((float) $data['amount'], 2)." {$data['currency']} from {$company->name}.");
+
+        return back()->with('success', 'Payment recorded.');
+    }
+
+    /**
+     * Voiding keeps the record rather than deleting it, so the ledger always
+     * explains itself. Toggling again restores it.
+     */
+    public function togglePayment(Request $request, Payment $payment): RedirectResponse
+    {
+        $payment->update(['is_void' => ! $payment->is_void]);
+
+        $this->activity->record(
+            $payment->is_void ? 'billing.payment_voided' : 'billing.payment_restored',
+            $payment,
+            ($payment->is_void ? 'Voided ' : 'Restored ').'payment #'.$payment->id
+                .' ('.number_format((float) $payment->amount, 2).' '.$payment->currency.')'
+                .' for '.($payment->company?->name ?? 'an unknown company').'.',
+            companyId: $payment->company_id,
+        );
+
+        return back()->with('success', $payment->is_void ? 'Payment voided.' : 'Payment restored.');
+    }
+}

@@ -38,6 +38,8 @@ Built and operated by **Techengy Solutions**.
 - Notification simulation with idempotency keys
 - WhatsApp Cloud API connector with signature-verified webhooks
 - Public customer-safe tracking page
+- Owner control panel: platform-wide staff, shipments, search, reports, activity log
+- Company editing, subscriptions, payment records and billing state
 
 ## Local demo
 
@@ -58,8 +60,8 @@ That password exists only for the local seeded dataset and must never be used in
 
 ```bash
 npm run build          # must run BEFORE the tests — they render Blade views
-php artisan test                 # 125 passed (631 assertions)
-node preview/render-check.mjs    # 73/73 checks, 152 links, 0 dead
+php artisan test                 # 163 passed (1070 assertions)
+node preview/render-check.mjs    # 138/138 checks, 152 links, 0 dead
 ```
 
 `npm i jsdom --no-save` is needed once before `render-check.mjs`.
@@ -69,7 +71,7 @@ node preview/render-check.mjs    # 73/73 checks, 152 links, 0 dead
 | File | What it is |
 |---|---|
 | `HANDOVER.md` | **Start here.** Current state of everything and how to run it |
-| `docs/CONTROL-PORTAL-AUDIT.md` | What's wrong with the owner control portal, and the fix order |
+| `docs/CONTROL-PORTAL-AUDIT.md` | Owner control-portal audit and the work done in response |
 | `DIRECTADMIN-DEPLOYMENT.md` | Deploying to the DirectAdmin server |
 | `SUBDOMAIN-DEPLOYMENT.md` | The multi-subdomain portal architecture |
 | `TEST-CHECKLIST.md` | Manual end-to-end workflow test |

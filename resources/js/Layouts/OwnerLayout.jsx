@@ -1,16 +1,111 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { BarChart3, Bell, Building2, ChevronRight, Globe2, LayoutDashboard, Menu, MessageCircle, PackageSearch, Search, Settings, ShieldCheck, Users, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { BarChart3, Building2, ChevronRight, Globe2, History, LayoutDashboard, Menu, MessageCircle, PackageSearch, Search, Settings, ShieldCheck, Users, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Avatar, FlashToast, Logo } from '@/Components/ProductUI';
 
 const items = [
     { route: 'owner.dashboard', label: 'Platform overview', icon: LayoutDashboard },
     { route: 'owner.companies.index', label: 'Shipping companies', icon: Building2 },
+    { route: 'owner.staff.index', label: 'All staff', icon: Users },
+    { route: 'owner.shipments.index', label: 'All shipments', icon: PackageSearch },
+    { route: 'owner.reports.index', label: 'Reports', icon: BarChart3 },
+    { route: 'owner.activity.index', label: 'Activity log', icon: History },
     { route: 'owner.integrations.whatsapp', label: 'WhatsApp connection', icon: MessageCircle },
 ];
 
-export default function OwnerLayout({children}) {
-    const {auth,flash}=usePage().props; const [open,setOpen]=useState(false); const [toast,setToast]=useState(flash?.success||'');
-    useEffect(()=>{if(flash?.success){setToast(flash.success);const t=setTimeout(()=>setToast(''),4200);return()=>clearTimeout(t)}},[flash?.success]);
-    return <div className="app-shell owner-shell">{open&&<div className="sidebar-scrim" onClick={()=>setOpen(false)}/>}<aside className={`sidebar owner-sidebar ${open?'sidebar-open':''}`}><div className="sidebar-head"><Logo/><button className="icon-btn sidebar-close" onClick={()=>setOpen(false)}><X size={20}/></button></div><div className="owner-mode"><span><ShieldCheck size={19}/></span><div><strong>Platform owner</strong><small>All-company control</small></div></div><nav className="sidebar-nav"><div className="nav-group"><div className="nav-label">CARGOBRIDGE CONTROL</div>{items.map(item=>{const Icon=item.icon;return <Link key={item.route} href={route(item.route)} className={`nav-item ${route().current(item.route)||route().current(item.route.replace('.index','.*'))?'active':''}`}><Icon size={19}/><span>{item.label}</span></Link>})}</div><div className="nav-group"><div className="nav-label">GLOBAL VISIBILITY</div><span className="nav-item owner-nav-static"><Users size={19}/><span>All staff</span></span><span className="nav-item owner-nav-static"><PackageSearch size={19}/><span>All shipments</span></span><span className="nav-item owner-nav-static"><BarChart3 size={19}/><span>Reports</span></span></div></nav><div className="sidebar-bottom"><Link className="nav-item" href={route('profile.edit')}><Settings size={19}/><span>Owner settings</span></Link><div className="user-card"><Avatar name={auth.user?.name} tone="amber"/><div><strong>{auth.user?.name}</strong><span>Platform owner</span></div><button className="icon-btn" onClick={()=>router.post('/logout')}><ChevronRight size={18}/></button></div></div></aside><div className="main-shell"><header className="topbar"><button className="icon-btn menu-button" onClick={()=>setOpen(true)}><Menu size={22}/></button><div className="global-search"><Search size={18}/><input placeholder="Search companies, staff, customers or packages"/><span className="search-shortcut">⌘ K</span></div><div className="topbar-actions"><span className="owner-global-badge"><Globe2 size={15}/>All companies</span><button className="icon-btn notification-button"><Bell size={19}/></button></div></header><main className="app-content">{children}</main></div><FlashToast message={toast} onClose={()=>setToast('')}/></div>;
+export default function OwnerLayout({ children }) {
+    const { auth, flash } = usePage().props;
+    const [open, setOpen] = useState(false);
+    const [toast, setToast] = useState(flash?.success || '');
+    const [term, setTerm] = useState('');
+    const searchInput = useRef(null);
+
+    useEffect(() => {
+        if (flash?.success) {
+            setToast(flash.success);
+            const timer = setTimeout(() => setToast(''), 4200);
+            return () => clearTimeout(timer);
+        }
+    }, [flash?.success]);
+
+    // Cmd/Ctrl+K focuses the search box, matching the hint shown next to it.
+    useEffect(() => {
+        const onKeyDown = (event) => {
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+                event.preventDefault();
+                searchInput.current?.focus();
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, []);
+
+    const submitSearch = (event) => {
+        event.preventDefault();
+        const query = term.trim();
+        if (!query) {
+            return;
+        }
+        router.get(route('owner.search'), { q: query });
+    };
+
+    const isActive = (name) => route().current(name) || route().current(name.replace('.index', '.*'));
+
+    return (
+        <div className="app-shell owner-shell">
+            {open && <div className="sidebar-scrim" onClick={() => setOpen(false)} />}
+            <aside className={`sidebar owner-sidebar ${open ? 'sidebar-open' : ''}`}>
+                <div className="sidebar-head">
+                    <Logo />
+                    <button className="icon-btn sidebar-close" onClick={() => setOpen(false)}><X size={20} /></button>
+                </div>
+                <div className="owner-mode">
+                    <span><ShieldCheck size={19} /></span>
+                    <div><strong>Platform owner</strong><small>All-company control</small></div>
+                </div>
+                <nav className="sidebar-nav">
+                    <div className="nav-group">
+                        <div className="nav-label">SPANHAUL CONTROL</div>
+                        {items.map((item) => {
+                            const Icon = item.icon;
+                            return (
+                                <Link key={item.route} href={route(item.route)} className={`nav-item ${isActive(item.route) ? 'active' : ''}`}>
+                                    <Icon size={19} /><span>{item.label}</span>
+                                </Link>
+                            );
+                        })}
+                    </div>
+                </nav>
+                <div className="sidebar-bottom">
+                    <Link className="nav-item" href={route('profile.edit')}><Settings size={19} /><span>Owner settings</span></Link>
+                    <div className="user-card">
+                        <Avatar name={auth.user?.name} tone="amber" />
+                        <div><strong>{auth.user?.name}</strong><span>Platform owner</span></div>
+                        <button className="icon-btn" onClick={() => router.post('/logout')}><ChevronRight size={18} /></button>
+                    </div>
+                </div>
+            </aside>
+            <div className="main-shell">
+                <header className="topbar">
+                    <button className="icon-btn menu-button" onClick={() => setOpen(true)}><Menu size={22} /></button>
+                    <form className="global-search" onSubmit={submitSearch}>
+                        <Search size={18} />
+                        <input
+                            ref={searchInput}
+                            value={term}
+                            onChange={(event) => setTerm(event.target.value)}
+                            placeholder="Search companies, staff, customers or packages"
+                            aria-label="Search the platform"
+                        />
+                        <span className="search-shortcut">⌘ K</span>
+                    </form>
+                    <div className="topbar-actions">
+                        <span className="owner-global-badge"><Globe2 size={15} />All companies</span>
+                    </div>
+                </header>
+                <main className="app-content">{children}</main>
+            </div>
+            <FlashToast message={toast} onClose={() => setToast('')} />
+        </div>
+    );
 }

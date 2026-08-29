@@ -1,5 +1,5 @@
 > ℹ️ Still useful as a manual end-to-end test, but it predates the rebrand and the bulk
-> packing-list/receive features. `HANDOVER.md` §14 explains how to work with the owner.
+> packing-list/receive features. `HANDOVER.md` §15 explains how to work with the owner.
 
 ---
 

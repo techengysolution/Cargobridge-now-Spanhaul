@@ -1,9 +1,228 @@
 import OwnerLayout from '@/Layouts/OwnerLayout';
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Building2, Check, Filter, Plus, Search, X } from 'lucide-react';
-import PasswordInput from '@/Components/PasswordInput';
-import { PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
-import FormField from '@/Components/FormField';
+import { Head, router, useForm } from '@inertiajs/react';
+import { Building2, Check, Pencil, Plus, Search, X } from 'lucide-react';
 import { useState } from 'react';
+import CompanyLogo from '@/Components/CompanyLogo';
+import Pagination from '@/Components/Pagination';
+import PasswordInput from '@/Components/PasswordInput';
+import FormField from '@/Components/FormField';
+import { PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 
-export default function Index({companies,filters}){const[open,setOpen]=useState(false);const[search,setSearch]=useState(filters.search||'');const form=useForm({name:'',contact_name:'',contact_email:'',contact_phone:'',plan:'pilot',staff_limit:10,admin_name:'',admin_email:'',admin_password:''});const submit=e=>{e.preventDefault();form.post(route('owner.companies.store'),{onSuccess:()=>{setOpen(false);form.reset()}})};return <OwnerLayout><Head title="Shipping companies"/><PageHeading eyebrow="Tenant management" title="Shipping companies" description="Create, activate and manage every company using Spanhaul." actions={<PrimaryButton icon={Plus} onClick={()=>setOpen(true)}>Add company</PrimaryButton>}/><div className="panel list-panel"><div className="list-tabs simple-tools"><div><h2>Company accounts</h2><p>{companies.total} shipping companies on the platform</p></div><div className="list-tools"><form className="table-search" onSubmit={e=>{e.preventDefault();router.get(route('owner.companies.index'),{search})}}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search companies"/></form><button className="btn btn-secondary"><Filter size={17}/>Filters</button></div></div><div className="table-wrap"><table className="data-table owner-companies-table"><thead><tr><th>Company</th><th>Primary contact</th><th>Plan</th><th>Staff</th><th>Customers</th><th>Packages</th><th>Status</th><th/></tr></thead><tbody>{companies.data.map((company,i)=><tr key={company.id} onClick={()=>router.visit(route('owner.companies.show',company.id))}><td><div className="owner-table-company"><span className={`company-avatar company-avatar-${i%4}`}>{company.name.split(' ').map(v=>v[0]).slice(0,2).join('')}</span><span><strong>{company.name}</strong><small>{company.slug}</small></span></div></td><td><div className="primary-cell"><strong>{company.contact_name||'Not set'}</strong><span>{company.contact_email||company.support_email}</span></div></td><td><span className="plan-badge">{company.plan}</span></td><td>{company.users_count} / {company.staff_limit}</td><td>{company.customers_count}</td><td>{company.packages_count}</td><td><StatusBadge status={company.status}/></td><td>›</td></tr>)}</tbody></table></div></div>{open&&<div className="modal-layer"><div className="modal-scrim" onClick={()=>setOpen(false)}/><form className="modal owner-company-modal" onSubmit={submit}><div className="modal-head"><div><span className="eyebrow">New tenant account</span><h2>Add shipping company</h2><p>Create the company and its first administrator.</p></div><button type="button" className="icon-btn" onClick={()=>setOpen(false)}><X size={20}/></button></div><div className="modal-body"><div className="form-section-mini"><Building2 size={18}/><strong>Company information</strong></div><div className="form-grid"><FormField label="Company name" required error={form.errors.name} className="span-2"><input value={form.data.name} onChange={e=>form.setData('name',e.target.value)}/></FormField><FormField label="Contact name" required><input value={form.data.contact_name} onChange={e=>form.setData('contact_name',e.target.value)}/></FormField><FormField label="Contact phone" required><input value={form.data.contact_phone} onChange={e=>form.setData('contact_phone',e.target.value)} placeholder="+233..."/></FormField><FormField label="Contact email" required error={form.errors.contact_email} className="span-2"><input type="email" value={form.data.contact_email} onChange={e=>form.setData('contact_email',e.target.value)}/></FormField><FormField label="Plan"><select value={form.data.plan} onChange={e=>form.setData('plan',e.target.value)}><option value="pilot">Pilot</option><option value="starter">Starter</option><option value="growth">Growth</option><option value="enterprise">Enterprise</option></select></FormField><FormField label="Staff limit"><input type="number" min="1" value={form.data.staff_limit} onChange={e=>form.setData('staff_limit',e.target.value)}/></FormField></div><div className="form-section-mini second"><strong>First company administrator</strong></div><div className="form-grid"><FormField label="Administrator name" required><input value={form.data.admin_name} onChange={e=>form.setData('admin_name',e.target.value)}/></FormField><FormField label="Administrator email" required error={form.errors.admin_email}><input type="email" value={form.data.admin_email} onChange={e=>form.setData('admin_email',e.target.value)}/></FormField><FormField label="Temporary password" required error={form.errors.admin_password} className="span-2"><PasswordInput minLength={12} value={form.data.admin_password} onChange={e=>form.setData('admin_password',e.target.value)} autoComplete="new-password" placeholder="At least 12 characters"/></FormField></div></div><div className="modal-footer"><SecondaryButton onClick={()=>setOpen(false)}>Cancel</SecondaryButton><PrimaryButton type="submit" icon={Check}>Create company</PrimaryButton></div></form></div>}</OwnerLayout>}
+const PLANS = ['pilot', 'starter', 'growth', 'enterprise'];
+
+export default function Index({ companies, filters, totals }) {
+    const [open, setOpen] = useState(false);
+    const [search, setSearch] = useState(filters.search || '');
+    const form = useForm({
+        name: '', contact_name: '', contact_email: '', contact_phone: '',
+        plan: 'pilot', staff_limit: 10, admin_name: '', admin_email: '', admin_password: '',
+    });
+
+    const submit = (event) => {
+        event.preventDefault();
+        form.post(route('owner.companies.store'), {
+            onSuccess: () => { setOpen(false); form.reset(); },
+        });
+    };
+
+    const applyFilter = (key, value) => {
+        router.get(route('owner.companies.index'), {
+            ...filters,
+            search: search,
+            [key]: value || undefined,
+        }, { preserveState: true, preserveScroll: true });
+    };
+
+    const submitSearch = (event) => {
+        event.preventDefault();
+        applyFilter('search', search);
+    };
+
+    return (
+        <OwnerLayout>
+            <Head title="Shipping companies" />
+            <PageHeading
+                eyebrow="Tenant management"
+                title="Shipping companies"
+                description="Create, activate and manage every company using Spanhaul."
+                actions={<PrimaryButton icon={Plus} onClick={() => setOpen(true)}>Add company</PrimaryButton>}
+            />
+
+            <div className="panel list-panel">
+                <div className="list-tabs simple-tools">
+                    <div>
+                        <h2>Company accounts</h2>
+                        <p>{totals.all} shipping companies · {totals.active} active · {totals.suspended} suspended</p>
+                    </div>
+                </div>
+
+                <form className="filter-bar" onSubmit={submitSearch}>
+                    <div className="table-search">
+                        <Search size={17} />
+                        <input
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                            placeholder="Search name, contact or email"
+                            aria-label="Search companies"
+                        />
+                    </div>
+
+                    <select value={filters.plan || ''} onChange={(event) => applyFilter('plan', event.target.value)} aria-label="Filter by plan">
+                        <option value="">All plans</option>
+                        {PLANS.map((plan) => <option key={plan} value={plan}>{plan[0].toUpperCase()}{plan.slice(1)}</option>)}
+                    </select>
+
+                    <select value={filters.status || ''} onChange={(event) => applyFilter('status', event.target.value)} aria-label="Filter by status">
+                        <option value="">All statuses</option>
+                        <option value="active">Active</option>
+                        <option value="suspended">Suspended</option>
+                    </select>
+
+                    {(filters.plan || filters.status || filters.search) && (
+                        <button
+                            type="button"
+                            className="filter-chip"
+                            onClick={() => { setSearch(''); router.get(route('owner.companies.index')); }}
+                        >
+                            Clear filters
+                        </button>
+                    )}
+                </form>
+
+                <div className="table-wrap">
+                    <table className="data-table owner-companies-table">
+                        <thead>
+                            <tr>
+                                <th>Company</th>
+                                <th>Primary contact</th>
+                                <th>Plan</th>
+                                <th>Monthly</th>
+                                <th>Staff</th>
+                                <th>Customers</th>
+                                <th>Packages</th>
+                                <th>Status</th>
+                                <th />
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {companies.data.map((company) => (
+                                <tr key={company.id} onClick={() => router.visit(route('owner.companies.show', company.id))}>
+                                    <td>
+                                        <div className="owner-table-company">
+                                            <CompanyLogo company={company} size={32} />
+                                            <span>
+                                                <strong>{company.name}</strong>
+                                                <small>{company.slug}</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div className="primary-cell">
+                                            <strong>{company.contact_name || 'Not set'}</strong>
+                                            <span>{company.contact_email || company.support_email}</span>
+                                        </div>
+                                    </td>
+                                    <td><span className="plan-badge">{company.plan}</span></td>
+                                    <td className="money">
+                                        {company.subscription
+                                            ? `${company.subscription.currency} ${Number(company.subscription.amount).toLocaleString()}`
+                                            : '—'}
+                                    </td>
+                                    <td>{company.users_count} / {company.staff_limit}</td>
+                                    <td>{company.customers_count}</td>
+                                    <td>{company.packages_count}</td>
+                                    <td><StatusBadge status={company.status} /></td>
+                                    <td>
+                                        <button
+                                            className="preview-account"
+                                            title="Edit company details"
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                router.visit(route('owner.companies.edit', company.id));
+                                            }}
+                                        >
+                                            <Pencil size={13} />Edit
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+
+                    {!companies.data.length && (
+                        <div className="empty-state">
+                            <Building2 size={30} />
+                            <h3>No companies match those filters</h3>
+                            <p>Clear the filters, or add the first shipping company.</p>
+                        </div>
+                    )}
+                </div>
+
+                <Pagination paginator={companies} />
+            </div>
+
+            {open && (
+                <div className="modal-layer">
+                    <div className="modal-scrim" onClick={() => setOpen(false)} />
+                    <form className="modal owner-company-modal" onSubmit={submit}>
+                        <div className="modal-head">
+                            <div>
+                                <span className="eyebrow">New tenant account</span>
+                                <h2>Add shipping company</h2>
+                                <p>Create the company and its first administrator.</p>
+                            </div>
+                            <button type="button" className="icon-btn" onClick={() => setOpen(false)}><X size={20} /></button>
+                        </div>
+                        <div className="modal-body">
+                            <div className="form-section-mini"><Building2 size={18} /><strong>Company information</strong></div>
+                            <div className="form-grid">
+                                <FormField label="Company name" required error={form.errors.name} className="span-2">
+                                    <input value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} />
+                                </FormField>
+                                <FormField label="Contact name" required>
+                                    <input value={form.data.contact_name} onChange={(event) => form.setData('contact_name', event.target.value)} />
+                                </FormField>
+                                <FormField label="Contact phone" required>
+                                    <input value={form.data.contact_phone} onChange={(event) => form.setData('contact_phone', event.target.value)} placeholder="+233..." />
+                                </FormField>
+                                <FormField label="Contact email" required error={form.errors.contact_email} className="span-2">
+                                    <input type="email" value={form.data.contact_email} onChange={(event) => form.setData('contact_email', event.target.value)} />
+                                </FormField>
+                                <FormField label="Plan">
+                                    <select value={form.data.plan} onChange={(event) => form.setData('plan', event.target.value)}>
+                                        {PLANS.map((plan) => <option key={plan} value={plan}>{plan[0].toUpperCase()}{plan.slice(1)}</option>)}
+                                    </select>
+                                </FormField>
+                                <FormField label="Staff limit">
+                                    <input type="number" min="1" value={form.data.staff_limit} onChange={(event) => form.setData('staff_limit', event.target.value)} />
+                                </FormField>
+                            </div>
+                            <div className="form-section-mini second"><strong>First company administrator</strong></div>
+                            <div className="form-grid">
+                                <FormField label="Administrator name" required>
+                                    <input value={form.data.admin_name} onChange={(event) => form.setData('admin_name', event.target.value)} />
+                                </FormField>
+                                <FormField label="Administrator email" required error={form.errors.admin_email}>
+                                    <input type="email" value={form.data.admin_email} onChange={(event) => form.setData('admin_email', event.target.value)} />
+                                </FormField>
+                                <FormField label="Temporary password" required error={form.errors.admin_password} className="span-2">
+                                    <PasswordInput
+                                        minLength={12}
+                                        value={form.data.admin_password}
+                                        onChange={(event) => form.setData('admin_password', event.target.value)}
+                                        autoComplete="new-password"
+                                        placeholder="At least 12 characters"
+                                    />
+                                </FormField>
+                            </div>
+                        </div>
+                        <div className="modal-footer">
+                            <SecondaryButton onClick={() => setOpen(false)}>Cancel</SecondaryButton>
+                            <PrimaryButton type="submit" icon={Check}>Create company</PrimaryButton>
+                        </div>
+                    </form>
+                </div>
+            )}
+        </OwnerLayout>
+    );
+}

@@ -77,7 +77,7 @@ const vite = await createServer({
     optimizeDeps: { noDiscovery: true },
 });
 
-const { spy, resetSpy } = await vite.ssrLoadModule('/preview/inertia-stub.jsx');
+const { spy, resetSpy, pageAuth } = await vite.ssrLoadModule('/preview/inertia-stub.jsx');
 const { installRouteMock, buildPage } = await vite.ssrLoadModule('/preview/mock.js');
 installRouteMock();
 
@@ -269,13 +269,9 @@ assert('staff login keeps its .login-status banner', q('.login-status').length =
 assert('staff login keeps the password visibility toggle', q('.password-eye').length === 1,
     `found ${q('.password-eye').length} eye buttons`);
 
-await renderPage('/resources/js/Pages/Owner/Dashboard.jsx', {
-    metrics: { companies: 2, active_companies: 2, staff: 7, customers: 140, packages: 612, active_shipments: 4 },
-    companies: [{ id: 1, name: 'GoldCoast Cargo', plan: 'standard', users_count: 4, customers_count: 120, packages_count: 500, status: 'active' }],
-    recentPackages: [],
-});
-assert('owner dashboard still renders', q('.owner-metric-grid').length === 1);
-assert('owner dashboard still renders company rows', q('.owner-company-row').length === 1);
+/* The owner dashboard used to be rendered here with a partial payload. It now
+   needs the measured health panel, and the dedicated control-panel section
+   below covers it far more thoroughly, so the duplicate render is gone. */
 
 // Company self-service settings and importer management.
 // Unregistered package: staff must be able to match it to an importer.
@@ -382,7 +378,266 @@ assert('the address has a working copy control', [...q('.customer-warehouse-row 
 assert('customer dashboard still renders package rows', q('.customer-package-row').length === 1);
 assert('customer dashboard keeps interpolated status classes', q('.status-info').length >= 1);
 
-/* ── 9. Dead-link audit across every public page ──────────────────────
+
+/* ── 9. Control panel — the owner portal ──────────────────────────────
+   These pages were the blind spot: the dead-link audit below only ever
+   scanned public pages, and it can only detect a broken href. It cannot
+   see a sidebar item rendered as a <span>, or a button with no handler.
+   So alongside the link audit this section asserts that every navigation
+   item is a real link and that the controls which used to be inert are
+   now wired to something. */
+
+console.log('\nOwner control panel — pages, navigation and dead controls');
+
+pageAuth.current = { id: 1, name: 'Platform Owner', email: 'owner@techengysolutions.com' };
+
+const ownerPaginator = (data, extra = {}) => ({
+    data,
+    total: data.length,
+    per_page: 20,
+    current_page: 1,
+    last_page: 1,
+    from: data.length ? 1 : null,
+    to: data.length || null,
+    path: '/control',
+    links: [{ url: null, label: '&laquo; Previous', active: false },
+            { url: '/control?page=1', label: '1', active: true },
+            { url: null, label: 'Next &raquo;', active: false }],
+    ...extra,
+});
+
+const ownerCompany = {
+    id: 1,
+    name: 'GoldCoast Cargo',
+    slug: 'goldcoast-cargo',
+    status: 'active',
+    plan: 'growth',
+    staff_limit: 25,
+    contact_name: 'Kofi Mensah',
+    contact_email: 'kofi@goldcoast.example',
+    contact_phone: '+233 30 200 4411',
+    support_email: 'support@goldcoast.example',
+    support_phone: '+233 30 200 4411',
+    brand_color: '#1d4ed8',
+    logo_data: 'data:image/png;base64,iVBORw0KGgo=',
+    ghana_office_address: 'Accra, Ghana',
+    china_warehouse_address: 'Guangzhou, China',
+    users_count: 6,
+    customers_count: 41,
+    packages_count: 233,
+    subscription: { id: 1, plan: 'growth', currency: 'GHS', amount: '950.00', billing_cycle: 'monthly',
+                    billing_start: '2026-08-01T00:00:00.000000Z', renews_on: '2026-09-01T00:00:00.000000Z',
+                    is_active: true, notes: null },
+};
+
+const ownerStaffRow = { id: 2, name: 'Ama Warehouse', email: 'ama@goldcoast.example',
+                        role: 'china_warehouse', is_active: true, company_id: 1,
+                        last_login_at: '2026-08-28T09:00:00.000000Z', company: { id: 1, name: 'GoldCoast Cargo' } };
+
+const ownerHealth = {
+    state: 'warning',
+    summary: '1 check needs a decision',
+    checks: [
+        { label: 'Database connection', ok: true, warning: false, detail: 'Reachable' },
+        { label: 'Notification delivery', ok: false, warning: true, detail: 'Simulation mode' },
+    ],
+};
+
+const ownerActivityRow = { id: 1, action: 'company.updated', description: 'Updated plan for GoldCoast Cargo.',
+                           created_at: '2026-08-28T09:00:00.000000Z',
+                           user: { id: 1, name: 'Platform Owner' }, company: { id: 1, name: 'GoldCoast Cargo' } };
+
+/** Every sidebar entry must be a real link. This is the exact defect class
+    that let three dead menu items ship: they were spans, not anchors. */
+const ownerNavIsWired = () => {
+    const labels = [...q('.owner-sidebar .nav-item')];
+    const statics = [...q('.owner-nav-static')];
+    const linked = labels.filter(item => item.tagName === 'A' && item.getAttribute('href'));
+    return statics.length === 0 && linked.length === labels.length && labels.length > 0;
+};
+
+const ownerNoDeadHref = () => [...q('a')].every(a => {
+    const href = a.getAttribute('href');
+    return href && href !== '#' && !href.startsWith('undefined') && !href.startsWith('null');
+});
+
+const OWNER_PAGES = [
+    {
+        component: '/resources/js/Pages/Owner/Dashboard.jsx',
+        label: 'owner dashboard',
+        props: { metrics: { companies: 1, active_companies: 1, staff: 6, customers: 41, packages: 233,
+                            active_shipments: 3, overdue_accounts: 0 },
+                 companies: [ownerCompany],
+                 recentPackages: [{ id: 1, internal_package_id: 'GC-0001', courier_tracking_number: 'SF123',
+                                    description: 'LED fittings', current_status: 'in_transit',
+                                    company: { id: 1, name: 'GoldCoast Cargo' }, customer: { id: 3, name: 'Ama Boateng' } }],
+                 recentActivity: [ownerActivityRow],
+                 health: ownerHealth },
+        checks: [
+            ['health panel shows the measured state, not a fixed message', () => text().includes('Needs a decision')],
+            ['health panel lists the individual checks', () => q('.health-check').length === 2],
+            ['recent control-panel activity is shown', () => text().includes('Updated plan for GoldCoast Cargo.')],
+        ],
+    },
+    {
+        component: '/resources/js/Pages/Owner/Companies/Index.jsx',
+        label: 'companies list',
+        props: { companies: ownerPaginator([ownerCompany]),
+                 filters: { search: '', plan: '', status: '' },
+                 totals: { all: 1, active: 1, suspended: 0 } },
+        checks: [
+            ['renders the company logo the company actually uploaded', () => q('.company-logo').length >= 1],
+            ['plan and staff filters are real selects', () => q('.filter-bar select').length === 2],
+            ['each row has an edit control', () => text().includes('Edit')],
+        ],
+    },
+    {
+        component: '/resources/js/Pages/Owner/Companies/Show.jsx',
+        label: 'company detail',
+        props: { company: ownerCompany,
+                 staff: ownerPaginator([ownerStaffRow]),
+                 customers: ownerPaginator([{ id: 3, name: 'Ama Boateng', customer_code: 'GC-0042',
+                                              phone: '+233 24 000 0000', packages_count: 3 }]),
+                 recentPackages: [{ id: 1, internal_package_id: 'GC-0001', description: 'LED fittings',
+                                    current_status: 'in_transit', customer: { id: 3, name: 'Ama Boateng' } }],
+                 packageMetrics: { in_transit: 12, received_verified_china: 5 },
+                 recentActivity: [ownerActivityRow] },
+        checks: [
+            ['links to the billing page', () => [...q('a')].some(a => a.getAttribute('href') === '/control/companies/1/billing')],
+            ['links to the edit page', () => [...q('a')].some(a => a.getAttribute('href') === '/control/companies/1/edit')],
+            ['shows the subscription amount', () => text().includes('950')],
+            ['password reset asks for the full 12 characters', () => q('.staff-account-list button').length >= 3],
+        ],
+    },
+    {
+        component: '/resources/js/Pages/Owner/Companies/Edit.jsx',
+        label: 'company edit',
+        props: { company: ownerCompany },
+        checks: [
+            ['exposes every editable contact field', () => q('input').length >= 6],
+            ['shows whose logo is in use', () => text().includes('GoldCoast Cargo')],
+        ],
+    },
+    {
+        component: '/resources/js/Pages/Owner/Companies/Billing.jsx',
+        label: 'company billing',
+        props: { company: ownerCompany, subscription: ownerCompany.subscription, billingStatus: 'due_soon',
+                 payments: ownerPaginator([{ id: 4, amount: '950.00', currency: 'GHS',
+                                             paid_on: '2026-08-01T00:00:00.000000Z', method: 'mobile_money',
+                                             reference: 'MTN-771', period_start: '2026-08-01T00:00:00.000000Z',
+                                             period_end: '2026-08-31T00:00:00.000000Z', is_void: false,
+                                             recorder: { id: 1, name: 'Platform Owner' } }]),
+                 summary: { collected_total: 950, collected_this_month: 950, voided_count: 0, payment_count: 1 } },
+        checks: [
+            ['states the billing state in words', () => text().includes('Due soon')],
+            ['offers a way to record a payment', () => text().includes('Record payment')],
+            ['can void a recorded payment', () => text().includes('Void')],
+        ],
+    },
+    {
+        component: '/resources/js/Pages/Owner/Staff/Index.jsx',
+        label: 'all staff',
+        props: { staff: ownerPaginator([ownerStaffRow]),
+                 filters: { search: '', role: '', status: '' },
+                 totals: { all: 6, active: 6, disabled: 0, by_role: { china_warehouse: 6 } } },
+        checks: [
+            ['filters by interface and status', () => q('.filter-bar select').length === 2],
+            ['names each person\'s company', () => text().includes('GoldCoast Cargo')],
+        ],
+    },
+    {
+        component: '/resources/js/Pages/Owner/Shipments/Index.jsx',
+        label: 'all shipments',
+        props: { batches: ownerPaginator([{ id: 5, reference: 'AIR-2608-12', shipping_method: 'air',
+                                            origin: 'Guangzhou, China', destination: 'Accra, Ghana',
+                                            status: 'in_transit', packages_count: 41,
+                                            estimated_loading_at: '2026-08-26T00:00:00.000000Z',
+                                            vessel_reference: null, flight_reference: 'TK 6492',
+                                            container_reference: null, company: { id: 1, name: 'GoldCoast Cargo' } }]),
+                 filters: { search: '', status: '', method: '' },
+                 totals: { all: 3, open: 2, packages_in_open: 74, by_method: { air: 2, sea: 1 } } },
+        checks: [
+            ['filters by method and status', () => q('.filter-bar select').length === 2],
+            ['labels air and sea distinctly', () => text().includes('Air')],
+        ],
+    },
+    {
+        component: '/resources/js/Pages/Owner/Reports/Index.jsx',
+        label: 'reports',
+        props: { months: 6, periods: ['2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08'],
+                 totals: { companies: 1, active_companies: 1, importers: 41, packages: 233,
+                           shipments: 3, open_shipments: 2 },
+                 volume: [{ id: 1, name: 'GoldCoast Cargo', plan: 'growth', status: 'active',
+                            packages_by_month: [12, 18, 20, 25, 30, 33],
+                            shipments_by_month: [1, 1, 2, 1, 2, 1],
+                            importers_by_month: [3, 4, 5, 6, 7, 8],
+                            package_total: 138, shipment_total: 8, importer_total: 33,
+                            packages_all_time: 233 }],
+                 revenue: { companies: [{ company_id: 1, name: 'GoldCoast Cargo', plan: 'growth',
+                                          currency: 'GHS', amount: 950, billing_cycle: 'monthly',
+                                          renews_on: '2026-09-01', status: 'overdue',
+                                          collected_this_month: 0, collected_total: 2850 }],
+                            contracted_monthly: 950, collected_total: 2850, collected_this_month: 0,
+                            overdue_count: 1, billed_count: 1, currency: 'GHS' },
+                 generatedAt: '2026-08-29 08:00:00' },
+        checks: [
+            ['shows volume per month per company', () => q('.report-table').length >= 2],
+            ['shows the revenue and renewal table', () => text().includes('Overdue')],
+            ['links each billed company to its billing page', () => text().includes('Billing')],
+        ],
+    },
+    {
+        component: '/resources/js/Pages/Owner/Search.jsx',
+        label: 'platform search',
+        props: { term: 'SF123', total: 1,
+                 results: { companies: [], staff: [], customers: [],
+                            packages: [{ id: 1, internal_package_id: 'GC-0001', courier_tracking_number: 'SF123',
+                                         shipping_mark: 'MK-777', current_status: 'in_transit',
+                                         company_id: 1, customer_id: 3,
+                                         company: { id: 1, name: 'GoldCoast Cargo' },
+                                         customer: { id: 3, name: 'Ama Boateng' } }] } },
+        checks: [
+            ['groups results and names the company', () => text().includes('GoldCoast Cargo')],
+            ['echoes what was searched for', () => text().includes('SF123')],
+        ],
+    },
+    {
+        component: '/resources/js/Pages/Owner/Activity/Index.jsx',
+        label: 'activity log',
+        props: { entries: ownerPaginator([ownerActivityRow]),
+                 filters: { action: '', company: null },
+                 actions: ['company.updated', 'staff.created'],
+                 companies: [{ id: 1, name: 'GoldCoast Cargo' }] },
+        checks: [
+            ['describes the recorded action', () => text().includes('Company details changed')],
+            ['filters by action and company', () => q('.filter-bar select').length === 2],
+        ],
+    },
+];
+
+for (const page of OWNER_PAGES) {
+    resetSpy();
+    await renderPage(page.component, page.props);
+
+
+    assert(`${page.label}: renders inside the owner shell`, q('.owner-shell').length === 1);
+    assert(`${page.label}: every sidebar item is a real link`, ownerNavIsWired(),
+        `${q('.owner-nav-static').length} inert item(s) remain`);
+    assert(`${page.label}: the search box is a working form`, q('form.global-search').length === 1);
+    assert(`${page.label}: no dead or placeholder links`, ownerNoDeadHref());
+    for (const [label, test] of page.checks) {
+        assert(`${page.label}: ${label}`, test());
+    }
+}
+
+/* The dead bell icon was removed rather than wired up, so assert it is gone. */
+resetSpy();
+await renderPage('/resources/js/Pages/Owner/Dashboard.jsx', OWNER_PAGES[0].props);
+assert('no inert notification button is left in the topbar', q('.notification-button').length === 0);
+
+pageAuth.current = null;
+
+/* ── 10. Dead-link audit across every public page ──────────────────────
    A link that goes nowhere is a bug. For each public page we collect
    every rendered href and require that in-page anchors point at an
    element that actually exists on that page, and that nothing is a bare

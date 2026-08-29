@@ -153,6 +153,31 @@ const ROUTE_MAP = {
     'customer.logout': '/?p=login',
     'staff.login': '/?p=welcome',
     'owner.login': '/?p=welcome',
+
+    /* Control panel. The checker only needs each name to resolve to a
+       distinct, non-empty URL so dead links can be detected. */
+    'owner.dashboard': '/control/dashboard',
+    'owner.companies.index': '/control/companies',
+    'owner.companies.show': '/control/companies/1',
+    'owner.companies.edit': '/control/companies/1/edit',
+    'owner.companies.update': '/control/companies/1',
+    'owner.companies.toggle': '/control/companies/1/toggle',
+    'owner.staff.index': '/control/staff',
+    'owner.staff.store': '/control/companies/1/staff',
+    'owner.staff.toggle': '/control/staff/2/toggle',
+    'owner.staff.reset': '/control/staff/2/reset-password',
+    'owner.staff.preview': '/control/staff/2/preview',
+    'owner.customers.preview': '/control/customers/3/preview',
+    'owner.shipments.index': '/control/shipments',
+    'owner.reports.index': '/control/reports',
+    'owner.search': '/control/search',
+    'owner.activity.index': '/control/activity',
+    'owner.billing.show': '/control/companies/1/billing',
+    'owner.billing.subscription': '/control/companies/1/billing/subscription',
+    'owner.billing.payments.store': '/control/companies/1/billing/payments',
+    'owner.billing.payments.toggle': '/control/billing/payments/4/toggle',
+    'owner.integrations.whatsapp': '/control/integrations/whatsapp',
+    'profile.edit': '/control/profile',
 };
 
 /** Stand in for Ziggy's `route()` helper, which Laravel injects globally. */

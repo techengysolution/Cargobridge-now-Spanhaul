@@ -118,7 +118,7 @@ this on every run.
 
 ## 6. Deploying
 
-Frontend-only, so the established pattern applies (HANDOVER.md §7):
+Frontend-only, so the established pattern applies (HANDOVER.md §6):
 
 1. `npm ci && npm run build`
 2. Package `public/build` with `deploy/apply-frontend-update.php`

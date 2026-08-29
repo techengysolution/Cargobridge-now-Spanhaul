@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 /*
- * CargoBridge — complete public-website deployment.
+ * Spanhaul — complete public-website deployment.
  *
- * Upload CargoBridge-Complete-Update.zip to
+ * Upload the Spanhaul update ZIP to
  * cargo.techengysolutions.com/public_html, extract it there, then open
  * /website-redesign/apply.php in the browser.
  *
@@ -24,7 +24,14 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 header("Content-Security-Policy: default-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");
 
-const ZIP_NAME = 'CargoBridge-Complete-Update.zip';
+/**
+ * Release packages to delete from the web folder once the update is applied.
+ *
+ * Matched by pattern rather than one exact name: the package has been renamed
+ * as the product was rebranded, and a hardcoded name left the previous ZIP
+ * sitting in a public web folder after a successful install.
+ */
+const ZIP_PATTERNS = ['Spanhaul-*.zip', 'CargoBridge-*.zip'];
 
 $error = null;
 $updated = [];
@@ -173,7 +180,7 @@ try {
     }
 
     if (! is_dir($appRoot)) {
-        throw new RuntimeException('The CargoBridge application folder could not be found at '.$appRoot.'.');
+        throw new RuntimeException('The Spanhaul application folder could not be found at '.$appRoot.'.');
     }
 
     if (! is_dir($sourceApp)) {
@@ -254,9 +261,19 @@ foreach (['control.techengysolutions.com', 'staff.techengysolutions.com', 'track
 
     /* ── 5. Clean up ─────────────────────────────────────────────── */
 
+    $removedPackages = 0;
     foreach ([dirname(__DIR__, 3), dirname(__DIR__, 2), dirname(__DIR__)] as $folder) {
-        @unlink($folder.'/'.ZIP_NAME);
+        foreach (ZIP_PATTERNS as $pattern) {
+            foreach (glob($folder.'/'.$pattern) ?: [] as $package) {
+                if (is_file($package) && @unlink($package)) {
+                    $removedPackages++;
+                }
+            }
+        }
     }
+    $notes[] = $removedPackages
+        ? 'Removed '.$removedPackages.' uploaded package file(s) from the web folder.'
+        : 'No uploaded package file was left behind.';
 
     // Keep the confirmation page. Everything else in this folder is removed,
     // but check.php is copied up into public_html so one upload and one
@@ -273,7 +290,7 @@ foreach (['control.techengysolutions.com', 'staff.techengysolutions.com', 'track
 }
 ?>
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CargoBridge Update</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f3f6fa;color:#172235;font-family:Arial,sans-serif}.card{width:min(620px,100%);padding:30px;background:#fff;border:1px solid #dfe5ed;border-radius:13px;box-shadow:0 18px 55px rgba(18,35,58,.12);text-align:center}.icon{width:52px;height:52px;margin:0 auto 14px;display:grid;place-items:center;border-radius:50%;background:#e8f7f1;color:#087653;font-size:24px;font-weight:800}.error .icon{background:#fff0f0;color:#c0373e}h1{font-size:22px;margin:0 0 8px}p{color:#69768a;font-size:13px;line-height:1.6;margin:0 0 14px}ul{margin:0 0 16px;padding:0;list-style:none;color:#3c4a5f;font-size:12.5px}li{margin:4px 0}a{display:inline-flex;align-items:center;height:42px;padding:0 18px;background:#2563eb;color:#fff;border-radius:7px;text-decoration:none;font-size:12px;font-weight:800;margin:4px}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.small{font-size:11.5px;color:#8b96a5}</style></head><body><main class="card <?= $error ? 'error' : '' ?>">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spanhaul Update</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f3f6fa;color:#172235;font-family:Arial,sans-serif}.card{width:min(620px,100%);padding:30px;background:#fff;border:1px solid #dfe5ed;border-radius:13px;box-shadow:0 18px 55px rgba(18,35,58,.12);text-align:center}.icon{width:52px;height:52px;margin:0 auto 14px;display:grid;place-items:center;border-radius:50%;background:#e8f7f1;color:#087653;font-size:24px;font-weight:800}.error .icon{background:#fff0f0;color:#c0373e}h1{font-size:22px;margin:0 0 8px}p{color:#69768a;font-size:13px;line-height:1.6;margin:0 0 14px}ul{margin:0 0 16px;padding:0;list-style:none;color:#3c4a5f;font-size:12.5px}li{margin:4px 0}a{display:inline-flex;align-items:center;height:42px;padding:0 18px;background:#2563eb;color:#fff;border-radius:7px;text-decoration:none;font-size:12px;font-weight:800;margin:4px}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.small{font-size:11.5px;color:#8b96a5}</style></head><body><main class="card <?= $error ? 'error' : '' ?>">
 <div class="icon"><?= $error ? '!' : '&#10003;' ?></div>
 <h1><?= $error ? 'Update could not finish' : 'Update complete' ?></h1>
 <p><?= htmlspecialchars($error ?: 'Website, portal separation and legal pages are live. Published to:', ENT_QUOTES, 'UTF-8') ?></p>

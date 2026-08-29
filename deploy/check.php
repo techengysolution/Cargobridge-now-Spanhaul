@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 /*
- * CargoBridge — deployment check (READ ONLY).
+ * Spanhaul — deployment check (READ ONLY).
  *
  * Upload this single file to:
  *     domains > cargo.techengysolutions.com > public_html
@@ -182,7 +182,7 @@ $verdict = $bad === 0
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>CargoBridge — deployment check</title>
+<title>Spanhaul — deployment check</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:28px 18px;background:#f3f6fa;color:#172235;font-family:Arial,Helvetica,sans-serif;line-height:1.5}
@@ -208,7 +208,7 @@ code{background:#eef2f7;padding:1px 5px;border-radius:4px;font-size:12px}
 </head>
 <body>
 <main>
-    <h1>CargoBridge — deployment check</h1>
+    <h1>Spanhaul — deployment check</h1>
     <p class="sub">Read only. This page changes nothing on your server. Checked at <?= date('j F Y, H:i') ?>.</p>
 
     <div class="verdict <?= $bad === 0 ? 'good' : 'bad' ?>"><?= htmlspecialchars($verdict, ENT_QUOTES, 'UTF-8') ?></div>

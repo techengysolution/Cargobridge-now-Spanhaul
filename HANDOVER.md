@@ -3,7 +3,10 @@
 **Owner / operator:** Techengy Solutions (the user is **non-technical** — write for a lay reader)
 **Product:** **Spanhaul** — multi-company shipment visibility for goods moving China → Ghana, expanding to other corridors later
 **Last updated:** 29 August 2026
-**Verified at commit:** `4aa9160` — `php artisan test` → **125 passed (631 assertions)**; `node preview/render-check.mjs` → **73/73 checks, 152 links, 0 dead**
+**Head commit:** `ec9a9bf` (documentation only — no application code changed from `4aa9160`)
+**Last verified:** 29 Aug 2026 — `php artisan test` → **125 passed (631 assertions)**;
+`node preview/render-check.mjs` → **73/73 checks, 152 links, 0 dead**. Both were re-run after these
+documentation edits and returned the same result.
 
 > **Start here.** This file is the single current handover. Anything in
 > `docs/PRODUCT-AND-DEVELOPER-HANDOVER.md`, `DESIGN-HANDOVER.md` or `START-HERE.md` is older and
@@ -30,7 +33,7 @@ TechEngy.
 | `https://spanhaul.techengysolutions.com` | Service address (customer-facing app) | HTTP 200 ✅ |
 | `https://cargo.techengysolutions.com` | Legacy — forwards to spanhaul; **the app code lives here** | Live, see §4 |
 | `https://techengysolutions.com` | Techengy's main website (materials / smart home / solar) | HTTP 200 ✅ |
-| `https://github.com/techengysolution/cargobridge-platform` | Private source repo | Pushed to `4aa9160` |
+| `https://github.com/techengysolution/cargobridge-platform` | Private source repo | Pushed to `ec9a9bf` |
 
 **DNS note:** spanhaul resolves globally to `209.159.152.235`. If the user reports "site can't be
 reached", it is stale local DNS on their machine, not the server. Fix: `ipconfig /flushdns`, or test

@@ -111,8 +111,11 @@ upload to a portal's `public_html`; extract; open `/apply.php` in the browser on
 loops the five portals (control, staff, track, spanhaul, cargo), rewrites each `index.php` front
 controller, runs `artisan migrate --force`, clears Laravel caches, then deletes itself.
 
-Current package: **`~/Spanhaul-Full-Update.zip`** (contains the staff-login native-POST fix and the
-es2015 old-phone build). It has **not** been applied yet.
+Current package: **`~/Spanhaul-Full-Update.zip`** — rebuilt 29 Aug 2026 at commit `7378c1d`.
+It contains the compiled frontend plus the 39 app-side files that changed since the last release,
+including the new billing migration. Opening `apply.php` in the browser copies the build to all five
+portals, copies the app files, runs `artisan migrate --force` (which creates the three new tables),
+clears Laravel caches and deletes itself. It has **not** been applied yet.
 
 Also pending on the server: **`~/set-domains.php`** — the user renamed it to `set-domains (1).php`,
 which 404s. It needs renaming back and running.
@@ -195,7 +198,7 @@ Full requirements, including the Ghana-specific blockers, are in
 ## 11. Control portal: what was added on 29 Aug 2026
 
 `docs/CONTROL-PORTAL-AUDIT.md` records the audit that prompted this work and is now marked
-addressed. Summary of what exists now:
+addressed — all four batches are done. Summary of what exists now:
 
 **Pages that did not exist before**
 

@@ -47,6 +47,8 @@ class CustomerPortalController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:40'],
+            'pin' => ['required', 'digits_between:4,8'],
+            'pin_confirmation' => ['required', 'same:pin'],
         ]);
 
         $digits = preg_replace('/\D+/', '', $data['phone']);
@@ -69,10 +71,11 @@ class CustomerPortalController extends Controller
                 'communication_consent' => true,
                 'consent_recorded_at' => now(),
                 'is_active' => true,
+                'pin_hash' => Hash::make($data['pin']),
             ]);
         }
 
-        return redirect()->route('customer.login')->with('status', "Welcome! You're linked to {$company->name}. Enter your phone number to get your login code.");
+        return redirect()->route('customer.login')->with('status', "Welcome! You're linked to {$company->name}. Sign in with your phone number and your PIN.");
     }
 
     public function login(): Response
@@ -91,10 +94,15 @@ class CustomerPortalController extends Controller
 
         // While WhatsApp is not linked, the code is delivered on the next
         // screen — the app is the channel, so sign-in never depends on Meta.
+        // BUT an on-screen code is visible to anyone who knows the number, so
+        // once the importer has chosen a PIN, the PIN is the only way in and
+        // no code is issued. Codes remain for first-time setup and for the
+        // WhatsApp era.
         $whatsappLive = $this->whatsappIsLive();
+        $hasPin = $this->customersForPhone($digits)->get()->contains(fn ($customer) => filled($customer->pin_hash));
 
         // Always show the same response to avoid revealing whether a phone is registered.
-        if ($customer) {
+        if ($customer && (! $hasPin || $whatsappLive)) {
             CustomerAccessCode::where('phone', $digits)->whereNull('used_at')->delete();
             $code = (string) random_int(100000, 999999);
             CustomerAccessCode::create([
@@ -126,10 +134,13 @@ class CustomerPortalController extends Controller
             }
         }
         $request->session()->put('otp_phone', $digits);
+        $request->session()->forget('pin_attempts');
 
-        return redirect()->route('customer.verify')->with('status', $whatsappLive
-            ? 'If this phone is registered, a six-digit code has been sent by WhatsApp.'
-            : 'Your six-digit code is on the next screen — WhatsApp is not linked yet.');
+        return redirect()->route('customer.verify')->with('status', $hasPin && ! $whatsappLive
+            ? 'Enter your PIN on the next screen. Forgot it? Your shipping company can reset it.'
+            : ($whatsappLive
+                ? 'If this phone is registered, a six-digit code has been sent by WhatsApp.'
+                : 'Your six-digit code is on the next screen — WhatsApp is not linked yet.'));
     }
 
     public function verify(): Response
@@ -151,10 +162,13 @@ class CustomerPortalController extends Controller
             }
         }
 
+        $hasPin = $phone ? $this->customersForPhone($phone)->get()->contains(fn ($customer) => filled($customer->pin_hash)) : false;
+
         return Inertia::render('Customer/Auth/Verify', [
             'phone' => $phone,
             'status' => session('status'),
             'previewCode' => session('otp_preview'),
+            'hasPin' => $hasPin,
             'branding' => $branding,
         ]);
     }
@@ -168,11 +182,18 @@ class CustomerPortalController extends Controller
             if ($access) { $access->increment('attempts'); }
             return back()->withErrors(['code' => 'The code is incorrect or expired. Request a new code.']);
         }
+        $customers = $this->customersForPhone($phone)->get();
+
+        if ($customers->contains(fn ($customer) => filled($customer->pin_hash)) && ! $this->whatsappIsLive()) {
+            return back()->withErrors(['code' => 'This account signs in with a PIN now. Use your PIN, or ask your shipping company to reset it.']);
+        }
+
         $access->update(['used_at' => now()]);
         $request->session()->regenerate();
         $request->session()->put('customer_phone_digits', $phone);
-        $this->customersForPhone($phone)->update(['last_login_at' => now()]);
-        return redirect()->route('customer.dashboard');
+        $customers->each(fn ($customer) => $customer->update(['last_login_at' => now()]));
+
+        return $this->finishCustomerLogin($request, $customers->contains(fn ($customer) => blank($customer->pin_hash)));
     }
 
     public function dashboard(Request $request): Response
@@ -205,6 +226,72 @@ class CustomerPortalController extends Controller
                 'completed' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->whereIn('current_status', ['delivered', 'collected'])->count(),
             ],
         ]);
+    }
+
+    public function loginWithPin(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['pin' => ['required', 'digits_between:4,8']]);
+        $phone = (string) $request->session()->get('otp_phone');
+
+        if ((int) $request->session()->get('pin_attempts', 0) >= 5) {
+            return back()->withErrors(['pin' => 'Too many tries. Ask your shipping company to reset your PIN.']);
+        }
+
+        $customers = $this->customersForPhone($phone)->get();
+        $match = $customers->first(fn ($customer) => filled($customer->pin_hash) && Hash::check($data['pin'], $customer->pin_hash));
+
+        if (! $match) {
+            $request->session()->increment('pin_attempts');
+            return back()->withErrors(['pin' => 'That PIN is not right.']);
+        }
+
+        $request->session()->forget('pin_attempts');
+        $request->session()->regenerate();
+        $request->session()->put('customer_phone_digits', $phone);
+        $customers->each(fn ($customer) => $customer->update(['last_login_at' => now()]));
+
+        return $this->finishCustomerLogin($request, false);
+    }
+
+    public function setPinForm(): Response
+    {
+        return Inertia::render('Customer/Auth/SetPin', ['status' => session('status')]);
+    }
+
+    public function setPin(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'pin' => ['required', 'digits_between:4,8'],
+            'pin_confirmation' => ['required', 'same:pin'],
+        ]);
+        $phone = (string) $request->session()->get('customer_phone_digits');
+        abort_unless($phone !== '', 403);
+
+        $this->customersForPhone($phone)->update(['pin_hash' => Hash::make($data['pin'])]);
+        $request->session()->forget('customer_needs_pin');
+
+        return $this->finishCustomerLogin($request, false)->with('status', 'PIN saved. From now on you sign in with your phone number and this PIN.');
+    }
+
+    /**
+     * Common end of every successful customer login: remember this device
+     * for 30 days so a returning importer is not asked to sign in again, and
+     * route first-timers through PIN setup.
+     */
+    private function finishCustomerLogin(Request $request, bool $needsPin): RedirectResponse
+    {
+        $phone = (string) $request->session()->get('customer_phone_digits');
+
+        if ($needsPin) {
+            $request->session()->put('customer_needs_pin', true);
+            return redirect()->route('customer.set-pin')->withCookie(
+                cookie('importer_remember', $phone, 60 * 24 * 30)
+            );
+        }
+
+        return redirect()->route('customer.dashboard')->withCookie(
+            cookie('importer_remember', $phone, 60 * 24 * 30)
+        );
     }
 
     /** WhatsApp only becomes the channel once it is switched on AND configured. */
@@ -248,9 +335,9 @@ class CustomerPortalController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
-        $request->session()->forget(['customer_phone_digits', 'customer_id']);
+        $request->session()->forget(['customer_phone_digits', 'customer_id', 'customer_needs_pin', 'otp_phone']);
         $request->session()->regenerateToken();
-        return redirect()->route('customer.login');
+        return redirect()->route('customer.login')->withoutCookie('importer_remember');
     }
 
     private function portalCustomers(Request $request)

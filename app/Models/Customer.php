@@ -12,7 +12,7 @@ class Customer extends Model
 {
     use BelongsToCompany, HasFactory;
 
-    protected $fillable = ['company_id', 'customer_code', 'name', 'phone', 'whatsapp_number', 'email', 'preferred_channels', 'communication_consent', 'consent_recorded_at', 'last_login_at', 'is_active', 'notes', 'shipping_mark'];
+    protected $fillable = ['company_id', 'customer_code', 'name', 'phone', 'whatsapp_number', 'email', 'preferred_channels', 'communication_consent', 'consent_recorded_at', 'last_login_at', 'is_active', 'notes', 'shipping_mark', 'pin_hash'];
 
     protected function casts(): array
     {

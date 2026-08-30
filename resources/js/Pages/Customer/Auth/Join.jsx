@@ -1,11 +1,13 @@
 import { Head, useForm } from '@inertiajs/react';
-import { ArrowRight, ShieldCheck, Smartphone } from 'lucide-react';
+import { ArrowRight, KeyRound, ShieldCheck, Smartphone } from 'lucide-react';
 import FormField from '@/Components/FormField';
 
 /* Importer self-onboarding via a company's invite link. The importer is
-   created under THIS company, so there is never a wrong-company match. */
+   created under THIS company, so there is never a wrong-company match.
+   They choose a personal PIN here; it is what signs them in, so knowing
+   their phone number alone is never enough. */
 export default function Join({ company }) {
-    const form = useForm({ name: '', phone: '' });
+    const form = useForm({ name: '', phone: '', pin: '', pin_confirmation: '' });
     const submit = event => { event.preventDefault(); form.post(route('customer.join.store', company.id)); };
     const brand = company.brand_color || '#2563eb';
 
@@ -25,7 +27,11 @@ export default function Join({ company }) {
                     </div>
 
                     <h1>Link your shipments</h1>
-                    <p>Enter your name and the phone number you use with {company.name}. You'll sign in with a one-time code and see all your shipments with this company.</p>
+                    <p>
+                        Enter your name, the phone number you use with {company.name}, and choose a
+                        personal PIN. You'll sign in with that phone number and PIN, and see all your
+                        shipments with this company.
+                    </p>
 
                     <form onSubmit={submit} className="join-form">
                         <FormField label="Full name" required error={form.errors.name}>
@@ -34,13 +40,20 @@ export default function Join({ company }) {
                         <FormField label="Phone / WhatsApp number" required error={form.errors.phone}>
                             <input value={form.data.phone} onChange={event => form.setData('phone', event.target.value)} placeholder="+233 24 000 0000" inputMode="tel" />
                         </FormField>
+                        <FormField label="Choose your PIN (4–8 digits)" required error={form.errors.pin}>
+                            <input value={form.data.pin} onChange={event => form.setData('pin', event.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="e.g. 4821" inputMode="numeric" autoComplete="new-password" />
+                        </FormField>
+                        <FormField label="Repeat your PIN" required error={form.errors.pin_confirmation}>
+                            <input value={form.data.pin_confirmation} onChange={event => form.setData('pin_confirmation', event.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="Same PIN again" inputMode="numeric" autoComplete="new-password" />
+                        </FormField>
                         <button type="submit" className="cb-btn cb-btn-block" style={{ background: brand, borderColor: brand, color: '#fff' }} disabled={form.processing}>
                             {form.processing ? 'Linking…' : <>Continue <ArrowRight size={17} /></>}
                         </button>
                     </form>
 
                     <div className="join-assurance">
-                        <span><Smartphone size={15} /> Sign-in is by one-time code — no password.</span>
+                        <span><KeyRound size={15} /> Only your phone + your PIN can open your account.</span>
+                        <span><Smartphone size={15} /> One account per company, same phone number, your own mark at each.</span>
                         <span><ShieldCheck size={15} /> Only your shipments with {company.name} are visible to you.</span>
                     </div>
                 </div>

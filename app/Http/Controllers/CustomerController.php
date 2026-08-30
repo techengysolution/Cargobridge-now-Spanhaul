@@ -73,6 +73,20 @@ class CustomerController extends Controller
      * Deactivating an importer keeps their shipment history intact but stops
      * portal access and notifications. Used when a customer leaves.
      */
+    /**
+     * An importer who forgets their PIN asks their shipping company, the way
+     * they would in person. Staff set a temporary one; the importer is asked
+     * nothing else — the PIN simply works.
+     */
+    public function resetPin(Request $request, Customer $customer): RedirectResponse
+    {
+        $data = $request->validate(['pin' => ['required', 'digits_between:4,8']]);
+
+        $customer->update(['pin_hash' => \Illuminate\Support\Facades\Hash::make($data['pin'])]);
+
+        return back()->with('success', "New PIN saved for {$customer->name}. Tell them securely — it signs them in.");
+    }
+
     public function toggle(Request $request, Customer $customer): RedirectResponse
     {
         abort_unless($customer->company_id === $request->user()->company_id, 403);

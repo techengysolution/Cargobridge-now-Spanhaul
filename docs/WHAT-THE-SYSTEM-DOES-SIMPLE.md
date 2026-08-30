@@ -40,10 +40,12 @@ Ghana.** Three groups of people use it:
    newest first — exactly as it will read when WhatsApp is linked later.
    No chasing, no phone calls.
 
-   None of this needs WhatsApp or a password: signing in is the buyer's
-   phone number plus a one-time code shown on the screen, and the portal
-   then shows exactly the companies that phone number is linked to — each
-   with its own address and the buyer's own mark there.
+   None of this needs WhatsApp: signing in is the buyer's phone number plus
+   a personal PIN they chose when joining — knowing the phone number alone
+   opens nothing. The device is remembered for 30 days, so a returning buyer
+   is not asked to sign in every visit. The portal then shows exactly the
+   companies that phone number is linked to — each with its own address and
+   the buyer's own mark there.
 10. Anyone who has the tracking number can check a box on a public page,
     without seeing the buyer's name or phone number.
 

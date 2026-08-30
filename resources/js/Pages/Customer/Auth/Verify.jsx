@@ -22,8 +22,9 @@ import { CargobridgeLogo, publicRoute } from '@/Components/PublicSite';
 const LENGTH = 6;
 const EMPTY = Array(LENGTH).fill('');
 
-export default function Verify({ phone, status, previewCode, branding = null }) {
+export default function Verify({ phone, status, previewCode, hasPin = false, branding = null }) {
     const { post, processing, errors, clearErrors } = useForm({ code: '' });
+    const pinForm = useForm({ pin: '' });
 
     // Positional slots so a box in the middle can be edited without the
     // remaining digits shifting underneath the user.
@@ -85,12 +86,15 @@ export default function Verify({ phone, status, previewCode, branding = null }) 
                             <strong style={{ color: branding.brand_color || '#fff' }}>{branding.name}</strong>
                         </div>
                     )}
-                    <span className="cb-eyebrow cb-eyebrow-on-dark">One-time verification</span>
-                    <h2 className="cb-h2">Check your <span className="cb-mark">WhatsApp.</span></h2>
+                    <span className="cb-eyebrow cb-eyebrow-on-dark">{hasPin ? 'PIN verification' : 'One-time verification'}</span>
+                    <h2 className="cb-h2">{hasPin ? <>Enter your <span className="cb-mark">PIN.</span></> : <>Check your <span className="cb-mark">WhatsApp.</span></>}</h2>
                     <p>
-                        We sent a six-digit code to the number
-                        {lastFour ? <> ending in <strong style={{ color: '#fff' }}> {lastFour}</strong></> : ' on file'}.
-                        It expires after ten minutes.
+                        {hasPin
+                            ? <>Your account is protected by your personal PIN. Enter it for the number
+                               {lastFour ? <> ending in <strong style={{ color: '#fff' }}> {lastFour}</strong></> : ' on file'}.</>
+                            : <>We sent a six-digit code to the number
+                               {lastFour ? <> ending in <strong style={{ color: '#fff' }}> {lastFour}</strong></> : ' on file'}.
+                               It expires after ten minutes.</>}
                     </p>
 
                     <ul className="cb-auth-points">
@@ -148,6 +152,35 @@ export default function Verify({ phone, status, previewCode, branding = null }) 
                         </div>
                     )}
 
+                    {hasPin && (
+                        <form onSubmit={event => { event.preventDefault(); pinForm.post(publicRoute('customer.login-pin')); }} className="cb-col" style={{ gap: 18 }} noValidate>
+                            <div className="cb-field">
+                                <span className="cb-field-label">Your PIN (4–8 digits)</span>
+                                <input
+                                    type="password"
+                                    inputMode="numeric"
+                                    autoComplete="current-password"
+                                    value={pinForm.data.pin}
+                                    onChange={event => pinForm.setData('pin', event.target.value.replace(/\D/g, '').slice(0, 8))}
+                                    placeholder="••••"
+                                    autoFocus
+                                />
+                                {pinForm.errors.pin && (
+                                    <span className="cb-alert cb-alert-error" role="alert">
+                                        <Info size={16} /> <span>{pinForm.errors.pin}</span>
+                                    </span>
+                                )}
+                                <span className="cb-otp-note">
+                                    Forgot your PIN? Your shipping company can set a new one for you.
+                                </span>
+                            </div>
+                            <button className="cb-btn cb-btn-gold cb-btn-lg cb-btn-block" type="submit" disabled={pinForm.processing || pinForm.data.pin.length < 4}>
+                                {pinForm.processing ? 'Checking…' : <>Open my shipments <ArrowRight size={17} /></>}
+                            </button>
+                        </form>
+                    )}
+
+                    {!hasPin && (
                     <form onSubmit={submit} className="cb-col" style={{ gap: 18 }} noValidate>
                         <div className="cb-field">
                             <span className="cb-field-label" id="cb-otp-label">Six-digit code</span>
@@ -208,13 +241,16 @@ export default function Verify({ phone, status, previewCode, branding = null }) 
                             {processing ? 'Verifying…' : <>Open my shipments <ArrowRight size={17} /></>}
                         </button>
                     </form>
+                    )}
 
+                    {!hasPin && (
                     <div className="cb-auth-alt">
                         <span>Didn’t get the code after a few minutes?</span>
                         <Link className="cb-link" href={publicRoute('customer.login')}>
                             <MessageCircle size={15} /> Send a new code <ArrowRight size={15} />
                         </Link>
                     </div>
+                    )}
                 </div>
             </main>
         </div>

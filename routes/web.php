@@ -53,8 +53,11 @@ Route::domain($customerDomain)->group(function () {
     Route::post('/request-code', [CustomerPortalController::class, 'requestCode'])->middleware('throttle:5,1')->name('customer.request-code');
     Route::get('/verify', [CustomerPortalController::class, 'verify'])->name('customer.verify');
     Route::post('/verify', [CustomerPortalController::class, 'confirmCode'])->middleware('throttle:10,1')->name('customer.confirm-code');
+    Route::post('/login-pin', [CustomerPortalController::class, 'loginWithPin'])->middleware('throttle:10,1')->name('customer.login-pin');
 
     Route::middleware('customer.auth')->group(function () {
+        Route::get('/set-pin', [CustomerPortalController::class, 'setPinForm'])->name('customer.set-pin');
+        Route::post('/set-pin', [CustomerPortalController::class, 'setPin'])->name('customer.set-pin.store');
         Route::get('/dashboard', [CustomerPortalController::class, 'dashboard'])->name('customer.dashboard');
         Route::post('/packages', [CustomerPortalController::class, 'registerPackage'])->name('customer.packages.store');
         Route::post('/problems', [CustomerPortalController::class, 'reportProblem'])->name('customer.problems.store');
@@ -124,6 +127,7 @@ Route::domain($staffDomain)->group(function () {
                 // contact details, without TechEngy touching the database.
                 Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
                 Route::post('/customers/{customer}/toggle', [CustomerController::class, 'toggle'])->name('customers.toggle');
+                Route::post('/customers/{customer}/pin', [CustomerController::class, 'resetPin'])->name('customers.pin.reset');
                 Route::get('/company-settings', [CompanySettingsController::class, 'edit'])->name('company.settings.edit');
                 Route::put('/company-settings', [CompanySettingsController::class, 'update'])->name('company.settings.update');
                 Route::post('/company-settings/warehouses', [CompanySettingsController::class, 'storeWarehouse'])->name('company.warehouses.store');

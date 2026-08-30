@@ -234,6 +234,18 @@ assert('sends the assembled six-digit code', spy.submitted[0]?.data?.code === CO
 
 /* ── 7. OTP paste + backspace ──────────────────────────────────────── */
 
+console.log('\nCustomer/Auth — PIN protection and first-time setup');
+await renderPage('/resources/js/Pages/Customer/Auth/Verify.jsx', {
+    phone: '233240000000', status: null, previewCode: null, hasPin: true, branding: null,
+});
+assert('an account with a PIN is asked for the PIN, not a code', text().includes('Your PIN'));
+await renderPage('/resources/js/Pages/Customer/Auth/SetPin.jsx', { status: null });
+assert('first-time importers choose a PIN that protects the account', text().includes('Choose your PIN'));
+await renderPage('/resources/js/Pages/Customer/Auth/Join.jsx', {
+    company: { id: 3, name: 'GoldCoast Cargo', brand_color: '#1d4ed8', logo_data: null },
+});
+assert('joining asks the importer to choose their PIN', text().includes('Choose your PIN (4–8 digits)'));
+
 console.log('\nCustomer/Auth/Verify.jsx — paste and backspace');
 resetSpy();
 await renderPage('/resources/js/Pages/Customer/Auth/Verify.jsx', buildPage('?p=verify').props);

@@ -104,7 +104,9 @@ class MultiPortalAccessTest extends TestCase
         $code = session('otp_preview');
         $this->assertNotEmpty($code);
 
-        $this->post(route('customer.confirm-code'), ['code' => $code])->assertRedirect(route('customer.dashboard'));
+        $this->post(route('customer.confirm-code'), ['code' => $code])->assertRedirect(route('customer.set-pin'));
+        $this->post(route('customer.set-pin.store'), ['pin' => '4821', 'pin_confirmation' => '4821'])
+            ->assertRedirect(route('customer.dashboard'));
         $this->get(route('customer.dashboard'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('Customer/Dashboard')->where('customer.name', $customer->name));
         $this->get(route('dashboard'))->assertRedirect('https://'.config('portals.staff_domain').'/login');

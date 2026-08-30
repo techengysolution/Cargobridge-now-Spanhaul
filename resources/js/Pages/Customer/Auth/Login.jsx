@@ -19,9 +19,7 @@ import { CargobridgeLogo, publicRoute } from '@/Components/PublicSite';
 export default function Login({ status, whatsappLive = false }) {
     const POINTS = [
         { icon: ShieldCheck, text: 'Only your own packages are ever visible to you.' },
-        { icon: Smartphone, text: whatsappLive
-            ? 'No password to remember — the code arrives on WhatsApp.'
-            : 'No password to remember — your code appears on the next screen. WhatsApp links in later.' },
+        { icon: Smartphone, text: 'Sign in with your phone number and your personal PIN — knowing the number alone opens nothing.' },
         { icon: Clock3, text: 'Codes expire after ten minutes and work only once.' },
     ];
     const { data, setData, post, processing, errors } = useForm({ phone: '' });
@@ -35,7 +33,7 @@ export default function Login({ status, whatsappLive = false }) {
         <div className="cb-site cb-auth">
             <Head>
                 <title>Customer sign in</title>
-                <meta name="description" content="Sign in to your Spanhaul shipments with a one-time WhatsApp code. No password needed." />
+                <meta name="description" content="Sign in to your Spanhaul shipments with your phone number and personal PIN." />
             </Head>
 
             {/* ── Brand panel ─────────────────────────────────────── */}
@@ -46,9 +44,8 @@ export default function Login({ status, whatsappLive = false }) {
                     <span className="cb-eyebrow cb-eyebrow-on-dark">Customer portal</span>
                     <h2 className="cb-h2">All your shipments. <span className="cb-mark">One simple view.</span></h2>
                     <p>
-                        Use the phone number your shipping company has on file.{whatsappLive
-                        ? ' We’ll send a secure six-digit code through WhatsApp — that’s the whole sign-in.'
-                        : ' You’ll get a secure six-digit code on the next screen — that’s the whole sign-in. WhatsApp links in later.'}
+                        Use the phone number your shipping company has on file, and the PIN you chose
+                        when joining. First time here? Your company’s invite link gets you set up.
                     </p>
 
                     <ul className="cb-auth-points">
@@ -87,12 +84,10 @@ export default function Login({ status, whatsappLive = false }) {
                     <div className="cb-auth-head">
                         <span className="cb-eyebrow">Sign in securely</span>
                         <h1 className="cb-h2">Enter your phone number</h1>
-                        <p>{whatsappLive
-                            ? 'Use the same number your shipping company has on file. We’ll send a one-time code straight to your WhatsApp.'
-                            : 'Use the same number your shipping company has on file. Your one-time code appears on the next screen.'}</p>
+                        <p>Phone number plus your PIN — that’s the whole sign-in.</p>
                         <p style={{ fontSize: 12.5, color: '#69768a', marginTop: 12 }}>
-                            First time here? Ask your shipping company for your invite link — it
-                            connects your phone number to your shipments.
+                            First time here? Ask your shipping company for your invite link — you’ll
+                            link your phone number and choose your PIN.
                         </p>
                     </div>
 

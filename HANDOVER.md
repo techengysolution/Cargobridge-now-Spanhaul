@@ -413,7 +413,28 @@ optional link added later. Implemented consequences:
   an importer "faces" their exact shipping company after login.
 - The Updates feed excludes `customer_login_code` rows; it is a cargo feed.
 
-## 18. Other things worth knowing
+## 18. Importer protection: PIN + remembered device (30 Aug 2026)
+
+The owner asked: if someone merely knows an importer's phone number, can they
+open the account? With on-screen codes they could — so the model changed:
+
+- Importers choose a **personal PIN (4–8 digits)** when they join (invite
+  link). `customers.pin_hash`, stored hashed.
+- While WhatsApp is off, a PIN-protected account gets **no on-screen code**:
+  the verify page shows a PIN form. Codes remain only for first-time setup
+  (staff-added importers, who are forced to choose a PIN before the dashboard)
+  and for the WhatsApp era. Five wrong PINs lock attempts until a fresh
+  request; staff can set a new PIN (Customers page → Set PIN).
+- **Remember device:** a 30-day encrypted `importer_remember` cookie restores
+  the session, so returning importers don't sign in every visit.
+  `EnsureCustomerAuthenticated` decrypts it defensively (the pipeline wraps the
+  value as `hash|payload`; take the part after the last pipe).
+- One phone number at several companies already worked and stays: one login
+  opens every company that phone is linked to.
+
+Tests: `tests/Feature/CustomerProtectionTest.php` (8 tests).
+
+## 19. Other things worth knowing
 
 - `vite.config.js` targets **es2015** so old Android phones in Ghana can run the app. Do not raise
   this target without a reason; a modern build produced a white screen on the user's phone.
@@ -423,7 +444,7 @@ optional link added later. Implemented consequences:
   that sidebar items are real `<a>` links — that is the check that would have caught the original
   dead menu items.
 
-## 19. Workspace contents
+## 20. Workspace contents
 
 ```
 /home/user
@@ -458,7 +479,7 @@ still in `deploy/`. The Git bundle was stale — it stopped at `e87ab30` — and
 `vendor/`, `node_modules/` and `public/build/` are generated, not source. They are wiped between
 sessions and rebuilt with the commands in §5. Do not commit them.
 
-## 20. Security reminders
+## 21. Security reminders
 
 - Never share: `.env` contents, DB password, APP_KEY, Meta access token, App Secret, verify token,
   GitHub or Facebook passwords.
@@ -466,7 +487,7 @@ sessions and rebuilt with the commands in §5. Do not commit them.
 - The GitHub repo stays **private**; deploy keys are created per use.
 - Customer OTP codes are hashed; `CUSTOMER_OTP_PREVIEW` must go back to `false` at go-live.
 
-## 21. Working with this user
+## 22. Working with this user
 
 - Non-technical. Explain in plain English, one step at a time. If they say "come again", re-explain
   more simply — not more thoroughly.

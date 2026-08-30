@@ -289,6 +289,7 @@ class CompanySelfServiceTest extends TestCase
 
         $this->post('http://'.config('portals.customer_domain').'/join/'.$company->id, [
             'name' => 'Hazel Importer', 'phone' => '+233 24 777 0001',
+            'pin' => '4821', 'pin_confirmation' => '4821',
         ])->assertRedirect();
 
         $customer = \App\Models\Customer::where('phone', '+233 24 777 0001')->firstOrFail();

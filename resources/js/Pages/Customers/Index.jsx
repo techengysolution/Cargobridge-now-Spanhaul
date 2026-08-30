@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Check, Mail, MessageCircle, Pencil, Plus, Power, Search, X } from 'lucide-react';
+import { Check, KeyRound, Mail, MessageCircle, Pencil, Plus, Power, Search, X } from 'lucide-react';
 import { Avatar, PageHeading, PrimaryButton, SecondaryButton } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
@@ -10,6 +10,8 @@ const blank = { name: '', phone: '', whatsapp_number: '', email: '', preferred_c
 export default function Index({ customers, filters }) {
     const [createOpen, setCreateOpen] = useState(false);
     const [editing, setEditing] = useState(null);
+    const [pinFor, setPinFor] = useState(null);
+    const [pinValue, setPinValue] = useState('');
     const [search, setSearch] = useState(filters.search || '');
 
     const form = useForm(blank);
@@ -146,6 +148,9 @@ export default function Index({ customers, filters }) {
                                     <td><span className="active-customer"><i />{customer.is_active ? 'Active' : 'Inactive'}</span></td>
                                     <td>
                                         <div className="row-actions">
+                                            <button type="button" className="btn btn-secondary btn-tiny" onClick={() => { setPinFor(customer); setPinValue(''); }}>
+                                                <KeyRound size={14} /> Set PIN
+                                            </button>
                                             <button type="button" className="btn btn-secondary btn-tiny" onClick={() => openEdit(customer)}>
                                                 <Pencil size={14} /> Edit
                                             </button>
@@ -206,6 +211,34 @@ export default function Index({ customers, filters }) {
                         <div className="modal-footer">
                             <SecondaryButton onClick={() => setEditing(null)}>Cancel</SecondaryButton>
                             <PrimaryButton type="submit" icon={Check}>Save changes</PrimaryButton>
+                        </div>
+                    </form>
+                </div>
+            )}
+
+            {pinFor && (
+                <div className="modal-layer">
+                    <div className="modal-scrim" onClick={() => setPinFor(null)} />
+                    <form className="modal" onSubmit={event => {
+                        event.preventDefault();
+                        router.post(route('customers.pin.reset', pinFor.id), { pin: pinValue }, { onSuccess: () => setPinFor(null) });
+                    }}>
+                        <div className="modal-head">
+                            <div>
+                                <span className="eyebrow">{pinFor.name}</span>
+                                <h2>Set a new PIN</h2>
+                                <p>Give it to {pinFor.name} securely. It signs them in with their phone number.</p>
+                            </div>
+                            <button type="button" className="icon-btn" onClick={() => setPinFor(null)}><X size={20} /></button>
+                        </div>
+                        <div className="modal-body">
+                            <FormField label="New PIN (4-8 digits)" required>
+                                <input value={pinValue} onChange={event => setPinValue(event.target.value.replace(/\D/g, '').slice(0, 8))} inputMode="numeric" autoFocus />
+                            </FormField>
+                        </div>
+                        <div className="modal-footer">
+                            <SecondaryButton onClick={() => setPinFor(null)}>Cancel</SecondaryButton>
+                            <PrimaryButton type="submit" disabled={pinValue.length < 4}>Save PIN</PrimaryButton>
                         </div>
                     </form>
                 </div>

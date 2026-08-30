@@ -291,16 +291,21 @@ addressed — all four batches are done. Summary of what exists now:
 │   ├── docs/PRODUCT-AND-DEVELOPER-HANDOVER.md  ← older deep product doc (background only)
 │   ├── deploy/                       ← one-time server installer scripts
 │   └── preview/render-check.mjs      ← render + dead-link checker
-├── Spanhaul-Full-Update.zip          ← pending production update (NOT yet applied on the server)
+├── Spanhaul-Full-Update.zip          ← server update package (already applied 29 Aug)
+├── Spanhaul-Handover-Docs.zip        ← all docs + deliverables in one file
 ├── Spanhaul-Tech-Provider-Requirements.md
 ├── set-domains.php                   ← pending server script
 ├── set-webhook-token.php             ← writes the webhook verify token into .env
 ├── spanhaul-logo.png                 ← Spanhaul logo asset
 ├── cargobridge-onboarding-pack.html  ← company onboarding pack
-└── cargobridge-commits.bundle        ← full Git history backup, refreshed 29 Aug at 62e7408
+└── cargobridge-commits.bundle        ← full Git history backup
 ```
 
 To restore the repo from the bundle: `git clone cargobridge-commits.bundle cargobridge`
+
+The bundle is regenerated at the end of every working session and is **verified by actually cloning
+it**, not just by reading `git bundle verify`. Last checked 29 Aug 2026: it restores to the current
+commit with all 50 commits and 252 tracked files intact.
 
 **Workspace was cleaned on 29 Aug 2026.** The seven superseded `CargoBridge-*.zip` install packages
 (38 MB), the session screenshots, the Laravel logs/compiled-view cache and the PHPUnit cache were

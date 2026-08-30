@@ -148,8 +148,9 @@ re-loading the installer.
 are read from `https://track.techengysolutions.com/build/...`. The live `build/manifest.json` is the
 fastest proof of which build is deployed — check whether a page's entry exists in it.
 
-Current package: **`~/Spanhaul-Full-Update.zip`** — rebuilt 30 Aug 2026 at commit `c841589`.
-Includes the CSS fix release **and** the consolidations feature (new tables, staff pages).
+Current package: **`~/Spanhaul-Full-Update.zip`** — rebuilt 30 Aug 2026 (status-vocabulary
+release). Includes the CSS fix, the consolidations feature (tables + staff pages) and the
+status-normalisation migration. Applying it runs both new migrations.
 It contains the compiled frontend plus the 39 app-side files that changed since the last release,
 including the new billing migration. Opening `apply.php` in the browser copies the build to all five
 portals, copies the app files, runs `artisan migrate --force` (which creates the three new tables),
@@ -310,7 +311,43 @@ of 30 Aug 2026. The Billing page shows a disabled "USD — US dollar" field.
 is built for it yet. When it lands, the consolidation charge and the subscription
 amount are the two things it will collect.
 
-## 13. Other things worth knowing
+## 13. One status vocabulary + Packages screen fixes (30 Aug 2026)
+
+The owner spotted that the control portal and the staff portal showed
+**different status words for the same situations**. True: the owner's All
+shipments page had made-up statuses (`arrived`, `cancelled`), the staff
+Packages tabs showed only four package statuses, and old seed data used
+`awaiting_consolidation` / `assigned_to_shipment` while the workflow used
+`loaded_for_shipment` / `departed_china`.
+
+Now there is one vocabulary, defined once per model:
+
+- `Package::STATUSES` — package_expected, received_verified_china,
+  loaded_for_shipment, departed_china, in_transit, arrived_ghana,
+  customs_clearance, ready_for_collection, delivered. Plus
+  `Package::EXCEPTION_STATUSES` — unidentified_package,
+  discrepancy_reported, damaged_package.
+- `ShipmentBatch::STATUSES` — draft, open_for_assignment, scheduled, loading,
+  loaded, departed_china, in_transit, arrived_ghana, customs_clearance,
+  released, closed.
+
+Every screen reads from these. Migration `2026_08_30_000200` rewrites the two
+old package statuses already in the database. History rows keep their original
+wording on purpose (they are a diary).
+
+Packages page, staff portal:
+
+- **Registered** and **Received** date columns added to the table.
+- The old **Filters** button did nothing (same dead-control class as before).
+  It is now a working filter bar: status (full list), method, registered
+  from/to dates, and a clear chip. Controller keys: `status`, `method`,
+  `from`, `to`.
+
+Consolidations enforce the owner's rule: all grouped packages must be at the
+**same status** — different statuses means different journeys, not one
+consolidation.
+
+## 14. Other things worth knowing
 
 - `vite.config.js` targets **es2015** so old Android phones in Ghana can run the app. Do not raise
   this target without a reason; a modern build produced a white screen on the user's phone.
@@ -320,7 +357,7 @@ amount are the two things it will collect.
   that sidebar items are real `<a>` links — that is the check that would have caught the original
   dead menu items.
 
-## 14. Workspace contents
+## 15. Workspace contents
 
 ```
 /home/user
@@ -354,7 +391,7 @@ still in `deploy/`. The Git bundle was stale — it stopped at `e87ab30` — and
 `vendor/`, `node_modules/` and `public/build/` are generated, not source. They are wiped between
 sessions and rebuilt with the commands in §5. Do not commit them.
 
-## 15. Security reminders
+## 16. Security reminders
 
 - Never share: `.env` contents, DB password, APP_KEY, Meta access token, App Secret, verify token,
   GitHub or Facebook passwords.
@@ -362,7 +399,7 @@ sessions and rebuilt with the commands in §5. Do not commit them.
 - The GitHub repo stays **private**; deploy keys are created per use.
 - Customer OTP codes are hashed; `CUSTOMER_OTP_PREVIEW` must go back to `false` at go-live.
 
-## 16. Working with this user
+## 17. Working with this user
 
 - Non-technical. Explain in plain English, one step at a time. If they say "come again", re-explain
   more simply — not more thoroughly.

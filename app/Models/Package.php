@@ -10,6 +10,29 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Package extends Model
 {
+    /**
+     * The one true package vocabulary, in workflow order. Every screen —
+     * staff packages, batches, owner shipments, customer tracking — must
+     * show these and only these, so the same word means the same thing
+     * everywhere. Exception statuses end the normal journey.
+     */
+    public const STATUSES = [
+        'package_expected',
+        'received_verified_china',
+        'loaded_for_shipment',
+        'departed_china',
+        'in_transit',
+        'arrived_ghana',
+        'customs_clearance',
+        'ready_for_collection',
+        'delivered',
+    ];
+
+    public const EXCEPTION_STATUSES = [
+        'unidentified_package',
+        'discrepancy_reported',
+        'damaged_package',
+    ];
     use BelongsToCompany, HasFactory;
 
     protected $fillable = ['company_id', 'customer_id', 'warehouse_id', 'shipment_batch_id', 'consolidation_id', 'secure_token', 'internal_package_id', 'courier_tracking_number', 'shipping_mark', 'supplier', 'description', 'expected_quantity', 'received_quantity', 'quantity_unit', 'shipping_method', 'declared_value', 'declared_currency', 'actual_weight', 'length_cm', 'width_cm', 'height_cm', 'condition', 'current_status', 'warehouse_location', 'customer_notes', 'internal_notes', 'expected_at', 'received_at', 'completed_at', 'received_by'];

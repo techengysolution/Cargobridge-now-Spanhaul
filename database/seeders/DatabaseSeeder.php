@@ -70,14 +70,14 @@ class DatabaseSeeder extends Seeder
         $airBatch = ShipmentBatch::create(['company_id'=>$company->id,'reference'=>'AIR-2608-12','shipping_method'=>'air','origin'=>'Guangzhou, China','destination'=>'Accra, Ghana','status'=>'in_transit','actual_departure_at'=>now()->subDay(),'estimated_arrival_at'=>now()->addDays(2),'flight_reference'=>'TK 6492','created_by'=>$admin->id]);
         $seaBatch = ShipmentBatch::create(['company_id'=>$company->id,'reference'=>'SEA-2608-04','shipping_method'=>'sea','origin'=>'Shenzhen, China','destination'=>'Tema, Ghana','status'=>'loading','estimated_departure_at'=>now()->addDays(3),'estimated_arrival_at'=>now()->addDays(45),'container_reference'=>'MSKU 442018-6','created_by'=>$admin->id]);
 
-        $statuses = ['package_expected','received_verified_china','awaiting_consolidation','assigned_to_shipment','in_transit','arrived_ghana','customs_clearance','ready_for_collection','delivered','unidentified_package','discrepancy_reported','damaged_package'];
+        $statuses = ['package_expected','received_verified_china','loaded_for_shipment','departed_china','in_transit','arrived_ghana','customs_clearance','ready_for_collection','delivered','unidentified_package','discrepancy_reported','damaged_package'];
         $descriptions = ['Beauty supplies','Mobile accessories','Kitchen appliances','LED light fittings','Garment samples','Motor spare parts','Handbags','Hair products','Office furniture parts','Footwear','Phone cases','Restaurant equipment'];
 
         for ($i = 1; $i <= 40; $i++) {
             $status = $statuses[($i - 1) % count($statuses)];
             $customer = $status === 'unidentified_package' ? null : $customers[($i - 1) % $customers->count()];
             $received = $status !== 'package_expected';
-            $batch = in_array($status, ['assigned_to_shipment','in_transit'], true) ? ($i % 2 ? $airBatch : $seaBatch) : null;
+            $batch = in_array($status, ['loaded_for_shipment','departed_china','in_transit'], true) ? ($i % 2 ? $airBatch : $seaBatch) : null;
             $package = Package::create([
                 'company_id'=>$company->id,
                 'customer_id'=>$customer?->id,

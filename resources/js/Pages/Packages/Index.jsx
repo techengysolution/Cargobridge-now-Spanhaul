@@ -5,6 +5,14 @@ import { Avatar, MethodBadge, PageHeading, StatusBadge } from '@/Components/Prod
 import FormField from '@/Components/FormField';
 import React, { useEffect, useState } from 'react';
 
+const PACKAGE_STATUSES = [
+    'package_expected', 'received_verified_china', 'loaded_for_shipment', 'departed_china',
+    'in_transit', 'arrived_ghana', 'customs_clearance', 'ready_for_collection', 'delivered',
+];
+const EXCEPTION_STATUSES = ['unidentified_package', 'discrepancy_reported', 'damaged_package'];
+
+const dateOnly = value => (value ? new Date(value).toLocaleDateString() : '—');
+
 export default function Index({ packages, filters, awaitingOwner = 0, customers = [], batches = [] }) {
     const [search, setSearch] = useState(filters.search || '');
     const [menuId, setMenuId] = useState(null);
@@ -90,9 +98,36 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                     </div>
                     <div className="list-tools">
                         <form className="table-search" onSubmit={submit}><Search size={17} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search packages" /></form>
-                        <button className="btn btn-secondary"><Filter size={17} />Filters</button>
                     </div>
                 </div>
+
+                <form className="filter-bar" onSubmit={event => event.preventDefault()}>
+                    <select value={filters.status || ''} aria-label="Filter by status"
+                        onChange={event => router.get(route('packages.index'), { ...filters, status: event.target.value || undefined, page: undefined }, { preserveState: true })}>
+                        <option value="">Every status</option>
+                        {PACKAGE_STATUSES.map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
+                        {EXCEPTION_STATUSES.map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
+                    </select>
+                    <select value={filters.method || ''} aria-label="Filter by method"
+                        onChange={event => router.get(route('packages.index'), { ...filters, method: event.target.value || undefined, page: undefined }, { preserveState: true })}>
+                        <option value="">Air and sea</option>
+                        <option value="air">Air only</option>
+                        <option value="sea">Sea only</option>
+                    </select>
+                    <label className="filter-date">Registered from
+                        <input type="date" value={filters.from || ''}
+                            onChange={event => router.get(route('packages.index'), { ...filters, from: event.target.value || undefined, page: undefined }, { preserveState: true })} />
+                    </label>
+                    <label className="filter-date">to
+                        <input type="date" value={filters.to || ''}
+                            onChange={event => router.get(route('packages.index'), { ...filters, to: event.target.value || undefined, page: undefined }, { preserveState: true })} />
+                    </label>
+                    {(filters.status || filters.method || filters.from || filters.to) && (
+                        <button type="button" className="filter-chip" onClick={() => router.get(route('packages.index'), { search: filters.search || undefined })}>
+                            Clear filters
+                        </button>
+                    )}
+                </form>
 
                 <div className="active-filter-line"><span>{packages.total} results</span></div>
 
@@ -133,7 +168,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
 
                 <div className="table-wrap">
                     <table className="data-table package-table">
-                        <thead><tr><th className="sel-col"><input type="checkbox" aria-label="Select all on page" checked={allOnPage} onChange={toggleAll} /></th><th>Package</th><th>Customer</th><th>Description</th><th>Method</th><th>Status</th><th>Weight</th><th>Location</th><th /></tr></thead>
+                        <thead><tr><th className="sel-col"><input type="checkbox" aria-label="Select all on page" checked={allOnPage} onChange={toggleAll} /></th><th>Package</th><th>Customer</th><th>Description</th><th>Method</th><th>Status</th><th>Registered</th><th>Received</th><th>Weight</th><th>Location</th><th /></tr></thead>
                         <tbody>
                             {packages.data.map((pkg, i) => (
                                 <tr key={pkg.id} onContextMenu={event => openMenu(event, pkg.id)} className={selected.includes(pkg.id) ? 'row-selected' : ''}>
@@ -152,6 +187,8 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                                     <td>{pkg.description || '—'}</td>
                                     <td><MethodBadge method={pkg.shipping_method} /></td>
                                     <td><StatusBadge status={pkg.current_status} /></td>
+                                    <td className="muted-cell">{dateOnly(pkg.created_at)}</td>
+                                    <td className="muted-cell">{dateOnly(pkg.received_at)}</td>
                                     <td>{pkg.actual_weight ? `${pkg.actual_weight} kg` : '—'}</td>
                                     <td className="muted-cell">{pkg.warehouse_location || pkg.warehouse?.name || '—'}</td>
                                     <td>

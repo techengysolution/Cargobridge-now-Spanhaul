@@ -10,6 +10,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ShipmentBatch extends Model
 {
+    /** The one true shipment vocabulary, in workflow order. */
+    public const STATUSES = [
+        'draft',
+        'open_for_assignment',
+        'scheduled',
+        'loading',
+        'loaded',
+        'departed_china',
+        'in_transit',
+        'arrived_ghana',
+        'customs_clearance',
+        'released',
+        'closed',
+    ];
+
     use BelongsToCompany, HasFactory;
 
     protected $fillable = ['company_id', 'reference', 'shipping_method', 'origin', 'destination', 'status', 'estimated_loading_at', 'actual_loading_at', 'estimated_departure_at', 'actual_departure_at', 'estimated_arrival_at', 'actual_arrival_at', 'flight_reference', 'vessel_reference', 'container_reference', 'notes', 'created_by'];

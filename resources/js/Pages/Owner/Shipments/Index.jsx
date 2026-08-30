@@ -5,7 +5,10 @@ import { useState } from 'react';
 import Pagination from '@/Components/Pagination';
 import { humanStatus, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 
-const STATUSES = ['draft', 'loading', 'in_transit', 'arrived', 'closed', 'cancelled'];
+/* Same words as ShipmentBatch::STATUSES on the backend — one vocabulary
+   across both portals. */
+const STATUSES = ['draft', 'open_for_assignment', 'scheduled', 'loading', 'loaded',
+    'departed_china', 'in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed'];
 
 export default function Index({ batches, filters, totals }) {
     const [search, setSearch] = useState(filters.search || '');

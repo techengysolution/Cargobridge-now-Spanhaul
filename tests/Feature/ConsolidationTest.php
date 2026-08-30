@@ -84,6 +84,19 @@ class ConsolidationTest extends TestCase
         $this->assertSame($consolidation->id, $two->fresh()->consolidation_id);
     }
 
+    public function test_packages_at_different_statuses_cannot_share_a_consolidation(): void
+    {
+        $here = $this->measuredPackage('STAGE-001');
+        $gone = $this->measuredPackage('STAGE-002');
+        $gone->update(['current_status' => 'in_transit']);
+
+        $this->actingAs($this->admin)
+            ->post(route('consolidations.store'), ['ids' => [$here->id, $gone->id]])
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseCount('consolidations', 0);
+    }
+
     public function test_packages_of_two_importers_cannot_share_a_consolidation(): void
     {
         $other = Customer::where('id', '!=', $this->customer->id)->firstOrFail();
@@ -232,6 +245,25 @@ class ConsolidationTest extends TestCase
         ]);
 
         $this->actingAs($intruder)->get(route('consolidations.show', $consolidation))->assertNotFound();
+    }
+
+    public function test_staff_packages_page_filters_by_registration_date(): void
+    {
+        $old = $this->measuredPackage('DATE-OLD');
+        // created_at is not mass-assignable; set it directly.
+        $old->created_at = now()->subDays(40);
+        $old->save();
+        $new = $this->measuredPackage('DATE-NEW');
+
+        // Everything the seeder made is brand new, so a "to" filter from
+        // three weeks back can only match the deliberately aged package.
+        $this->actingAs($this->admin)
+            ->get(route('packages.index', ['to' => now()->subDays(21)->toDateString()]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Packages/Index')
+                ->has('packages.data', 1)
+                ->where('packages.data.0.courier_tracking_number', 'DATE-OLD'));
     }
 
     public function test_consolidation_pages_render(): void

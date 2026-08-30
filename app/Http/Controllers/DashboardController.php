@@ -24,7 +24,7 @@ class DashboardController extends Controller
             'metrics' => [
                 'expected' => Package::where('current_status', 'package_expected')->count(),
                 'received_today' => Package::whereDate('received_at', today())->count(),
-                'awaiting_shipment' => Package::whereIn('current_status', ['received_verified_china', 'awaiting_consolidation'])->count(),
+                'awaiting_shipment' => Package::whereIn('current_status', ['received_verified_china'])->count(),
                 'needs_attention' => Package::whereIn('current_status', $attentionStatuses)->count(),
                 'arrived_ghana' => Package::where('current_status', 'arrived_ghana')->count(),
                 'customs' => Package::where('current_status', 'customs_clearance')->count(),

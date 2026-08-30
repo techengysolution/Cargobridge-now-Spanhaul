@@ -62,6 +62,12 @@ class ConsolidationController extends Controller
             return back()->with('error', 'A selected package is already grouped. Remove it from its consolidation first.');
         }
 
+        // A consolidation is one physical movement, so its members must be
+        // at the same stage. Different statuses means different journeys.
+        if ($packages->pluck('current_status')->unique()->count() !== 1) {
+            return back()->with('error', 'Packages must be at the same status to form one consolidation.');
+        }
+
         $customers = $packages->pluck('customer_id')->unique()->values();
 
         if ($customers->count() !== 1 || $customers->first() === null) {

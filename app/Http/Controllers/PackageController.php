@@ -30,13 +30,15 @@ class PackageController extends Controller
             ->when($request->boolean('awaiting_owner'), fn ($query) => $query
                 ->whereNull('customer_id')
                 ->where('current_status', 'received_verified_china'))
+            ->when($request->string('from')->toString(), fn ($query, $from) => $query->whereDate('created_at', '>=', $from))
+            ->when($request->string('to')->toString(), fn ($query, $to) => $query->whereDate('created_at', '<=', $to))
             ->latest()->paginate(20)->withQueryString();
 
         $awaitingOwner = Package::whereNull('customer_id')->where('current_status', 'received_verified_china')->count();
 
         return Inertia::render('Packages/Index', [
             'packages' => $packages,
-            'filters' => $request->only('search', 'status', 'method', 'awaiting_owner'),
+            'filters' => $request->only('search', 'status', 'method', 'awaiting_owner', 'from', 'to'),
             'awaitingOwner' => $awaitingOwner,
             'customers' => Customer::where('is_active', true)->orderBy('name')->get(['id', 'name', 'customer_code']),
             'batches' => ShipmentBatch::where('company_id', (int) $request->user()->company_id)->whereNotIn('status', ['closed'])->orderByDesc('id')->get(['id', 'reference']),

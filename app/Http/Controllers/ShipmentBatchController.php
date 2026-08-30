@@ -141,7 +141,7 @@ class ShipmentBatchController extends Controller
 
     public function advance(Request $request, ShipmentBatch $shipmentBatch, PackageWorkflowService $workflow, CustomerNotificationService $notifications): RedirectResponse
     {
-        $statuses = ['draft', 'open_for_assignment', 'scheduled', 'loading', 'loaded', 'departed_china', 'in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed'];
+        $statuses = ShipmentBatch::STATUSES;
         $current = array_search($shipmentBatch->status, $statuses, true);
         $user = $request->user();
         if ($user->isChinaWarehouseStaff() && in_array($shipmentBatch->status, ['in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed'], true)) {
@@ -183,7 +183,7 @@ class ShipmentBatchController extends Controller
         return back()->with('success', "Shipment set to ".str_replace('_', ' ', $next).". {$messageCount} customer notification(s) generated.");
     }
 
-    private const BATCH_STATUSES = ['draft', 'open_for_assignment', 'scheduled', 'loading', 'loaded', 'departed_china', 'in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed'];
+    private const BATCH_STATUSES = ShipmentBatch::STATUSES;
 
     private function applyBatchStatus(ShipmentBatch $shipmentBatch, string $next, PackageWorkflowService $workflow, CustomerNotificationService $notifications, Request $request): int
     {

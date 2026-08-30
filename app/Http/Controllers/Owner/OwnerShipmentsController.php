@@ -18,7 +18,7 @@ use Inertia\Response;
  */
 class OwnerShipmentsController extends Controller
 {
-    public const STATUSES = ['draft', 'loading', 'in_transit', 'arrived', 'closed', 'cancelled'];
+    public const STATUSES = ShipmentBatch::STATUSES;
 
     public function __invoke(Request $request): Response
     {

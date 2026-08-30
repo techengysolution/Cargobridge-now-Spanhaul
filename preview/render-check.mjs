@@ -637,6 +637,29 @@ assert('no inert notification button is left in the topbar', q('.notification-bu
 
 pageAuth.current = null;
 
+/* ── 9b. Styles must live in a stylesheet the app loads ────────────────
+   The 29 Aug control-portal styles were first appended to product.css,
+   which nothing imports, so the pages worked but rendered unstyled in
+   the browser. The app loads exactly two stylesheets — app.css and
+   public-site.css — so every class the owner pages rely on must appear
+   in one of those two files. This check reads the sources and fails if
+   a future style edit lands in an orphan file again. */
+
+import { readFileSync } from 'node:fs';
+
+const loadedCss = ['resources/css/app.css', 'resources/css/public-site.css']
+    .map(file => readFileSync(path.join(projectRoot, file), 'utf8'))
+    .join('\n');
+
+/* .owner-shell is deliberately not required: it is a hook class with no rules,
+   the shell is styled through .app-shell. */
+for (const cls of ['.health-check', '.company-logo', '.filter-bar', '.status-pill',
+                   '.activity-row', '.billing-summary', '.report-table',
+                   '.platform-health-checks', '.checkbox-line']) {
+    assert(`loaded stylesheets define ${cls}`, loadedCss.includes(cls),
+        'style is probably in an orphan css file');
+}
+
 /* ── 10. Dead-link audit across every public page ──────────────────────
    A link that goes nowhere is a bug. For each public page we collect
    every rendered href and require that in-page anchors point at an

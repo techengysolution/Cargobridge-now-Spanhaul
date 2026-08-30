@@ -117,6 +117,13 @@ Also: `git remote -v` comes back empty every session, and the local branch can b
 Always `git fetch origin` and compare `git rev-parse --short HEAD refs/remotes/origin/main` before
 committing, or work will be duplicated.
 
+3. **Only two stylesheets are loaded: `app.css` and `public-site.css`.** `product.css`, `portals.css`
+   and `production.css` are orphans — nothing imports them, so styles appended there never reach the
+   browser. On 29 Aug the control-portal styles went into `product.css` and shipped invisible; the
+   pages worked but rendered with squashed labels (the user's screenshot proved it). The styles now
+   live in `app.css`, and `preview/render-check.mjs` has a guard that fails the check if a class the
+   owner pages rely on is missing from the loaded stylesheets. Never style by editing an orphan file.
+
 ## 6. Deploying to production
 
 Pattern: build a ZIP containing `apply.php`, `check.php`, `build/` and the changed `app/` files;
@@ -141,7 +148,8 @@ re-loading the installer.
 are read from `https://track.techengysolutions.com/build/...`. The live `build/manifest.json` is the
 fastest proof of which build is deployed — check whether a page's entry exists in it.
 
-Current package: **`~/Spanhaul-Full-Update.zip`** — rebuilt 29 Aug 2026 at commit `7378c1d`.
+Current package: **`~/Spanhaul-Full-Update.zip`** — rebuilt 30 Aug 2026 (CSS fix release; the
+previous release's styles had landed in an orphan stylesheet).
 It contains the compiled frontend plus the 39 app-side files that changed since the last release,
 including the new billing migration. Opening `apply.php` in the browser copies the build to all five
 portals, copies the app files, runs `artisan migrate --force` (which creates the three new tables),

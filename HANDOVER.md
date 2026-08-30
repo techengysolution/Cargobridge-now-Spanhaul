@@ -387,7 +387,8 @@ the database, nullable and unused.
 ├── set-domains.php                   ← pending server script
 ├── set-webhook-token.php             ← writes the webhook verify token into .env
 ├── spanhaul-logo.png                 ← Spanhaul logo asset
-├── cargobridge-onboarding-pack.html  ← company onboarding pack
+├── cargobridge-onboarding-pack.html  ← onboarding pack (5-part, redesigned 30 Aug;
+│                                      versioned copy at docs/onboarding-pack.html)
 └── cargobridge-commits.bundle        ← full Git history backup
 ```
 

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spanhaul — Onboarding Pack</title>
+<style>
+  :root{
+    --ink:#0b1728; --ink2:#16324f; --gold:#f2b33d; --gold-soft:#fff6e2;
+    --teal:#0e9f7a; --teal-soft:#e7f7f1; --blue:#2f6fed; --blue-soft:#edf3ff;
+    --muted:#69768a; --line:#e3e8ef; --canvas:#f2f4f8; --body:#40506a;
+  }
+  *{box-sizing:border-box;margin:0;}
+  html{scroll-behavior:smooth;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:var(--canvas);color:var(--ink);line-height:1.6;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .page{max-width:860px;margin:26px auto;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(11,23,40,.07);page-break-after:always;}
+  .band{background:linear-gradient(135deg,var(--ink) 0%,var(--ink2) 100%);color:#fff;padding:22px 36px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .logo{display:flex;align-items:center;gap:12px;}
+  .mark{width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);display:grid;place-items:center;}
+  .logo strong{font-size:19px;letter-spacing:-.02em;display:block;line-height:1.1;}
+  .logo small{display:block;font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:#8fa0b8;}
+  .tag{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);background:var(--gold);border-radius:999px;padding:6px 14px;white-space:nowrap;}
+  .body{padding:34px 40px 38px;}
+  h1{font-size:27px;letter-spacing:-.02em;line-height:1.25;margin-bottom:10px;}
+  h1 em{font-style:normal;color:var(--blue);}
+  .sub{font-size:15px;color:var(--muted);margin-bottom:22px;max-width:64ch;}
+  h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:26px 0 12px;}
+  p{color:var(--body);font-size:14px;margin-bottom:10px;}
+  p b,p strong{color:var(--ink);}
+
+  /* journey timeline */
+  .journey{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px;}
+  .stage{background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;color:var(--ink2);display:flex;align-items:center;gap:8px;}
+  .stage i{font-style:normal;color:var(--gold);font-weight:900;}
+  .stage.go{background:var(--blue-soft);border-color:#c9dbff;color:var(--blue);}
+
+  /* steps */
+  .step{display:flex;gap:14px;padding:13px 0;border-bottom:1px dashed var(--line);}
+  .step:last-of-type{border-bottom:none;}
+  .num{flex:0 0 30px;height:30px;border-radius:50%;background:var(--ink);color:var(--gold);font-weight:800;font-size:14px;display:grid;place-items:center;}
+  .step h3{font-size:14.5px;margin-bottom:3px;}
+  .step p{margin:0;font-size:13.5px;}
+
+  /* cards & lists */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:14px 0;}
+  .card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:#fff;}
+  .card.tint-teal{background:var(--teal-soft);border-color:#c9ecdf;}
+  .card.tint-blue{background:var(--blue-soft);border-color:#c9dbff;}
+  .card.tint-gold{background:var(--gold-soft);border-color:#f0ddb0;}
+  .card h3{font-size:13.5px;margin-bottom:6px;}
+  .card p{font-size:13px;margin:0;}
+  ul{margin:0 0 14px;padding:0;list-style:none;}
+  li{padding:8px 0 8px 28px;position:relative;font-size:14px;color:var(--body);border-bottom:1px dashed var(--line);}
+  li:last-child{border-bottom:none;}
+  li:before{content:"✓";position:absolute;left:4px;top:8px;color:var(--teal);font-weight:900;}
+  .pill{display:inline-block;background:var(--gold-soft);border:1px solid #f0ddb0;color:#8a6106;font-size:12px;font-weight:700;border-radius:999px;padding:5px 13px;margin:2px 5px 2px 0;}
+  .pill.teal{background:var(--teal-soft);border-color:#c9ecdf;color:#0b6b52;}
+  .pill.blue{background:var(--blue-soft);border-color:#c9dbff;color:#1d4fb8;}
+
+  .cta{background:linear-gradient(135deg,var(--ink),var(--ink2));color:#e8eef7;border-radius:14px;padding:18px 22px;margin-top:22px;font-size:14px;}
+  .cta b{color:var(--gold);}
+  .small{font-size:12px;color:var(--muted);}
+  .toc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px;}
+  .toc a{display:block;border:1px solid var(--line);border-radius:12px;padding:12px 16px;text-decoration:none;color:var(--ink);font-size:13px;font-weight:700;background:#fff;}
+  .toc a span{display:block;font-weight:500;color:var(--muted);font-size:12px;margin-top:2px;}
+  .toc a:hover{border-color:var(--gold);}
+  .who{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
+  @media (max-width:640px){.grid,.grid3,.toc{grid-template-columns:1fr;}.body{padding:26px 22px;}.band{padding:18px 22px;}}
+  @media print{body{background:#fff;}.page{box-shadow:none;border:none;margin:0 0 8px;}}
+</style>
+</head>
+<body>
+
+<!-- ════════════ COVER ════════════ -->
+<div class="page">
+  <div class="band">
+    <div class="logo">
+      <span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 15l5-8 4 6 3-4 4 6" stroke="#f2b33d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div><strong>Spanhaul</strong><small>China · Ghana</small></div>
+    </div>
+    <span class="tag">Onboarding Pack</span>
+  </div>
+  <div class="body">
+    <h1>Your goods, from China to Ghana — <em>without the phone calls.</em></h1>
+    <p class="sub">Spanhaul is the shared app that follows every carton from a warehouse in China to a pickup desk in Ghana. This pack explains it to anyone, in plain words, and walks every new company through its first two loadings.</p>
+    <div class="who">
+      <span class="pill">For shipping companies</span>
+      <span class="pill teal">For their staff</span>
+      <span class="pill blue">For importers</span>
+      <span class="pill">For Techengy onboarding</span>
+    </div>
+    <div class="toc">
+      <a href="#anyone">1 · Spanhaul explained to anyone <span>the journey of one box, in plain words</span></a>
+      <a href="#company">2 · For shipping companies <span>the pilot offer and what you get</span></a>
+      <a href="#staff">3 · Daily work for staff <span>receive, match, group, ship, publish dates</span></a>
+      <a href="#importer">4 · For importers <span>a flyer you can pass straight on</span></a>
+      <a href="#techengy">5 · Onboarding a new company <span>Techengy's setup checklist</span></a>
+    </div>
+    <p class="small" style="margin-top:18px">Techengy Solutions · Accra, Ghana · Spanhaul is a product of Techengy Solutions.</p>
+  </div>
+</div>
+
+<!-- ════════════ 1 · EXPLAINED TO ANYONE ════════════ -->
+<div class="page">
+  <div class="band">
+    <div class="logo"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 15l5-8 4 6 3-4 4 6" stroke="#f2b33d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>Spanhaul</strong><small>Explained Simply</small></div></div>
+    <span class="tag">Part 1</span>
+  </div>
+  <div class="body">
+    <h1>The journey of one box</h1>
+    <p class="sub">No logistics experience needed. This is the whole idea, step by step.</p>
+    <div class="step"><span class="num">1</span><div><h3>You buy goods in China</h3><p>A buyer in Ghana purchases from a seller in China. The shipping company says: <b>"have it delivered to this address in China — it is our warehouse."</b> The app shows that address with a copy button.</p></div></div>
+    <div class="step"><span class="num">2</span><div><h3>Your mark goes on the box</h3><p>The buyer writes their own name or code on every carton. That mark is how the warehouse always knows whose box is whose.</p></div></div>
+    <div class="step"><span class="num">3</span><div><h3>You say "it's on the way"</h3><p>When the seller ships, the buyer types the courier's receipt number (the tracking number) into the app. Nothing else is needed.</p></div></div>
+    <div class="step"><span class="num">4</span><div><h3>The warehouse receives it</h3><p>Staff in China check the box in — weigh, measure, count, photograph. The buyer sees <b>"received in China"</b> immediately. A box that arrives unregistered is matched to its owner by the mark, never lost.</p></div></div>
+    <div class="step"><span class="num">5</span><div><h3>It travels with a trip</h3><p>Boxes are packed into one trip — by plane or by ship — and the buyer follows it like a food order, stage by stage:</p></div></div>
+    <div class="journey">
+      <span class="stage">Registered</span><span class="stage">Received in China</span><span class="stage">Loaded</span><span class="stage">Left China</span><span class="stage go">On the way</span><span class="stage">Arrived Ghana</span><span class="stage">At customs</span><span class="stage">Ready for pickup</span><span class="stage">Collected</span>
+    </div>
+    <div class="step"><span class="num">6</span><div><h3>You hear it without asking</h3><p>Every time something happens, the buyer gets an update automatically — in the portal today, and on WhatsApp once live. No more "where is my goods?" calls.</p></div></div>
+    <h2>When many boxes become one</h2>
+    <p>If one buyer's boxes travel together, the company can tie them into <b>one big bundle</b>. The price is based on the <b>space</b> the boxes take up (called CBM — imagine renting cupboard space by size). The buyer pays <b>once</b> for the bundle, not once per box.</p>
+  </div>
+</div>
+
+<!-- ════════════ 2 · FOR SHIPPING COMPANIES ════════════ -->
+<div class="page">
+  <div class="band">
+    <div class="logo"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 15l5-8 4 6 3-4 4 6" stroke="#f2b33d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>Spanhaul</strong><small>For Shipping Companies</small></div></div>
+    <span class="tag">Pilot Programme</span>
+  </div>
+  <div class="body">
+    <h1>Run your next two loadings on Spanhaul — free.</h1>
+    <p class="sub">Stop answering "where is my goods?" a hundred times a day. Your customers track themselves, your warehouse clears faster, and your whole operation lives on one screen.</p>
+    <h2>What you get</h2>
+    <div class="grid">
+      <div class="card tint-blue"><h3>Fewer phone calls</h3><p>A public tracking link your customers check themselves, and automatic updates at every stage.</p></div>
+      <div class="card tint-teal"><h3>Faster receiving</h3><p>Paste the day's packing list once; every registered importer is notified and every mark is matched.</p></div>
+      <div class="card tint-gold"><h3>Nothing lost</h3><p>Unregistered cargo is flagged and matched to its owner by shipping mark — never a pile of mystery cartons.</p></div>
+      <div class="card"><h3>One charge per bundle</h3><p>Group one importer's cartons into a single bundle and price it by the space it takes (CBM).</p></div>
+      <div class="card"><h3>Your brand, your customers</h3><p>Your logo and colours inside your customers' portal. Your data stays yours, and you see only your own customers.</p></div>
+      <div class="card"><h3>A team on it</h3><p>Separate logins for China warehouse, Ghana operations and administrators. Full support from Techengy throughout.</p></div>
+    </div>
+    <h2>What it costs</h2>
+    <p><span class="pill">Pilot: free</span><span class="pill teal">No card required</span><span class="pill blue">Simple monthly price in US dollars after the pilot</span></p>
+    <p class="small">If it doesn't cut your phone calls in the first two loadings, walk away — no obligation.</p>
+    <div class="cta">To join: reply on WhatsApp or call <b>Techengy Solutions</b>. We set your company up in under an hour and stay with you for your first two loadings.</div>
+  </div>
+</div>
+
+<!-- ════════════ 3 · DAILY WORK FOR STAFF ════════════ -->
+<div class="page">
+  <div class="band">
+    <div class="logo"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 15l5-8 4 6 3-4 4 6" stroke="#f2b33d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>Spanhaul</strong><small>Staff Quick-Start</small></div></div>
+    <span class="tag">Internal</span>
+  </div>
+  <div class="body">
+    <h1>The daily routine, in five moves</h1>
+    <p class="sub">Importers register what is coming. You receive against those registrations — you never create them yourself.</p>
+    <div class="step"><span class="num">1</span><div><h3>Receive the day's cargo</h3><p>Fast receive → paste the packing list (tracking number + shipping mark columns) → <b>Receive all</b>. Registered importers are notified; marks matched; unknowns flagged in amber.</p></div></div>
+    <div class="step"><span class="num">2</span><div><h3>Match the unowned</h3><p>Open the amber "no owner yet" list and connect each carton to its importer using the mark on the box.</p></div></div>
+    <div class="step"><span class="num">3</span><div><h3>Record the real details</h3><p>Open a package → record weight, dimensions, cartons, condition, photos and shelf location. These numbers are what pricing by space (CBM) uses.</p></div></div>
+    <div class="step"><span class="num">4</span><div><h3>Group, pack and move</h3><p>Tick packages and act at once: <b>Group as one</b> to bundle one importer's cartons into a single CBM charge, add them to a shipment, or build a new trip. Then move the trip through its journey — loaded, left China, on the way, arrived, customs, released.</p></div></div>
+    <div class="step"><span class="num">5</span><div><h3>Publish loading dates</h3><p>Add a schedule → <b>Publish &amp; notify</b>. Every customer sees the cutoff and loading date, and gets a reminder before cutoff.</p></div></div>
+    <h2>Useful to know</h2>
+    <ul>
+      <li>Filters at the top narrow the list by status, air/sea, or registration date. The search box takes tracking numbers, marks and names.</li>
+      <li>Tick the header checkbox — or <b>Select all matching</b> — to act on hundreds at once. Shift-click selects a range.</li>
+      <li>Only cartons of the <b>same importer at the same stage</b> can be bundled; ungrouping puts each carton back on its own.</li>
+      <li>Every row shows its dates: when it was registered and when it was received.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ════════════ 4 · FOR IMPORTERS ════════════ -->
+<div class="page">
+  <div class="band">
+    <div class="logo"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 15l5-8 4 6 3-4 4 6" stroke="#f2b33d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>Spanhaul</strong><small>For Importers</small></div></div>
+    <span class="tag">Track Your Goods</span>
+  </div>
+  <div class="body">
+    <h1>Know where your goods are — without a single phone call.</h1>
+    <p class="sub">Your shipping company uses Spanhaul. From now on, updates come to you instead of you chasing them.</p>
+    <div class="step"><span class="num">1</span><div><h3>Send to the right address</h3><p>Your portal shows your shipping company's China warehouse address. Give it to your supplier, and put <b>your mark</b> on every carton.</p></div></div>
+    <div class="step"><span class="num">2</span><div><h3>Register in one minute</h3><p>Type the tracking number your supplier gave you, choose air or sea, say what's inside. No password ever — you sign in with your phone number and a one-time code.</p></div></div>
+    <div class="step"><span class="num">3</span><div><h3>Follow it like a food order</h3><p>Received in China → loaded → left China → on the way → arrived Ghana → at customs → ready for pickup. Updates arrive automatically; loading cutoffs reach you before you need to act.</p></div></div>
+    <h2>Why you'll love it</h2>
+    <ul>
+      <li>No more calling to ask "where is my goods?" — you see the same status your shipping company sees.</li>
+      <li>Anyone with your tracking number can check the public page, without seeing your name or phone.</li>
+      <li>Only <b>your</b> packages are ever visible to you.</li>
+      <li>Something wrong? Report it straight from the portal.</li>
+    </ul>
+    <div class="cta">Ask your shipping company for your <b>tracking link</b> or invite, then sign in with your phone number.</div>
+  </div>
+</div>
+
+<!-- ════════════ 5 · TECHENGY ONBOARDING ════════════ -->
+<div class="page">
+  <div class="band">
+    <div class="logo"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 15l5-8 4 6 3-4 4 6" stroke="#f2b33d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>Spanhaul</strong><small>Onboarding Checklist</small></div></div>
+    <span class="tag">Techengy Internal</span>
+  </div>
+  <div class="body">
+    <h1>Set up a new shipping company, start to finish</h1>
+    <p class="sub">Everything happens in the control panel at control.techengysolutions.com. Under an hour, start to finish.</p>
+    <div class="step"><span class="num">1</span><div><h3>Create the company</h3><p>Shipping companies → <b>Add company</b>: name, contact, plan, staff allowance — and its first administrator login. Hand the admin their login.</p></div></div>
+    <div class="step"><span class="num">2</span><div><h3>Let them make it theirs</h3><p>The admin uploads their logo, picks their brand colour, and publishes the China warehouse address their importers will see. Set their subscription in <b>US dollars</b> under Billing.</p></div></div>
+    <div class="step"><span class="num">3</span><div><h3>Add their team</h3><p>Company settings → Team: one login per person, with the right interface (China warehouse, Ghana operations, administrator). You can reset any password and preview any screen.</p></div></div>
+    <div class="step"><span class="num">4</span><div><h3>Bring in their importers</h3><p>Share the company's invite link; importers join with their phone number. Existing importers can also be added by the company admin.</p></div></div>
+    <div class="step"><span class="num">5</span><div><h3>Walk the first receiving</h3><p>On day one, sit with the China warehouse: paste the first packing list, match the amber unknowns, record details, build the first shipment, publish the first loading date.</p></div></div>
+    <div class="step"><span class="num">6</span><div><h3>Stay for two loadings</h3><p>Check the activity log and reports after each loading. When WhatsApp goes live, switch delivery on from the WhatsApp connection page.</p></div></div>
+    <h2>Keep an eye on</h2>
+    <ul>
+      <li>The health board on your dashboard — it says in plain words if anything is stuck or in test mode.</li>
+      <li>Billing → who is paid, due soon or overdue. Payments are voided, never deleted, so the books always explain themselves.</li>
+      <li>Reports → what each company moved each month, and the revenue picture.</li>
+    </ul>
+  </div>
+</div>
+
+</body>
+</html>

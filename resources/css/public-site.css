@@ -1892,3 +1892,10 @@
 }
 .customer-mark-line{background:#fff6e2;border:1px dashed #e5c877;border-radius:8px;padding:6px 10px;margin:6px 0;color:#7a5a10;font-size:12px;}
 .customer-mark-line strong{color:#5c430a;letter-spacing:.02em;}
+.customer-updates-card{background:#fff;border:1px solid var(--cb-line,#e3e8ef);border-radius:14px;padding:18px 20px;margin-top:16px;}
+.customer-update-list{display:flex;flex-direction:column;}
+.customer-update-row{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:10px 2px;border-bottom:1px dashed #e3e8ef;}
+.customer-update-row:last-child{border-bottom:none;}
+.customer-update-row p{font-size:13px;color:#22314a;margin:0 0 2px;}
+.customer-update-row small{font-size:11px;color:#7d899a;}
+.customer-update-row > span{font-size:11px;color:#93a0b4;white-space:nowrap;}

@@ -378,7 +378,24 @@ warehouse address. Spanhaul now does this automatically:
 - Receiving matches a pasted mark against the registered mark first, then the
   old code/name fallbacks.
 
-## 16. Other things worth knowing
+## 16. In-app updates now, WhatsApp later (30 Aug 2026)
+
+Owner decision: the app carries updates for now; WhatsApp is linked later.
+Consequences already built:
+
+- The importer dashboard has an **Updates** section listing every message the
+  system generated for them (`notifications.rendered_message`, newest first,
+  with the package reference and date) — the exact text WhatsApp will one day
+  carry. `CustomerPortalController@dashboard` sends it as the `updates` prop.
+- The owner health board treats this as the **normal** state: "Updates
+  channel — in the app for now", "WhatsApp link — not linked yet". Neither is
+  a warning any more. The only warning left in that group: login codes still
+  on screen *after* WhatsApp goes live (simulate off + preview on).
+- Linking WhatsApp later needs no importer-side change: credentials on the
+  WhatsApp page, webhook pointed at spanhaul, flip to live, switch the OTP
+  preview off.
+
+## 17. Other things worth knowing
 
 - `vite.config.js` targets **es2015** so old Android phones in Ghana can run the app. Do not raise
   this target without a reason; a modern build produced a white screen on the user's phone.
@@ -388,7 +405,7 @@ warehouse address. Spanhaul now does this automatically:
   that sidebar items are real `<a>` links — that is the check that would have caught the original
   dead menu items.
 
-## 17. Workspace contents
+## 18. Workspace contents
 
 ```
 /home/user
@@ -423,7 +440,7 @@ still in `deploy/`. The Git bundle was stale — it stopped at `e87ab30` — and
 `vendor/`, `node_modules/` and `public/build/` are generated, not source. They are wiped between
 sessions and rebuilt with the commands in §5. Do not commit them.
 
-## 18. Security reminders
+## 19. Security reminders
 
 - Never share: `.env` contents, DB password, APP_KEY, Meta access token, App Secret, verify token,
   GitHub or Facebook passwords.
@@ -431,7 +448,7 @@ sessions and rebuilt with the commands in §5. Do not commit them.
 - The GitHub repo stays **private**; deploy keys are created per use.
 - Customer OTP codes are hashed; `CUSTOMER_OTP_PREVIEW` must go back to `false` at go-live.
 
-## 19. Working with this user
+## 20. Working with this user
 
 - Non-technical. Explain in plain English, one step at a time. If they say "come again", re-explain
   more simply — not more thoroughly.

@@ -36,8 +36,9 @@ Ghana.** Three groups of people use it:
 8. The buyer follows the trip in the app the way you follow a food order:
    received in China → loaded → left China → on the way → arrived Ghana →
    at customs → ready for pickup → collected.
-9. Every time something happens, the buyer gets a WhatsApp message (this
-   part is still in practice mode — the code shows on screen instead).
+9. Every time something happens, the buyer sees the update in the app,
+   newest first — exactly as it will read when WhatsApp is linked later.
+   No chasing, no phone calls.
 10. Anyone who has the tracking number can check a box on a public page,
     without seeing the buyer's name or phone number.
 

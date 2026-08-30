@@ -114,6 +114,21 @@ class ShippingMarkTest extends TestCase
         $this->assertSame('received_verified_china', $package->current_status);
     }
 
+    public function test_the_importer_sees_their_updates_inside_the_app(): void
+    {
+        $customer = Customer::firstOrFail();
+        $phone = preg_replace('/\D+/', '', $customer->whatsapp_number ?: $customer->phone);
+
+        $this->withSession(['customer_phone_digits' => $phone])
+            ->get(route('customer.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Customer/Dashboard')
+                ->has('updates')
+                ->whereType('updates.0.rendered_message', 'string')
+                ->whereType('updates.0.package.internal_package_id', 'string'));
+    }
+
     public function test_the_importer_portal_shows_the_mark_and_the_copy_includes_it(): void
     {
         $customer = Customer::firstOrFail();

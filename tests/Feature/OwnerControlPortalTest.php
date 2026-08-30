@@ -632,8 +632,12 @@ class OwnerControlPortalTest extends TestCase
     // Platform health is measured, not asserted
     // ---------------------------------------------------------------------
 
-    public function test_dashboard_reports_simulation_mode_as_a_warning_rather_than_all_clear(): void
+    public function test_dashboard_treats_in_app_updates_as_the_normal_state(): void
     {
+        // The owner's decision: the app carries updates for now, WhatsApp is
+        // linked later. That state is operational, not a warning.
+        // Order: 0 database, 1 WhatsApp link, 2 updates channel, 3 login
+        // codes, 4 queue, 5 failed jobs.
         $this->fakeWhatsAppCredentials();
         config(['services.notifications.simulate' => true]);
         config(['services.customer_portal.preview_code' => true]);
@@ -641,11 +645,22 @@ class OwnerControlPortalTest extends TestCase
         $this->actingAs($this->owner)->get(route('owner.dashboard'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Owner/Dashboard')
+                ->where('health.state', 'operational')
+                ->where('health.checks.1.detail', 'Linked — ready to switch on')
+                ->where('health.checks.2.detail', 'In the app for now; WhatsApp can be linked later')
+                ->where('health.checks.3.ok', true));
+    }
+
+    public function test_dashboard_warns_when_codes_stay_on_screen_after_whatsapp_goes_live(): void
+    {
+        $this->fakeWhatsAppCredentials();
+        config(['services.notifications.simulate' => false]);
+        config(['services.customer_portal.preview_code' => true]);
+
+        $this->actingAs($this->owner)->get(route('owner.dashboard'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Owner/Dashboard')
                 ->where('health.state', 'warning')
-                // Order: 0 database, 1 WhatsApp credentials, 2 notification
-                // delivery, 3 customer login codes, 4 queue, 5 failed jobs.
-                ->where('health.checks.1.ok', true)
-                ->where('health.checks.2.warning', true)
                 ->where('health.checks.3.warning', true));
     }
 

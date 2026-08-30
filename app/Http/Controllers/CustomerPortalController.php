@@ -179,6 +179,15 @@ class CustomerPortalController extends Controller
                 ->whereIn('company_id', $customers->pluck('company_id'))->where('status', 'published')
                 ->where('cargo_cutoff_at', '>', now())->with('company:id,name')
                 ->orderBy('cargo_cutoff_at')->limit(10)->get(),
+            // The app is the update channel for now; WhatsApp links in
+            // later. Every message the system generated for this importer
+            // is listed, newest first, exactly as it would have been sent.
+            'updates' => \App\Models\Notification::withoutGlobalScopes()
+                ->whereIn('customer_id', $ids)
+                ->with('package:id,internal_package_id,courier_tracking_number')
+                ->latest()
+                ->limit(15)
+                ->get(['id', 'package_id', 'rendered_message', 'created_at']),
             'metrics' => [
                 'active' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->whereNotIn('current_status', ['delivered', 'collected', 'cancelled'])->count(),
                 'ready' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->where('current_status', 'ready_for_collection')->count(),

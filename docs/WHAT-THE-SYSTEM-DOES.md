@@ -48,8 +48,9 @@ your pages, so you always know which company you are dealing with.
 **Raise your hand when something is wrong.** Report a problem on any package
 (missing, damaged, wrong quantity) straight from the portal.
 
-**Automatic updates.** Once WhatsApp is live, you receive one message each
-time something happens to your cargo — exactly one per event, never doubled.
+**Automatic updates.** Every update appears in your app, newest first —
+one per event, never doubled. WhatsApp will carry the same messages once it
+is linked; nothing changes for you when that happens.
 
 ---
 

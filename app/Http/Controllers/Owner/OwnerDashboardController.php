@@ -77,29 +77,32 @@ class OwnerDashboardController extends Controller
         }
         $simulating = (bool) config('services.notifications.simulate');
 
+        // The owner's decision of 30 Aug 2026: updates travel in the app for
+        // now and WhatsApp is linked later. Neither the missing link nor the
+        // in-app mode is therefore a fault — they are the normal state.
         $checks[] = [
-            'label' => 'WhatsApp credentials',
-            'ok' => $configured,
+            'label' => 'WhatsApp link',
+            'ok' => true,
             'warning' => false,
-            'detail' => $configured ? 'Configured' : 'Missing — see the WhatsApp page',
+            'detail' => $configured ? 'Linked — ready to switch on' : 'Not linked yet — updates use the app',
         ];
         $checks[] = [
-            'label' => 'Notification delivery',
-            // Simulation is a deliberate test mode, not a fault, but it is not
-            // "operational" either, so it is reported as a warning rather than
-            // a pass.
-            'ok' => ! $simulating,
-            'warning' => $simulating,
-            'detail' => $simulating ? 'Simulation mode — nothing is being sent' : 'Live',
+            'label' => 'Updates channel',
+            'ok' => true,
+            'warning' => false,
+            'detail' => $simulating ? 'In the app for now; WhatsApp can be linked later' : 'WhatsApp live',
         ];
         $otpPreview = (bool) config('services.customer_portal.preview_code');
         $checks[] = [
-            'label' => 'Customer login codes',
-            'ok' => ! $otpPreview,
-            'warning' => $otpPreview,
-            'detail' => $otpPreview
-                ? 'Shown on screen — turn off before go-live'
-                : 'Sent by message only',
+            'label' => 'Login codes',
+            // Codes shown in the app are the intended sign-in while the app
+            // is the channel. They only become a problem once WhatsApp is
+            // live and codes should move to messages.
+            'ok' => ! ($otpPreview && ! $simulating),
+            'warning' => $otpPreview && ! $simulating,
+            'detail' => $simulating
+                ? 'Shown in the app — normal until WhatsApp is linked'
+                : ($otpPreview ? 'Still on screen although WhatsApp is live — switch preview off' : 'Sent by message'),
         ];
 
         // Queue backlog: a stale pending job means the scheduler is not running.

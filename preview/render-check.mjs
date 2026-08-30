@@ -188,6 +188,8 @@ await act(async () => {
 assert('captures the typed number', phoneInput.value === '+233 24 000 0000', `value was "${phoneInput.value}"`);
 assert('customer sign-in offers no staff link', !/staff/i.test(text()),
     'the customer sign-in page still mentions staff');
+assert('sign-in explains the on-screen code until WhatsApp is linked', text().includes('next screen'));
+assert('sign-in points first-timers to the invite link', text().includes('invite link'));
 
 await act(async () => {
     container.querySelector('form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));

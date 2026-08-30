@@ -77,7 +77,10 @@ class CustomerPortalController extends Controller
 
     public function login(): Response
     {
-        return Inertia::render('Customer/Auth/Login', ['status' => session('status')]);
+        return Inertia::render('Customer/Auth/Login', [
+            'status' => session('status'),
+            'whatsappLive' => $this->whatsappIsLive(),
+        ]);
     }
 
     public function requestCode(Request $request): RedirectResponse
@@ -85,6 +88,10 @@ class CustomerPortalController extends Controller
         $data = $request->validate(['phone' => ['required', 'string', 'max:40']]);
         $digits = $this->digits($data['phone']);
         $customer = $this->customersForPhone($digits)->first();
+
+        // While WhatsApp is not linked, the code is delivered on the next
+        // screen — the app is the channel, so sign-in never depends on Meta.
+        $whatsappLive = $this->whatsappIsLive();
 
         // Always show the same response to avoid revealing whether a phone is registered.
         if ($customer) {
@@ -103,23 +110,26 @@ class CustomerPortalController extends Controller
                 'company_id' => $customer->company_id,
                 'customer_id' => $customer->id,
                 'event_type' => 'customer_login_code',
-                'channel' => 'whatsapp',
+                'channel' => $whatsappLive ? 'whatsapp' : 'app',
                 'recipient' => $customer->whatsapp_number ?: $customer->phone,
                 'rendered_message' => "Your Spanhaul login code is {$code}. It expires in 10 minutes.",
                 'template_name' => config('services.whatsapp.templates.login_code', 'cargobridge_login_code'),
                 'template_data' => ['code' => $code],
                 'idempotency_key' => hash('sha256', "customer-login:{$customer->id}:".Str::uuid()),
-                'delivery_status' => config('services.notifications.simulate', true) ? 'delivered' : 'queued',
+                'delivery_status' => $whatsappLive ? 'queued' : 'delivered',
             ]);
-            if (! config('services.notifications.simulate', true)) {
+            if ($whatsappLive) {
                 SendNotificationJob::dispatch($notification->id);
             }
-            if (config('services.customer_portal.preview_code')) {
+            if (! $whatsappLive || config('services.customer_portal.preview_code')) {
                 $request->session()->flash('otp_preview', $code);
             }
         }
         $request->session()->put('otp_phone', $digits);
-        return redirect()->route('customer.verify')->with('status', 'If this phone is registered, a six-digit code has been sent by WhatsApp.');
+
+        return redirect()->route('customer.verify')->with('status', $whatsappLive
+            ? 'If this phone is registered, a six-digit code has been sent by WhatsApp.'
+            : 'Your six-digit code is on the next screen — WhatsApp is not linked yet.');
     }
 
     public function verify(): Response
@@ -184,6 +194,7 @@ class CustomerPortalController extends Controller
             // is listed, newest first, exactly as it would have been sent.
             'updates' => \App\Models\Notification::withoutGlobalScopes()
                 ->whereIn('customer_id', $ids)
+                ->where('event_type', '!=', 'customer_login_code')
                 ->with('package:id,internal_package_id,courier_tracking_number')
                 ->latest()
                 ->limit(15)
@@ -194,6 +205,13 @@ class CustomerPortalController extends Controller
                 'completed' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->whereIn('current_status', ['delivered', 'collected'])->count(),
             ],
         ]);
+    }
+
+    /** WhatsApp only becomes the channel once it is switched on AND configured. */
+    private function whatsappIsLive(): bool
+    {
+        return ! config('services.notifications.simulate', true)
+            && app(\App\Services\WhatsAppCloudService::class)->configured();
     }
 
     public function registerPackage(Request $request, PackageWorkflowService $workflow): RedirectResponse

@@ -395,7 +395,25 @@ Consequences already built:
   WhatsApp page, webhook pointed at spanhaul, flip to live, switch the OTP
   preview off.
 
-## 17. Other things worth knowing
+## 17. Fully functional without WhatsApp (30 Aug 2026)
+
+Owner decision: the product must run 100% without WhatsApp; WhatsApp is an
+optional link added later. Implemented consequences:
+
+- The login code's channel is decided by `CustomerPortalController::
+  whatsappIsLive()` = (simulation off) AND (credentials configured). While it
+  is not live, the code is flashed to the session and shown on the verify
+  screen, the notification row is stored with `channel = 'app'` and
+  `delivery_status = 'delivered'`, and the status message says the code is on
+  the next screen. Once live, codes move to WhatsApp and the on-screen copy
+  disappears (unless `CUSTOMER_OTP_PREVIEW` forces it for testing).
+- The login page is channel-aware (`whatsappLive` prop) and tells first-time
+  visitors to ask their shipping company for the invite link — that link
+  (`/join/{company}`) is what ties a phone number to a company, which is how
+  an importer "faces" their exact shipping company after login.
+- The Updates feed excludes `customer_login_code` rows; it is a cargo feed.
+
+## 18. Other things worth knowing
 
 - `vite.config.js` targets **es2015** so old Android phones in Ghana can run the app. Do not raise
   this target without a reason; a modern build produced a white screen on the user's phone.
@@ -405,7 +423,7 @@ Consequences already built:
   that sidebar items are real `<a>` links — that is the check that would have caught the original
   dead menu items.
 
-## 18. Workspace contents
+## 19. Workspace contents
 
 ```
 /home/user
@@ -440,7 +458,7 @@ still in `deploy/`. The Git bundle was stale — it stopped at `e87ab30` — and
 `vendor/`, `node_modules/` and `public/build/` are generated, not source. They are wiped between
 sessions and rebuilt with the commands in §5. Do not commit them.
 
-## 19. Security reminders
+## 20. Security reminders
 
 - Never share: `.env` contents, DB password, APP_KEY, Meta access token, App Secret, verify token,
   GitHub or Facebook passwords.
@@ -448,7 +466,7 @@ sessions and rebuilt with the commands in §5. Do not commit them.
 - The GitHub repo stays **private**; deploy keys are created per use.
 - Customer OTP codes are hashed; `CUSTOMER_OTP_PREVIEW` must go back to `false` at go-live.
 
-## 20. Working with this user
+## 21. Working with this user
 
 - Non-technical. Explain in plain English, one step at a time. If they say "come again", re-explain
   more simply — not more thoroughly.

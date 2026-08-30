@@ -107,7 +107,7 @@ export default function Verify({ phone, status, previewCode, branding = null }) 
                     </div>
                     <p>Your Spanhaul sign-in code is</p>
                     <span className="cb-wa-code">{previewCode || '••••••'}</span>
-                    <time>{previewCode ? 'Test mode · on-screen code' : 'Just now · WhatsApp'}</time>
+                    <time>{previewCode ? 'On-screen code · WhatsApp not linked yet' : 'Just now · WhatsApp'}</time>
                 </div>
 
                 <div className="cb-auth-brand-foot">

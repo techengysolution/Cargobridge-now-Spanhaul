@@ -30,7 +30,7 @@ Built and operated by **Techengy Solutions**.
 - Company-level data isolation across all five portals
 - Company self-service branding (logo + brand colour shown to that company's importers)
 - Importers and communication consent; invite-link onboarding
-- Expected package registration
+- Expected package registration by importers only — staff receive cargo against those registrations; there is no supplier field in the flow
 - Warehouse receiving, bulk packing-list paste (tracking number + shipping mark), and the
   unidentified-package workflow
 - Status history

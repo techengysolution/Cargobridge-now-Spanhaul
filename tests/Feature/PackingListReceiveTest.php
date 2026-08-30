@@ -61,13 +61,16 @@ class PackingListReceiveTest extends TestCase
     /** Register an expected package the way an importer would. */
     private function expectPackage(Customer $customer, string $tracking, string $method = 'air'): Package
     {
-        $this->actingAs($this->admin)->post(route('packages.store'), [
-            'customer_id' => $customer->id,
-            'courier_tracking_number' => $tracking,
-            'shipping_method' => $method,
-            'description' => 'Goods for '.$customer->name,
-            'expected_quantity' => 1,
-        ])->assertRedirect();
+        $phone = preg_replace('/\D+/', '', $customer->whatsapp_number ?: $customer->phone);
+
+        $this->withSession(['customer_phone_digits' => $phone])
+            ->post(route('customer.packages.store'), [
+                'customer_id' => $customer->id,
+                'courier_tracking_number' => $tracking,
+                'shipping_method' => $method,
+                'description' => 'Goods for '.$customer->name,
+                'expected_quantity' => 1,
+            ])->assertRedirect();
 
         return Package::where('courier_tracking_number', $tracking)->firstOrFail();
     }
@@ -313,8 +316,9 @@ class PackingListReceiveTest extends TestCase
             'communication_consent' => true, 'consent_recorded_at' => now(), 'is_active' => true,
         ]);
 
-        $expect = fn (string $tracking, string $method) => $this->actingAs($cleanAdmin)
-            ->post(route('packages.store'), [
+        $cleanPhone = preg_replace('/\D+/', '', $customer->whatsapp_number ?: $customer->phone);
+        $expect = fn (string $tracking, string $method) => $this->withSession(['customer_phone_digits' => $cleanPhone])
+            ->post(route('customer.packages.store'), [
                 'customer_id' => $customer->id, 'courier_tracking_number' => $tracking,
                 'shipping_method' => $method, 'description' => 'Goods', 'expected_quantity' => 1,
             ]);

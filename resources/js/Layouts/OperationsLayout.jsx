@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Bell, Boxes, Building2, CalendarDays, UsersRound, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, Plus, ScanLine, Search, Settings, Users, X } from 'lucide-react';
+import { Bell, Boxes, Building2, CalendarDays, UsersRound, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Avatar, FlashToast, Logo } from '@/Components/ProductUI';
 
@@ -40,7 +40,7 @@ export default function OperationsLayout({ children }) {
             <div className="sidebar-bottom"><Link href={route('profile.edit')} className={`nav-item ${active('profile.edit') ? 'active' : ''}`}><Settings size={19}/><span>My account</span></Link><div className="user-card"><Avatar name={auth.user?.name} tone="amber"/><div><strong>{auth.user?.name}</strong><span>{role?.replaceAll('_', ' ')}</span></div><button className="icon-btn" onClick={() => router.post('/logout')}><ChevronRight size={18}/></button></div></div>
         </aside>
         <div className="main-shell">
-            <header className="topbar"><button className="icon-btn menu-button" onClick={() => setSidebarOpen(true)}><Menu size={22}/></button><form className="global-search" action={route('packages.index')}><Search size={18}/><input name="search" placeholder="Search tracking no., package or customer"/><span className="search-shortcut">⌘ K</span></form><div className="topbar-actions"><Link className="tracking-preview" href={route('tracking.home')}><ExternalLink size={16}/><span>Customer tracking</span></Link>{isAdmin&&<Link className="icon-btn notification-button" href={route('notifications.index')}><Bell size={19}/></Link>}{isAdmin&&<Link className="btn btn-primary register-button" href={route('packages.create')}><Plus size={17}/>Register package</Link>}</div></header>
+            <header className="topbar"><button className="icon-btn menu-button" onClick={() => setSidebarOpen(true)}><Menu size={22}/></button><form className="global-search" action={route('packages.index')}><Search size={18}/><input name="search" placeholder="Search tracking no., package or customer"/><span className="search-shortcut">⌘ K</span></form><div className="topbar-actions"><Link className="tracking-preview" href={route('tracking.home')}><ExternalLink size={16}/><span>Customer tracking</span></Link>{isAdmin&&<Link className="icon-btn notification-button" href={route('notifications.index')}><Bell size={19}/></Link>}</div></header>
             {support_preview?.type === 'staff' && <div className="support-preview-banner"><Eye size={17}/><span>You are previewing the staff portal as <strong>{support_preview.staff_name}</strong>.</span><button onClick={() => router.post(route('support.return-owner'))}>Return to owner portal</button></div>}
             <main className="app-content">{children}</main>
         </div>

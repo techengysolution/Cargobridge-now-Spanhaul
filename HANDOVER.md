@@ -347,7 +347,21 @@ Consolidations enforce the owner's rule: all grouped packages must be at the
 **same status** — different statuses means different journeys, not one
 consolidation.
 
-## 14. Other things worth knowing
+## 14. Importers own expected-package registration (30 Aug 2026)
+
+The owner restated the business flow: an importer orders goods to a shipping
+company's China warehouse address, then registers the expected package
+(tracking number, mark, description — **no supplier field**) in their own
+portal. The company's warehouse receives against that registration; cargo
+that arrives unregistered becomes unidentified and is matched by mark.
+
+The staff portal therefore **cannot create expected packages** any more:
+`packages.create` / `packages.store` routes, `PackageController@create/@store`,
+`Packages/Create.jsx` and both "Register package" buttons are deleted. The
+importer form never had a supplier field. The `supplier` column remains in
+the database, nullable and unused.
+
+## 15. Other things worth knowing
 
 - `vite.config.js` targets **es2015** so old Android phones in Ghana can run the app. Do not raise
   this target without a reason; a modern build produced a white screen on the user's phone.
@@ -357,7 +371,7 @@ consolidation.
   that sidebar items are real `<a>` links — that is the check that would have caught the original
   dead menu items.
 
-## 15. Workspace contents
+## 16. Workspace contents
 
 ```
 /home/user
@@ -391,7 +405,7 @@ still in `deploy/`. The Git bundle was stale — it stopped at `e87ab30` — and
 `vendor/`, `node_modules/` and `public/build/` are generated, not source. They are wiped between
 sessions and rebuilt with the commands in §5. Do not commit them.
 
-## 16. Security reminders
+## 17. Security reminders
 
 - Never share: `.env` contents, DB password, APP_KEY, Meta access token, App Secret, verify token,
   GitHub or Facebook passwords.
@@ -399,7 +413,7 @@ sessions and rebuilt with the commands in §5. Do not commit them.
 - The GitHub repo stays **private**; deploy keys are created per use.
 - Customer OTP codes are hashed; `CUSTOMER_OTP_PREVIEW` must go back to `false` at go-live.
 
-## 17. Working with this user
+## 18. Working with this user
 
 - Non-technical. Explain in plain English, one step at a time. If they say "come again", re-explain
   more simply — not more thoroughly.

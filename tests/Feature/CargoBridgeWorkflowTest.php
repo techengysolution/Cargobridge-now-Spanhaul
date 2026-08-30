@@ -39,20 +39,38 @@ class CargoBridgeWorkflowTest extends TestCase
     public function test_expected_package_registration_creates_history_and_idempotent_notifications(): void
     {
         $customer = Customer::firstOrFail();
-        $this->actingAs($this->admin)->post(route('packages.store'), [
-            'customer_id' => $customer->id,
-            'courier_tracking_number' => 'TEST-CN-000001',
-            'shipping_method' => 'air',
-            'supplier' => 'Test Supplier',
-            'description' => 'Test goods',
-            'expected_quantity' => 2,
-            'quantity_unit' => 'cartons',
-        ])->assertRedirect(route('packages.index'));
+        $phone = preg_replace('/\D+/', '', $customer->whatsapp_number ?: $customer->phone);
+
+        // Importers register expected packages; staff only receive against
+        // those registrations, so the test walks the importer's own route.
+        $this->withSession(['customer_phone_digits' => $phone])
+            ->post(route('customer.packages.store'), [
+                'customer_id' => $customer->id,
+                'courier_tracking_number' => 'TEST-CN-000001',
+                'shipping_method' => 'air',
+                'description' => 'Test goods',
+                'expected_quantity' => 2,
+            ])->assertRedirect();
 
         $package = Package::where('courier_tracking_number', 'TEST-CN-000001')->firstOrFail();
         $this->assertSame('package_expected', $package->current_status);
         $this->assertDatabaseHas('status_histories', ['package_id' => $package->id, 'new_status' => 'package_expected']);
         $this->assertSame(2, Notification::where('package_id', $package->id)->count());
+    }
+
+    public function test_staff_can_no_longer_register_expected_packages(): void
+    {
+        // The importer owns registration now; the staff routes are gone.
+        $host = 'http://'.config('portals.staff_domain');
+        $this->actingAs($this->admin)->get($host.'/packages/create')->assertNotFound();
+        // 405: the path exists for GET (the package list) but POST — the old
+        // staff registration — is no longer a method this route accepts.
+        $this->actingAs($this->admin)->post($host.'/packages', [
+            'customer_id' => Customer::firstOrFail()->id,
+            'courier_tracking_number' => 'NOPE-001',
+            'shipping_method' => 'air',
+            'description' => 'Should not exist',
+        ])->assertStatus(405);
     }
 
     public function test_warehouse_receipt_is_persisted_separately_from_courier_delivery(): void

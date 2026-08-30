@@ -45,34 +45,6 @@ class PackageController extends Controller
         ]);
     }
 
-    public function create(): Response
-    {
-        return Inertia::render('Packages/Create', [
-            'customers' => Customer::where('is_active', true)->orderBy('name')->get(['id', 'name', 'customer_code', 'phone']),
-        ]);
-    }
-
-    public function store(Request $request, PackageWorkflowService $workflow): RedirectResponse
-    {
-        $companyId = (int) $request->user()->company_id;
-        $data = $request->validate([
-            'customer_id' => ['required', Rule::exists('customers', 'id')->where('company_id', $companyId)],
-            'courier_tracking_number' => ['required', 'string', 'max:100', Rule::unique('packages')->where('company_id', $companyId)],
-            'shipping_method' => ['required', Rule::in(['air', 'sea'])],
-            'supplier' => ['nullable', 'string', 'max:255'],
-            'description' => ['required', 'string', 'max:2000'],
-            'expected_quantity' => ['nullable', 'integer', 'min:1'],
-            'quantity_unit' => ['nullable', 'string', 'max:30'],
-            'declared_value' => ['nullable', 'numeric', 'min:0'],
-            'declared_currency' => ['nullable', 'string', 'size:3'],
-            'customer_notes' => ['nullable', 'string', 'max:3000'],
-        ]);
-        $data['company_id'] = $companyId;
-        $package = $workflow->createExpected($data);
-
-        return redirect()->route('packages.index')->with('success', "Package {$package->internal_package_id} registered successfully.");
-    }
-
     private const BULK_STATUSES = [
         'received_verified_china', 'loaded_for_shipment', 'departed_china', 'in_transit',
         'arrived_ghana', 'customs_clearance', 'ready_for_collection', 'delivered',

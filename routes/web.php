@@ -111,9 +111,10 @@ Route::domain($staffDomain)->group(function () {
 
         Route::middleware('company.staff')->group(function () {
             Route::get('/packages', [PackageController::class, 'index'])->name('packages.index');
+            // Expected packages are registered by importers only. Staff
+            // receive cargo against those registrations; they never create
+            // them and there is no supplier field anywhere in the flow.
             Route::middleware('staff.role:company_admin')->group(function () {
-                Route::get('/packages/create', [PackageController::class, 'create'])->name('packages.create');
-                Route::post('/packages', [PackageController::class, 'store'])->name('packages.store');
                 Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
                 Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
                 Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');

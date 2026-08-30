@@ -84,7 +84,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                 eyebrow="Inventory"
                 title="Packages"
                 description="Search, filter and manage every registered item."
-                actions={<><button className="btn btn-secondary"><Download size={17} />Export</button><Link className="btn btn-primary" href={route('packages.create')}><Plus size={17} />Register package</Link></>}
+                actions={<button className="btn btn-secondary"><Download size={17} />Export</button>}
             />
 
             <div className="panel list-panel">

@@ -1890,3 +1890,5 @@
 @media (max-width: 620px) {
   .cb-legal-body { padding: 22px 18px; }
 }
+.customer-mark-line{background:#fff6e2;border:1px dashed #e5c877;border-radius:8px;padding:6px 10px;margin:6px 0;color:#7a5a10;font-size:12px;}
+.customer-mark-line strong{color:#5c430a;letter-spacing:.02em;}

@@ -225,8 +225,9 @@ class WarehouseReceiveController extends Controller
     /**
      * Match a shipping mark to an importer.
      *
-     * The mark on a carton is usually either the importer's code (C-0001) or
-     * their name as written on the parcel, so match against both.
+     * The mark on a carton is usually the mark the app gave the importer
+     * (their name plus a unique number), their code, or their name as
+     * written on the parcel — so match against all three.
      */
     private function matchCustomer($customers, string $mark): ?Customer
     {
@@ -236,7 +237,8 @@ class WarehouseReceiveController extends Controller
         }
 
         return $customers->first(fn (Customer $customer) =>
-            strcasecmp((string) $customer->customer_code, $mark) === 0
+            strcasecmp((string) $customer->shipping_mark, $mark) === 0
+            || strcasecmp((string) $customer->customer_code, $mark) === 0
             || strcasecmp((string) $customer->name, $mark) === 0
         );
     }

@@ -131,7 +131,7 @@ export default function Index({ customers, filters }) {
                                     <td>
                                         <div className="person-cell">
                                             <Avatar name={customer.name} tone={index % 2 ? 'blue' : 'violet'} />
-                                            <span><strong>{customer.name}</strong><small>{customer.customer_code}</small></span>
+                                            <span><strong>{customer.name}</strong><small>{customer.shipping_mark || customer.customer_code}{customer.shipping_mark ? ` · ${customer.customer_code}` : ''}</small></span>
                                         </div>
                                     </td>
                                     <td><div className="primary-cell"><strong>{customer.phone}</strong><span>{customer.email || 'No email'}</span></div></td>

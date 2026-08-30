@@ -18,8 +18,10 @@ Ghana.** Three groups of people use it:
 2. The shipping company tells the buyer: *"have your seller deliver the
    goods to this address in China — it is our warehouse."* The app shows the
    buyer that address with a copy button.
-3. The buyer puts their own **mark** (their name or code) on the boxes, so
-   the warehouse can always tell whose boxes they are.
+3. The app gives the buyer their own **mark** — their name plus a number,
+   like "AMA BOATENG-021" — tied to that company, and the copy-address button
+   includes it. They write it on every carton. At a *different* company, the
+   same person gets a *different* mark.
 4. When the seller ships, the buyer types the courier's receipt number (the
    **tracking number**) into the app and says *"my goods are on the way."*
    No other details are needed.

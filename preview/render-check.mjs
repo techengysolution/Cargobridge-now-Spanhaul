@@ -361,7 +361,7 @@ assert('package page warns when physical details are missing', q('.detail-incomp
 
 await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', {
     customer: { name: 'Ama Boateng', phone: '+233 24 000 0000' },
-    companies: [{ customer_id: 11, company_id: 3, name: 'GoldCoast Cargo', customer_code: 'GC-0042', china_warehouse_address: 'Room 402, Baiyun District\nGuangzhou, Guangdong, China', support_phone: '+233 30 200 4411' }],
+    companies: [{ customer_id: 11, company_id: 3, name: 'GoldCoast Cargo', customer_code: 'GC-0042', shipping_mark: 'AMA BOATENG-021', china_warehouse_address: 'Room 402, Baiyun District\nGuangzhou, Guangdong, China', support_phone: '+233 30 200 4411' }],
     packages: [{
         id: 900, description: 'Electronics', current_status: 'in_transit',
         internal_package_id: 'CB-2026-04821', shipping_method: 'air',
@@ -374,6 +374,8 @@ await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', {
 assert('customer dashboard still renders', q('.customer-welcome').length === 1);
 assert('importer is shown the warehouse address to give their supplier',
     text().includes('Room 402, Baiyun District') && q('.customer-warehouse-row').length === 1);
+assert('importer is shown their own unique shipping mark to write on cartons',
+    text().includes('AMA BOATENG-021') && q('.customer-mark-line').length === 1);
 assert('the address has a working copy control', [...q('.customer-warehouse-row button')].some(b => b.textContent.includes('Copy address')));
 assert('customer dashboard still renders package rows', q('.customer-package-row').length === 1);
 assert('customer dashboard keeps interpolated status classes', q('.status-info').length >= 1);

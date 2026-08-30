@@ -127,7 +127,7 @@ export default function Show({ company, staff, customers, recentPackages, packag
                                 <Avatar name={customer.name} tone={index % 2 ? 'green' : 'blue'} />
                                 <span>
                                     <strong>{customer.name}</strong>
-                                    <small>{customer.customer_code} · {customer.phone} · {customer.packages_count} packages</small>
+                                    <small>{customer.shipping_mark || customer.customer_code} · {customer.phone} · {customer.packages_count} packages</small>
                                 </span>
                                 <button className="preview-account" onClick={() => router.post(route('owner.customers.preview', customer.id))}>
                                     <Eye size={13} />Preview portal

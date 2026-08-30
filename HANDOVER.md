@@ -361,7 +361,24 @@ The staff portal therefore **cannot create expected packages** any more:
 importer form never had a supplier field. The `supplier` column remains in
 the database, nullable and unused.
 
-## 15. Other things worth knowing
+## 15. Automatic per-company shipping marks (30 Aug 2026)
+
+The owner described the traditional practice: a company hands each importer a
+mark of their own — the person's name plus a unique number — attached to the
+warehouse address. Spanhaul now does this automatically:
+
+- `customers.shipping_mark` (migration `2026_08_30_000300`) is generated in a
+  `Customer::creating` hook: upper-cased name + a company-unique suffix
+  (`AMA BOATENG-021`). Every creation path gets one, and the migration
+  back-filled importers who already existed.
+- The same person at a different company gets a **different** mark, because
+  customer records (and therefore marks) are per company.
+- The importer portal shows the mark on each company's warehouse card and the
+  copy button puts `Shipping mark: …` as the first line of the copied address.
+- Receiving matches a pasted mark against the registered mark first, then the
+  old code/name fallbacks.
+
+## 16. Other things worth knowing
 
 - `vite.config.js` targets **es2015** so old Android phones in Ghana can run the app. Do not raise
   this target without a reason; a modern build produced a white screen on the user's phone.
@@ -371,7 +388,7 @@ the database, nullable and unused.
   that sidebar items are real `<a>` links — that is the check that would have caught the original
   dead menu items.
 
-## 16. Workspace contents
+## 17. Workspace contents
 
 ```
 /home/user
@@ -406,7 +423,7 @@ still in `deploy/`. The Git bundle was stale — it stopped at `e87ab30` — and
 `vendor/`, `node_modules/` and `public/build/` are generated, not source. They are wiped between
 sessions and rebuilt with the commands in §5. Do not commit them.
 
-## 17. Security reminders
+## 18. Security reminders
 
 - Never share: `.env` contents, DB password, APP_KEY, Meta access token, App Secret, verify token,
   GitHub or Facebook passwords.
@@ -414,7 +431,7 @@ sessions and rebuilt with the commands in §5. Do not commit them.
 - The GitHub repo stays **private**; deploy keys are created per use.
 - Customer OTP codes are hashed; `CUSTOMER_OTP_PREVIEW` must go back to `false` at go-live.
 
-## 18. Working with this user
+## 19. Working with this user
 
 - Non-technical. Explain in plain English, one step at a time. If they say "come again", re-explain
   more simply — not more thoroughly.

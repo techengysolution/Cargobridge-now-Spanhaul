@@ -17,6 +17,11 @@ type it in, and you're in.
 China warehouse address with a copy button. You give that address to your
 supplier.
 
+**Get your own mark, automatically.** For each company you use, the app gives
+you a mark of your own — your name plus a number — attached to the warehouse
+address you copy, and registered to you at that company. A different company
+gives you a different mark. Write it on every carton.
+
 **Tell the company what is coming.** As soon as your supplier ships, you
 register the expected package: tracking number, air or sea, what is inside,
 how many cartons. No supplier details needed. The company then sees it as

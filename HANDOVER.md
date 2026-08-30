@@ -148,8 +148,8 @@ re-loading the installer.
 are read from `https://track.techengysolutions.com/build/...`. The live `build/manifest.json` is the
 fastest proof of which build is deployed — check whether a page's entry exists in it.
 
-Current package: **`~/Spanhaul-Full-Update.zip`** — rebuilt 30 Aug 2026 (CSS fix release; the
-previous release's styles had landed in an orphan stylesheet).
+Current package: **`~/Spanhaul-Full-Update.zip`** — rebuilt 30 Aug 2026 at commit `c841589`.
+Includes the CSS fix release **and** the consolidations feature (new tables, staff pages).
 It contains the compiled frontend plus the 39 app-side files that changed since the last release,
 including the new billing migration. Opening `apply.php` in the browser copies the build to all five
 portals, copies the app files, runs `artisan migrate --force` (which creates the three new tables),

@@ -58,6 +58,7 @@ Route::domain($customerDomain)->group(function () {
     Route::middleware('customer.auth')->group(function () {
         Route::get('/set-pin', [CustomerPortalController::class, 'setPinForm'])->name('customer.set-pin');
         Route::post('/set-pin', [CustomerPortalController::class, 'setPin'])->name('customer.set-pin.store');
+        Route::post('/focus', [CustomerPortalController::class, 'focus'])->name('customer.focus');
         Route::get('/dashboard', [CustomerPortalController::class, 'dashboard'])->name('customer.dashboard');
         Route::post('/packages', [CustomerPortalController::class, 'registerPackage'])->name('customer.packages.store');
         Route::post('/problems', [CustomerPortalController::class, 'reportProblem'])->name('customer.problems.store');

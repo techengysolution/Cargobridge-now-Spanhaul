@@ -434,7 +434,28 @@ open the account? With on-screen codes they could — so the model changed:
 
 Tests: `tests/Feature/CustomerProtectionTest.php` (8 tests).
 
-## 19. Other things worth knowing
+## 19. Special IDs, smart invite links, company switcher (30 Aug 2026)
+
+The owner asked for per-company "special IDs" and a recent-companies list.
+Implemented in the strongest form of the idea:
+
+- The **special ID already existed**: it is the auto-generated shipping mark
+  (`customers.shipping_mark`). The login page now accepts **phone number OR
+  special ID** (`CustomerPortalController::resolveIdentifier`); the ID only
+  finds the account — the PIN remains the sole secret.
+- **Invite link with an existing account:** if the phone already has a PIN,
+  the join form asks the PIN to confirm, links the new company (copying the
+  PIN hash), and signs the importer straight into the dashboard. Wrong PIN
+  links nothing.
+- **Company switcher:** one login opens every linked company; a chip bar on
+  the dashboard ("Viewing: All companies / A / B", recent first via session
+  `customer_recent`) focuses one company without re-logging
+  (`POST customer.focus`, 403 for unlinked companies). Dashboard packages,
+  updates and metrics filter by the focus.
+
+Tests: `tests/Feature/CustomerAccessModelsTest.php` (5 tests).
+
+## 20. Other things worth knowing
 
 - `vite.config.js` targets **es2015** so old Android phones in Ghana can run the app. Do not raise
   this target without a reason; a modern build produced a white screen on the user's phone.
@@ -444,7 +465,7 @@ Tests: `tests/Feature/CustomerProtectionTest.php` (8 tests).
   that sidebar items are real `<a>` links — that is the check that would have caught the original
   dead menu items.
 
-## 20. Workspace contents
+## 21. Workspace contents
 
 ```
 /home/user
@@ -479,7 +500,7 @@ still in `deploy/`. The Git bundle was stale — it stopped at `e87ab30` — and
 `vendor/`, `node_modules/` and `public/build/` are generated, not source. They are wiped between
 sessions and rebuilt with the commands in §5. Do not commit them.
 
-## 21. Security reminders
+## 22. Security reminders
 
 - Never share: `.env` contents, DB password, APP_KEY, Meta access token, App Secret, verify token,
   GitHub or Facebook passwords.
@@ -487,7 +508,7 @@ sessions and rebuilt with the commands in §5. Do not commit them.
 - The GitHub repo stays **private**; deploy keys are created per use.
 - Customer OTP codes are hashed; `CUSTOMER_OTP_PREVIEW` must go back to `false` at go-live.
 
-## 22. Working with this user
+## 23. Working with this user
 
 - Non-technical. Explain in plain English, one step at a time. If they say "come again", re-explain
   more simply — not more thoroughly.

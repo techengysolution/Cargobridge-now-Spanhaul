@@ -40,9 +40,13 @@ Ghana.** Three groups of people use it:
    newest first — exactly as it will read when WhatsApp is linked later.
    No chasing, no phone calls.
 
-   None of this needs WhatsApp: signing in is the buyer's phone number plus
-   a personal PIN they chose when joining — knowing the phone number alone
-   opens nothing. The device is remembered for 30 days, so a returning buyer
+   None of this needs WhatsApp: signing in is the buyer's phone number (or
+   the special ID a company gave them, like "AMA BOATENG-021") plus the
+   personal PIN they chose when joining — the ID only finds the account, the
+   PIN is the key, so knowing the number or the ID alone opens nothing.
+   One login opens every company they use; a "Viewing" bar switches between
+   recent companies without signing out, and an invite link from a new
+   company drops them straight into the app after their PIN confirms it's them. The device is remembered for 30 days, so a returning buyer
    is not asked to sign in every visit. The portal then shows exactly the
    companies that phone number is linked to — each with its own address and
    the buyer's own mark there.

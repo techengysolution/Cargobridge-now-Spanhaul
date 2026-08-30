@@ -45,33 +45,66 @@ class CustomerPortalController extends Controller
         abort_unless($company->status === 'active', 404);
 
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['nullable', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:40'],
             'pin' => ['required', 'digits_between:4,8'],
+            'pin_confirmation' => ['nullable', 'same:pin'],
+        ]);
+
+        $digits = $this->digits($data['phone']);
+        $existingElsewhere = $this->customersForPhone($digits)->get();
+        $alreadyHere = $existingElsewhere->firstWhere('company_id', $company->id);
+        $pinOwner = $existingElsewhere->first(fn ($customer) => filled($customer->pin_hash));
+
+        // Already has the app: confirm with the PIN, link the new company and
+        // drop straight into the portal — no repeated forms.
+        if ($pinOwner) {
+            if (! Hash::check($data['pin'], $pinOwner->pin_hash)) {
+                return back()->withErrors(['pin' => 'That PIN is not right. Enter the PIN you use to sign in, to link this company to your account.']);
+            }
+
+            if (! $alreadyHere) {
+                $next = (int) Customer::withoutGlobalScopes()->where('company_id', $company->id)->max('id') + 1;
+                Customer::create([
+                    'company_id' => $company->id,
+                    'customer_code' => 'C-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT),
+                    'name' => $pinOwner->name,
+                    'phone' => $pinOwner->phone,
+                    'whatsapp_number' => $pinOwner->whatsapp_number ?: $pinOwner->phone,
+                    'communication_consent' => true,
+                    'consent_recorded_at' => now(),
+                    'is_active' => true,
+                    'pin_hash' => $pinOwner->pin_hash,
+                ]);
+            }
+
+            $request->session()->regenerate();
+            $request->session()->put('customer_phone_digits', $digits);
+            $this->customersForPhone($digits)->each(fn ($customer) => $customer->update(['last_login_at' => now()]));
+
+            return redirect()->route('customer.dashboard')
+                ->withCookie(cookie('importer_remember', $digits, 60 * 24 * 30))
+                ->with('status', "{$company->name} linked to your account.");
+        }
+
+        // Brand-new importer, or existing but without a PIN yet (bootstrap).
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
             'pin_confirmation' => ['required', 'same:pin'],
         ]);
 
-        $digits = preg_replace('/\D+/', '', $data['phone']);
-
-        $exists = Customer::withoutGlobalScopes()
-            ->where('company_id', $company->id)
-            ->where(function ($q) use ($digits) {
-                $q->whereRaw("REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', '') = ?", [$digits])
-                    ->orWhereRaw("REPLACE(REPLACE(REPLACE(whatsapp_number, ' ', ''), '-', ''), '+', '') = ?", [$digits]);
-            })->first();
-
-        if (! $exists) {
+        if (! $alreadyHere) {
             $next = (int) Customer::withoutGlobalScopes()->where('company_id', $company->id)->max('id') + 1;
             Customer::create([
                 'company_id' => $company->id,
                 'customer_code' => 'C-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT),
                 'name' => $data['name'],
-                'phone' => $data['phone'],
-                'whatsapp_number' => $data['phone'],
+                'phone' => $request->input('phone'),
+                'whatsapp_number' => $request->input('phone'),
                 'communication_consent' => true,
                 'consent_recorded_at' => now(),
                 'is_active' => true,
-                'pin_hash' => Hash::make($data['pin']),
+                'pin_hash' => Hash::make($request->input('pin')),
             ]);
         }
 
@@ -88,9 +121,9 @@ class CustomerPortalController extends Controller
 
     public function requestCode(Request $request): RedirectResponse
     {
-        $data = $request->validate(['phone' => ['required', 'string', 'max:40']]);
-        $digits = $this->digits($data['phone']);
-        $customer = $this->customersForPhone($digits)->first();
+        $data = $request->validate(['phone' => ['required', 'string', 'max:60']]);
+        $digits = (string) ($this->resolveIdentifier($data['phone']) ?? '');
+        $customer = $digits !== '' ? $this->customersForPhone($digits)->first() : null;
 
         // While WhatsApp is not linked, the code is delivered on the next
         // screen — the app is the channel, so sign-in never depends on Meta.
@@ -199,9 +232,22 @@ class CustomerPortalController extends Controller
     public function dashboard(Request $request): Response
     {
         $customers = $this->portalCustomers($request);
-        $ids = $customers->pluck('id');
+
+        $focus = (int) $request->session()->get('customer_focus', 0) ?: null;
+        if ($focus !== null && ! $customers->pluck('company_id')->contains($focus)) {
+            $focus = null;
+        }
+
+        $visible = $focus !== null ? $customers->where('company_id', $focus) : $customers;
+        $ids = $visible->pluck('id');
+        $recent = collect($request->session()->get('customer_recent', []))
+            ->filter(fn ($companyId) => $customers->pluck('company_id')->contains($companyId))
+            ->values();
+
         return Inertia::render('Customer/Dashboard', [
             'customer' => ['name' => $customers->first()->name, 'phone' => $customers->first()->phone],
+            'focus' => $focus,
+            'recent' => $recent->all(),
             'companies' => $customers->map(fn ($customer) => ['customer_id' => $customer->id, 'company_id' => $customer->company_id, 'name' => $customer->company->name, 'customer_code' => $customer->customer_code, 'shipping_mark' => $customer->shipping_mark, 'china_warehouse_address' => $customer->company->china_warehouse_address, 'support_phone' => $customer->company->support_phone, 'brand_color' => $customer->company->brand_color, 'logo_data' => $customer->company->logo_data]),
             'packages' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)
                 ->with(['company:id,name', 'batch:id,reference,status,shipping_method,estimated_arrival_at'])
@@ -253,6 +299,28 @@ class CustomerPortalController extends Controller
         return $this->finishCustomerLogin($request, false);
     }
 
+    /**
+     * One login opens every linked company; this just chooses which one to
+     * look at right now ("recent companies" switcher). No logout needed.
+     */
+    public function focus(Request $request): RedirectResponse
+    {
+        $companyId = $request->input('company_id') ? (int) $request->input('company_id') : null;
+        $allowed = $request->attributes->get('portal_customers')->pluck('company_id');
+
+        abort_unless($companyId === null || $allowed->contains($companyId), 403);
+
+        $request->session()->put('customer_focus', $companyId);
+
+        if ($companyId !== null) {
+            $recent = collect($request->session()->get('customer_recent', []))
+                ->prepend($companyId)->unique()->take(5)->values()->all();
+            $request->session()->put('customer_recent', $recent);
+        }
+
+        return back();
+    }
+
     public function setPinForm(): Response
     {
         return Inertia::render('Customer/Auth/SetPin', ['status' => session('status')]);
@@ -292,6 +360,30 @@ class CustomerPortalController extends Controller
         return redirect()->route('customer.dashboard')->withCookie(
             cookie('importer_remember', $phone, 60 * 24 * 30)
         );
+    }
+
+    /**
+     * The importer may type their phone number OR the special ID a company
+     * gave them (their shipping mark there, e.g. "AMA BOATENG-021"). The ID
+     * is not a secret — the PIN is — so resolving it only finds the account;
+     * it never grants access by itself.
+     */
+    private function resolveIdentifier(string $input): ?string
+    {
+        $trimmed = trim($input);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (preg_match('/^[0-9+\s-]+$/', $trimmed)) {
+            return $this->digits($trimmed);
+        }
+
+        $customer = Customer::withoutGlobalScopes()
+            ->whereRaw('UPPER(shipping_mark) = ?', [strtoupper($trimmed)])
+            ->first();
+
+        return $customer ? $this->digits((string) $customer->phone) : null;
     }
 
     /** WhatsApp only becomes the channel once it is switched on AND configured. */

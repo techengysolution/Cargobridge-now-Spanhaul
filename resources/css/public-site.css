@@ -1899,3 +1899,8 @@
 .customer-update-row p{font-size:13px;color:#22314a;margin:0 0 2px;}
 .customer-update-row small{font-size:11px;color:#7d899a;}
 .customer-update-row > span{font-size:11px;color:#93a0b4;white-space:nowrap;}
+.customer-focus-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;}
+.customer-focus-bar>span{font-size:12px;color:#69768a;}
+.customer-focus-bar form{display:inline;}
+.customer-focus-bar button{border:1px solid #d7dfe9;background:#fff;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;color:#40506a;cursor:pointer;}
+.customer-focus-bar button.active{background:#0b1728;color:#f2b33d;border-color:#0b1728;}

@@ -84,7 +84,7 @@ export default function Login({ status, whatsappLive = false }) {
                     <div className="cb-auth-head">
                         <span className="cb-eyebrow">Sign in securely</span>
                         <h1 className="cb-h2">Enter your phone number</h1>
-                        <p>Phone number plus your PIN — that’s the whole sign-in.</p>
+                        <p>Your phone number (or the special ID a company gave you) plus your PIN — that’s the whole sign-in.</p>
                         <p style={{ fontSize: 12.5, color: '#69768a', marginTop: 12 }}>
                             First time here? Ask your shipping company for your invite link — you’ll
                             link your phone number and choose your PIN.
@@ -99,7 +99,7 @@ export default function Login({ status, whatsappLive = false }) {
 
                     <form onSubmit={submit} className="cb-col" style={{ gap: 18 }} noValidate>
                         <div className="cb-field">
-                            <label htmlFor="cb-phone">Phone or WhatsApp number</label>
+                            <label htmlFor="cb-phone">Phone number, or your ID with a company</label>
                             <div className="cb-phone">
                                 <span className="cb-phone-flag">🇬🇭 GH +233</span>
                                 <input
@@ -109,7 +109,7 @@ export default function Login({ status, whatsappLive = false }) {
                                     autoComplete="tel"
                                     value={data.phone}
                                     onChange={event => setData('phone', event.target.value)}
-                                    placeholder="24 000 0000"
+                                    placeholder="e.g. 24 000 0000 or AMA BOATENG-021"
                                     autoFocus
                                     aria-invalid={errors.phone ? 'true' : undefined}
                                     aria-describedby={errors.phone ? 'cb-phone-error' : undefined}

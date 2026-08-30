@@ -508,6 +508,17 @@ sessions and rebuilt with the commands in §5. Do not commit them.
 - The GitHub repo stays **private**; deploy keys are created per use.
 - Customer OTP codes are hashed; `CUSTOMER_OTP_PREVIEW` must go back to `false` at go-live.
 
+**Protecting the product from being replicated (owner asked 30 Aug 2026):**
+no technical measure stops another developer writing similar software — the
+real shields are: (1) copyright on this codebase (repo stays private; anyone
+with access signs confidentiality terms), (2) trademark the Spanhaul name and
+logo with the Registrar General, (3) the backend never leaves the server —
+only compiled JS/CSS is public, so guard DirectAdmin and deploy keys, rotate
+them when anyone leaves, (4) the durable moat is data and relationships: the
+companies, their importers, marks and history cannot be copied, and neither
+can trust or speed of improvement. Obfuscating frontend code buys almost
+nothing; skip it.
+
 ## 23. Working with this user
 
 - Non-technical. Explain in plain English, one step at a time. If they say "come again", re-explain

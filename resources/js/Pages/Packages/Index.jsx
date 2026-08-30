@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Download, Filter, Link2, MoreHorizontal, Pencil, Plane, Plus, Search, UserCheck, X } from 'lucide-react';
+import { Boxes, Download, Filter, Link2, MoreHorizontal, Pencil, Plane, Plus, Search, UserCheck, X } from 'lucide-react';
 import { Avatar, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import React, { useEffect, useState } from 'react';
@@ -126,6 +126,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                         </select>
                         <button type="button" className="btn btn-secondary btn-tiny" disabled={!bulkCustomer} onClick={() => runBulk('assign_customer', { customer_id: bulkCustomer })}>Assign selected</button>
                         <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setNewShipment(true)}><Plane size={14} />New shipment from selected</button>
+                        <button type="button" className="btn btn-secondary btn-tiny" title="Group one importer's packages into a single CBM charge" onClick={() => router.post(route('consolidations.store'), { ids: selected })}><Boxes size={14} />Group as one</button>
                         <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setSelected([])}>Clear</button>
                     </div>
                 )}

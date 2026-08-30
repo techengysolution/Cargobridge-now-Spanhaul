@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\CompanySettingsController;
+use App\Http\Controllers\ConsolidationController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerPortalController;
 use App\Http\Controllers\DashboardController;
@@ -136,6 +137,17 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/team/{user}/reset-password', [TeamController::class, 'resetPassword'])->name('team.reset');
             });
             Route::get('/packages/{package}', [PackageController::class, 'show'])->name('packages.show');
+
+            // Consolidations: several of one importer's packages grouped and
+            // charged as a single CBM unit. Visible to every staff role.
+            Route::get('/consolidations', [ConsolidationController::class, 'index'])->name('consolidations.index');
+            Route::post('/consolidations', [ConsolidationController::class, 'store'])->name('consolidations.store');
+            Route::get('/consolidations/{consolidation}', [ConsolidationController::class, 'show'])->name('consolidations.show');
+            Route::put('/consolidations/{consolidation}', [ConsolidationController::class, 'update'])->name('consolidations.update');
+            Route::post('/consolidations/{consolidation}/recompute', [ConsolidationController::class, 'recompute'])->name('consolidations.recompute');
+            Route::post('/consolidations/{consolidation}/confirm', [ConsolidationController::class, 'confirm'])->name('consolidations.confirm');
+            Route::post('/consolidations/{consolidation}/packages/{package}/remove', [ConsolidationController::class, 'removePackage'])->name('consolidations.packages.remove');
+            Route::post('/consolidations/{consolidation}/delete', [ConsolidationController::class, 'destroy'])->name('consolidations.destroy');
 
             Route::middleware('staff.role:company_admin,china_warehouse')->group(function () {
                 Route::get('/receive', [WarehouseReceiveController::class, 'index'])->name('receive.index');

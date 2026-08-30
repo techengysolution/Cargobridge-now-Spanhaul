@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Plane, Ship, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, Plane, Ship, X } from 'lucide-react';
 
 export function Logo({ dark = true }) {
     return <div className={`brand ${dark ? 'brand-on-dark' : 'brand-on-light'}`}>
@@ -46,7 +46,8 @@ export function SecondaryButton({ children, icon: Icon, type = 'button', onClick
     return <button type={type} onClick={onClick} className={`btn btn-secondary ${className}`}>{Icon && <Icon size={17}/>} {children}</button>;
 }
 
-export function FlashToast({ message, onClose }) {
+export function FlashToast({ message, tone = 'success', onClose }) {
     if (!message) return null;
-    return <div className="toast"><span><CheckCircle2 size={19}/></span><div><strong>Action completed</strong><p>{message}</p></div><button onClick={onClose}><X size={17}/></button></div>;
+    const Icon = tone === 'error' ? AlertTriangle : CheckCircle2;
+    return <div className={`toast ${tone === 'error' ? 'toast-error' : ''}`}><span><Icon size={19}/></span><div><strong>{tone === 'error' ? 'That did not work' : 'Action completed'}</strong><p>{message}</p></div><button onClick={onClose}><X size={17}/></button></div>;
 }

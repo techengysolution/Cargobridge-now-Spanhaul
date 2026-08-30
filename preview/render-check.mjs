@@ -630,6 +630,55 @@ for (const page of OWNER_PAGES) {
     }
 }
 
+/* ── 9c. Staff portal: consolidations ───────────────────────────────────
+   The CBM grouping screens ship with the same dead-control guarantees as
+   the owner portal: real sidebar links, working forms, no placeholder
+   hrefs. */
+
+pageAuth.current = { id: 2, name: 'Ama Warehouse', email: 'ama@goldcoast.example', role: 'company_admin', company_id: 1 };
+
+const consolidationFixture = {
+    id: 1, reference: 'CONS-00001', status: 'draft',
+    total_cbm: '0.800', cbm_overridden: false, rate_per_cbm: '250.00',
+    currency: 'GHS', charge_amount: '200.00', notes: null,
+    customer: { id: 3, name: 'Ama Boateng', customer_code: 'GC-0042', phone: '+233 24 000 0000' },
+    creator: { id: 2, name: 'Ama Warehouse' },
+    packages_count: 2,
+};
+
+const consolidationPackages = [
+    { id: 1, internal_package_id: 'GC-0001', courier_tracking_number: 'SF111', shipping_mark: 'MK-1',
+      received_quantity: 2, expected_quantity: 2, length_cm: 100, width_cm: 50, height_cm: 40,
+      cbm: 0.4, current_status: 'received_verified_china' },
+    { id: 2, internal_package_id: 'GC-0002', courier_tracking_number: 'SF222', shipping_mark: 'MK-1',
+      received_quantity: 2, expected_quantity: 2, length_cm: 100, width_cm: 50, height_cm: 40,
+      cbm: 0.4, current_status: 'received_verified_china' },
+];
+
+console.log('\nStaff portal — consolidations (CBM grouping)');
+
+await renderPage('/resources/js/Pages/Consolidations/Index.jsx', {
+    consolidations: ownerPaginator([consolidationFixture]),
+    filters: { status: '' },
+});
+assert('consolidation list renders in the staff shell', q('.app-shell').length === 1);
+assert('consolidation list shows the reference and the single charge', text().includes('CONS-00001') && text().includes('200.00'));
+assert('consolidation list shows the volume in CBM', text().includes('0.800'));
+assert('consolidation list has no dead links', ownerNoDeadHref());
+
+await renderPage('/resources/js/Pages/Consolidations/Show.jsx', {
+    consolidation: consolidationFixture,
+    packages: consolidationPackages,
+    computedCbm: 0.8,
+    computedCharge: 200.0,
+});
+assert('consolidation detail lists every member tracking number', text().includes('SF111') && text().includes('SF222'));
+assert('consolidation detail prices the group, not the cartons', text().includes('Rate per CBM') || text().includes('rate'));
+assert('consolidation detail can confirm and ungroup', text().includes('Confirm for billing') && text().includes('Ungroup'));
+assert('consolidation detail has no dead links', ownerNoDeadHref());
+
+pageAuth.current = null;
+
 /* The dead bell icon was removed rather than wired up, so assert it is gone. */
 resetSpy();
 await renderPage('/resources/js/Pages/Owner/Dashboard.jsx', OWNER_PAGES[0].props);

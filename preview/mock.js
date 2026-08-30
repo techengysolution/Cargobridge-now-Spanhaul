@@ -178,6 +178,28 @@ const ROUTE_MAP = {
     'owner.billing.payments.toggle': '/control/billing/payments/4/toggle',
     'owner.integrations.whatsapp': '/control/integrations/whatsapp',
     'profile.edit': '/control/profile',
+
+    /* Staff portal, enough for the consolidation pages to render. */
+    'dashboard': '/staff/dashboard',
+    'receive.index': '/staff/receive',
+    'packages.index': '/staff/packages',
+    'packages.create': '/staff/packages/create',
+    'schedules.index': '/staff/schedules',
+    'batches.index': '/staff/shipments',
+    'customers.index': '/staff/customers',
+    'team.index': '/staff/team',
+    'notifications.index': '/staff/notifications',
+    'company.settings.edit': '/staff/company-settings',
+    'tracking.home': '/track',
+    'support.return-owner': '/staff/support/return-owner',
+    'consolidations.index': '/staff/consolidations',
+    'consolidations.store': '/staff/consolidations',
+    'consolidations.show': '/staff/consolidations/1',
+    'consolidations.update': '/staff/consolidations/1',
+    'consolidations.recompute': '/staff/consolidations/1/recompute',
+    'consolidations.confirm': '/staff/consolidations/1/confirm',
+    'consolidations.destroy': '/staff/consolidations/1/delete',
+    'consolidations.packages.remove': '/staff/consolidations/1/packages/2/remove',
 };
 
 /** Stand in for Ziggy's `route()` helper, which Laravel injects globally. */

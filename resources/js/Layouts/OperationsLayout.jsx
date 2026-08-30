@@ -1,16 +1,20 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Bell, Building2, CalendarDays, UsersRound, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, Plus, ScanLine, Search, Settings, Users, X } from 'lucide-react';
+import { Bell, Boxes, Building2, CalendarDays, UsersRound, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, Plus, ScanLine, Search, Settings, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Avatar, FlashToast, Logo } from '@/Components/ProductUI';
 
 export default function OperationsLayout({ children }) {
     const { auth, flash, support_preview } = usePage().props;
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const [toast, setToast] = useState(flash?.success || '');
+    const [toastTone, setToastTone] = useState(flash?.error ? 'error' : 'success');
+    const [toast, setToast] = useState(flash?.success || flash?.error || '');
     const role = auth.user?.role;
     const isAdmin = role === 'company_admin';
     const isChina = role === 'china_warehouse';
-    useEffect(() => { if (flash?.success) { setToast(flash.success); const timer = setTimeout(() => setToast(''), 4200); return () => clearTimeout(timer); } }, [flash?.success]);
+    useEffect(() => {
+        const message = flash?.success || flash?.error;
+        if (message) { setToast(message); setToastTone(flash?.error ? 'error' : 'success'); const timer = setTimeout(() => setToast(''), 4600); return () => clearTimeout(timer); }
+    }, [flash?.success, flash?.error]);
 
     const navGroups = useMemo(() => {
         const workspace = [
@@ -19,6 +23,7 @@ export default function OperationsLayout({ children }) {
             { route: 'packages.index', label: 'Packages', icon: Package },
             { route: 'schedules.index', label: 'Loading dates', icon: CalendarDays },
             { route: 'batches.index', label: 'Shipments', icon: Plane },
+            { route: 'consolidations.index', label: 'Consolidations', icon: Boxes },
         ];
         const manage = isAdmin ? [{ route: 'customers.index', label: 'Customers', icon: Users }, { route: 'team.index', label: 'Team & staff', icon: UsersRound }, { route: 'notifications.index', label: 'Notifications', icon: Bell }, { route: 'company.settings.edit', label: 'Company settings', icon: Building2 }] : [];
         return [{ label: 'WORKSPACE', items: workspace }, ...(manage.length ? [{ label: 'MANAGE', items: manage }] : [])];

@@ -16,17 +16,20 @@ const items = [
 export default function OwnerLayout({ children }) {
     const { auth, flash } = usePage().props;
     const [open, setOpen] = useState(false);
-    const [toast, setToast] = useState(flash?.success || '');
+    const [toastTone, setToastTone] = useState(flash?.error ? 'error' : 'success');
+    const [toast, setToast] = useState(flash?.success || flash?.error || '');
     const [term, setTerm] = useState('');
     const searchInput = useRef(null);
 
     useEffect(() => {
-        if (flash?.success) {
-            setToast(flash.success);
-            const timer = setTimeout(() => setToast(''), 4200);
+        const message = flash?.success || flash?.error;
+        if (message) {
+            setToast(message);
+            setToastTone(flash?.error ? 'error' : 'success');
+            const timer = setTimeout(() => setToast(''), 4600);
             return () => clearTimeout(timer);
         }
-    }, [flash?.success]);
+    }, [flash?.success, flash?.error]);
 
     // Cmd/Ctrl+K focuses the search box, matching the hint shown next to it.
     useEffect(() => {
@@ -105,7 +108,7 @@ export default function OwnerLayout({ children }) {
                 </header>
                 <main className="app-content">{children}</main>
             </div>
-            <FlashToast message={toast} onClose={() => setToast('')} />
+            <FlashToast message={toast} tone={toastTone} onClose={() => setToast('')} />
         </div>
     );
 }

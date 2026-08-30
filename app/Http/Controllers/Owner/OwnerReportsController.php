@@ -201,7 +201,7 @@ class OwnerReportsController extends Controller
                 ->sum('amount'),
             'overdue_count' => $ranked->where('status', 'overdue')->count(),
             'billed_count' => $subscriptions->count(),
-            'currency' => 'GHS',
+            'currency' => 'USD',  // company billing is contracted in dollars
         ];
     }
 }

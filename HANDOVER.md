@@ -279,7 +279,38 @@ addressed — all four batches are done. Summary of what exists now:
 - Reports group by month with `DATE_FORMAT` on MySQL and `strftime` on SQLite
   (`OwnerReportsController::monthExpression`). Hardcoding either one breaks the other environment.
 
-## 12. Other things worth knowing
+## 12. Consolidations — grouping packages into one CBM charge (30 Aug 2026)
+
+Business rule from the owner: an importer's several packages may travel and be
+**billed as one big package**, priced by cubic metre (CBM). Companies may or may
+not consolidate — it is always their choice.
+
+How it works:
+
+- Staff select packages on the Packages page and press **"Group as one"**.
+- All selected packages must belong to **one importer** and to **no other
+  consolidation**; unidentified cargo cannot be grouped.
+- The consolidation's volume is the sum of the members' carton volumes
+  (`length_cm × width_cm × height_cm ÷ 1,000,000 × cartons`, exposed as the
+  `Package::cbm` attribute). A measured figure can override it; **Recompute
+  volume** restores the carton math.
+- Charge = volume × rate per CBM, overridable with an agreed price. Currency is
+  GHS or USD here — this is the company charging its *importer*.
+- Packages keep their own tracking numbers and statuses; the consolidation only
+  adds the billing layer. **Ungroup** deletes the group and frees the packages.
+- Routes live on the staff portal under `/consolidations`
+  (`ConsolidationController`, pages `Consolidations/Index` + `Show`, migration
+  `2026_08_30_000100_create_consolidations`).
+
+**Company billing is USD.** `OwnerBillingController` forces `currency = 'USD'`
+for subscriptions and payments, whatever the form sends — the owner's instruction
+of 30 Aug 2026. The Billing page shows a disabled "USD — US dollar" field.
+
+**Paystack** (importer and company payments) is agreed as a *later* step; nothing
+is built for it yet. When it lands, the consolidation charge and the subscription
+amount are the two things it will collect.
+
+## 13. Other things worth knowing
 
 - `vite.config.js` targets **es2015** so old Android phones in Ghana can run the app. Do not raise
   this target without a reason; a modern build produced a white screen on the user's phone.
@@ -289,7 +320,7 @@ addressed — all four batches are done. Summary of what exists now:
   that sidebar items are real `<a>` links — that is the check that would have caught the original
   dead menu items.
 
-## 13. Workspace contents
+## 14. Workspace contents
 
 ```
 /home/user
@@ -323,7 +354,7 @@ still in `deploy/`. The Git bundle was stale — it stopped at `e87ab30` — and
 `vendor/`, `node_modules/` and `public/build/` are generated, not source. They are wiped between
 sessions and rebuilt with the commands in §5. Do not commit them.
 
-## 14. Security reminders
+## 15. Security reminders
 
 - Never share: `.env` contents, DB password, APP_KEY, Meta access token, App Secret, verify token,
   GitHub or Facebook passwords.
@@ -331,7 +362,7 @@ sessions and rebuilt with the commands in §5. Do not commit them.
 - The GitHub repo stays **private**; deploy keys are created per use.
 - Customer OTP codes are hashed; `CUSTOMER_OTP_PREVIEW` must go back to `false` at go-live.
 
-## 15. Working with this user
+## 16. Working with this user
 
 - Non-technical. Explain in plain English, one step at a time. If they say "come again", re-explain
   more simply — not more thoroughly.

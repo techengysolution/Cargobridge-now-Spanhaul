@@ -361,7 +361,7 @@ class OwnerControlPortalTest extends TestCase
             ->post(route('owner.billing.subscription', $this->company), [
                 'plan' => 'growth',
                 'amount' => 950.00,
-                'currency' => 'ghs',
+                'currency' => 'ghs',  // deliberately sent; must be ignored
                 'billing_cycle' => 'monthly',
                 'billing_start' => now()->startOfMonth()->toDateString(),
                 'renews_on' => now()->addMonth()->toDateString(),
@@ -372,7 +372,8 @@ class OwnerControlPortalTest extends TestCase
 
         $subscription = CompanySubscription::where('company_id', $this->company->id)->firstOrFail();
         $this->assertSame('950.00', $subscription->amount);
-        $this->assertSame('GHS', $subscription->currency);
+        // Company billing is dollars by policy, whatever the form sent.
+        $this->assertSame('USD', $subscription->currency);
         $this->assertSame('growth', $subscription->plan);
         $this->assertSame('growth', $this->company->fresh()->plan, 'sync_plan should update the company plan label');
     }

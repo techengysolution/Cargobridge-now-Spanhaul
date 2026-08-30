@@ -58,7 +58,6 @@ class OwnerBillingController extends Controller
         $data = $request->validate([
             'plan' => ['required', Rule::in(OwnerCompanyController::PLANS)],
             'amount' => ['required', 'numeric', 'min:0', 'max:9999999'],
-            'currency' => ['required', 'string', 'size:3'],
             'billing_cycle' => ['required', Rule::in(['monthly', 'quarterly', 'annual'])],
             'billing_start' => ['nullable', 'date'],
             'renews_on' => ['nullable', 'date', 'after_or_equal:billing_start'],
@@ -74,7 +73,9 @@ class OwnerBillingController extends Controller
             [
                 'plan' => $data['plan'],
                 'amount' => $data['amount'],
-                'currency' => strtoupper($data['currency']),
+                // Company billing is contracted in US dollars by policy, so
+                // the currency is not an input.
+                'currency' => 'USD',
                 'billing_cycle' => $data['billing_cycle'],
                 'billing_start' => $data['billing_start'] ?? null,
                 'renews_on' => $data['renews_on'] ?? null,
@@ -88,7 +89,7 @@ class OwnerBillingController extends Controller
         }
 
         $this->activity->record('billing.subscription_saved', $company,
-            "Set {$company->name} to {$data['plan']} at ".number_format((float) $data['amount'], 2)." {$data['currency']} {$data['billing_cycle']}.");
+            "Set {$company->name} to {$data['plan']} at ".number_format((float) $data['amount'], 2)." USD {$data['billing_cycle']}.");
 
         return back()->with('success', 'Subscription saved.');
     }
@@ -97,7 +98,6 @@ class OwnerBillingController extends Controller
     {
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01', 'max:9999999'],
-            'currency' => ['required', 'string', 'size:3'],
             'paid_on' => ['required', 'date', 'before_or_equal:today'],
             'method' => ['required', Rule::in(Payment::METHODS)],
             'reference' => ['nullable', 'string', 'max:100'],
@@ -108,12 +108,12 @@ class OwnerBillingController extends Controller
 
         $payment = $company->payments()->create([
             ...$data,
-            'currency' => strtoupper($data['currency']),
+            'currency' => 'USD',
             'recorded_by' => $request->user()->id,
         ]);
 
         $this->activity->record('billing.payment_recorded', $payment,
-            "Recorded ".number_format((float) $data['amount'], 2)." {$data['currency']} from {$company->name}.");
+            "Recorded ".number_format((float) $data['amount'], 2)." USD from {$company->name}.");
 
         return back()->with('success', 'Payment recorded.');
     }

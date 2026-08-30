@@ -33,13 +33,13 @@ const STATUS_LABEL = {
  */
 export default function Billing({ company, subscription, billingStatus, payments, summary }) {
     const [showPayment, setShowPayment] = useState(false);
-    const money = (amount, currency = subscription?.currency || 'GHS') =>
+    const money = (amount, currency = subscription?.currency || 'USD') =>
         `${currency} ${Number(amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
     const planForm = useForm({
         plan: subscription?.plan || company.plan || 'starter',
         amount: subscription?.amount ?? '',
-        currency: subscription?.currency || 'GHS',
+        currency: 'USD',
         billing_cycle: subscription?.billing_cycle || 'monthly',
         billing_start: subscription?.billing_start?.slice(0, 10) || '',
         renews_on: subscription?.renews_on?.slice(0, 10) || '',
@@ -50,7 +50,7 @@ export default function Billing({ company, subscription, billingStatus, payments
 
     const paymentForm = useForm({
         amount: '',
-        currency: subscription?.currency || 'GHS',
+        currency: 'USD',
         paid_on: new Date().toISOString().slice(0, 10),
         method: 'mobile_money',
         reference: '',
@@ -114,11 +114,8 @@ export default function Billing({ company, subscription, billingStatus, payments
                             <FormField label="Amount" required error={planForm.errors.amount}>
                                 <input type="number" step="0.01" min="0" value={planForm.data.amount} onChange={(event) => planForm.setData('amount', event.target.value)} />
                             </FormField>
-                            <FormField label="Currency" error={planForm.errors.currency}>
-                                <select value={planForm.data.currency} onChange={(event) => planForm.setData('currency', event.target.value)}>
-                                    <option value="GHS">GHS — Ghana cedi</option>
-                                    <option value="USD">USD — US dollar</option>
-                                </select>
+                            <FormField label="Currency">
+                                <input value="USD — US dollar" disabled />
                             </FormField>
                             <FormField label="Billing cycle" error={planForm.errors.billing_cycle}>
                                 <select value={planForm.data.billing_cycle} onChange={(event) => planForm.setData('billing_cycle', event.target.value)}>
@@ -246,11 +243,8 @@ export default function Billing({ company, subscription, billingStatus, payments
                                 <FormField label="Amount" required error={paymentForm.errors.amount}>
                                     <input type="number" step="0.01" min="0.01" value={paymentForm.data.amount} onChange={(event) => paymentForm.setData('amount', event.target.value)} />
                                 </FormField>
-                                <FormField label="Currency" error={paymentForm.errors.currency}>
-                                    <select value={paymentForm.data.currency} onChange={(event) => paymentForm.setData('currency', event.target.value)}>
-                                        <option value="GHS">GHS — Ghana cedi</option>
-                                        <option value="USD">USD — US dollar</option>
-                                    </select>
+                                <FormField label="Currency">
+                                    <input value="USD — US dollar" disabled />
                                 </FormField>
                                 <FormField label="Date paid" required error={paymentForm.errors.paid_on}>
                                     <input type="date" max={new Date().toISOString().slice(0, 10)} value={paymentForm.data.paid_on} onChange={(event) => paymentForm.setData('paid_on', event.target.value)} />

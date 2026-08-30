@@ -786,3 +786,7 @@ tr.row-selected { background: var(--blue-soft); }
 .search-result-row:hover { background: #f7f9fc; }
 .search-result-row span { flex: 1; min-width: 0; }
 .search-result-row small { color: #7d899a; }
+.toast-error { border-color: #efc3c6; background: #fff0f0; color: #b8373e; }
+.toast-error span { color: #b8373e; }
+.toast-error strong { color: #b8373e; }
+.toast-error p { color: #b8373e; }

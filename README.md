@@ -39,7 +39,8 @@ Built and operated by **Techengy Solutions**.
 - WhatsApp Cloud API connector with signature-verified webhooks
 - Public customer-safe tracking page
 - Owner control panel: platform-wide staff, shipments, search, reports, activity log
-- Company editing, subscriptions, payment records and billing state
+- Company editing, subscriptions, payment records and billing state (USD)
+- Consolidations: group one importer's packages into a single CBM-priced charge
 
 ## Local demo
 

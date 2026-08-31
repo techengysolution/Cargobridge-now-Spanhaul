@@ -2,7 +2,7 @@ import LegalShell, { LegalSection } from '@/Components/LegalShell';
 
 export default function Privacy() {
     return (
-        <LegalShell title="Privacy notice" updated="25 August 2026">
+        <LegalShell title="Privacy notice" updated="31 August 2026">
             <p>
                 Spanhaul is operated by <strong>Techengy Solutions</strong>, Accra, Ghana. This notice
                 explains what personal information the platform holds about you, why it is held, who can
@@ -41,14 +41,20 @@ export default function Privacy() {
                 <p><strong>Security records:</strong></p>
                 <ul>
                     <li>
-                        One-time sign-in codes. These are stored only as a cryptographic hash — the code
-                        itself is never stored, and it cannot be read back out of the record.
+                        Your personal PIN, stored only as a cryptographic hash. The PIN itself cannot be
+                        read back by Techengy Solutions or your shipping company.
                     </li>
+                    <li>
+                        One-time setup or WhatsApp sign-in codes, also stored only as cryptographic hashes
+                        and limited by expiry and failed-attempt controls.
+                    </li>
+                    <li>An encrypted remembered-device cookie, if you choose to stay signed in</li>
                     <li>Message delivery outcomes, so a failed notification can be retried</li>
                 </ul>
                 <p>
-                    <strong>Customers have no password on Spanhaul.</strong> Access is by one-time code
-                    sent to the phone number your shipping company already holds for you.
+                    <strong>Customers do not create a conventional password on Spanhaul.</strong> Access uses
+                    a phone number or company-issued special ID together with a personal PIN. A one-time
+                    code may be used during first-time setup or when WhatsApp sign-in is enabled.
                 </p>
             </LegalSection>
 
@@ -62,15 +68,17 @@ export default function Privacy() {
                 </ul>
             </LegalSection>
 
-            <LegalSection heading="4. WhatsApp messages">
+            <LegalSection heading="4. Updates and optional WhatsApp messages">
                 <p>
-                    Status updates and sign-in codes are sent through the WhatsApp Business Platform.
-                    Sending a message to you necessarily discloses your phone number to that service.
-                    Messages contain shipment status information; they do not contain payment details.
+                    Shipment updates are available inside your private Spanhaul account. A shipping
+                    company may also enable WhatsApp delivery for sign-in codes and cargo updates. When
+                    WhatsApp is enabled, sending a message necessarily discloses your phone number and the
+                    message content to the WhatsApp Business Platform.
                 </p>
                 <p>
-                    We send one message per event. A batch of cargo changing status produces a single
-                    message to you listing your own packages, not repeated notifications.
+                    Messages contain shipment status information; they do not contain payment details.
+                    Spanhaul records one update per event, so a batch change produces one consolidated
+                    update listing only your own affected packages.
                 </p>
             </LegalSection>
 
@@ -104,7 +112,7 @@ export default function Privacy() {
                 <p>
                     Shipment records are kept for as long as your shipping company needs them for
                     operations, dispute resolution and statutory record-keeping. One-time sign-in codes
-                    expire within ten minutes and are removed once used.
+                    expire within ten minutes and cannot be reused.
                 </p>
                 <p>
                     Where your shipping company stops using the platform, the handling of its retained
@@ -114,7 +122,9 @@ export default function Privacy() {
 
             <LegalSection heading="8. How we protect it">
                 <ul>
-                    <li>Sign-in codes stored only as hashes, single-use and short-lived</li>
+                    <li>PINs and sign-in codes stored only as hashes</li>
+                    <li>One-time codes are single-use, short-lived and attempt-limited</li>
+                    <li>Remembered-device access is encrypted and expires automatically</li>
                     <li>Company-level isolation enforced on every query, not only in the interface</li>
                     <li>Encrypted connections (HTTPS) on every portal</li>
                     <li>Rate limiting on sign-in and code requests to slow automated guessing</li>

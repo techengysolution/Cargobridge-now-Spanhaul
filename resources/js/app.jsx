@@ -6,10 +6,19 @@ import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const configuredName = import.meta.env.VITE_APP_NAME?.trim();
+const appName = !configuredName || configuredName.toLowerCase() === 'laravel'
+    ? 'Spanhaul'
+    : configuredName;
 
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    title: title => {
+        const pageTitle = String(title || '').trim();
+        if (!pageTitle) return appName;
+        return pageTitle.toLowerCase().includes(appName.toLowerCase())
+            ? pageTitle
+            : `${pageTitle} · ${appName}`;
+    },
     resolve: (name) =>
         resolvePageComponent(
             `./Pages/${name}.jsx`,
@@ -21,6 +30,6 @@ createInertiaApp({
         root.render(<App {...props} />);
     },
     progress: {
-        color: '#4B5563',
+        color: '#F2B33D',
     },
 });

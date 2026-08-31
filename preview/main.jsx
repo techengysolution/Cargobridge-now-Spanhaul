@@ -29,7 +29,7 @@ const initialPage = buildPage(window.location.search);
 createInertiaApp({
     id: 'app',
     page: initialPage,
-    title: title => title || 'CargoBridge',
+    title: title => title || 'Spanhaul',
     resolve: name => (PAGE_LOADERS[name] || PAGE_LOADERS.Welcome)(),
     setup({ el, App, props }) {
         createRoot(el).render(<App {...props} />);

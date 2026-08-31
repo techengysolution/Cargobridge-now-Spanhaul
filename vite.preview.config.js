@@ -25,7 +25,7 @@ const root = path.dirname(fileURLToPath(import.meta.url));
  */
 function inertiaPreviewServer() {
     return {
-        name: 'cargobridge-inertia-preview',
+        name: 'spanhaul-inertia-preview',
         configureServer(server) {
             server.middlewares.use((req, res, next) => {
                 if (req.headers['x-inertia'] !== 'true') return next();

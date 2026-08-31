@@ -151,7 +151,7 @@ console.log('\nTracking/Show.jsx — package found');
 const foundProps = buildPage('?p=tracking-found').props;
 await renderPage('/resources/js/Pages/Tracking/Show.jsx', foundProps);
 
-assert('shows the package ID', text().includes('CB-2026-04821'));
+assert('shows the package ID', text().includes('CGH-260831-001'));
 assert('humanises the raw status', text().includes('In Transit') && !text().includes('in_transit'));
 assert('renders one timeline entry per history', q('.cb-timeline-item').length === foundProps.package.histories.length,
     `expected ${foundProps.package.histories.length}, found ${q('.cb-timeline-item').length}`);
@@ -167,7 +167,7 @@ console.log('\nTracking/Show.jsx — package not found');
 await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking-missing').props);
 
 assert('renders the not-found state', text().includes('couldn’t find that package'));
-assert('echoes the searched ID back', text().includes('CB-0000-NOPE'));
+assert('echoes the searched ID back', text().includes('CGH-0000-NOPE'));
 assert('offers sign-in as the recovery path', [...q('a')].some(a => a.getAttribute('href') === '/?p=login'));
 
 /* ── 5. Customer login ─────────────────────────────────────────────── */
@@ -188,7 +188,7 @@ await act(async () => {
 assert('captures the typed number', phoneInput.value === '+233 24 000 0000', `value was "${phoneInput.value}"`);
 assert('customer sign-in offers no staff link', !/staff/i.test(text()),
     'the customer sign-in page still mentions staff');
-assert('sign-in explains the on-screen code until WhatsApp is linked', text().includes('next screen'));
+assert('sign-in explains the PIN-first flow while WhatsApp is unlinked', text().includes('Next, enter your personal PIN'));
 assert('sign-in points first-timers to the invite link', text().includes('invite link'));
 assert('the new brand mark from the brand sheet is rendered', q('svg[data-brand="spanhaul-mark"]').length >= 1);
 
@@ -380,7 +380,7 @@ await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', {
     companies: [{ customer_id: 11, company_id: 3, name: 'GoldCoast Cargo', customer_code: 'GC-0042', shipping_mark: 'AMA BOATENG-021', china_warehouse_address: 'Room 402, Baiyun District\nGuangzhou, Guangdong, China', support_phone: '+233 30 200 4411' }],
     packages: [{
         id: 900, description: 'Electronics', current_status: 'in_transit',
-        internal_package_id: 'CB-2026-04821', shipping_method: 'air',
+        internal_package_id: 'CGH-260831-001', shipping_method: 'air',
         actual_weight: '18.4', updated_at: '2026-08-25T06:40:00+00:00',
         company: { name: 'GoldCoast Cargo' },
     }],

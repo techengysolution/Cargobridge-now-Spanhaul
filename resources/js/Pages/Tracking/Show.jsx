@@ -13,6 +13,7 @@ import {
     Search,
     SearchX,
     ShieldCheck,
+    Ship,
     Warehouse,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -36,11 +37,11 @@ import {
 
 /** The five-stage rail shown above a found package. */
 const STAGES = [
-    { match: ['package_expected', 'expected'], label: 'Expected', hint: 'Registered' },
-    { match: ['received', 'verified'], label: 'China warehouse', hint: 'Weighed & verified' },
-    { match: ['assigned', 'batch', 'loading'], label: 'Assigned', hint: 'Loading scheduled' },
-    { match: ['transit', 'departed', 'customs', 'arrived'], label: 'In transit', hint: 'China → Ghana' },
-    { match: ['ready', 'delivered', 'collected', 'released'], label: 'Collection', hint: 'Ghana' },
+    { match: ['package_expected', 'expected'], label: 'Expected', hint: 'Registered by importer' },
+    { match: ['received', 'verified'], label: 'China warehouse', hint: 'Physically verified' },
+    { match: ['assigned', 'batch', 'loading', 'loaded'], label: 'Ready to ship', hint: 'Batch & loading' },
+    { match: ['transit', 'departed'], label: 'In transit', hint: 'China → Ghana' },
+    { match: ['arrived', 'customs', 'ready', 'delivered', 'collected', 'released'], label: 'Ghana handover', hint: 'Arrival to collection' },
 ];
 
 function stageIndex(status = '') {
@@ -85,6 +86,7 @@ export default function Show({ query, searched, package: pkg }) {
 
     const eta = pkg?.batch?.estimated_arrival_at ? formatWhen(pkg.batch.estimated_arrival_at) : null;
     const company = pkg?.company || null;
+    const TransitIcon = pkg?.shipping_method === 'sea' ? Ship : Plane;
 
     return (
         <div className="cb-site">
@@ -121,7 +123,7 @@ export default function Show({ query, searched, package: pkg }) {
                             id="cb-track-input"
                             value={value}
                             onChange={event => setValue(event.target.value)}
-                            placeholder="e.g. CB-2026-04821"
+                            placeholder="e.g. CGH-260831-001"
                             autoComplete="off"
                             spellCheck="false"
                         />
@@ -192,7 +194,7 @@ export default function Show({ query, searched, package: pkg }) {
                                         <h3><History size={16} /> Package journey</h3>
                                         <div className="cb-row" style={{ gap: 10 }}>
                                             <span className="cb-method"><Warehouse size={14} /> China</span>
-                                            <Plane size={16} style={{ color: 'var(--cb-gold-deep)' }} />
+                                            <TransitIcon size={16} style={{ color: 'var(--cb-gold-deep)' }} />
                                             <span className="cb-method"><MapPin size={14} /> Ghana</span>
                                         </div>
                                     </div>
@@ -207,7 +209,7 @@ export default function Show({ query, searched, package: pkg }) {
                                                     key={`${item.status}-${index}`}
                                                 >
                                                     <span className="cb-timeline-node">
-                                                        {index === 0 ? <Plane size={16} /> : <Check size={15} />}
+                                                        {index === 0 ? <TransitIcon size={16} /> : <Check size={15} />}
                                                     </span>
                                                     <div className="cb-timeline-body">
                                                         <strong>

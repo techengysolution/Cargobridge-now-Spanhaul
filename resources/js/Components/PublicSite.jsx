@@ -9,7 +9,6 @@ import {
     Menu,
     PackageCheck,
     Plane,
-    Route,
     ShieldCheck,
     Ship,
     X,
@@ -47,13 +46,17 @@ export function sectionHref(anchor, onMarketingPage = false) {
 }
 
 const NAV = [
-    { label: 'Track a package', anchor: '#track' },
     { label: 'How it works', anchor: '#how' },
     { label: 'Features', anchor: '#features' },
     { label: 'Routes', anchor: '#routes' },
+    { label: 'Track a package', route: 'tracking.home' },
 ];
 
-export function CargobridgeLogo({ dark = true, href = null }) {
+function navHref(item, marketing) {
+    return item.route ? publicRoute(item.route) : sectionHref(item.anchor, marketing);
+}
+
+export function SpanhaulLogo({ dark = true, href = null }) {
     const mark = (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
             <SpanhaulHorizontalLockup height={dark ? 38 : 42} dark={dark} />
@@ -78,15 +81,15 @@ export function PublicHeader({ active = null, showNav = true, showStaffLink = fa
     return (
         <header className="cb-header">
             <div className="cb-shell cb-header-inner">
-                <CargobridgeLogo dark href={publicRoute('tracking.home')} />
+                <SpanhaulLogo dark href={publicRoute('tracking.home')} />
 
                 {showNav && (
                     <nav className="cb-nav" aria-label="Main">
                         {NAV.map(item => (
                             <a
-                                key={item.anchor}
-                                href={sectionHref(item.anchor, marketing)}
-                                className={active === item.anchor ? 'active' : ''}
+                                key={item.route || item.anchor}
+                                href={navHref(item, marketing)}
+                                className={active === (item.route || item.anchor) ? 'active' : ''}
                             >
                                 {item.label}
                             </a>
@@ -118,7 +121,7 @@ export function PublicHeader({ active = null, showNav = true, showStaffLink = fa
 
             <div className={`cb-mobile-nav ${open ? 'open' : ''}`}>
                 {showNav && NAV.map(item => (
-                    <a key={item.anchor} href={sectionHref(item.anchor, marketing)} onClick={() => setOpen(false)}>
+                    <a key={item.route || item.anchor} href={navHref(item, marketing)} onClick={() => setOpen(false)}>
                         {item.label}
                     </a>
                 ))}
@@ -143,17 +146,17 @@ export function PublicFooter({ showStaffLink = false, marketing = false }) {
             <div className="cb-shell">
                 <div className="cb-footer-grid">
                     <div className="cb-footer-brand">
-                        <CargobridgeLogo dark href={publicRoute('tracking.home')} />
+                        <SpanhaulLogo dark href={publicRoute('tracking.home')} />
                         <p>
-                            Shipment visibility and customer communication for shipping companies
-                            moving cargo from China to Ghana.
+                            One clear operating record for shipping companies and importers moving
+                            cargo from China to Ghana.
                         </p>
                     </div>
 
                     <div className="cb-footer-col">
                         <h4>Customers</h4>
                         <ul>
-                            <li><a href={sectionHref('#track', marketing)}>Track a package</a></li>
+                            <li><Link href={publicRoute('tracking.home')}>Track a package</Link></li>
                             <li><Link href={publicRoute('customer.login')}>Sign in to my shipments</Link></li>
                             <li><a href={sectionHref('#how', marketing)}>How tracking works</a></li>
                         </ul>
@@ -195,10 +198,10 @@ export function PublicFooter({ showStaffLink = false, marketing = false }) {
 }
 
 const TRUST = [
-    { icon: ShieldCheck, title: 'Only your packages', body: 'Every customer sees their own cargo — never anyone else’s.' },
-    { icon: Lock, title: 'Passwordless', body: 'Customers sign in with a one-time WhatsApp code.' },
-    { icon: PackageCheck, title: 'Verified on arrival', body: 'Weight, dimensions and photos recorded at the China warehouse.' },
-    { icon: Globe2, title: 'Built for multi-company', body: 'Each shipping company keeps its data fully separate.' },
+    { icon: ShieldCheck, title: 'Only your packages', body: 'Every importer sees their own cargo — never anyone else’s.' },
+    { icon: Lock, title: 'PIN protected', body: 'A phone number or special ID still needs the importer’s private PIN.' },
+    { icon: PackageCheck, title: 'Physically verified', body: 'China warehouse receipt stays separate from a courier’s delivery scan.' },
+    { icon: Globe2, title: 'Company separated', body: 'Each shipping company’s people and records stay fully isolated.' },
 ];
 
 export function TrustBar() {
@@ -229,22 +232,22 @@ export function SectionHead({ eyebrow, title, lead, center = false }) {
     );
 }
 
-export function SupportCta({ id = 'support', marketing = false }) {
+export function SupportCta({ id = 'support' }) {
     return (
         <section className="cb-cta" id={id}>
             <div className="cb-shell cb-cta-inner">
                 <div className="cb-col" style={{ gap: 16 }}>
                     <span className="cb-eyebrow cb-eyebrow-on-dark">
-                        <Headphones size={14} /> Support
+                        <Headphones size={14} /> Need an update?
                     </span>
-                    <h2 className="cb-h2">Questions about a shipment?</h2>
+                    <h2 className="cb-h2">Your shipment should not be a mystery.</h2>
                     <p className="cb-lead">
-                        Track any package with its ID, or sign in with your phone number to see every
-                        shipment your shipping company has recorded for you.
+                        Track one package with its ID, or open your private account to see every
+                        shipment and update linked to you.
                     </p>
                 </div>
                 <div className="cb-cta-actions">
-                    <a className="cb-btn cb-btn-gold" href={sectionHref('#track', marketing)}>Track a package</a>
+                    <Link className="cb-btn cb-btn-gold" href={publicRoute('tracking.home')}>Track a package</Link>
                     <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('customer.login')}>
                         <Building2 size={16} /> Open my shipments
                     </Link>

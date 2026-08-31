@@ -10,7 +10,7 @@ import {
     ShieldCheck,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { CargobridgeLogo, publicRoute } from '@/Components/PublicSite';
+import { SpanhaulLogo, publicRoute } from '@/Components/PublicSite';
 
 /* ════════════════════════════════════════════════════════════════════
    Customer OTP verification.
@@ -71,13 +71,13 @@ export default function Verify({ phone, status, previewCode, hasPin = false, bra
     return (
         <div className="cb-site cb-auth">
             <Head>
-                <title>Verify your phone</title>
+                <title>{hasPin ? 'Enter your PIN' : 'Verify your phone'}</title>
                 <meta name="robots" content="noindex" />
             </Head>
 
             {/* ── Brand panel ─────────────────────────────────────── */}
             <aside className="cb-auth-brand">
-                <CargobridgeLogo dark href={publicRoute('tracking.home')} />
+                <SpanhaulLogo dark href={publicRoute('tracking.home')} />
 
                 <div className="cb-auth-brand-copy">
                     {branding && (
@@ -86,33 +86,34 @@ export default function Verify({ phone, status, previewCode, hasPin = false, bra
                             <strong style={{ color: branding.brand_color || '#fff' }}>{branding.name}</strong>
                         </div>
                     )}
-                    <span className="cb-eyebrow cb-eyebrow-on-dark">{hasPin ? 'PIN verification' : 'One-time verification'}</span>
-                    <h2 className="cb-h2">{hasPin ? <>Enter your <span className="cb-mark">PIN.</span></> : <>Check your <span className="cb-mark">WhatsApp.</span></>}</h2>
+                    <span className="cb-eyebrow cb-eyebrow-on-dark">{hasPin ? 'PIN protected' : 'One-time verification'}</span>
+                    <h2 className="cb-h2">Enter your <span className="cb-mark">{hasPin ? 'PIN.' : 'code.'}</span></h2>
                     <p>
                         {hasPin
-                            ? <>Your account is protected by your personal PIN. Enter it for the number
+                            ? <>Use the private PIN you chose for the account
                                {lastFour ? <> ending in <strong style={{ color: '#fff' }}> {lastFour}</strong></> : ' on file'}.</>
-                            : <>We sent a six-digit code to the number
-                               {lastFour ? <> ending in <strong style={{ color: '#fff' }}> {lastFour}</strong></> : ' on file'}.
-                               It expires after ten minutes.</>}
+                            : <>{previewCode ? 'Your six-digit setup code is shown securely on this screen' : 'We sent a six-digit code to your registered WhatsApp number'}.
+                               {' '}It expires after ten minutes.</>}
                     </p>
 
                     <ul className="cb-auth-points">
-                        <li><ShieldCheck size={17} /> Codes are single-use and stored hashed.</li>
-                        <li><Clock3 size={17} /> After five attempts we ask you to request a new code.</li>
+                        <li><ShieldCheck size={17} /> {hasPin ? 'Your PIN is stored as a secure hash.' : 'Your code is single-use and stored hashed.'}</li>
+                        <li><Clock3 size={17} /> Five wrong attempts restart the secure sign-in flow.</li>
                         <li><Check size={17} /> Nothing about your cargo is revealed by this page.</li>
                     </ul>
                 </div>
 
-                <div className="cb-wa-mock" aria-hidden="true">
-                    <div className="cb-wa-mock-head">
-                        <span className="dot"><MessageCircle size={14} /></span>
-                        <strong>Spanhaul</strong>
+                {!hasPin && (
+                    <div className="cb-wa-mock" aria-hidden="true">
+                        <div className="cb-wa-mock-head">
+                            <span className="dot"><MessageCircle size={14} /></span>
+                            <strong>Spanhaul verification</strong>
+                        </div>
+                        <p>Your one-time sign-in code</p>
+                        <span className="cb-wa-code">{previewCode || '••••••'}</span>
+                        <time>{previewCode ? 'Securely shown in-app' : 'Sent privately on WhatsApp'}</time>
                     </div>
-                    <p>Your Spanhaul sign-in code is</p>
-                    <span className="cb-wa-code">{previewCode || '••••••'}</span>
-                    <time>{previewCode ? 'On-screen code · WhatsApp not linked yet' : 'Just now · WhatsApp'}</time>
-                </div>
+                )}
 
                 <div className="cb-auth-brand-foot">
                     <span>© {new Date().getFullYear()} Spanhaul</span>
@@ -125,15 +126,21 @@ export default function Verify({ phone, status, previewCode, hasPin = false, bra
             <main className="cb-auth-panel">
                 <div className="cb-auth-top">
                     <Link className="cb-btn cb-btn-ghost-light cb-btn-sm" href={publicRoute('customer.login')}>
-                        <ArrowLeft size={15} /> Change number
+                        <ArrowLeft size={15} /> Use another account
                     </Link>
                 </div>
 
                 <div className="cb-auth-panel-inner">
                     <div className="cb-auth-head">
-                        <span className="cb-eyebrow"><KeyRound size={14} /> Enter your code</span>
-                        <h1 className="cb-h2">Verify your phone</h1>
-                        <p>Type the six-digit code from WhatsApp. We’ll open your shipments as soon as it matches.</p>
+                        <span className="cb-eyebrow"><KeyRound size={14} /> Secure sign-in</span>
+                        <h1 className="cb-h2">{hasPin ? 'Enter your PIN' : 'Verify your account'}</h1>
+                        <p>
+                            {hasPin
+                                ? 'Enter your 4–8 digit personal PIN to open your shipments.'
+                                : previewCode
+                                    ? 'Type the six-digit setup code shown below.'
+                                    : 'Type the six-digit code sent to your registered WhatsApp number.'}
+                        </p>
                     </div>
 
                     {status && (
@@ -157,6 +164,7 @@ export default function Verify({ phone, status, previewCode, hasPin = false, bra
                             <div className="cb-field">
                                 <span className="cb-field-label">Your PIN (4–8 digits)</span>
                                 <input
+                                    className="cb-input"
                                     type="password"
                                     inputMode="numeric"
                                     autoComplete="current-password"

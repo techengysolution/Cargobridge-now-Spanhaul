@@ -2,7 +2,7 @@ import { Head } from '@inertiajs/react';
 import { KeyRound, ShieldCheck } from 'lucide-react';
 import { useForm } from '@inertiajs/react';
 import FormField from '@/Components/FormField';
-import { CargobridgeLogo, publicRoute } from '@/Components/PublicSite';
+import { SpanhaulLogo, publicRoute } from '@/Components/PublicSite';
 
 /* First sign-in for importers who were added without choosing a PIN: the
    one-time code proved they hold the phone, now they choose the PIN that

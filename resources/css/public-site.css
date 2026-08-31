@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   CargoBridge — Public Website Design System  (v2)
+   Spanhaul — Public Website Design System  (v3)
    ─────────────────────────────────────────────────────────────────
    Owns the customer-facing surfaces of the product:
 
@@ -24,7 +24,7 @@
   --cb-ink-600: #12293f;
   --cb-ink-500: #1c3854;
 
-  /* Gold — the accent already carried by the CargoBridge mark */
+  /* Gold — the warm movement accent in the Spanhaul brand */
   --cb-gold: #f2b33d;
   --cb-gold-bright: #ffc761;
   --cb-gold-deep: #c98f14;
@@ -66,7 +66,7 @@
   --cb-shadow-gold: 0 10px 30px rgba(242, 179, 61, .34);
 
   /* Type */
-  --cb-display: 'Manrope', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --cb-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --cb-body: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Layout */
@@ -189,75 +189,6 @@
   text-decoration: none;
   min-width: 0;
 }
-
-.cb-logo-mark {
-  position: relative;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  border-radius: 11px;
-  background: linear-gradient(150deg, var(--cb-ink-700), var(--cb-ink-900));
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
-  overflow: hidden;
-}
-
-.cb-logo-mark::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(120% 90% at 15% 0%, rgba(242, 179, 61, .34), transparent 62%);
-}
-
-/* The two rotated crates that form the CargoBridge signature */
-.cb-logo-crate {
-  position: absolute;
-  width: 15px;
-  height: 15px;
-  border: 2px solid var(--cb-gold);
-  border-radius: 3px;
-  transform: rotate(45deg);
-}
-
-.cb-logo-crate-a { left: 3px; top: 9px; }
-.cb-logo-crate-b { right: 3px; top: 9px; opacity: .55; }
-
-.cb-logo-mark svg { position: relative; z-index: 2; color: #fff; }
-
-.cb-logo-text { display: flex; flex-direction: column; line-height: 1.06; min-width: 0; }
-
-.cb-logo-text strong {
-  font-family: var(--cb-display);
-  font-size: 17.5px;
-  font-weight: 800;
-  letter-spacing: -.03em;
-}
-
-.cb-logo-text small {
-  margin-top: 3px;
-  font-family: var(--cb-display);
-  font-size: 8.5px;
-  font-weight: 800;
-  letter-spacing: .2em;
-  text-transform: uppercase;
-}
-
-.cb-logo-on-dark .cb-logo-text strong { color: #fff; }
-.cb-logo-on-dark .cb-logo-text small { color: var(--cb-on-dark-3); }
-
-.cb-logo-on-light .cb-logo-mark {
-  background: linear-gradient(150deg, #f8fbff, #e9eff8);
-  box-shadow: inset 0 0 0 1px rgba(13, 24, 38, .1);
-}
-
-.cb-logo-on-light .cb-logo-mark::before {
-  background: radial-gradient(120% 90% at 15% 0%, rgba(242, 179, 61, .3), transparent 62%);
-}
-
-.cb-logo-on-light .cb-logo-mark svg { color: var(--cb-ink-800); }
-.cb-logo-on-light .cb-logo-text strong { color: var(--cb-text); }
-.cb-logo-on-light .cb-logo-text small { color: var(--cb-text-3); }
 
 /* ── 4. Buttons ───────────────────────────────────────────────────── */
 
@@ -421,7 +352,23 @@
   border-bottom: 1px solid rgba(255, 255, 255, .06);
 }
 
-.cb-mobile-nav .cb-btn { margin-top: 14px; }
+.cb-mobile-nav .cb-btn {
+  margin-top: 14px;
+  padding-inline: 18px;
+  text-align: center;
+  border-bottom: 0;
+}
+
+.cb-mobile-nav .cb-btn-gold {
+  background: linear-gradient(178deg, var(--cb-gold-bright), var(--cb-gold) 46%, var(--cb-gold-deep));
+  color: #20160a;
+}
+
+.cb-mobile-nav .cb-btn-ghost-dark {
+  background: rgba(255, 255, 255, .055);
+  border: 1px solid rgba(255, 255, 255, .16);
+  color: #fff;
+}
 
 @media (max-width: 980px) {
   .cb-nav, .cb-header-cta .cb-btn-ghost-dark { display: none; }
@@ -429,9 +376,14 @@
   .cb-header-cta { margin-left: 0; }
 }
 
+@media (max-width: 680px) {
+  .cb-logo-tagline { display: none; }
+}
+
 @media (max-width: 520px) {
   .cb-header-cta .cb-btn { display: none; }
   .cb-header-burger { margin-left: auto; }
+  .cb-header-inner { gap: 14px; }
 }
 
 /* ── 6. Dark hero surface ─────────────────────────────────────────── */

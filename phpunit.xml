@@ -23,6 +23,11 @@
              tests must resolve to a real portal host. The staff portal is the
              default; tests that exercise another portal pass an absolute URL. -->
         <env name="APP_URL" value="http://staff.techengysolutions.com"/>
+        <env name="PORTAL_OWNER_DOMAIN" value="control.techengysolutions.com"/>
+        <env name="PORTAL_STAFF_DOMAIN" value="staff.techengysolutions.com"/>
+        <env name="PORTAL_CUSTOMER_DOMAIN" value="track.techengysolutions.com"/>
+        <env name="PORTAL_LEGACY_DOMAIN" value="spanhaul.techengysolutions.com"/>
+        <env name="PORTAL_OLD_DOMAIN" value="cargo.techengysolutions.com"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

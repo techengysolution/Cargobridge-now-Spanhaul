@@ -33,16 +33,16 @@ import {
    ════════════════════════════════════════════════════════════════════ */
 
 const STATS = [
-    { value: '2', suffix: '', label: 'Warehouses coordinated end to end — Guangzhou and Accra' },
-    { value: '6', suffix: '', label: 'Live shipment stages customers can follow themselves' },
-    { value: '24', suffix: 'h', label: 'Loading-cutoff reminders sent before cargo closes' },
+    { value: '1', suffix: '', label: 'shared record from China warehouse to Ghana handover' },
+    { value: '3', suffix: '', label: 'focused workspaces for owners, staff and importers' },
+    { value: '0', suffix: '×', label: 'duplicate updates for the same recorded event' },
 ];
 
 const JOURNEY = [
     { key: 'expected', tag: 'Step 01', title: 'Package expected', body: 'The customer registers what they are shipping and the courier tracking number.', state: 'done' },
     { key: 'received', tag: 'Step 02', title: 'Received in China', body: 'Warehouse staff scan the number and record weight, dimensions and photos.', state: 'done' },
     { key: 'batch', tag: 'Step 03', title: 'Assigned to a shipment', body: 'Cargo is grouped into an air or sea batch with a published loading date.', state: 'now' },
-    { key: 'transit', tag: 'Step 04', title: 'In transit to Ghana', body: 'Every stage change notifies the customer once — no duplicate messages.', state: 'todo' },
+    { key: 'transit', tag: 'Step 04', title: 'In transit to Ghana', body: 'Every stage change posts one clear importer update — never a duplicate.', state: 'todo' },
     { key: 'collect', tag: 'Step 05', title: 'Ready for collection', body: 'The customer is told exactly when and where to collect in Ghana.', state: 'todo' },
 ];
 
@@ -52,8 +52,8 @@ const FEATURES = [
         body: 'Anyone with a package ID can follow a shipment from the China warehouse to collection in Ghana. Personal and internal details stay hidden.',
     },
     {
-        icon: MessageCircle, tone: 'teal', title: 'WhatsApp sign-in, no passwords',
-        body: 'Customers authenticate with a one-time six-digit code sent to the phone number their shipping company already has on file.',
+        icon: ShieldCheck, tone: 'teal', title: 'Private importer access',
+        body: 'Importers use their phone number or company-issued special ID plus a personal PIN. Knowing the phone number alone opens nothing.',
     },
     {
         icon: ScanLine, tone: 'blue', title: 'Fast warehouse receiving',
@@ -64,8 +64,8 @@ const FEATURES = [
         body: 'Publish cutoff dates once and every affected customer is told their cargo deadline, with reminders before it closes.',
     },
     {
-        icon: BellRing, tone: 'blue', title: 'One message per event',
-        body: 'Notifications are idempotent, so a customer never receives the same update twice even if a stage is recorded again.',
+        icon: BellRing, tone: 'blue', title: 'One update per event',
+        body: 'Every importer sees a clean in-app update feed. Spanhaul prevents the same shipment event from being recorded twice.',
     },
     {
         icon: Users, tone: 'ink', title: 'Built for many companies',
@@ -74,16 +74,16 @@ const FEATURES = [
 ];
 
 const LANES = [
-    { from: 'Guangzhou', to: 'Accra', mode: 'Air freight', days: '10–14 days', icon: Plane },
-    { from: 'Yiwu', to: 'Tema', mode: 'Sea freight', days: '45–60 days', icon: Container },
-    { from: 'Guangzhou', to: 'Kumasi', mode: 'Air + road', days: '14–18 days', icon: Truck },
+    { from: 'Guangzhou', to: 'Accra', mode: 'Air freight', timing: 'Batch schedule', icon: Plane },
+    { from: 'Yiwu', to: 'Tema', mode: 'Sea freight', timing: 'Batch schedule', icon: Container },
+    { from: 'China warehouse', to: 'Ghana handover', mode: 'Consolidated cargo', timing: 'Live updates', icon: Truck },
 ];
 
 const PORTALS = [
     {
         icon: PackageCheck, title: 'For customers',
-        body: 'One place for every shipment, with WhatsApp alerts and a public tracking link you can share.',
-        points: ['Track by package ID, no login', 'Sign in with a WhatsApp code', 'Register expected packages', 'Report a problem directly'],
+        body: 'One place for every shipment, with a private update feed and a public tracking link you can share.',
+        points: ['Track by package ID, no login', 'Sign in with phone or special ID + PIN', 'Register expected packages', 'Report a problem directly'],
         action: { label: 'Open customer portal', route: 'customer.login' },
     },
     {
@@ -127,8 +127,8 @@ function HeroShipmentCard() {
         <div className="cb-shipment-card">
             <div className="cb-shipment-card-head">
                 <div>
-                    <small>Tracking</small>
-                    <strong>CB-2026-04821</strong>
+                    <small>Journey preview</small>
+                    <strong>CGH-260831-001</strong>
                 </div>
                 <span className="cb-chip cb-chip-live"><span className="dot" /> In transit</span>
             </div>
@@ -174,13 +174,13 @@ export default function Welcome() {
                 <title>Spanhaul — China to Ghana shipment visibility</title>
                 <meta
                     name="description"
-                    content="Spanhaul gives shipping companies and their customers live visibility of cargo moving from China to Ghana — public tracking, WhatsApp sign-in, loading schedules and automated updates."
+                    content="Spanhaul gives China–Ghana shipping companies one clear operating record for receiving, shipments, importer tracking, loading schedules and updates."
                 />
             </Head>
 
-            // The marketing page is read by shipping companies, so it is the one
-            // public surface that signposts the staff portal.
-            <PublicHeader active="#track" showStaffLink marketing />
+            {/* The marketing page also serves shipping companies, so this is the
+                one public surface that signposts the staff portal. */}
+            <PublicHeader showStaffLink marketing />
 
             {/* ── Hero ─────────────────────────────────────────────── */}
             <section className="cb-hero" id="track">
@@ -189,23 +189,23 @@ export default function Welcome() {
                         <span className="cb-hero-badge"><span className="dot" /> China → Ghana freight visibility</span>
 
                         <h1 className="cb-h1">
-                            Every crate, <span className="cb-mark">visible</span><br />
-                            from Guangzhou to Accra.
+                            One span. Every carton.<br />
+                            <span className="cb-mark">Both shores.</span>
                         </h1>
 
                         <p className="cb-lead">
-                            Spanhaul is the shipment platform for shipping companies moving cargo between
-                            China and Ghana. Customers track their own packages, sign in with a WhatsApp code,
-                            and get told the moment their cargo is loaded, landed or ready to collect.
+                            Spanhaul gives China–Ghana shipping companies one clear operating record.
+                            Importers can follow their own goods while warehouse and operations teams move
+                            every package from expected arrival to final handover.
                         </p>
 
                         <div className="cb-hero-actions">
-                            <a className="cb-btn cb-btn-gold cb-btn-lg" href="#how">
-                                See how it works <ArrowRight size={17} />
-                            </a>
-                            <Link className="cb-btn cb-btn-ghost-dark cb-btn-lg" href={publicRoute('customer.login')}>
-                                <MessageCircle size={17} /> Open my shipments
+                            <Link className="cb-btn cb-btn-gold cb-btn-lg" href={publicRoute('tracking.home')}>
+                                Track a package <ArrowRight size={17} />
                             </Link>
+                            <a className="cb-btn cb-btn-ghost-dark cb-btn-lg" href="#how">
+                                See how it works
+                            </a>
                         </div>
 
                         <div className="cb-hero-stats">
@@ -222,7 +222,7 @@ export default function Welcome() {
                         <RouteArc />
                         <HeroShipmentCard />
                         <span className="cb-float-chip cb-float-chip-a">
-                            <MessageCircle size={15} /> <span>Code sent on <b>WhatsApp</b></span>
+                            <MessageCircle size={15} /> <span>Importer update <b>ready in-app</b></span>
                         </span>
                         <span className="cb-float-chip cb-float-chip-b">
                             <ShieldCheck size={15} /> <span>Loading cutoff <b>24h notice</b></span>
@@ -286,7 +286,7 @@ export default function Welcome() {
                         <SectionHead
                             eyebrow="Routes"
                             title="The lanes your customers ship on"
-                            lead="Transit windows are published with each batch, so a customer always knows which loading date their cargo is on and roughly when it lands."
+                            lead="Shipping companies publish the real loading and arrival estimate for each batch. Spanhaul shows the dates they record instead of promising a generic transit time."
                         />
                         <Link className="cb-link" href={publicRoute('customer.login')}>
                             View my loading dates <ArrowRight size={16} />
@@ -294,7 +294,7 @@ export default function Welcome() {
                     </div>
 
                     <div className="cb-lane-list">
-                        {LANES.map(({ from, to, mode, days, icon: Icon }) => (
+                        {LANES.map(({ from, to, mode, timing, icon: Icon }) => (
                             <div className="cb-lane" key={`${from}-${to}-${mode}`}>
                                 <div className="cb-lane-route">
                                     <Icon size={20} />
@@ -304,8 +304,8 @@ export default function Welcome() {
                                     </div>
                                 </div>
                                 <div className="cb-lane-meta">
-                                    <strong>{days}</strong>
-                                    <span>Transit</span>
+                                    <strong>{timing}</strong>
+                                    <span>Timing</span>
                                 </div>
                             </div>
                         ))}

@@ -2,7 +2,7 @@ import LegalShell, { LegalSection } from '@/Components/LegalShell';
 
 export default function Terms() {
     return (
-        <LegalShell title="Terms of service" updated="25 August 2026">
+        <LegalShell title="Terms of service" updated="31 August 2026">
             <p>
                 These terms apply to everyone using Spanhaul — customers tracking a shipment, staff of
                 a shipping company, and the shipping companies themselves. Spanhaul is operated by
@@ -38,10 +38,11 @@ export default function Terms() {
 
             <LegalSection heading="3. Signing in">
                 <ul>
-                    <li>Sign-in uses a one-time code sent to the phone number your shipping company holds for you.</li>
+                    <li>Sign-in uses your phone number or company-issued special ID together with your personal PIN.</li>
+                    <li>A one-time setup or WhatsApp code may be used where that sign-in channel is active.</li>
                     <li>Codes are single-use, expire after ten minutes, and are invalidated after five failed attempts.</li>
-                    <li>Do not share a code with anyone. Techengy Solutions and shipping company staff will never ask you for a code.</li>
-                    <li>You may only access shipments registered to your own phone number.</li>
+                    <li>Do not share a PIN or code. Techengy Solutions and shipping-company staff will never ask you to reveal one.</li>
+                    <li>You may only access shipments linked to your own verified account.</li>
                 </ul>
             </LegalSection>
 
@@ -65,7 +66,7 @@ export default function Terms() {
                 <ul>
                     <li>The accuracy of the cargo records their staff enter</li>
                     <li>Having a lawful basis to share their customers' contact details with the platform</li>
-                    <li>Obtaining their customers' consent to receive WhatsApp notifications</li>
+                    <li>Obtaining their customers' consent for enabled notification channels, including WhatsApp where used</li>
                     <li>Their own pricing, service commitments and customer agreements</li>
                     <li>Keeping their staff accounts current and removing access when staff leave</li>
                 </ul>

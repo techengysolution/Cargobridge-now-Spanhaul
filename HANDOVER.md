@@ -2,11 +2,22 @@
 
 **Owner / operator:** Techengy Solutions (the user is **non-technical** — write for a lay reader)
 **Product:** **Spanhaul** — multi-company shipment visibility for goods moving China → Ghana, expanding to other corridors later
-**Last updated:** 29 August 2026
-**Last verified:** 29 Aug 2026 — `php artisan test` → **163 passed (1070 assertions)**;
-`node preview/render-check.mjs` → **138/138 checks, 152 links, 0 dead**.
+**Last updated:** 31 August 2026
+**Last verified:** 31 Aug 2026 — `php artisan test` → **203 passed (1369 assertions)**;
+`node preview/render-check.mjs` → **163/163 checks, 152 links, 0 dead**.
 
 Always re-run both checks before reporting anything as done.
+
+## 0. Security alert from the Drive handover (31 Aug 2026)
+
+The publicly shared workspace ZIP contains both a private SSH key path and a production `.env` file.
+Those files were deliberately **not extracted** into this workspace, and the downloaded 79 MB archive
+was deleted immediately after the safe source files were recovered. The Drive link should be made
+private, and the server deploy key plus any credentials held in that `.env` should be rotated. A
+publicly downloadable ZIP must never contain `.ssh/`, `.env`, a database copy or customer data.
+
+A webhook verification value that had been written directly into this handover was also removed; the
+value should live only in the server `.env`.
 
 > **Start here.** This file is the single current handover. Anything in
 > `docs/PRODUCT-AND-DEVELOPER-HANDOVER.md`, `DESIGN-HANDOVER.md` or `START-HERE.md` is older and
@@ -87,7 +98,7 @@ curl -sS https://getcomposer.org/installer -o /tmp/composer-setup.php
 php /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=composer
 
 # 3. App dependencies
-cd ~/cargobridge
+cd ~/spanhaul
 composer install
 npm ci
 npm i jsdom --no-save      # only needed for the render/link checker
@@ -98,8 +109,8 @@ git remote add origin git@github.com:techengysolution/cargobridge-platform.git
 
 # 5. Verify — build MUST come before the tests, or 30 tests fail on a missing Vite manifest
 npm run build
-php artisan test                  # expect: 125 passed (631 assertions)
-node preview/render-check.mjs     # expect: 73/73, 152 links, 0 dead
+php artisan test                  # expect: 203 passed (1369 assertions)
+node preview/render-check.mjs     # expect: 163/163, 152 links, 0 dead
 ```
 
 Both checks are real and both currently pass. **Do not report work as done without running them.**
@@ -177,7 +188,7 @@ git diff --name-only ed46cca..HEAD \
 | Phone Number ID | `1294463440397489` |
 | App mode | **In development** |
 | Webhook callback | `https://spanhaul.techengysolutions.com/webhooks/whatsapp` |
-| Webhook verify token | `spanhaul-verify-2026-Xk9pQ2mL` |
+| Webhook verify token | Stored only in the production `.env` (do not copy into docs) |
 
 The webhook route is **host-agnostic and signature-verified**, so it works on both cargo and spanhaul
 during the switchover.
@@ -468,41 +479,28 @@ Tests: `tests/Feature/CustomerAccessModelsTest.php` (5 tests).
 ## 21. Workspace contents
 
 ```
-/home/user
-├── cargobridge/                      ← the Laravel app + Git history (the real project)
-│   ├── HANDOVER.md                   ← this file
-│   ├── docs/CONTROL-PORTAL-AUDIT.md  ← current working plan
-│   ├── docs/PRODUCT-AND-DEVELOPER-HANDOVER.md  ← older deep product doc (background only)
-│   ├── deploy/                       ← one-time server installer scripts
-│   └── preview/render-check.mjs      ← render + dead-link checker
-├── Spanhaul-Full-Update.zip          ← server update package (already applied 29 Aug)
-├── Spanhaul-Handover-Docs.zip        ← all docs + deliverables in one file
-├── Spanhaul-Tech-Provider-Requirements.md
-├── set-domains.php                   ← pending server script
-├── set-webhook-token.php             ← writes the webhook verify token into .env
-├── spanhaul-logo.png                 ← Spanhaul logo asset
-├── cargobridge-onboarding-pack.html  ← onboarding pack (5-part, redesigned 30 Aug;
-│                                      versioned copy at docs/onboarding-pack.html)
-└── cargobridge-commits.bundle        ← full Git history backup
+/home/user/spanhaul/
+├── .git/                             ← history restored from the supplied Git bundle
+├── HANDOVER.md                       ← this file; current source of truth
+├── app/ + routes/ + database/        ← Laravel application and tests
+├── resources/                        ← React pages, shared UI and loaded CSS
+├── preview/                          ← real-component browser preview + render checker
+├── deploy/                           ← one-time server installer scripts
+└── reference/                        ← supplied brand sheet, logo and handover references
 ```
 
-To restore the repo from the bundle: `git clone cargobridge-commits.bundle cargobridge`
+The 79 MB Drive archive is **not** kept locally. Only the working source, Git metadata and small
+reference files were retained; `vendor/`, `node_modules/` and `public/build/` are generated and
+excluded from persisted snapshots. This keeps the persistent project at roughly 9 MB while still
+allowing dependencies and builds to be recreated for testing.
 
-The bundle is regenerated at the end of every working session and is **verified by actually cloning
-it**, not just by reading `git bundle verify`. Last checked 29 Aug 2026: it restores to the current
-commit with all 50 commits and 252 tracked files intact.
-
-**Workspace was cleaned on 29 Aug 2026.** The seven superseded `CargoBridge-*.zip` install packages
-(38 MB), the session screenshots, the Laravel logs/compiled-view cache and the PHPUnit cache were
-deleted. Nothing in them was referenced by the app, and the installer scripts that built them are
-still in `deploy/`. The Git bundle was stale — it stopped at `e87ab30` — and has been regenerated.
-
-`vendor/`, `node_modules/` and `public/build/` are generated, not source. They are wiped between
-sessions and rebuilt with the commands in §5. Do not commit them.
+The repository history was restored from `cargobridge-commits.bundle`; the recovered baseline is
+commit `ef2406a` (brand sheet v1.0). The remote URL and all supplied credentials were deliberately
+left out.
 
 ## 22. Brand sheet v1.0 applied (31 Aug 2026)
 
-The designer's `Spanhaul-Brand-Sheet.html` (workspace root) is the brand source
+The designer's `reference/Spanhaul-Brand-Sheet.html` is the brand source
 of truth: the "Span" mark (origin block, S-route, arrival arrow), lockups,
 palette, Space Grotesk + Inter (SIL OFL), stamp, favicon set, do/don't, voice.
 
@@ -514,7 +512,7 @@ Applied in the product:
   auth via `PublicSite`'s logo).
 - `app.blade.php` loads Inter + Space Grotesk (swap to self-hosted woff2 when
   available); `app.css` / `public-site.css` set the families.
-- `Spanhaul-Brand-Preview.html` (workspace root) shows the mark as applied.
+- `reference/Spanhaul-Brand-Preview.html` shows the mark as applied.
 
 Still to do: self-hosted font files; new favicon binary on the server.
 
@@ -545,3 +543,29 @@ nothing; skip it.
   that just won't do anything — make everything work."**
 - Standing instruction: **keep this handover updated** so the project can be passed on at any time.
 - Ghana-first, world-later. Keep the "China · Ghana" framing.
+
+## 25. Public website design takeover (31 Aug 2026)
+
+The public-site design is now under active ownership in this workspace. The first takeover pass kept
+the strong navy/gold visual system and repaired the parts where the website no longer matched the
+actual product:
+
+- Removed a source-code comment that was visibly rendering above the live marketing header.
+- Reframed the hero around the brand promise: **“One span. Every carton. Both shores.”**
+- Replaced unconfirmed transit-day claims with company-published batch timing.
+- Replaced obsolete “passwordless WhatsApp” promises with the real phone/special-ID + PIN flow.
+- Redesigned the customer identifier field so a special ID can actually be typed; the old `tel` input
+  and fixed `+233` prefix made that confusing or impossible on a phone keyboard.
+- Made PIN and one-time-code verification screens describe the correct channel and state.
+- Corrected the public tracking rail so Ghana arrival/customs is not labelled “In transit”.
+- Updated privacy and terms copy for PIN hashes, remembered devices, in-app updates and optional
+  WhatsApp delivery.
+- Changed the document-title fallback from “Laravel” to “Spanhaul”, consolidated duplicate font
+  requests, and aligned all UI typography to Inter + Space Grotesk.
+- Fixed the mobile menu CTA styling and the duplicate preview-route warning.
+
+Preview: `npm run preview` (the bottom switcher now includes marketing, tracking, found/not-found,
+customer login, PIN, code verification and legal states).
+
+This redesign is **local only** until a reviewed deployment package is built and applied. The current
+live pages still show the previous version.

@@ -3,24 +3,25 @@ import {
     ArrowRight,
     Clock3,
     Info,
+    KeyRound,
     MessageCircle,
     Search,
     ShieldCheck,
     Smartphone,
 } from 'lucide-react';
-import { CargobridgeLogo, publicRoute } from '@/Components/PublicSite';
+import { SpanhaulLogo, publicRoute } from '@/Components/PublicSite';
 
 /* ════════════════════════════════════════════════════════════════════
-   Customer sign-in — passwordless phone OTP.
-   Props from App\Http\Controllers\CustomerPortalController@login:
-     status
+   Customer sign-in — phone or special ID, followed by PIN or a
+   one-time setup code. Props from CustomerPortalController@login:
+     status, whatsappLive
    ════════════════════════════════════════════════════════════════════ */
 
 export default function Login({ status, whatsappLive = false }) {
     const POINTS = [
         { icon: ShieldCheck, text: 'Only your own packages are ever visible to you.' },
         { icon: Smartphone, text: 'Sign in with your phone number and your personal PIN — knowing the number alone opens nothing.' },
-        { icon: Clock3, text: 'Codes expire after ten minutes and work only once.' },
+        { icon: Clock3, text: 'First-time setup codes expire after ten minutes and work only once.' },
     ];
     const { data, setData, post, processing, errors } = useForm({ phone: '' });
 
@@ -38,7 +39,7 @@ export default function Login({ status, whatsappLive = false }) {
 
             {/* ── Brand panel ─────────────────────────────────────── */}
             <aside className="cb-auth-brand">
-                <CargobridgeLogo dark href={publicRoute('tracking.home')} />
+                <SpanhaulLogo dark href={publicRoute('tracking.home')} />
 
                 <div className="cb-auth-brand-copy">
                     <span className="cb-eyebrow cb-eyebrow-on-dark">Customer portal</span>
@@ -57,12 +58,12 @@ export default function Login({ status, whatsappLive = false }) {
 
                 <div className="cb-wa-mock" aria-hidden="true">
                     <div className="cb-wa-mock-head">
-                        <span className="dot"><MessageCircle size={14} /></span>
-                        <strong>Spanhaul</strong>
+                        <span className="dot">{whatsappLive ? <MessageCircle size={14} /> : <KeyRound size={14} />}</span>
+                        <strong>Spanhaul secure access</strong>
                     </div>
-                    <p>Your Spanhaul sign-in code is</p>
-                    <span className="cb-wa-code">482916</span>
-                    <time>{whatsappLive ? 'Just now · WhatsApp' : 'On the next screen · in the app'}</time>
+                    <p>{whatsappLive ? 'Your one-time sign-in code' : 'Your account is protected by your personal PIN'}</p>
+                    <span className="cb-wa-code">{whatsappLive ? '482916' : '••••'}</span>
+                    <time>{whatsappLive ? 'Private · single use' : 'Phone or special ID + PIN'}</time>
                 </div>
 
                 <div className="cb-auth-brand-foot">
@@ -100,21 +101,25 @@ export default function Login({ status, whatsappLive = false }) {
                     <form onSubmit={submit} className="cb-col" style={{ gap: 18 }} noValidate>
                         <div className="cb-field">
                             <label htmlFor="cb-phone">Phone number, or your ID with a company</label>
-                            <div className="cb-phone">
-                                <span className="cb-phone-flag">🇬🇭 GH +233</span>
+                            <div className="cb-phone cb-identifier">
+                                <span className="cb-phone-flag"><KeyRound size={16} /> Phone / ID</span>
                                 <input
                                     id="cb-phone"
-                                    type="tel"
-                                    inputMode="tel"
-                                    autoComplete="tel"
+                                    type="text"
+                                    inputMode="text"
+                                    autoComplete="username"
+                                    autoCapitalize="characters"
                                     value={data.phone}
                                     onChange={event => setData('phone', event.target.value)}
-                                    placeholder="e.g. 24 000 0000 or AMA BOATENG-021"
+                                    placeholder="024 000 0000 or AMA BOATENG-021"
                                     autoFocus
                                     aria-invalid={errors.phone ? 'true' : undefined}
-                                    aria-describedby={errors.phone ? 'cb-phone-error' : undefined}
+                                    aria-describedby={errors.phone ? 'cb-phone-error' : 'cb-phone-help'}
                                 />
                             </div>
+                            <span className="cb-otp-note" id="cb-phone-help">
+                                Ghana numbers can start with 0 or +233. Your special ID appears on your shipping-company invite.
+                            </span>
                             {errors.phone && (
                                 <span className="cb-alert cb-alert-error" id="cb-phone-error" role="alert">
                                     <Info size={16} /> <span>{errors.phone}</span>
@@ -122,14 +127,15 @@ export default function Login({ status, whatsappLive = false }) {
                             )}
                         </div>
 
-                        <button className="cb-btn cb-btn-gold cb-btn-lg cb-btn-block" type="submit" disabled={processing}>
-                            {processing ? 'Sending your code…' : <>Send my login code <ArrowRight size={17} /></>}
+                        <button className="cb-btn cb-btn-gold cb-btn-lg cb-btn-block" type="submit" disabled={processing || !data.phone.trim()}>
+                            {processing ? 'Checking your account…' : <>Continue securely <ArrowRight size={17} /></>}
                         </button>
                     </form>
 
                     <p className="cb-form-note">
-                        By continuing you agree to receive a one-time authentication message on this number.
-                        We never send marketing messages to it.
+                        {whatsappLive
+                            ? 'If your account needs a code, Spanhaul sends one authentication message to your registered WhatsApp number. We never use it for marketing.'
+                            : 'Next, enter your personal PIN. New accounts may receive a one-time setup code on screen before choosing a PIN.'}
                     </p>
 
                     <div className="cb-auth-alt">

@@ -11,7 +11,7 @@
      App\Http\Controllers\CustomerPortalController@login / @verify
    ════════════════════════════════════════════════════════════════════ */
 
-const DEMO_ID = 'CB-2026-04821';
+const DEMO_ID = 'CGH-260831-001';
 
 const PACKAGE = {
     internal_id: DEMO_ID,
@@ -82,7 +82,8 @@ export const NAV = [
     { key: 'tracking-found', label: 'Tracking · found' },
     { key: 'tracking-missing', label: 'Tracking · not found' },
     { key: 'login', label: 'Customer login' },
-    { key: 'verify', label: 'OTP verify' },
+    { key: 'pin', label: 'PIN sign-in' },
+    { key: 'verify', label: 'Code verify' },
     { key: 'privacy', label: 'Privacy' },
     { key: 'terms', label: 'Terms' },
 ];
@@ -99,7 +100,7 @@ export function buildPage(search = '') {
         // The controller only searches when `q` is present.
         let query = params.get('q') || '';
         if (!query && key === 'tracking-found') query = DEMO_ID;
-        if (!query && key === 'tracking-missing') query = 'CB-0000-NOPE';
+        if (!query && key === 'tracking-missing') query = 'CGH-0000-NOPE';
 
         const searched = Boolean(query);
         const found = searched && query.trim().toUpperCase() === DEMO_ID;
@@ -123,15 +124,17 @@ export function buildPage(search = '') {
         };
     }
 
-    if (key === 'verify') {
+    if (key === 'verify' || key === 'pin') {
+        const hasPin = key === 'pin';
         return {
             ...base,
             component: COMPONENTS.verify,
             props: {
                 ...base.props,
                 phone: '+233 24 000 0000',
-                status: 'If the number is registered, a code is on its way.',
-                previewCode: '482916',
+                status: hasPin ? 'Account found. Enter your personal PIN.' : 'Your secure setup code is ready.',
+                previewCode: hasPin ? null : '482916',
+                hasPin,
             },
         };
     }
@@ -189,7 +192,6 @@ const ROUTE_MAP = {
     'team.index': '/staff/team',
     'notifications.index': '/staff/notifications',
     'company.settings.edit': '/staff/company-settings',
-    'tracking.home': '/track',
     'support.return-owner': '/staff/support/return-owner',
     'consolidations.index': '/staff/consolidations',
     'consolidations.store': '/staff/consolidations',

@@ -1,3 +1,4 @@
+import { SpanhaulHorizontalLockup } from '@/Components/SpanhaulLogo';
 import { Link } from '@inertiajs/react';
 import {
     ArrowRight,
@@ -54,17 +55,10 @@ const NAV = [
 
 export function CargobridgeLogo({ dark = true, href = null }) {
     const mark = (
-        <>
-            <span className="cb-logo-mark" aria-hidden="true">
-                <span className="cb-logo-crate cb-logo-crate-a" />
-                <span className="cb-logo-crate cb-logo-crate-b" />
-                <Route size={17} strokeWidth={2.6} />
-            </span>
-            <span className="cb-logo-text">
-                <strong>Spanhaul</strong>
-                <small>China · Ghana</small>
-            </span>
-        </>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+            <SpanhaulHorizontalLockup height={dark ? 38 : 42} dark={dark} />
+            <small className="cb-logo-tagline">China · Ghana</small>
+        </span>
     );
 
     const className = `cb-logo ${dark ? 'cb-logo-on-dark' : 'cb-logo-on-light'}`;

@@ -1,9 +1,10 @@
+import { SpanhaulSidebarLockup } from '@/Components/SpanhaulLogo';
 import { AlertTriangle, ArrowRight, CheckCircle2, Plane, Ship, X } from 'lucide-react';
 
 export function Logo({ dark = true }) {
     return <div className={`brand ${dark ? 'brand-on-dark' : 'brand-on-light'}`}>
-        <div className="brand-mark" aria-hidden="true"><span className="brand-box brand-box-one"/><span className="brand-box brand-box-two"/><ArrowRight size={14} strokeWidth={2.8}/></div>
-        <div className="brand-name"><strong>Spanhaul</strong><small>China · Ghana</small></div>
+        <SpanhaulSidebarLockup height={34} />
+        <div className="brand-name"><small>China · Ghana</small></div>
     </div>;
 }
 

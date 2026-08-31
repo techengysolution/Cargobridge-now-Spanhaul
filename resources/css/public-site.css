@@ -1904,3 +1904,5 @@
 .customer-focus-bar form{display:inline;}
 .customer-focus-bar button{border:1px solid #d7dfe9;background:#fff;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;color:#40506a;cursor:pointer;}
 .customer-focus-bar button.active{background:#0b1728;color:#f2b33d;border-color:#0b1728;}
+.cb-logo-tagline{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#8593a7;}
+.cb-logo-on-light .cb-logo-tagline{color:#5b6b80;}

@@ -190,6 +190,7 @@ assert('customer sign-in offers no staff link', !/staff/i.test(text()),
     'the customer sign-in page still mentions staff');
 assert('sign-in explains the on-screen code until WhatsApp is linked', text().includes('next screen'));
 assert('sign-in points first-timers to the invite link', text().includes('invite link'));
+assert('the new brand mark from the brand sheet is rendered', q('svg[data-brand="spanhaul-mark"]').length >= 1);
 
 await act(async () => {
     container.querySelector('form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));

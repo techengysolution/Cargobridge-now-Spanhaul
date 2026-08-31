@@ -500,7 +500,25 @@ still in `deploy/`. The Git bundle was stale — it stopped at `e87ab30` — and
 `vendor/`, `node_modules/` and `public/build/` are generated, not source. They are wiped between
 sessions and rebuilt with the commands in §5. Do not commit them.
 
-## 22. Security reminders
+## 22. Brand sheet v1.0 applied (31 Aug 2026)
+
+The designer's `Spanhaul-Brand-Sheet.html` (workspace root) is the brand source
+of truth: the "Span" mark (origin block, S-route, arrival arrow), lockups,
+palette, Space Grotesk + Inter (SIL OFL), stamp, favicon set, do/don't, voice.
+
+Applied in the product:
+- `resources/js/Components/SpanhaulLogo.jsx` — generated verbatim from the
+  sheet's SVG paths (regenerate from the sheet, never hand-edit):
+  `SpanhaulMark`, `SpanhaulSidebarLockup` (owner/staff sidebars via the
+  `ProductUI` Logo) and `SpanhaulHorizontalLockup` (public site and customer
+  auth via `PublicSite`'s logo).
+- `app.blade.php` loads Inter + Space Grotesk (swap to self-hosted woff2 when
+  available); `app.css` / `public-site.css` set the families.
+- `Spanhaul-Brand-Preview.html` (workspace root) shows the mark as applied.
+
+Still to do: self-hosted font files; new favicon binary on the server.
+
+## 23. Security reminders
 
 - Never share: `.env` contents, DB password, APP_KEY, Meta access token, App Secret, verify token,
   GitHub or Facebook passwords.
@@ -519,7 +537,7 @@ companies, their importers, marks and history cannot be copied, and neither
 can trust or speed of improvement. Obfuscating frontend code buys almost
 nothing; skip it.
 
-## 23. Working with this user
+## 24. Working with this user
 
 - Non-technical. Explain in plain English, one step at a time. If they say "come again", re-explain
   more simply — not more thoroughly.

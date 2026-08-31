@@ -44,7 +44,7 @@ TechEngy.
 | `https://spanhaul.techengysolutions.com` | Service address (customer-facing app) | HTTP 200 ✅ |
 | `https://cargo.techengysolutions.com` | Legacy — forwards to spanhaul; **the app code lives here** | Live, see §4 |
 | `https://techengysolutions.com` | Techengy's main website (materials / smart home / solar) | HTTP 200 ✅ |
-| `https://github.com/techengysolution/cargobridge-platform` | Private source repo | Remote last reported at `ef2406a`; tested release code is `52d35d1`, pending authenticated push |
+| `https://github.com/techengysolution/Cargobridge-now-Spanhaul` | Private source repo | Active; tested release code `52d35d1` is pushed on `main` |
 
 **DNS note:** spanhaul resolves globally to `209.159.152.235`. If the user reports "site can't be
 reached", it is stale local DNS on their machine, not the server. Fix: `ipconfig /flushdns`, or test
@@ -106,7 +106,7 @@ npm i jsdom --no-save      # only needed for the render/link checker
 
 # 4. Git remote (.git/config is NOT persisted)
 # Access must first be granted by the owner as a collaborator or per-machine deploy key.
-git remote add origin git@github.com:techengysolution/cargobridge-platform.git
+git remote add origin git@github.com:techengysolution/Cargobridge-now-Spanhaul.git
 
 # 5. Verify — build MUST come before the tests, or 30 tests fail on a missing Vite manifest
 npm run build
@@ -577,9 +577,12 @@ live pages still show the previous version.
 
 Merged from the owner's additional handover on 31 Aug 2026. The source of truth is the private repo:
 
-- SSH: `git@github.com:techengysolution/cargobridge-platform.git`
-- HTTPS: `https://github.com/techengysolution/cargobridge-platform.git`
+- SSH: `git@github.com:techengysolution/Cargobridge-now-Spanhaul.git`
+- HTTPS: `https://github.com/techengysolution/Cargobridge-now-Spanhaul.git`
 - Primary branch: `main`
+
+GitHub moved the repository from the old `cargobridge-platform` address on 31 Aug 2026. Do not put
+the old URL back; GitHub currently redirects it, but new clones and remotes must use the address above.
 
 **Preferred access for a developer:** the owner adds that developer as a GitHub collaborator. The
 developer accepts the invitation and uses their own GitHub account and SSH key or personal access

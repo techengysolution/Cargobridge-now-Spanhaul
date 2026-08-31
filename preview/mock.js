@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════════
-   Preview harness — mock Inertia pages for the four public screens.
+   Preview harness — mock Inertia pages for the public flows and staff package list.
 
    This file is deliberately plain JS with no JSX and no browser-only
    APIs, so BOTH the browser entry (preview/main.jsx) and the Vite dev
@@ -9,6 +9,7 @@
    The mock payloads mirror what the real controllers return:
      App\Http\Controllers\TrackingController@show
      App\Http\Controllers\CustomerPortalController@login / @verify
+     App\Http\Controllers\PackageController@index
    ════════════════════════════════════════════════════════════════════ */
 
 const DEMO_ID = 'CGH-260831-001';
@@ -74,6 +75,7 @@ const COMPONENTS = {
     verify: 'Customer/Auth/Verify',
     privacy: 'Legal/Privacy',
     terms: 'Legal/Terms',
+    'staff-packages': 'Packages/Index',
 };
 
 export const NAV = [
@@ -86,6 +88,7 @@ export const NAV = [
     { key: 'verify', label: 'Code verify' },
     { key: 'privacy', label: 'Privacy' },
     { key: 'terms', label: 'Terms' },
+    { key: 'staff-packages', label: 'Staff packages' },
 ];
 
 /** Build the Inertia page object for a given URL search string. */
@@ -139,6 +142,45 @@ export function buildPage(search = '') {
         };
     }
 
+    if (key === 'staff-packages') {
+        const packageRow = {
+            id: 5,
+            internal_package_id: 'CGH-260825-001',
+            courier_tracking_number: 'PL-0001-CN',
+            shipping_mark: 'AMA-021',
+            description: 'Electronics and replacement parts',
+            current_status: 'received_verified_china',
+            shipping_method: 'air',
+            actual_weight: '18.40',
+            warehouse_location: 'A-04',
+            created_at: '2026-08-24T09:00:00Z',
+            received_at: '2026-08-25T09:00:00Z',
+            customer: { id: 3, name: 'Ama Boateng', customer_code: 'C-0001' },
+            warehouse: { id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01' },
+            batch: null,
+        };
+
+        return {
+            ...base,
+            component: COMPONENTS[key],
+            props: {
+                ...base.props,
+                auth: {
+                    user: { id: 1, name: 'Company Admin', email: 'admin@goldcoast.example', role: 'company_admin' },
+                    company: { id: 3, name: 'GoldCoast Cargo Ltd' },
+                },
+                packages: {
+                    data: [packageRow], total: 1, from: 1, to: 1, current_page: 1, last_page: 1,
+                    links: [{ url: null, label: 'Previous', active: false }, { url: '/staff/packages?page=1', label: '1', active: true }, { url: null, label: 'Next', active: false }],
+                },
+                filters: { search: '', status: '', method: '', awaiting_owner: null, from: '', to: '' },
+                awaitingOwner: 0,
+                customers: [packageRow.customer],
+                batches: [],
+            },
+        };
+    }
+
     return { ...base, component: COMPONENTS.welcome, props: { ...base.props } };
 }
 
@@ -186,6 +228,12 @@ const ROUTE_MAP = {
     'dashboard': '/staff/dashboard',
     'receive.index': '/staff/receive',
     'packages.index': '/staff/packages',
+    'packages.export': '/staff/packages/export',
+    'packages.show': '/staff/packages/1',
+    'packages.update': '/staff/packages/1',
+    'packages.assign': '/staff/packages/1/assign',
+    'packages.bulk': '/staff/packages/bulk',
+    'batches.storeFrom': '/staff/shipments/from-selection',
     'schedules.index': '/staff/schedules',
     'batches.index': '/staff/shipments',
     'customers.index': '/staff/customers',

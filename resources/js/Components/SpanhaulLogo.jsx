@@ -36,12 +36,22 @@ export function SpanhaulSidebarLockup({ height = 34 }) {
 /** Horizontal lockup for light headers and dark footers. Tagline is a text slot beside it. */
 export function SpanhaulHorizontalLockup({ height = 40, dark = false }) {
     return (
-        <svg viewBox="0 0 611.7 158.8" style={{ display: 'block', height, width: 'auto' }} aria-label="Spanhaul" data-brand="spanhaul-mark">
+        <svg
+            viewBox="0 0 611.7 158.8"
+            className="spanhaul-horizontal-lockup"
+            style={{ display: 'block', height, width: 'auto' }}
+            role="img"
+            aria-label="Spanhaul"
+            data-brand="spanhaul-mark"
+        >
             <g transform="translate(12.0,12.0)">
                 <rect width="128" height="128" rx="25.984" fill={dark ? '#16324F' : '#0B1728'} />
                 <g fill="#F2B33D" stroke="#F2B33D" transform="scale(0.25)">{MARK_SHAPES}</g>
             </g>
-            <g transform="translate(165.6,94.8)" fill={dark ? '#FFFFFF' : '#0B1728'}>{WORDMARK}</g>
+            {/* WORDMARK already carries the designer's translate(165.6, 94.8).
+                Wrapping it in that translation again pushed the lettering out
+                of the SVG viewport, which left only a clipped mark on phones. */}
+            <g fill={dark ? '#FFFFFF' : '#0B1728'}>{WORDMARK}</g>
         </svg>
     );
 }

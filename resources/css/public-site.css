@@ -190,6 +190,11 @@
   min-width: 0;
 }
 
+.spanhaul-horizontal-lockup {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
 /* ── 4. Buttons ───────────────────────────────────────────────────── */
 
 .cb-btn {
@@ -1671,9 +1676,16 @@
 }
 
 @media (max-width: 940px) {
-  .cb-auth { grid-template-columns: 1fr; }
+  .cb-auth { display: block; }
   .cb-auth-brand { display: none; }
-  .cb-auth-panel { padding-top: clamp(70px, 12vw, 110px); min-height: 100vh; justify-content: flex-start; }
+  .cb-auth-panel {
+    width: 100%;
+    min-width: 0;
+    padding-top: clamp(70px, 12vw, 110px);
+    min-height: 100vh;
+    justify-content: flex-start;
+  }
+  .cb-auth-panel-inner { min-width: 0; }
 }
 
 /* ── 17. Utilities ────────────────────────────────────────────────── */

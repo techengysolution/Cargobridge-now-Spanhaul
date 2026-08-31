@@ -76,6 +76,14 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
         router.post(route('packages.bulk'), payload, { onSuccess: () => { setSelected([]); setAllMatching(false); } });
     };
     const selectedCount = allMatching ? packages.total : selected.length;
+    const exportUrl = route('packages.export', {
+        search: filters.search || undefined,
+        status: filters.status || undefined,
+        method: filters.method || undefined,
+        awaiting_owner: filters.awaiting_owner ? 1 : undefined,
+        from: filters.from || undefined,
+        to: filters.to || undefined,
+    });
 
     return (
         <OperationsLayout>
@@ -84,7 +92,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                 eyebrow="Inventory"
                 title="Packages"
                 description="Search, filter and manage every registered item."
-                actions={<button className="btn btn-secondary"><Download size={17} />Export</button>}
+                actions={<a className="btn btn-secondary" href={exportUrl}><Download size={17} />Export CSV</a>}
             />
 
             <div className="panel list-panel">
@@ -98,6 +106,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                     </div>
                     <div className="list-tools">
                         <form className="table-search" onSubmit={submit}><Search size={17} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search packages" /></form>
+                        <a className="btn btn-secondary package-export-mobile" href={exportUrl} aria-label="Export filtered packages as CSV" title="Export CSV"><Download size={17} /><span>Export CSV</span></a>
                     </div>
                 </div>
 

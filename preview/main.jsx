@@ -22,6 +22,9 @@ const PAGE_LOADERS = {
     'Tracking/Show': () => import('../resources/js/Pages/Tracking/Show.jsx'),
     'Customer/Auth/Login': () => import('../resources/js/Pages/Customer/Auth/Login.jsx'),
     'Customer/Auth/Verify': () => import('../resources/js/Pages/Customer/Auth/Verify.jsx'),
+    'Legal/Privacy': () => import('../resources/js/Pages/Legal/Privacy.jsx'),
+    'Legal/Terms': () => import('../resources/js/Pages/Legal/Terms.jsx'),
+    'Packages/Index': () => import('../resources/js/Pages/Packages/Index.jsx'),
 };
 
 const initialPage = buildPage(window.location.search);

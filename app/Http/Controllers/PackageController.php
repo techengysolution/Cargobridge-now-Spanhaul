@@ -3,21 +3,107 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
-use App\Models\ShipmentBatch;
 use App\Models\Package;
+use App\Models\ShipmentBatch;
 use App\Models\Warehouse;
 use App\Services\PackageWorkflowService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PackageController extends Controller
 {
     public function index(Request $request): Response
     {
-        $packages = Package::query()->with(['customer:id,name,customer_code', 'warehouse:id,name,code', 'batch:id,reference'])
+        $packages = $this->filteredPackages($request)
+            ->with(['customer:id,name,customer_code', 'warehouse:id,name,code', 'batch:id,reference'])
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
+        $awaitingOwner = Package::whereNull('customer_id')->where('current_status', 'received_verified_china')->count();
+
+        return Inertia::render('Packages/Index', [
+            'packages' => $packages,
+            'filters' => $request->only('search', 'status', 'method', 'awaiting_owner', 'from', 'to'),
+            'awaitingOwner' => $awaitingOwner,
+            'customers' => Customer::where('is_active', true)->orderBy('name')->get(['id', 'name', 'customer_code']),
+            'batches' => ShipmentBatch::where('company_id', (int) $request->user()->company_id)->whereNotIn('status', ['closed'])->orderByDesc('id')->get(['id', 'reference']),
+        ]);
+    }
+
+    /** Download every package matching the visible list filters as an Excel-friendly CSV. */
+    public function export(Request $request): StreamedResponse
+    {
+        $query = $this->filteredPackages($request)
+            ->with(['customer:id,name,customer_code', 'warehouse:id,name,code', 'batch:id,reference']);
+
+        $filename = 'spanhaul-packages-'.now()->format('Y-m-d-His').'.csv';
+
+        return response()->streamDownload(function () use ($query): void {
+            $output = fopen('php://output', 'wb');
+            if ($output === false) {
+                return;
+            }
+
+            // UTF-8 BOM keeps names and symbols readable when staff open the file in Excel.
+            fwrite($output, "\xEF\xBB\xBF");
+            fputcsv($output, [
+                'Internal package ID', 'Courier tracking number', 'Importer', 'Customer code',
+                'Shipping mark', 'Description', 'Method', 'Status', 'Expected quantity',
+                'Received quantity', 'Weight (kg)', 'Length (cm)', 'Width (cm)', 'Height (cm)',
+                'Volume (CBM)', 'Warehouse', 'Storage location', 'Shipment', 'Condition',
+                'Registered at', 'Received at', 'Completed at',
+            ], ',', '"', '', "\n");
+
+            $safe = static function (mixed $value): string {
+                $value = (string) ($value ?? '');
+
+                // Prevent spreadsheet formula execution from user-entered text.
+                return preg_match('/^\s*[=+\-@]/u', $value) ? "'".$value : $value;
+            };
+
+            $query->orderBy('id')->chunkById(500, function ($packages) use ($output, $safe): void {
+                foreach ($packages as $package) {
+                    fputcsv($output, [
+                        $safe($package->internal_package_id),
+                        $safe($package->courier_tracking_number),
+                        $safe($package->customer?->name),
+                        $safe($package->customer?->customer_code),
+                        $safe($package->shipping_mark),
+                        $safe($package->description),
+                        $safe($package->shipping_method),
+                        $safe($package->current_status),
+                        $package->expected_quantity,
+                        $package->received_quantity,
+                        $package->actual_weight,
+                        $package->length_cm,
+                        $package->width_cm,
+                        $package->height_cm,
+                        $package->cbm,
+                        $safe($package->warehouse?->name),
+                        $safe($package->warehouse_location),
+                        $safe($package->batch?->reference),
+                        $safe($package->condition),
+                        $package->created_at?->format('Y-m-d H:i:s'),
+                        $package->received_at?->format('Y-m-d H:i:s'),
+                        $package->completed_at?->format('Y-m-d H:i:s'),
+                    ], ',', '"', '', "\n");
+                }
+            });
+
+            fclose($output);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Keep the on-screen list, bulk actions and exported file on one filter definition. */
+    private function filteredPackages(Request $request): Builder
+    {
+        return Package::query()
             ->when($request->string('search')->toString(), function ($query, $search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('internal_package_id', 'like', "%{$search}%")
@@ -31,18 +117,7 @@ class PackageController extends Controller
                 ->whereNull('customer_id')
                 ->where('current_status', 'received_verified_china'))
             ->when($request->string('from')->toString(), fn ($query, $from) => $query->whereDate('created_at', '>=', $from))
-            ->when($request->string('to')->toString(), fn ($query, $to) => $query->whereDate('created_at', '<=', $to))
-            ->latest()->paginate(20)->withQueryString();
-
-        $awaitingOwner = Package::whereNull('customer_id')->where('current_status', 'received_verified_china')->count();
-
-        return Inertia::render('Packages/Index', [
-            'packages' => $packages,
-            'filters' => $request->only('search', 'status', 'method', 'awaiting_owner', 'from', 'to'),
-            'awaitingOwner' => $awaitingOwner,
-            'customers' => Customer::where('is_active', true)->orderBy('name')->get(['id', 'name', 'customer_code']),
-            'batches' => ShipmentBatch::where('company_id', (int) $request->user()->company_id)->whereNotIn('status', ['closed'])->orderByDesc('id')->get(['id', 'reference']),
-        ]);
+            ->when($request->string('to')->toString(), fn ($query, $to) => $query->whereDate('created_at', '<=', $to));
     }
 
     private const BULK_STATUSES = [
@@ -105,6 +180,7 @@ class PackageController extends Controller
                     $count++;
                 }
             }
+
             return back()->with('success', $count.' package(s) assigned to '.$customer->name.'. They have been notified.');
         }
 
@@ -154,7 +230,7 @@ class PackageController extends Controller
             ->with('success', 'Matched to '.$customer->name.'. They have been notified their cargo was received.');
     }
 
-    public function show(Package $package): Response
+    public function show(Request $request, Package $package): Response
     {
         return Inertia::render('Packages/Show', [
             'package' => $package->load(['customer', 'warehouse', 'batch', 'histories', 'attachments']),

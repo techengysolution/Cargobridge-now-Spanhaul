@@ -140,6 +140,10 @@ resetSpy();
 await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking').props);
 
 assert('renders the search field', q('#cb-track-input').length === 1);
+const publicLogos = [...q('.cb-logo svg[data-brand="spanhaul-mark"]')];
+assert('public lockups keep the wordmark inside the SVG viewport', publicLogos.length >= 2
+    && publicLogos.every(logo => logo.querySelectorAll('[transform="translate(165.6,94.8)"]').length === 1),
+    'the wordmark translation was duplicated');
 assert('submits disabled while the query is empty', q('.cb-track-search button')[0].disabled === true);
 assert('shows the explainer, not a result', q('.cb-result-card').length === 0 && text().includes('Every stage, recorded once'));
 assert('offers customers no door into the staff portal', !/staff/i.test(text()),
@@ -360,6 +364,41 @@ assert('paste box counts numbers as staff type', (() => {
     const box = q('.bulk-textarea')[0];
     return Boolean(box);
 })());
+
+pageAuth.current = { id: 1, name: 'Company Admin', email: 'admin@goldcoast.example', role: 'company_admin' };
+await renderPage('/resources/js/Pages/Packages/Index.jsx', {
+    packages: {
+        data: [{
+            id: 5,
+            internal_package_id: 'CGH-260825-001',
+            courier_tracking_number: 'PL-0001',
+            description: 'Electronics',
+            current_status: 'received_verified_china',
+            shipping_method: 'air',
+            actual_weight: '18.40',
+            warehouse_location: 'A-04',
+            created_at: '2026-08-24T09:00:00Z',
+            received_at: '2026-08-25T09:00:00Z',
+            customer: { id: 3, name: 'Ama Boateng', customer_code: 'C-0001' },
+            warehouse: { id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01' },
+            batch: null,
+        }],
+        total: 1, from: 1, to: 1, links: [],
+    },
+    filters: { search: 'PL-0001', status: 'received_verified_china', method: 'air', awaiting_owner: null, from: '', to: '' },
+    awaitingOwner: 0,
+    customers: [{ id: 3, name: 'Ama Boateng', customer_code: 'C-0001' }],
+    batches: [],
+});
+const exportLinks = [...q('a')].filter(link => link.textContent.includes('Export CSV'));
+assert('packages page renders its inventory row', text().includes('CGH-260825-001'));
+assert('package export is a real download link, not an inert button', exportLinks.length === 2
+    && exportLinks.every(link => link.getAttribute('href')?.startsWith('/staff/packages/export')),
+    `found ${exportLinks.length} wired export links`);
+assert('package export keeps the active search and filters', exportLinks.every(link => {
+    const href = link.getAttribute('href') || '';
+    return href.includes('search=PL-0001') && href.includes('status=received_verified_china') && href.includes('method=air');
+}));
 
 await renderPage('/resources/js/Pages/Packages/Show.jsx', {
     package: {

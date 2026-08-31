@@ -44,7 +44,7 @@ TechEngy.
 | `https://spanhaul.techengysolutions.com` | Service address (customer-facing app) | HTTP 200 ✅ |
 | `https://cargo.techengysolutions.com` | Legacy — forwards to spanhaul; **the app code lives here** | Live, see §4 |
 | `https://techengysolutions.com` | Techengy's main website (materials / smart home / solar) | HTTP 200 ✅ |
-| `https://github.com/techengysolution/cargobridge-platform` | Private source repo | Pushed to `ec9a9bf` |
+| `https://github.com/techengysolution/cargobridge-platform` | Private source repo | Remote reported at `ef2406a`; local design commit `47c1a93` is not pushed |
 
 **DNS note:** spanhaul resolves globally to `209.159.152.235`. If the user reports "site can't be
 reached", it is stale local DNS on their machine, not the server. Fix: `ipconfig /flushdns`, or test
@@ -63,8 +63,9 @@ line 41) but `Spanhaul-Full-Update.zip` has not been applied on the server yet. 
 - **china_warehouse** — receives packages in China (tracking number, weight, dimensions, photos),
   creates batches and loading schedules.
 - **ghana_operations** — Ghana-side status handling.
-- **Customers (importers)** — log in by **phone OTP** only, no passwords. Codes go by WhatsApp when
-  live; they show on screen while in test mode.
+- **Customers (importers)** — identify themselves by phone number or company-issued special ID, then
+  use a personal **4–8 digit PIN**. One-time codes are used for first-time setup and can move to
+  WhatsApp when that optional channel goes live.
 
 ## 4. Server facts
 
@@ -104,7 +105,7 @@ npm ci
 npm i jsdom --no-save      # only needed for the render/link checker
 
 # 4. Git remote (.git/config is NOT persisted)
-chmod 600 ~/.ssh/cargobridge_deploy
+# Access must first be granted by the owner as a collaborator or per-machine deploy key.
 git remote add origin git@github.com:techengysolution/cargobridge-platform.git
 
 # 5. Verify — build MUST come before the tests, or 30 tests fail on a missing Vite manifest
@@ -569,3 +570,24 @@ customer login, PIN, code verification and legal states).
 
 This redesign is **local only** until a reviewed deployment package is built and applied. The current
 live pages still show the previous version.
+
+## 26. Git access and developer onboarding
+
+Merged from the owner's additional handover on 31 Aug 2026. The source of truth is the private repo:
+
+- SSH: `git@github.com:techengysolution/cargobridge-platform.git`
+- HTTPS: `https://github.com/techengysolution/cargobridge-platform.git`
+- Primary branch: `main`
+
+**Preferred access for a developer:** the owner adds that developer as a GitHub collaborator. The
+developer accepts the invitation and uses their own GitHub account and SSH key or personal access
+token. Never share another person's private key.
+
+**Access for a deployment machine:** create a separate GitHub deploy key for that machine. Grant
+write access only when the machine genuinely needs to push. Rotate or remove the key when the machine
+is retired.
+
+After cloning, follow §5 to install dependencies, build and run both test suites. Never commit `.env`,
+private keys, database copies, production logs or customer exports. This workspace deliberately has
+no GitHub remote or credential configured; local commit `47c1a93` must be reviewed before the owner
+chooses to push or deploy it.

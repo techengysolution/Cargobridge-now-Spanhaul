@@ -195,8 +195,13 @@ export default function Billing({ company, subscription, billingStatus, payments
                                         <td>{payment.recorder?.name || '—'}</td>
                                         <td>
                                             <button
+                                                type="button"
                                                 className="preview-account"
-                                                onClick={() => router.post(route('owner.billing.payments.toggle', payment.id))}
+                                                onClick={() => {
+                                                    if (payment.is_void || window.confirm(`Void payment ${payment.reference || `#${payment.id}`}? It will stop counting toward collected revenue.`)) {
+                                                        router.post(route('owner.billing.payments.toggle', payment.id));
+                                                    }
+                                                }}
                                             >
                                                 {payment.is_void ? <RotateCcw size={13} /> : <Ban size={13} />}
                                                 {payment.is_void ? 'Restore' : 'Void'}
@@ -236,7 +241,7 @@ export default function Billing({ company, subscription, billingStatus, payments
                                 <h2>Record a payment</h2>
                                 <p>For money already received by mobile money, bank transfer or cash.</p>
                             </div>
-                            <button type="button" className="icon-btn" onClick={() => setShowPayment(false)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setShowPayment(false)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
                             <div className="form-grid">

@@ -54,10 +54,9 @@ export default function DeleteUserForm({ className = '' }) {
                 </h2>
 
                 <p className="mt-1 text-sm text-gray-600">
-                    Once your account is deleted, all of its resources and data
-                    will be permanently deleted. Before deleting your account,
-                    please download any data or information that you wish to
-                    retain.
+                    Permanently remove your staff login. Your company’s shipment,
+                    package and customer records will remain available to other
+                    authorised staff.
                 </p>
             </header>
 
@@ -72,10 +71,9 @@ export default function DeleteUserForm({ className = '' }) {
                     </h2>
 
                     <p className="mt-1 text-sm text-gray-600">
-                        Once your account is deleted, all of its resources and
-                        data will be permanently deleted. Please enter your
-                        password to confirm you would like to permanently delete
-                        your account.
+                        You will immediately lose access, but company operational
+                        records will be retained. Enter your password to confirm
+                        that you want to remove this staff login.
                     </p>
 
                     <div className="mt-6">
@@ -109,7 +107,7 @@ export default function DeleteUserForm({ className = '' }) {
                             Cancel
                         </SecondaryButton>
 
-                        <DangerButton className="ms-3" disabled={processing}>
+                        <DangerButton type="submit" className="ms-3" disabled={processing}>
                             Delete Account
                         </DangerButton>
                     </div>

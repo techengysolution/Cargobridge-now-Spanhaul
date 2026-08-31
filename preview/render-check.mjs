@@ -293,6 +293,7 @@ assert('staff login keeps the password visibility toggle', q('.password-eye').le
    below covers it far more thoroughly, so the duplicate render is gone. */
 
 // Company self-service settings and importer management.
+pageAuth.current = { id: 1, name: 'Company Admin', email: 'admin@goldcoast.example', role: 'company_admin' };
 // Unregistered package: staff must be able to match it to an importer.
 await renderPage('/resources/js/Pages/Packages/Show.jsx', {
     package: {
@@ -341,7 +342,7 @@ await renderPage('/resources/js/Pages/Batches/Index.jsx', {
     },
 });
 assert('shipments page renders', text().includes('AIR-2609-01'));
-assert('shipments expose the attach/edit/delete menu', [...q('button[aria-label="Shipment actions"]')].length >= 1);
+assert('shipments expose the attach/edit/delete menu', [...q('button[aria-label^="Actions for "]')].length >= 1);
 
 // Company-managed team: create staff with own logins + roles.
 await renderPage('/resources/js/Pages/Team/Index.jsx', {

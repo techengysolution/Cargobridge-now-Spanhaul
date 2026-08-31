@@ -6,15 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\User;
 use App\Services\ActivityLogger;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 class SupportAccessController extends Controller
 {
     public function __construct(private readonly ActivityLogger $activity) {}
 
-    public function staff(Request $request, User $user): RedirectResponse
+    public function staff(Request $request, User $user): Response
     {
         abort_if($user->isPlatformOwner() || ! $user->company_id || ! $user->is_active, 422, 'Choose an active company staff account.');
         $request->session()->put([
@@ -23,14 +24,15 @@ class SupportAccessController extends Controller
             'support_staff_name' => $user->name,
         ]);
         $this->activity->record('support.previewed_staff', $user,
-            "Previewed the staff interface as {$user->name} (".$user->company?->name.").");
+            "Previewed the staff interface as {$user->name} (".$user->company?->name.').');
 
         Auth::login($user);
         $request->session()->regenerate();
-        return redirect()->route('dashboard');
+
+        return Inertia::location(route('dashboard'));
     }
 
-    public function returnToOwner(Request $request): RedirectResponse
+    public function returnToOwner(Request $request): Response
     {
         $ownerId = $request->session()->get('support_owner_id');
         $owner = $ownerId ? User::where('role', 'system_admin')->find($ownerId) : null;
@@ -39,10 +41,11 @@ class SupportAccessController extends Controller
         $request->session()->forget(['support_owner_id', 'support_staff_name']);
         Auth::login($owner);
         $request->session()->regenerate();
-        return $companyId ? redirect()->route('owner.companies.show', $companyId) : redirect()->route('owner.dashboard');
+
+        return Inertia::location($companyId ? route('owner.companies.show', $companyId) : route('owner.dashboard'));
     }
 
-    public function customer(Request $request, Customer $customer): RedirectResponse
+    public function customer(Request $request, Customer $customer): Response
     {
         $phone = preg_replace('/\D+/', '', $customer->whatsapp_number ?: $customer->phone);
         abort_if(! $phone, 422, 'The customer does not have a valid phone number.');
@@ -52,17 +55,18 @@ class SupportAccessController extends Controller
             'customer_preview_company_id' => $customer->company_id,
         ]);
         $this->activity->record('support.previewed_customer', $customer,
-            "Previewed the customer portal as {$customer->name} (".$customer->company?->name.").");
+            "Previewed the customer portal as {$customer->name} (".$customer->company?->name.').');
 
-        return redirect()->route('customer.dashboard');
+        return Inertia::location(route('customer.dashboard'));
     }
 
-    public function exitCustomer(Request $request): RedirectResponse
+    public function exitCustomer(Request $request): Response
     {
         $ownerId = $request->session()->get('customer_preview_owner_id');
         abort_unless($request->user()?->id === $ownerId && $request->user()->isPlatformOwner(), 403);
         $companyId = $request->session()->pull('customer_preview_company_id');
         $request->session()->forget(['customer_phone_digits', 'customer_preview_owner_id']);
-        return $companyId ? redirect()->route('owner.companies.show', $companyId) : redirect()->route('owner.dashboard');
+
+        return Inertia::location($companyId ? route('owner.companies.show', $companyId) : route('owner.dashboard'));
     }
 }

@@ -167,7 +167,7 @@ export default function Company({ company, warehouses = [] }) {
                                         <button
                                             type="button"
                                             className="btn btn-secondary btn-tiny"
-                                            onClick={() => router.post(route('company.warehouses.toggle', warehouse.id))}
+                                            onClick={() => (!warehouse.is_active || window.confirm(`Deactivate ${warehouse.name}? It will no longer be available for receiving until reactivated.`)) && router.post(route('company.warehouses.toggle', warehouse.id))}
                                         >
                                             <Power size={15} /> {warehouse.is_active ? 'Deactivate' : 'Activate'}
                                         </button>

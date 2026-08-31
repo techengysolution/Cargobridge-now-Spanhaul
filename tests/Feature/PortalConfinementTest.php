@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Consolidation;
+use App\Models\Customer;
+use App\Models\Package;
+use App\Models\ShipmentBatch;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -164,6 +168,78 @@ class PortalConfinementTest extends TestCase
         $this->actingAs($ghana)->get($this->host('staff_domain').'/receive')->assertForbidden();
     }
 
+    public function test_ghana_staff_can_view_but_cannot_change_china_consolidations(): void
+    {
+        $admin = User::where('role', 'company_admin')->firstOrFail();
+        $ghana = $this->ghanaStaff();
+        $package = Package::withoutGlobalScopes()
+            ->where('company_id', $admin->company_id)
+            ->whereNotNull('customer_id')
+            ->firstOrFail();
+        $consolidation = Consolidation::create([
+            'company_id' => $admin->company_id,
+            'customer_id' => $package->customer_id,
+            'reference' => 'CONS-ROLE-GUARD',
+            'total_cbm' => 0,
+            'status' => 'draft',
+            'created_by' => $admin->id,
+        ]);
+        $package->update(['consolidation_id' => $consolidation->id]);
+
+        $this->actingAs($ghana)->get(route('consolidations.show', $consolidation))->assertOk();
+        $this->actingAs($ghana)->post(route('consolidations.store'), ['ids' => [$package->id]])->assertForbidden();
+        $this->actingAs($ghana)->put(route('consolidations.update', $consolidation), ['rate_per_cbm' => 100])->assertForbidden();
+        $this->actingAs($ghana)->post(route('consolidations.recompute', $consolidation))->assertForbidden();
+        $this->actingAs($ghana)->post(route('consolidations.confirm', $consolidation))->assertForbidden();
+        $this->actingAs($ghana)->post(route('consolidations.packages.remove', [$consolidation, $package]))->assertForbidden();
+        $this->actingAs($ghana)->post(route('consolidations.destroy', $consolidation))->assertForbidden();
+
+        $this->assertSame($consolidation->id, $package->fresh()->consolidation_id);
+        $this->assertDatabaseHas('consolidations', ['id' => $consolidation->id, 'status' => 'draft']);
+    }
+
+    public function test_china_and_ghana_staff_cannot_take_over_each_others_shipment_stages(): void
+    {
+        $china = $this->chinaStaff();
+        $ghana = $this->ghanaStaff();
+        $loading = ShipmentBatch::create([
+            'company_id' => $china->company_id,
+            'reference' => 'ROLE-LOADING-01',
+            'shipping_method' => 'air',
+            'origin' => 'Guangzhou',
+            'destination' => 'Accra',
+            'status' => 'loading',
+            'created_by' => $china->id,
+        ]);
+
+        // A Ghana operator cannot skip China departure by directly choosing
+        // the otherwise-valid in-transit status.
+        $this->actingAs($ghana)
+            ->post(route('batches.setStatus', $loading), ['status' => 'in_transit'])
+            ->assertForbidden();
+        $this->assertSame('loading', $loading->fresh()->status);
+
+        $handoff = ShipmentBatch::create([
+            'company_id' => $china->company_id,
+            'reference' => 'ROLE-HANDOFF-01',
+            'shipping_method' => 'air',
+            'origin' => 'Guangzhou',
+            'destination' => 'Accra',
+            'status' => 'in_transit',
+            'created_by' => $china->id,
+        ]);
+
+        $this->actingAs($china)
+            ->post(route('batches.setStatus', $handoff), ['status' => 'arrived_ghana'])
+            ->assertForbidden();
+        $this->assertSame('in_transit', $handoff->fresh()->status);
+
+        $this->actingAs($ghana)
+            ->post(route('batches.setStatus', $handoff), ['status' => 'arrived_ghana'])
+            ->assertRedirect();
+        $this->assertSame('arrived_ghana', $handoff->fresh()->status);
+    }
+
     public function test_company_admin_can_reach_admin_tools_and_ghana_staff_cannot(): void
     {
         $admin = User::where('role', 'company_admin')->firstOrFail();
@@ -187,7 +263,7 @@ class PortalConfinementTest extends TestCase
 
     public function test_customer_session_cannot_open_the_staff_dashboard(): void
     {
-        $customer = \App\Models\Customer::query()->firstOrFail();
+        $customer = Customer::query()->firstOrFail();
         $phone = preg_replace('/\D+/', '', $customer->phone);
 
         $this->withSession(['customer_phone_digits' => $phone])
@@ -197,7 +273,7 @@ class PortalConfinementTest extends TestCase
 
     public function test_customer_dashboard_is_only_served_on_the_customer_host(): void
     {
-        $customer = \App\Models\Customer::query()->firstOrFail();
+        $customer = Customer::query()->firstOrFail();
         $phone = preg_replace('/\D+/', '', $customer->phone);
 
         $this->withSession(['customer_phone_digits' => $phone])

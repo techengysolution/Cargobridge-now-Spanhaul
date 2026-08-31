@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { BarChart3, Building2, ChevronRight, Globe2, History, LayoutDashboard, Menu, MessageCircle, PackageSearch, Search, Settings, ShieldCheck, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Avatar, FlashToast, Logo } from '@/Components/ProductUI';
+import useModalAccessibility from '@/Hooks/useModalAccessibility';
 
 const items = [
     { route: 'owner.dashboard', label: 'Platform overview', icon: LayoutDashboard },
@@ -14,6 +15,7 @@ const items = [
 ];
 
 export default function OwnerLayout({ children }) {
+    useModalAccessibility();
     const { auth, flash } = usePage().props;
     const [open, setOpen] = useState(false);
     const [toastTone, setToastTone] = useState(flash?.error ? 'error' : 'success');
@@ -60,7 +62,7 @@ export default function OwnerLayout({ children }) {
             <aside className={`sidebar owner-sidebar ${open ? 'sidebar-open' : ''}`}>
                 <div className="sidebar-head">
                     <Logo />
-                    <button className="icon-btn sidebar-close" onClick={() => setOpen(false)}><X size={20} /></button>
+                    <button type="button" className="icon-btn sidebar-close" aria-label="Close navigation" title="Close navigation" onClick={() => setOpen(false)}><X size={20} /></button>
                 </div>
                 <div className="owner-mode">
                     <span><ShieldCheck size={19} /></span>
@@ -84,13 +86,13 @@ export default function OwnerLayout({ children }) {
                     <div className="user-card">
                         <Avatar name={auth.user?.name} tone="amber" />
                         <div><strong>{auth.user?.name}</strong><span>Platform owner</span></div>
-                        <button className="icon-btn" onClick={() => router.post('/logout')}><ChevronRight size={18} /></button>
+                        <button type="button" className="icon-btn" aria-label="Sign out" title="Sign out" onClick={() => router.post('/logout')}><ChevronRight size={18} /></button>
                     </div>
                 </div>
             </aside>
             <div className="main-shell">
                 <header className="topbar">
-                    <button className="icon-btn menu-button" onClick={() => setOpen(true)}><Menu size={22} /></button>
+                    <button type="button" className="icon-btn menu-button" aria-label="Open navigation" title="Open navigation" onClick={() => setOpen(true)}><Menu size={22} /></button>
                     <form className="global-search" onSubmit={submitSearch}>
                         <Search size={18} />
                         <input

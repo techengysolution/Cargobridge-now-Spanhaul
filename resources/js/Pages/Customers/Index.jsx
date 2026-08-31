@@ -115,9 +115,9 @@ export default function Index({ customers, filters }) {
                 <div className="list-tabs simple-tools">
                     <div><h2>Customer directory</h2><p>Contact and notification preferences</p></div>
                     <div className="list-tools">
-                        <form className="table-search" onSubmit={event => { event.preventDefault(); router.get(route('customers.index'), { search }); }}>
+                        <form className="table-search" role="search" onSubmit={event => { event.preventDefault(); router.get(route('customers.index'), { search }); }}>
                             <Search size={17} />
-                            <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search customers" />
+                            <input aria-label="Search customers" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search customers" />
                         </form>
                     </div>
                 </div>
@@ -157,7 +157,7 @@ export default function Index({ customers, filters }) {
                                             <button
                                                 type="button"
                                                 className={`btn btn-secondary btn-tiny ${customer.is_active ? 'danger-ghost' : ''}`}
-                                                onClick={() => router.post(route('customers.toggle', customer.id))}
+                                                onClick={() => (!customer.is_active || window.confirm(`Deactivate ${customer.name}? They will be unable to open their customer portal until reactivated.`)) && router.post(route('customers.toggle', customer.id))}
                                             >
                                                 <Power size={14} /> {customer.is_active ? 'Deactivate' : 'Reactivate'}
                                             </button>
@@ -180,7 +180,7 @@ export default function Index({ customers, filters }) {
                                 <h2>Add customer</h2>
                                 <p>Communication consent is required for automatic updates.</p>
                             </div>
-                            <button type="button" className="icon-btn" onClick={() => setCreateOpen(false)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setCreateOpen(false)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
                             <CustomerFields data={form.data} setData={form.setData} errors={form.errors} />
@@ -203,7 +203,7 @@ export default function Index({ customers, filters }) {
                                 <h2>Edit {editing.name}</h2>
                                 <p>Turning consent off stops all automatic updates to this importer immediately.</p>
                             </div>
-                            <button type="button" className="icon-btn" onClick={() => setEditing(null)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setEditing(null)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
                             <CustomerFields data={editForm.data} setData={editForm.setData} errors={editForm.errors} />
@@ -229,7 +229,7 @@ export default function Index({ customers, filters }) {
                                 <h2>Set a new PIN</h2>
                                 <p>Give it to {pinFor.name} securely. It signs them in with their phone number.</p>
                             </div>
-                            <button type="button" className="icon-btn" onClick={() => setPinFor(null)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setPinFor(null)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
                             <FormField label="New PIN (4-8 digits)" required>

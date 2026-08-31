@@ -1,11 +1,22 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import FormField from '@/Components/FormField';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Check, MoreHorizontal, Package, PackagePlus, Pencil, Plane, Plus, RefreshCw, Ship, Trash2, X } from 'lucide-react';
 import { MethodBadge, PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { useEffect, useState } from 'react';
 
+const ALL_BATCH_STATUSES = ['draft', 'open_for_assignment', 'scheduled', 'loading', 'loaded', 'departed_china', 'in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed'];
+const CHINA_BATCH_STATUSES = ['draft', 'open_for_assignment', 'scheduled', 'loading', 'loaded', 'departed_china', 'in_transit'];
+const GHANA_BATCH_STATUSES = ['in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed'];
+
 export default function Index({ batches }) {
+    const role = usePage().props.auth.user?.role;
+    const canManage = role === 'company_admin' || role === 'china_warehouse';
+    const allowedBatchStatuses = role === 'china_warehouse'
+        ? CHINA_BATCH_STATUSES
+        : role === 'ghana_operations'
+            ? GHANA_BATCH_STATUSES
+            : ALL_BATCH_STATUSES;
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState(null);
     const [menuId, setMenuId] = useState(null);
@@ -37,13 +48,23 @@ export default function Index({ batches }) {
     const submitEdit = e => { e.preventDefault(); form.put(route('batches.update', editing.id), { onSuccess: () => setEditing(null) }); };
 
     const remove = batch => { if (window.confirm(`Delete ${batch.reference}? This cannot be undone.`)) router.delete(route('batches.destroy', batch.id)); };
+    const canChangeBatchStatus = batch => role === 'company_admin'
+        || (role === 'china_warehouse' && CHINA_BATCH_STATUSES.includes(batch.status))
+        || (role === 'ghana_operations' && GHANA_BATCH_STATUSES.includes(batch.status));
+    const canAdvanceBatch = batch => batch.status !== 'closed' && canChangeBatchStatus(batch);
+    const statusMovesBackward = statusFor && ALL_BATCH_STATUSES.indexOf(targetStatus) < ALL_BATCH_STATUSES.indexOf(statusFor.status);
+    const submitExactStatus = e => {
+        e.preventDefault();
+        if (statusMovesBackward && !window.confirm(`Move ${statusFor.reference} backward from ${statusFor.status.replaceAll('_', ' ')} to ${targetStatus.replaceAll('_', ' ')}? This correction also moves its packages backward and notifies customers.`)) return;
+        router.post(route('batches.setStatus', statusFor.id), { status: targetStatus }, { onSuccess: () => setStatusFor(null) });
+    };
 
     const openMenu = (e, id) => { e.preventDefault(); e.stopPropagation(); setMenuId(c => c === id ? null : id); };
 
     return (
         <OperationsLayout>
             <Head title="Shipments" />
-            <PageHeading eyebrow="Shipment operations" title="Air & sea batches" description="Plan consignments and update every affected customer in one action." actions={<PrimaryButton icon={Plus} onClick={() => setOpen(true)}>Create batch</PrimaryButton>} />
+            <PageHeading eyebrow="Shipment operations" title="Air & sea batches" description="Plan consignments and update every affected customer in one action." actions={canManage ? <PrimaryButton icon={Plus} onClick={() => setOpen(true)}>Create batch</PrimaryButton> : null} />
 
             <div className="batch-summary-grid">
                 <div className="summary-tile"><span className="batch-mode batch-mode-blue"><Plane size={19} /></span><span><small>Air batches</small><strong>{batches.data.filter(b => b.shipping_method === 'air').length}</strong></span></div>
@@ -68,14 +89,14 @@ export default function Index({ batches }) {
                                     <td><StatusBadge status={batch.status} /></td>
                                     <td>
                                         <div className="row-menu-wrap">
-                                            <button type="button" className="icon-btn" aria-label="Shipment actions" onClick={e => openMenu(e, batch.id)}><MoreHorizontal size={17} /></button>
-                                            {menuId === batch.id && (
+                                            {(canManage || canChangeBatchStatus(batch)) && <button type="button" className="icon-btn" aria-label={`Actions for ${batch.reference}`} onClick={e => openMenu(e, batch.id)}><MoreHorizontal size={17} /></button>}
+                                            {menuId === batch.id && (canManage || canChangeBatchStatus(batch)) && (
                                                 <div className="row-menu" onClick={e => e.stopPropagation()}>
-                                                    <button type="button" onClick={() => { router.post(route('batches.attach', batch.id)); setMenuId(null); }}><PackagePlus size={15} />Attach received cargo</button>
-                                                    <button type="button" onClick={() => openEdit(batch)}><Pencil size={15} />Edit shipment</button>
-                                                    <button type="button" onClick={() => { setStatusFor(batch); setTargetStatus(batch.status); setMenuId(null); }}><RefreshCw size={15} />Set exact status</button>
-                                                    <button type="button" onClick={() => { router.post(route('batches.advance', batch.id)); setMenuId(null); }}><RefreshCw size={15} />Advance stage</button>
-                                                    <button type="button" className="danger-ghost" disabled={batch.packages_count > 0} onClick={() => remove(batch)}><Trash2 size={15} />Delete</button>
+                                                    {canManage && <button type="button" onClick={() => { router.post(route('batches.attach', batch.id)); setMenuId(null); }}><PackagePlus size={15} />Attach received cargo</button>}
+                                                    {canManage && <button type="button" onClick={() => openEdit(batch)}><Pencil size={15} />Edit shipment</button>}
+                                                    {canChangeBatchStatus(batch) && <button type="button" onClick={() => { setStatusFor(batch); setTargetStatus(batch.status); setMenuId(null); }}><RefreshCw size={15} />Set exact status</button>}
+                                                    {canAdvanceBatch(batch) && <button type="button" onClick={() => { router.post(route('batches.advance', batch.id)); setMenuId(null); }}><RefreshCw size={15} />Advance stage</button>}
+                                                    {canManage && <button type="button" className="danger-ghost" disabled={batch.packages_count > 0} onClick={() => remove(batch)}><Trash2 size={15} />Delete</button>}
                                                 </div>
                                             )}
                                         </div>
@@ -84,7 +105,7 @@ export default function Index({ batches }) {
                             ))}
                         </tbody>
                     </table>
-                    {!batches.data.length && <div className="empty-state"><Plane size={30} /><h3>No shipment batches</h3><p>Create the first air or sea batch.</p></div>}
+                    {!batches.data.length && <div className="empty-state"><Plane size={30} /><h3>No shipment batches</h3><p>{canManage ? 'Create the first air or sea batch.' : 'A company administrator or China warehouse operator can create the first batch.'}</p></div>}
                 </div>
             </div>
 
@@ -93,16 +114,17 @@ export default function Index({ batches }) {
             {statusFor && (
                 <div className="modal-layer">
                     <div className="modal-scrim" onClick={() => setStatusFor(null)} />
-                    <form className="modal" onSubmit={e => { e.preventDefault(); router.post(route('batches.setStatus', statusFor.id), { status: targetStatus }, { onSuccess: () => setStatusFor(null) }); }}>
-                        <div className="modal-head"><div><span className="eyebrow">{statusFor.reference}</span><h2>Set exact status</h2><p>Moves the shipment to the chosen stage and updates its packages + notifications.</p></div><button type="button" className="icon-btn" onClick={() => setStatusFor(null)}><X size={20} /></button></div>
+                    <form className="modal" onSubmit={submitExactStatus}>
+                        <div className="modal-head"><div><span className="eyebrow">{statusFor.reference}</span><h2>Set exact status</h2><p>Moves the shipment to the chosen stage and updates its packages + notifications.</p></div><button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setStatusFor(null)}><X size={20} /></button></div>
                         <div className="modal-body">
                             <FormField label="Status" required>
                                 <select value={targetStatus} onChange={e => setTargetStatus(e.target.value)}>
-                                    {['draft','open_for_assignment','scheduled','loading','loaded','departed_china','in_transit','arrived_ghana','customs_clearance','released','closed'].map(st => <option key={st} value={st}>{st.replaceAll('_',' ')}</option>)}
+                                    {allowedBatchStatuses.map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
                                 </select>
                             </FormField>
+                            {statusMovesBackward && <p className="form-error" role="alert">This is a backward correction. The shipment’s packages will also move backward and customers will be notified.</p>}
                         </div>
-                        <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={() => setStatusFor(null)}>Cancel</button><button type="submit" className="btn btn-primary">Set status</button></div>
+                        <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={() => setStatusFor(null)}>Cancel</button><button type="submit" className="btn btn-primary" disabled={targetStatus === statusFor.status}>Set status</button></div>
                     </form>
                 </div>
             )}
@@ -115,7 +137,7 @@ function BatchModal({ title, form, onSubmit, onClose, submitLabel }) {
         <div className="modal-layer">
             <div className="modal-scrim" onClick={onClose} />
             <form className="modal batch-modal" onSubmit={onSubmit}>
-                <div className="modal-head"><div><span className="eyebrow">Shipment planning</span><h2>{title}</h2><p>Group eligible packages for one operational journey.</p></div><button type="button" className="icon-btn" onClick={onClose}><X size={20} /></button></div>
+                <div className="modal-head"><div><span className="eyebrow">Shipment planning</span><h2>{title}</h2><p>Group eligible packages for one operational journey.</p></div><button type="button" className="icon-btn" aria-label="Close dialog" onClick={onClose}><X size={20} /></button></div>
                 <div className="modal-body">
                     <div className="method-options">
                         <button type="button" className={form.data.shipping_method === 'air' ? 'selected' : ''} onClick={() => form.setData('shipping_method', 'air')}><Plane size={21} /><span><strong>Air freight</strong><small>Guangzhou → Accra</small></span></button>

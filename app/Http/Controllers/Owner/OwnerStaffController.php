@@ -13,9 +13,6 @@ use Illuminate\Validation\Rule;
 
 class OwnerStaffController extends Controller
 {
-    /** One password rule for the whole platform — create and reset must agree. */
-    public const PASSWORD_RULES = ['required', 'string', 'min:12'];
-
     public function __construct(private readonly ActivityLogger $activity) {}
 
     public function store(Request $request, Company $company): RedirectResponse
@@ -27,7 +24,7 @@ class OwnerStaffController extends Controller
             'email' => ['required', 'email', 'max:191', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:40'],
             'role' => ['required', Rule::in(['company_admin', 'china_warehouse', 'ghana_operations'])],
-            'password' => self::PASSWORD_RULES,
+            'password' => User::PASSWORD_RULES,
         ]);
 
         $user = User::create([
@@ -48,7 +45,7 @@ class OwnerStaffController extends Controller
     {
         $this->assertManageable($user);
 
-        $data = $request->validate(['password' => self::PASSWORD_RULES]);
+        $data = $request->validate(['password' => User::PASSWORD_RULES]);
         $user->update(['password' => Hash::make($data['password'])]);
 
         $this->activity->record('staff.password_reset', $user,
@@ -60,6 +57,15 @@ class OwnerStaffController extends Controller
     public function toggle(User $user): RedirectResponse
     {
         $this->assertManageable($user);
+        abort_if($user->is_active && $user->isCompanyAdmin()
+            && User::query()
+                ->where('company_id', $user->company_id)
+                ->where('role', 'company_admin')
+                ->where('is_active', true)
+                ->count() <= 1,
+            422,
+            'Add another active company administrator before disabling this account.'
+        );
 
         $user->update(['is_active' => ! $user->is_active]);
 

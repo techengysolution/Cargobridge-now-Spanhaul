@@ -1,4 +1,5 @@
 import InputError from '@/Components/InputError';
+import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
@@ -19,11 +20,11 @@ export default function ForgotPassword({ status }) {
         <GuestLayout>
             <Head title="Forgot Password" />
 
-            <div className="mb-4 text-sm text-gray-600">
-                Forgot your password? No problem. Just let us know your email
-                address and we will email you a password reset link that will
-                allow you to choose a new one.
-            </div>
+            <h1 className="internal-auth-title">Reset your password</h1>
+            <p className="mb-4 text-sm text-gray-600">
+                Enter your account email and we will send a secure link that
+                lets you choose a new password.
+            </p>
 
             {status && (
                 <div className="mb-4 text-sm font-medium text-green-600">
@@ -32,6 +33,7 @@ export default function ForgotPassword({ status }) {
             )}
 
             <form onSubmit={submit}>
+                <InputLabel htmlFor="email" value="Email address" />
                 <TextInput
                     id="email"
                     type="email"
@@ -45,7 +47,7 @@ export default function ForgotPassword({ status }) {
                 <InputError message={errors.email} className="mt-2" />
 
                 <div className="mt-4 flex items-center justify-end">
-                    <PrimaryButton className="ms-4" disabled={processing}>
+                    <PrimaryButton type="submit" disabled={processing}>
                         Email Password Reset Link
                     </PrimaryButton>
                 </div>

@@ -171,7 +171,7 @@ export default function Index({ companies, filters, totals }) {
                                 <h2>Add shipping company</h2>
                                 <p>Create the company and its first administrator.</p>
                             </div>
-                            <button type="button" className="icon-btn" onClick={() => setOpen(false)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setOpen(false)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
                             <div className="form-section-mini"><Building2 size={18} /><strong>Company information</strong></div>

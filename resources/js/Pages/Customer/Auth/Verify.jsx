@@ -23,7 +23,7 @@ const LENGTH = 6;
 const EMPTY = Array(LENGTH).fill('');
 
 export default function Verify({ phone, status, previewCode, hasPin = false, branding = null }) {
-    const { post, processing, errors, clearErrors } = useForm({ code: '' });
+    const { post, processing, errors, clearErrors, setData } = useForm({ code: '' });
     const pinForm = useForm({ pin: '' });
 
     // Positional slots so a box in the middle can be edited without the
@@ -38,11 +38,10 @@ export default function Verify({ phone, status, previewCode, hasPin = false, bra
     useEffect(() => { boxes.current[0]?.focus(); }, []);
 
     const setSlot = (index, char) => {
-        setSlots(current => {
-            const next = [...current];
-            next[index] = char;
-            return next;
-        });
+        const next = [...slots];
+        next[index] = char;
+        setSlots(next);
+        setData('code', next.join(''));
         clearErrors('code');
     };
 
@@ -52,18 +51,17 @@ export default function Verify({ phone, status, previewCode, hasPin = false, bra
     const writeFrom = (index, raw) => {
         const cleaned = String(raw).replace(/\D/g, '');
         if (!cleaned) return;
-        setSlots(current => {
-            const next = [...current];
-            [...cleaned].slice(0, LENGTH - index).forEach((char, offset) => { next[index + offset] = char; });
-            return next;
-        });
+        const next = [...slots];
+        [...cleaned].slice(0, LENGTH - index).forEach((char, offset) => { next[index + offset] = char; });
+        setSlots(next);
+        setData('code', next.join(''));
         clearErrors('code');
         focusAt(index + cleaned.length);
     };
 
     const submit = event => {
         event.preventDefault();
-        if (complete) post(publicRoute('customer.confirm-code'), { data: { code } });
+        if (complete) post(publicRoute('customer.confirm-code'));
     };
 
     const lastFour = phone ? String(phone).slice(-4) : null;

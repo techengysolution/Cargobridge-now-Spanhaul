@@ -44,7 +44,7 @@ class TeamController extends Controller
             'email' => ['required', 'email', 'max:191', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:40'],
             'role' => ['required', Rule::in(self::ROLES)],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => User::PASSWORD_RULES,
         ]);
 
         User::create([
@@ -61,6 +61,7 @@ class TeamController extends Controller
     public function update(Request $request, User $user): RedirectResponse
     {
         $this->assertOwnStaff($request, $user);
+        abort_if($user->id === $request->user()->id, 422, 'You cannot change your own role. Ask another company administrator to change it.');
 
         $data = $request->validate(['role' => ['required', Rule::in(self::ROLES)]]);
 
@@ -84,7 +85,7 @@ class TeamController extends Controller
         $this->assertOwnStaff($request, $user);
         abort_if($user->id === $request->user()->id, 422, 'Use My Account to change your own password.');
 
-        $data = $request->validate(['password' => ['required', 'string', 'min:8']]);
+        $data = $request->validate(['password' => User::PASSWORD_RULES]);
         $user->update(['password' => Hash::make($data['password'])]);
 
         return back()->with('success', $user->name."'s password was reset. Share it with them securely.");

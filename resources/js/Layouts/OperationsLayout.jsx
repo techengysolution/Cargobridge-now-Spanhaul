@@ -2,8 +2,10 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { Bell, Boxes, Building2, CalendarDays, UsersRound, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Avatar, FlashToast, Logo } from '@/Components/ProductUI';
+import useModalAccessibility from '@/Hooks/useModalAccessibility';
 
 export default function OperationsLayout({ children }) {
+    useModalAccessibility();
     const { auth, flash, support_preview } = usePage().props;
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [toastTone, setToastTone] = useState(flash?.error ? 'error' : 'success');
@@ -34,13 +36,13 @@ export default function OperationsLayout({ children }) {
     return <div className="app-shell">
         {sidebarOpen && <div className="sidebar-scrim" onClick={() => setSidebarOpen(false)}/>} 
         <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}>
-            <div className="sidebar-head"><Logo/><button className="icon-btn sidebar-close" onClick={() => setSidebarOpen(false)}><X size={20}/></button></div>
+            <div className="sidebar-head"><Logo/><button type="button" className="icon-btn sidebar-close" aria-label="Close navigation" title="Close navigation" onClick={() => setSidebarOpen(false)}><X size={20}/></button></div>
             <div className="company-switcher"><div className="company-icon">{(auth.company?.name || 'CB').split(' ').map(v => v[0]).slice(0,2).join('')}</div><div><strong>{auth.company?.name || 'Spanhaul'}</strong><span>{isAdmin ? 'Company administration' : isChina ? 'China warehouse' : 'Ghana operations'}</span></div><ChevronDown size={15}/></div>
             <nav className="sidebar-nav">{navGroups.map(group => <div className="nav-group" key={group.label}><div className="nav-label">{group.label}</div>{group.items.map(item => { const Icon = item.icon; return <Link key={item.route} href={route(item.route)} className={`nav-item ${active(item.route) ? 'active' : ''}`} onClick={() => setSidebarOpen(false)}><Icon size={19}/><span>{item.label}</span></Link>; })}</div>)}</nav>
-            <div className="sidebar-bottom"><Link href={route('profile.edit')} className={`nav-item ${active('profile.edit') ? 'active' : ''}`}><Settings size={19}/><span>My account</span></Link><div className="user-card"><Avatar name={auth.user?.name} tone="amber"/><div><strong>{auth.user?.name}</strong><span>{role?.replaceAll('_', ' ')}</span></div><button className="icon-btn" onClick={() => router.post('/logout')}><ChevronRight size={18}/></button></div></div>
+            <div className="sidebar-bottom"><Link href={route('profile.edit')} className={`nav-item ${active('profile.edit') ? 'active' : ''}`}><Settings size={19}/><span>My account</span></Link><div className="user-card"><Avatar name={auth.user?.name} tone="amber"/><div><strong>{auth.user?.name}</strong><span>{role?.replaceAll('_', ' ')}</span></div><button type="button" className="icon-btn" aria-label="Sign out" title="Sign out" onClick={() => router.post('/logout')}><ChevronRight size={18}/></button></div></div>
         </aside>
         <div className="main-shell">
-            <header className="topbar"><button className="icon-btn menu-button" onClick={() => setSidebarOpen(true)}><Menu size={22}/></button><form className="global-search" action={route('packages.index')}><Search size={18}/><input name="search" placeholder="Search tracking no., package or customer"/><span className="search-shortcut">⌘ K</span></form><div className="topbar-actions"><Link className="tracking-preview" href={route('tracking.home')}><ExternalLink size={16}/><span>Customer tracking</span></Link>{isAdmin&&<Link className="icon-btn notification-button" href={route('notifications.index')}><Bell size={19}/></Link>}</div></header>
+            <header className="topbar"><button type="button" className="icon-btn menu-button" aria-label="Open navigation" title="Open navigation" onClick={() => setSidebarOpen(true)}><Menu size={22}/></button><form className="global-search" action={route('packages.index')} role="search"><Search size={18}/><input name="search" aria-label="Search packages, tracking numbers or customers" placeholder="Search tracking no., package or customer"/><span className="search-shortcut">⌘ K</span></form><div className="topbar-actions"><Link className="tracking-preview" aria-label="Open customer tracking" title="Open customer tracking" href={route('tracking.home')}><ExternalLink size={16}/><span>Customer tracking</span></Link>{isAdmin&&<Link className="icon-btn notification-button" aria-label="Open notifications" title="Open notifications" href={route('notifications.index')}><Bell size={19}/></Link>}</div></header>
             {support_preview?.type === 'staff' && <div className="support-preview-banner"><Eye size={17}/><span>You are previewing the staff portal as <strong>{support_preview.staff_name}</strong>.</span><button onClick={() => router.post(route('support.return-owner'))}>Return to owner portal</button></div>}
             <main className="app-content">{children}</main>
         </div>

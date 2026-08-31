@@ -150,15 +150,16 @@ Route::domain($staffDomain)->group(function () {
             // Consolidations: several of one importer's packages grouped and
             // charged as a single CBM unit. Visible to every staff role.
             Route::get('/consolidations', [ConsolidationController::class, 'index'])->name('consolidations.index');
-            Route::post('/consolidations', [ConsolidationController::class, 'store'])->name('consolidations.store');
             Route::get('/consolidations/{consolidation}', [ConsolidationController::class, 'show'])->name('consolidations.show');
-            Route::put('/consolidations/{consolidation}', [ConsolidationController::class, 'update'])->name('consolidations.update');
-            Route::post('/consolidations/{consolidation}/recompute', [ConsolidationController::class, 'recompute'])->name('consolidations.recompute');
-            Route::post('/consolidations/{consolidation}/confirm', [ConsolidationController::class, 'confirm'])->name('consolidations.confirm');
-            Route::post('/consolidations/{consolidation}/packages/{package}/remove', [ConsolidationController::class, 'removePackage'])->name('consolidations.packages.remove');
-            Route::post('/consolidations/{consolidation}/delete', [ConsolidationController::class, 'destroy'])->name('consolidations.destroy');
 
             Route::middleware('staff.role:company_admin,china_warehouse')->group(function () {
+                Route::post('/consolidations', [ConsolidationController::class, 'store'])->name('consolidations.store');
+                Route::put('/consolidations/{consolidation}', [ConsolidationController::class, 'update'])->name('consolidations.update');
+                Route::post('/consolidations/{consolidation}/recompute', [ConsolidationController::class, 'recompute'])->name('consolidations.recompute');
+                Route::post('/consolidations/{consolidation}/confirm', [ConsolidationController::class, 'confirm'])->name('consolidations.confirm');
+                Route::post('/consolidations/{consolidation}/packages/{package}/remove', [ConsolidationController::class, 'removePackage'])->name('consolidations.packages.remove');
+                Route::post('/consolidations/{consolidation}/delete', [ConsolidationController::class, 'destroy'])->name('consolidations.destroy');
+
                 Route::get('/receive', [WarehouseReceiveController::class, 'index'])->name('receive.index');
                 Route::post('/receive/unidentified', [WarehouseReceiveController::class, 'unidentified'])->name('receive.unidentified');
                 // Must stay above /receive/{package} or "bulk" is read as an id.

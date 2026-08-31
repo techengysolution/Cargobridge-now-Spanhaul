@@ -100,6 +100,7 @@ export default function Show({ query, searched, package: pkg }) {
 
             <PublicHeader />
 
+            <main>
             {/* ── Search hero ──────────────────────────────────────── */}
             <section className="cb-hero cb-track-hero" id="track">
                 <div className="cb-shell cb-track-hero-inner">
@@ -337,6 +338,7 @@ export default function Show({ query, searched, package: pkg }) {
                     <SupportCta />
                 </>
             )}
+            </main>
 
             <PublicFooter />
         </div>

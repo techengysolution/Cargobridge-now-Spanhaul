@@ -182,6 +182,7 @@ export default function Welcome() {
                 one public surface that signposts the staff portal. */}
             <PublicHeader showStaffLink marketing />
 
+            <main>
             {/* ── Hero ─────────────────────────────────────────────── */}
             <section className="cb-hero" id="track">
                 <div className="cb-shell cb-hero-grid">
@@ -344,6 +345,7 @@ export default function Welcome() {
             </section>
 
             <SupportCta marketing />
+            </main>
             <PublicFooter showStaffLink marketing />
         </div>
     );

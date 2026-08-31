@@ -3,6 +3,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { KeyRound, Power, ShieldCheck, UserPlus, Users, X } from 'lucide-react';
 import { Avatar, PageHeading, PrimaryButton } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
+import PasswordInput from '@/Components/PasswordInput';
 import { useState } from 'react';
 
 const ROLE_LABEL = {
@@ -75,7 +76,7 @@ export default function Team({ team, staffLimit, ownId }) {
                                     <td>
                                         {user.id !== ownId && (<>
                                             <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setResetFor(user)}><KeyRound size={14} /> Reset password</button>
-                                            <button type="button" className={`btn btn-secondary btn-tiny ${user.is_active ? 'danger-ghost' : ''}`} onClick={() => router.post(route('team.toggle', user.id))}>
+                                            <button type="button" className={`btn btn-secondary btn-tiny ${user.is_active ? 'danger-ghost' : ''}`} onClick={() => (!user.is_active || window.confirm(`Suspend ${user.name}? They will be unable to sign in until reactivated.`)) && router.post(route('team.toggle', user.id))}>
                                                 <Power size={14} /> {user.is_active ? 'Suspend' : 'Reactivate'}
                                             </button>
                                         </>)}
@@ -97,16 +98,16 @@ export default function Team({ team, staffLimit, ownId }) {
                             <div>
                                 <span className="eyebrow">Staff account</span>
                                 <h2>Add staff</h2>
-                                <p>They sign in at staff.techengysolutions.com with this email and password.</p>
+                                <p>They use this email and temporary password to sign in to the staff portal.</p>
                             </div>
-                            <button type="button" className="icon-btn" onClick={() => setOpen(false)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setOpen(false)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
                             <div className="form-grid">
                                 <FormField label="Full name" required error={form.errors.name}><input value={form.data.name} onChange={event => form.setData('name', event.target.value)} /></FormField>
                                 <FormField label="Email (their login)" required error={form.errors.email}><input type="email" value={form.data.email} onChange={event => form.setData('email', event.target.value)} /></FormField>
                                 <FormField label="Phone" error={form.errors.phone}><input value={form.data.phone} onChange={event => form.setData('phone', event.target.value)} /></FormField>
-                                <FormField label="Password" required error={form.errors.password}><input type="password" value={form.data.password} onChange={event => form.setData('password', event.target.value)} /></FormField>
+                                <FormField label="Temporary password (min 12)" required error={form.errors.password}><PasswordInput minLength={12} autoComplete="new-password" value={form.data.password} onChange={event => form.setData('password', event.target.value)} /></FormField>
                                 <FormField label="Role" required error={form.errors.role} className="span-2">
                                     <select value={form.data.role} onChange={event => form.setData('role', event.target.value)}>
                                         {Object.entries(ROLE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -134,10 +135,10 @@ function ResetModal({ user, onClose }) {
         <div className="modal-layer">
             <div className="modal-scrim" onClick={onClose} />
             <form className="modal" onSubmit={submit}>
-                <div className="modal-head"><div><span className="eyebrow">{user.email}</span><h2>Reset password</h2><p>Set a new password for {user.name}. Share it with them securely — it is stored hashed and can't be revealed later.</p></div><button type="button" className="icon-btn" onClick={onClose}><X size={20} /></button></div>
+                <div className="modal-head"><div><span className="eyebrow">{user.email}</span><h2>Reset password</h2><p>Set a new password for {user.name}. Share it with them securely — it is stored hashed and can't be revealed later.</p></div><button type="button" className="icon-btn" aria-label="Close dialog" onClick={onClose}><X size={20} /></button></div>
                 <div className="modal-body">
-                    <FormField label="New password (min 8)" required error={form.errors.password}>
-                        <input type="text" value={form.data.password} onChange={e => form.setData('password', e.target.value)} autoFocus />
+                    <FormField label="New password (min 12)" required error={form.errors.password}>
+                        <PasswordInput minLength={12} autoComplete="new-password" value={form.data.password} onChange={e => form.setData('password', e.target.value)} autoFocus />
                     </FormField>
                 </div>
                 <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button><button type="submit" className="btn btn-primary" disabled={form.processing}>Set password</button></div>

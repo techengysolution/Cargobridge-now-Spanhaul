@@ -1,11 +1,13 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2, History, MapPin, Pencil, UserCheck, X } from 'lucide-react';
 import { Avatar, humanStatus, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
 
 export default function Show({ package: pkg, warehouses = [], customers = [] }) {
+    const role = usePage().props.auth.user?.role;
+    const canManage = role === 'company_admin' || role === 'china_warehouse';
     const [editing, setEditing] = useState(false);
 
     const form = useForm({
@@ -53,9 +55,11 @@ export default function Show({ package: pkg, warehouses = [], customers = [] }) 
                 description={pkg.courier_tracking_number}
                 actions={
                     <div className="row-actions">
-                        <button type="button" className="btn btn-secondary" onClick={() => setEditing(value => !value)}>
-                            {editing ? <X size={17} /> : <Pencil size={17} />} {editing ? 'Cancel' : 'Add or edit details'}
-                        </button>
+                        {canManage && (
+                            <button type="button" className="btn btn-secondary" onClick={() => setEditing(value => !value)}>
+                                {editing ? <X size={17} /> : <Pencil size={17} />} {editing ? 'Cancel' : 'Add or edit details'}
+                            </button>
+                        )}
                         <Link className="btn btn-secondary" href={route('packages.index')}><ArrowLeft size={17} />Back</Link>
                     </div>
                 }
@@ -67,11 +71,11 @@ export default function Show({ package: pkg, warehouses = [], customers = [] }) 
                 <div className="panel detail-incomplete">
                     <strong>Physical details not recorded yet</strong>
                     <p>This package was received from a packing list. Add its weight, measurements and shelf location when the carton has been inspected.</p>
-                    {!editing && <button type="button" className="btn btn-primary" onClick={() => setEditing(true)}><Pencil size={16} /> Record details now</button>}
+                    {canManage && !editing && <button type="button" className="btn btn-primary" onClick={() => setEditing(true)}><Pencil size={16} /> Record details now</button>}
                 </div>
             )}
 
-            {!pkg.customer && (
+            {canManage && !pkg.customer && (
                 <form className="panel assign-panel" onSubmit={assign}>
                     <div className="panel-head border-head">
                         <div>
@@ -105,7 +109,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [] }) 
                 </form>
             )}
 
-            {editing && (
+            {canManage && editing && (
                 <form className="panel detail-edit" onSubmit={save}>
                     <div className="panel-head border-head">
                         <div><h2>Package details</h2><p>Changes are saved to the audit trail. The status is not affected.</p></div>

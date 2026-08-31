@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\Customer;
-use App\Models\CustomerAccessCode;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -56,6 +55,26 @@ class MultiPortalAccessTest extends TestCase
         $this->assertDatabaseHas('warehouses', ['company_id' => $company->id, 'country_code' => 'CN']);
     }
 
+    public function test_owner_company_creation_rejects_a_short_initial_admin_password(): void
+    {
+        $owner = User::where('role', 'system_admin')->firstOrFail();
+
+        $this->actingAs($owner)->post(route('owner.companies.store'), [
+            'name' => 'Short Password Freight',
+            'contact_name' => 'Ama Boateng',
+            'contact_email' => 'contact@short-password.example',
+            'contact_phone' => '+233240000002',
+            'plan' => 'pilot',
+            'staff_limit' => 8,
+            'admin_name' => 'Short Password Admin',
+            'admin_email' => 'admin@short-password.example',
+            'admin_password' => 'short123',
+        ])->assertSessionHasErrors('admin_password');
+
+        $this->assertDatabaseMissing('companies', ['name' => 'Short Password Freight']);
+        $this->assertDatabaseMissing('users', ['email' => 'admin@short-password.example']);
+    }
+
     public function test_china_staff_gets_a_separate_dashboard_and_cannot_manage_customers(): void
     {
         $company = Company::firstOrFail();
@@ -82,6 +101,35 @@ class MultiPortalAccessTest extends TestCase
         $this->get(route('dashboard'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('Dashboard'));
         $this->post(route('support.return-owner'))->assertRedirect(route('owner.companies.show', $staff->company_id));
         $this->assertAuthenticatedAs($owner);
+    }
+
+    public function test_inertia_preview_actions_use_external_location_responses_between_subdomains(): void
+    {
+        $owner = User::where('role', 'system_admin')->firstOrFail();
+        $staff = User::where('role', 'company_admin')->firstOrFail();
+
+        $this->actingAs($owner)
+            ->withHeader('X-Inertia', 'true')
+            ->post(route('owner.staff.preview', $staff))
+            ->assertStatus(409)
+            ->assertHeader('X-Inertia-Location', route('dashboard'));
+
+        $this->withHeader('X-Inertia', 'true')
+            ->post(route('support.return-owner'))
+            ->assertStatus(409)
+            ->assertHeader('X-Inertia-Location', route('owner.companies.show', $staff->company_id));
+
+        $customer = Customer::firstOrFail();
+        $this->actingAs($owner)
+            ->withHeader('X-Inertia', 'true')
+            ->post(route('owner.customers.preview', $customer))
+            ->assertStatus(409)
+            ->assertHeader('X-Inertia-Location', route('customer.dashboard'));
+
+        $this->withHeader('X-Inertia', 'true')
+            ->post(route('support.exit-customer'))
+            ->assertStatus(409)
+            ->assertHeader('X-Inertia-Location', route('owner.companies.show', $customer->company_id));
     }
 
     public function test_owner_can_preview_a_customer_without_exposing_an_otp(): void

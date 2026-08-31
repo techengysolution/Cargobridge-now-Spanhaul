@@ -6,12 +6,12 @@ use App\Models\Company;
 use App\Models\CompanySubscription;
 use App\Models\Package;
 use App\Models\Payment;
-use App\Models\ShipmentBatch;
 use App\Models\User;
-use App\Models\Warehouse;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -40,7 +40,7 @@ class OwnerControlPortalTest extends TestCase
     {
         return Company::create([
             'name' => $name,
-            'slug' => \Illuminate\Support\Str::slug($name),
+            'slug' => Str::slug($name),
             'contact_name' => 'Ama Second',
             'contact_email' => 'ama@second.test',
             'contact_phone' => '+233 20 111 2222',
@@ -568,6 +568,25 @@ class OwnerControlPortalTest extends TestCase
         $this->assertTrue(Hash::check('a-properly-long-password', $staff->fresh()->password));
     }
 
+    public function test_owner_cannot_disable_a_companys_last_active_administrator(): void
+    {
+        $lastAdmin = User::where('company_id', $this->company->id)
+            ->where('role', 'company_admin')
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        User::where('company_id', $this->company->id)
+            ->where('role', 'company_admin')
+            ->where('id', '!=', $lastAdmin->id)
+            ->update(['is_active' => false]);
+
+        $this->actingAs($this->owner)
+            ->post(route('owner.staff.toggle', $lastAdmin))
+            ->assertStatus(422);
+
+        $this->assertTrue($lastAdmin->fresh()->is_active);
+    }
+
     public function test_owner_cannot_reset_or_disable_the_platform_owner_account(): void
     {
         $this->actingAs($this->owner)
@@ -670,7 +689,7 @@ class OwnerControlPortalTest extends TestCase
         config(['services.notifications.simulate' => false]);
         config(['services.customer_portal.preview_code' => false]);
 
-        \Illuminate\Support\Facades\DB::table('jobs')->insert([
+        DB::table('jobs')->insert([
             'queue' => 'default',
             'payload' => '{}',
             'attempts' => 0,

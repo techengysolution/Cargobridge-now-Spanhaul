@@ -5,9 +5,121 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowRight, Eye, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
 
 export default function Login({ status, canResetPassword }) {
-    const { data, setData, post, processing, errors, reset } = useForm({ email: '', password: '', remember: false });
-    const csrf = typeof document !== 'undefined' ? (document.querySelector('meta[name="csrf-token"]')?.content || '') : '';
-    // Native full-page POST: always navigates correctly (no in-page XHR).
-    return <div className="login-page"><Head title="Staff login"/><section className="login-brand-panel"><div className="login-brand-inner"><Logo/><span className="login-kicker">CHINA–GHANA OPERATIONS</span><h1>Every package.<br/>Clearly accounted for.</h1><p>One secure workspace for warehouse receiving, shipment visibility and automatic customer communication.</p><div className="login-proof"><div><ShieldCheck size={18}/><span><strong>Company-isolated data</strong><small>Role-based staff access</small></span></div><div><Eye size={18}/><span><strong>Complete visibility</strong><small>Immutable shipment history</small></span></div></div></div></section><section className="login-form-panel"><div className="login-form-wrap"><div className="login-mobile-logo"><Logo dark={false}/></div><span className="eyebrow">SECURE STAFF ACCESS</span><h2>Welcome back</h2><p>Sign in to manage your shipping operations.</p>{status&&<div className="login-status">{status}</div>}<form method="POST" action={route('login')}>
-<input type="hidden" name="_token" value={csrf} /><label><span>Email address</span><div className="login-input"><Mail size={17}/><input type="email" name="email" value={data.email} onChange={e=>setData('email',e.target.value)} autoFocus autoComplete="username" placeholder="name@company.com"/></div><InputError message={errors.email}/></label><label><span>Password</span><div className="login-input"><LockKeyhole size={17}/><PasswordInput bare value={data.password} onChange={e=>setData('password',e.target.value)} name="password" autoComplete="current-password" placeholder="Enter your password"/></div><InputError message={errors.password}/></label><div className="login-options"><label><input type="checkbox" name="remember" checked={data.remember} onChange={e=>setData('remember',e.target.checked)}/>Remember this device</label>{canResetPassword&&<Link href={route('password.request')}>Forgot password?</Link>}</div><button className="login-submit">Sign in to Spanhaul <ArrowRight size={17}/></button></form><div className="login-public-link">Looking for your package? <Link href={route('tracking.home')}>Open customer tracking</Link></div></div></section></div>;
+    const { data, setData, errors } = useForm({ email: '', password: '', remember: false });
+    const csrf = typeof document !== 'undefined'
+        ? (document.querySelector('meta[name="csrf-token"]')?.content || '')
+        : '';
+    const ownerPortal = route().current('owner.login')
+        || (typeof window !== 'undefined' && window.location.hostname.startsWith('control.'));
+
+    const copy = ownerPortal ? {
+        title: 'Owner login',
+        kicker: 'SPANHAUL CONTROL',
+        headline: <>Every company.<br />One clear view.</>,
+        summary: 'A secure control room for tenant oversight, staff support, billing, reports and platform-wide integrations.',
+        eyebrow: 'SECURE OWNER ACCESS',
+        intro: 'Sign in to manage the Spanhaul platform.',
+        proofOne: 'Owner-only controls',
+        proofOneNote: 'Protected platform access',
+        proofTwo: 'All-company visibility',
+        proofTwoNote: 'Auditable support tools',
+    } : {
+        title: 'Staff login',
+        kicker: 'CHINA–GHANA OPERATIONS',
+        headline: <>Every package.<br />Clearly accounted for.</>,
+        summary: 'One secure workspace for warehouse receiving, shipment visibility and automatic customer communication.',
+        eyebrow: 'SECURE STAFF ACCESS',
+        intro: 'Sign in to manage your shipping operations.',
+        proofOne: 'Company-isolated data',
+        proofOneNote: 'Role-based staff access',
+        proofTwo: 'Complete visibility',
+        proofTwoNote: 'Immutable shipment history',
+    };
+
+    // A native full-page POST keeps the authentication request on the exact
+    // portal host, even when owner and staff routes share the same path.
+    return (
+        <main className={`login-page ${ownerPortal ? 'owner-login-page' : ''}`}>
+            <Head title={copy.title} />
+            <section className="login-brand-panel">
+                <div className="login-brand-inner">
+                    <Logo />
+                    <span className="login-kicker">{copy.kicker}</span>
+                    <h2 className="login-headline">{copy.headline}</h2>
+                    <p>{copy.summary}</p>
+                    <div className="login-proof">
+                        <div>
+                            <ShieldCheck size={18} />
+                            <span><strong>{copy.proofOne}</strong><small>{copy.proofOneNote}</small></span>
+                        </div>
+                        <div>
+                            <Eye size={18} />
+                            <span><strong>{copy.proofTwo}</strong><small>{copy.proofTwoNote}</small></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section className="login-form-panel">
+                <div className="login-form-wrap">
+                    <div className="login-mobile-logo"><Logo dark={false} /></div>
+                    <span className="eyebrow">{copy.eyebrow}</span>
+                    <h1>Welcome back</h1>
+                    <p>{copy.intro}</p>
+                    {status && <div className="login-status" role="status">{status}</div>}
+                    <form method="POST" action={route('login')}>
+                        <input type="hidden" name="_token" value={csrf} />
+                        <label>
+                            <span>Email address</span>
+                            <div className="login-input">
+                                <Mail size={17} />
+                                <input
+                                    type="email"
+                                    name="email"
+                                    value={data.email}
+                                    onChange={event => setData('email', event.target.value)}
+                                    autoFocus
+                                    autoComplete="username"
+                                    placeholder="name@company.com"
+                                />
+                            </div>
+                            <InputError message={errors.email} />
+                        </label>
+                        <label>
+                            <span>Password</span>
+                            <div className="login-input">
+                                <LockKeyhole size={17} />
+                                <PasswordInput
+                                    bare
+                                    value={data.password}
+                                    onChange={event => setData('password', event.target.value)}
+                                    name="password"
+                                    autoComplete="current-password"
+                                    placeholder="Enter your password"
+                                />
+                            </div>
+                            <InputError message={errors.password} />
+                        </label>
+                        <div className="login-options">
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    name="remember"
+                                    checked={data.remember}
+                                    onChange={event => setData('remember', event.target.checked)}
+                                />
+                                Remember this device
+                            </label>
+                            {canResetPassword && <Link href={route('password.request')}>Forgot password?</Link>}
+                        </div>
+                        <button type="submit" className="login-submit">
+                            Sign in to Spanhaul <ArrowRight size={17} />
+                        </button>
+                    </form>
+                    <div className="login-public-link">
+                        Looking for your package? <Link href={route('tracking.home')}>Open customer tracking</Link>
+                    </div>
+                </div>
+            </section>
+        </main>
+    );
 }

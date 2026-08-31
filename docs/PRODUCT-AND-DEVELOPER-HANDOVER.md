@@ -791,11 +791,12 @@ Local portal domains may be configured as:
 PORTAL_OWNER_DOMAIN=control.localhost
 PORTAL_STAFF_DOMAIN=staff.localhost
 PORTAL_CUSTOMER_DOMAIN=track.localhost
-PORTAL_LEGACY_DOMAIN=cargo.localhost
-SESSION_DOMAIN=.localhost
+PORTAL_LEGACY_DOMAIN=spanhaul.localhost
+PORTAL_OLD_DOMAIN=cargo.localhost
+SESSION_DOMAIN=
 ```
 
-The local web server must accept these hostnames.
+Keep `SESSION_DOMAIN` blank locally: Chromium rejects `.localhost` shared-domain cookies. Cross-subdomain owner previews therefore require a production-like parent domain for a true browser test. The local web server must accept these hostnames.
 
 Demo accounts are created only by the local seeder. Never run the demonstration seeder in production.
 

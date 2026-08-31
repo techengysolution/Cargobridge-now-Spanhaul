@@ -34,8 +34,14 @@ export default function Show({ company, staff, customers, recentPackages, packag
                         <Link className="btn btn-secondary" href={route('owner.billing.show', company.id)}><CreditCard size={17} />Billing</Link>
                         <Link className="btn btn-secondary" href={route('owner.companies.edit', company.id)}><Pencil size={17} />Edit</Link>
                         <button
+                            type="button"
                             className={`btn ${company.status === 'active' ? 'btn-danger-soft' : 'btn-primary'}`}
-                            onClick={() => router.post(route('owner.companies.toggle', company.id))}
+                            onClick={() => {
+                                const action = company.status === 'active' ? 'suspend' : 'activate';
+                                if (window.confirm(`${action[0].toUpperCase()}${action.slice(1)} ${company.name}?${action === 'suspend' ? ' Its staff will be unable to use the operations portal.' : ''}`)) {
+                                    router.post(route('owner.companies.toggle', company.id));
+                                }
+                            }}
                         >
                             <Power size={17} />{company.status === 'active' ? 'Suspend' : 'Activate'}
                         </button>
@@ -98,7 +104,12 @@ export default function Show({ company, staff, customers, recentPackages, packag
                                 <button className="preview-account" onClick={() => router.post(route('owner.staff.preview', user.id))}>
                                     <Eye size={13} />Preview
                                 </button>
-                                <button onClick={() => router.post(route('owner.staff.toggle', user.id))}>
+                                <button
+                                    type="button"
+                                    disabled={user.is_active && user.role === 'company_admin' && company.active_admins_count <= 1}
+                                    title={user.is_active && user.role === 'company_admin' && company.active_admins_count <= 1 ? 'Add another active company administrator before disabling this account.' : undefined}
+                                    onClick={() => (!user.is_active || window.confirm(`Disable ${user.name}? They will be unable to use the staff portal until re-enabled.`)) && router.post(route('owner.staff.toggle', user.id))}
+                                >
                                     {user.is_active ? 'Disable' : 'Enable'}
                                 </button>
                             </div>
@@ -210,7 +221,7 @@ export default function Show({ company, staff, customers, recentPackages, packag
                                 <h2>Add staff account</h2>
                                 <p>Assign the correct operational interface.</p>
                             </div>
-                            <button type="button" className="icon-btn" onClick={() => setOpen(false)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setOpen(false)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
                             <div className="form-grid">
@@ -267,7 +278,7 @@ export default function Show({ company, staff, customers, recentPackages, packag
                                 <h2>Reset password</h2>
                                 <p>Set a new password for {resetFor.name}. It is stored hashed and can't be revealed later.</p>
                             </div>
-                            <button type="button" className="icon-btn" onClick={() => setResetFor(null)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setResetFor(null)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
                             <FormField label="New password (minimum 12 characters)" required>

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -186,9 +187,27 @@ class PackageController extends Controller
 
         if ($data['action'] === 'assign_batch') {
             $batch = ShipmentBatch::where('company_id', $companyId)->findOrFail((int) $data['shipment_batch_id']);
+            if ($batch->status === 'closed') {
+                throw ValidationException::withMessages(['shipment_batch_id' => 'A closed shipment cannot take more packages.']);
+            }
+            if ($packages->contains(fn (Package $package) => $package->current_status !== 'received_verified_china')) {
+                throw ValidationException::withMessages(['ids' => 'Only packages received and verified in China can be added to a shipment.']);
+            }
+            if ($packages->contains(fn (Package $package) => $package->shipment_batch_id !== null)) {
+                throw ValidationException::withMessages(['ids' => 'A selected package is already assigned to a shipment.']);
+            }
+            if ($packages->contains(fn (Package $package) => $package->shipping_method !== $batch->shipping_method)) {
+                throw ValidationException::withMessages(['shipment_batch_id' => 'The selected packages and shipment must use the same shipping method.']);
+            }
+
             $packages->each(fn (Package $package) => $package->update(['shipment_batch_id' => $batch->id]));
 
             return back()->with('success', $packages->count().' package(s) added to '.$batch->reference.'.');
+        }
+
+        if ($request->user()->isChinaWarehouseStaff()
+            && ! in_array($data['status'], ['received_verified_china', 'loaded_for_shipment', 'departed_china', 'in_transit'], true)) {
+            abort(403, 'Ghana operations must handle the remaining package stages.');
         }
 
         $changed = 0;

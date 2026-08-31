@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\Customer;
-use App\Models\Notification;
 use App\Models\LoadingSchedule;
+use App\Models\Notification;
 use App\Models\Package;
 use App\Models\ShipmentBatch;
 use App\Models\User;
@@ -212,7 +212,7 @@ class PackingListReceiveTest extends TestCase
         $customer = Customer::firstOrFail();
         $package = $this->expectPackage($customer, 'PL-CROSS');
 
-        $other = \App\Models\Company::create(['name' => 'Rival Cargo', 'slug' => 'rival-cargo', 'status' => 'active']);
+        $other = Company::create(['name' => 'Rival Cargo', 'slug' => 'rival-cargo', 'status' => 'active']);
         $otherWarehouse = Warehouse::create([
             'company_id' => $other->id, 'name' => 'Rival Warehouse', 'code' => 'RIV-01',
             'country_code' => 'CN', 'city' => 'Yiwu', 'timezone' => 'Asia/Shanghai',
@@ -548,7 +548,7 @@ class PackingListReceiveTest extends TestCase
         // Space between tracking and a matching mark (a copy that lost its tab).
         $this->actingAs($admin)->post(route('receive.bulk'), [
             'warehouse_id' => $wh->id,
-            'tracking_numbers' => "SPACE-1 C-0007",
+            'tracking_numbers' => 'SPACE-1 C-0007',
         ]);
 
         $package = Package::where('courier_tracking_number', 'SPACE-1')->firstOrFail();
@@ -669,6 +669,7 @@ class PackingListReceiveTest extends TestCase
         $customer = Customer::firstOrFail();
         $a = $this->expectPackage($customer, 'BSEL-A');
         $b = $this->expectPackage($customer, 'BSEL-B');
+        $this->pasteList($this->china, ['BSEL-A', 'BSEL-B']);
 
         $batch = ShipmentBatch::create([
             'company_id' => $this->admin->company_id, 'reference' => 'AIR-BSEL', 'shipping_method' => 'air',
@@ -702,6 +703,87 @@ class PackingListReceiveTest extends TestCase
         $this->assertSame(2, $batch->packages()->count());
     }
 
+    public function test_new_shipment_from_selection_rejects_unreceived_or_method_mismatched_packages(): void
+    {
+        $customer = Customer::firstOrFail();
+        $expected = $this->expectPackage($customer, 'FROMSEL-NOT-RECEIVED');
+
+        $payload = [
+            'ids' => [$expected->id],
+            'reference' => 'AIR-FROMSEL-BAD',
+            'shipping_method' => 'air',
+            'origin' => 'Guangzhou',
+            'destination' => 'Accra',
+        ];
+
+        $this->actingAs($this->admin)
+            ->post(route('batches.storeFrom'), $payload)
+            ->assertSessionHasErrors('ids');
+        $this->assertDatabaseMissing('shipment_batches', ['reference' => 'AIR-FROMSEL-BAD']);
+
+        $this->pasteList($this->china, ['FROMSEL-NOT-RECEIVED']);
+        $payload['reference'] = 'SEA-FROMSEL-BAD';
+        $payload['shipping_method'] = 'sea';
+
+        $this->actingAs($this->admin)
+            ->post(route('batches.storeFrom'), $payload)
+            ->assertSessionHasErrors('shipping_method');
+        $this->assertNull($expected->fresh()->shipment_batch_id);
+    }
+
+    public function test_bulk_batch_assignment_rejects_unreceived_reassigned_and_wrong_method_packages(): void
+    {
+        $customer = Customer::firstOrFail();
+        $expected = $this->expectPackage($customer, 'BSEL-NOT-RECEIVED');
+        $air = ShipmentBatch::create([
+            'company_id' => $this->admin->company_id,
+            'reference' => 'AIR-BSEL-GUARD',
+            'shipping_method' => 'air',
+            'origin' => 'Guangzhou',
+            'destination' => 'Accra',
+            'status' => 'open_for_assignment',
+            'created_by' => $this->admin->id,
+        ]);
+        $sea = ShipmentBatch::create([
+            'company_id' => $this->admin->company_id,
+            'reference' => 'SEA-BSEL-GUARD',
+            'shipping_method' => 'sea',
+            'origin' => 'Shenzhen',
+            'destination' => 'Tema',
+            'status' => 'open_for_assignment',
+            'created_by' => $this->admin->id,
+        ]);
+
+        $this->actingAs($this->admin)->post(route('packages.bulk'), [
+            'ids' => [$expected->id], 'action' => 'assign_batch', 'shipment_batch_id' => $air->id,
+        ])->assertSessionHasErrors('ids');
+
+        $this->pasteList($this->china, ['BSEL-NOT-RECEIVED']);
+        $this->actingAs($this->admin)->post(route('packages.bulk'), [
+            'ids' => [$expected->id], 'action' => 'assign_batch', 'shipment_batch_id' => $sea->id,
+        ])->assertSessionHasErrors('shipment_batch_id');
+
+        $expected->update(['shipment_batch_id' => $air->id]);
+        $this->actingAs($this->admin)->post(route('packages.bulk'), [
+            'ids' => [$expected->id], 'action' => 'assign_batch', 'shipment_batch_id' => $sea->id,
+        ])->assertSessionHasErrors('ids');
+
+        $this->assertSame($air->id, $expected->fresh()->shipment_batch_id);
+    }
+
+    public function test_china_staff_cannot_bulk_move_packages_into_ghana_stages(): void
+    {
+        $customer = Customer::firstOrFail();
+        $package = $this->expectPackage($customer, 'CHINA-GHANA-STAGE');
+        $this->pasteList($this->china, ['CHINA-GHANA-STAGE']);
+
+        $this->actingAs($this->china)->post(route('packages.bulk'), [
+            'ids' => [$package->id], 'action' => 'status', 'status' => 'arrived_ghana',
+        ])->assertForbidden();
+
+        $this->assertSame('received_verified_china', $package->fresh()->current_status);
+    }
+
     public function test_a_batch_can_be_set_to_an_exact_status(): void
     {
         $customer = Customer::firstOrFail();
@@ -720,6 +802,25 @@ class PackingListReceiveTest extends TestCase
         $this->assertSame('in_transit', $batch->refresh()->status);
         $this->assertSame('in_transit', $pkg->refresh()->current_status);
         $this->assertTrue(Notification::where('customer_id', $customer->id)->where('event_type', 'batch_status_update')->count() >= 1);
+    }
+
+    public function test_a_batch_rejects_duplicate_status_history_and_cannot_advance_past_closed(): void
+    {
+        $batch = ShipmentBatch::create([
+            'company_id' => $this->admin->company_id, 'reference' => 'AIR-CLOSED', 'shipping_method' => 'air',
+            'origin' => 'Guangzhou', 'destination' => 'Accra', 'status' => 'closed', 'created_by' => $this->admin->id,
+        ]);
+
+        $historyCount = $batch->histories()->count();
+        $this->actingAs($this->admin)
+            ->post(route('batches.setStatus', $batch), ['status' => 'closed'])
+            ->assertSessionHasErrors('status');
+        $this->actingAs($this->admin)
+            ->post(route('batches.advance', $batch))
+            ->assertStatus(422);
+
+        $this->assertSame('closed', $batch->fresh()->status);
+        $this->assertSame($historyCount, $batch->histories()->count());
     }
 
     public function test_bulk_all_matching_applies_to_every_package_in_the_filter(): void

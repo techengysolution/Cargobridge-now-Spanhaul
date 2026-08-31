@@ -1,5 +1,5 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, Boxes, Check, RefreshCcw, Trash2, X } from 'lucide-react';
 import FormField from '@/Components/FormField';
 import { PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
@@ -14,6 +14,8 @@ const money = (amount, currency) =>
  * charge. The importer pays once for the group.
  */
 export default function Show({ consolidation, packages, computedCbm, computedCharge }) {
+    const role = usePage().props.auth.user?.role;
+    const canManage = role === 'company_admin' || role === 'china_warehouse';
     const form = useForm({
         rate_per_cbm: consolidation.rate_per_cbm ?? '',
         charge_amount: consolidation.charge_amount ?? '',
@@ -42,17 +44,18 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                 actions={
                     <>
                         <Link className="btn btn-secondary" href={route('consolidations.index')}><ArrowLeft size={17} />Consolidations</Link>
-                        {consolidation.status === 'draft' && (
+                        {canManage && consolidation.status === 'draft' && (
                             <PrimaryButton icon={Check} onClick={() => router.post(route('consolidations.confirm', consolidation.id))}>
                                 Confirm for billing
                             </PrimaryButton>
                         )}
-                        <button
+                        {canManage && <button
+                            type="button"
                             className="btn btn-danger-soft"
-                            onClick={() => router.post(route('consolidations.destroy', consolidation.id))}
+                            onClick={() => window.confirm(`Ungroup ${consolidation.reference}? The packages will remain, but this consolidated charge will be deleted.`) && router.post(route('consolidations.destroy', consolidation.id))}
                         >
                             <Trash2 size={17} />Ungroup
-                        </button>
+                        </button>}
                     </>
                 }
             />
@@ -97,7 +100,7 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                                     <th>Dimensions (cm)</th>
                                     <th className="num">CBM</th>
                                     <th>Status</th>
-                                    <th />
+                                    {canManage && <th />}
                                 </tr>
                             </thead>
                             <tbody>
@@ -118,15 +121,16 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                                         </td>
                                         <td className="num">{Number(pkg.cbm || 0).toFixed(3)}</td>
                                         <td><StatusBadge status={pkg.current_status} /></td>
-                                        <td>
+                                        {canManage && <td>
                                             <button
+                                                type="button"
                                                 className="preview-account"
                                                 title="Remove from this group"
-                                                onClick={() => router.post(route('consolidations.packages.remove', [consolidation.id, pkg.id]))}
+                                                onClick={() => window.confirm(`Remove ${pkg.courier_tracking_number} from this consolidation?`) && router.post(route('consolidations.packages.remove', [consolidation.id, pkg.id]))}
                                             >
                                                 <X size={13} />Remove
                                             </button>
-                                        </td>
+                                        </td>}
                                     </tr>
                                 ))}
                             </tbody>
@@ -146,45 +150,45 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                             <h2>Pricing</h2>
                             <p>One charge for the whole group, from volume × rate.</p>
                         </div>
-                        <button
+                        {canManage && <button
                             type="button"
                             className="preview-account"
                             onClick={() => router.post(route('consolidations.recompute', consolidation.id))}
                         >
                             <RefreshCcw size={13} />Recompute volume
-                        </button>
+                        </button>}
                     </div>
                     <form className="form-body" onSubmit={save}>
                         <div className="form-grid">
                             <FormField label="Volume (CBM)" error={form.errors.total_cbm}>
                                 <input
-                                    type="number" step="0.001" min="0"
+                                    type="number" step="0.001" min="0" disabled={!canManage}
                                     value={form.data.total_cbm}
                                     onChange={(event) => form.setData('total_cbm', event.target.value)}
                                 />
                             </FormField>
                             <FormField label="Currency" error={form.errors.currency}>
-                                <select value={form.data.currency} onChange={(event) => form.setData('currency', event.target.value)}>
+                                <select disabled={!canManage} value={form.data.currency} onChange={(event) => form.setData('currency', event.target.value)}>
                                     <option value="GHS">GHS — Ghana cedi</option>
                                     <option value="USD">USD — US dollar</option>
                                 </select>
                             </FormField>
                             <FormField label="Rate per CBM" error={form.errors.rate_per_cbm}>
                                 <input
-                                    type="number" step="0.01" min="0"
+                                    type="number" step="0.01" min="0" disabled={!canManage}
                                     value={form.data.rate_per_cbm}
                                     onChange={(event) => form.setData('rate_per_cbm', event.target.value)}
                                 />
                             </FormField>
                             <FormField label="Charge (overrides volume × rate)" error={form.errors.charge_amount}>
                                 <input
-                                    type="number" step="0.01" min="0"
+                                    type="number" step="0.01" min="0" disabled={!canManage}
                                     value={form.data.charge_amount}
                                     onChange={(event) => form.setData('charge_amount', event.target.value)}
                                 />
                             </FormField>
                             <FormField label="Notes" className="span-2" error={form.errors.notes}>
-                                <textarea rows="3" value={form.data.notes} onChange={(event) => form.setData('notes', event.target.value)} />
+                                <textarea rows="3" disabled={!canManage} value={form.data.notes} onChange={(event) => form.setData('notes', event.target.value)} />
                             </FormField>
                         </div>
 
@@ -195,9 +199,9 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                             </div>
                         </div>
 
-                        <div className="modal-footer" style={{ padding: '12px 0 0' }}>
+                        {canManage && <div className="modal-footer" style={{ padding: '12px 0 0' }}>
                             <PrimaryButton type="submit" icon={Check} disabled={form.processing}>Save pricing</PrimaryButton>
-                        </div>
+                        </div>}
                     </form>
                 </section>
             </div>

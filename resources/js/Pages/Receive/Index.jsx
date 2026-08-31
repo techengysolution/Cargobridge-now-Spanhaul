@@ -198,7 +198,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                             <div><h2>Or verify one package in detail</h2><p>Chinese domestic courier number</p></div>
                         </div>
                         <form className="scan-form" onSubmit={search}>
-                            <label><Search size={21} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="e.g. YT893472501CN" /></label>
+                            <label><Search size={21} /><input aria-label="Courier tracking number" value={query} onChange={event => setQuery(event.target.value)} placeholder="e.g. YT893472501CN" /></label>
                             <PrimaryButton type="submit" icon={ArrowRight}>Find package</PrimaryButton>
                         </form>
                     </div>

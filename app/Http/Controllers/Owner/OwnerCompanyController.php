@@ -9,8 +9,8 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Pagination\Paginator;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -69,7 +69,7 @@ class OwnerCompanyController extends Controller
             'staff_limit' => ['required', 'integer', 'min:1', 'max:500'],
             'admin_name' => ['required', 'string', 'max:191'],
             'admin_email' => ['required', 'email', 'max:191', 'unique:users,email'],
-            'admin_password' => ['required', 'string', 'min:12'],
+            'admin_password' => User::PASSWORD_RULES,
         ]);
 
         $company = DB::transaction(function () use ($data): Company {
@@ -173,13 +173,19 @@ class OwnerCompanyController extends Controller
             : max(1, (int) $request->query('page', 1)));
 
         $response = Inertia::render('Owner/Companies/Show', [
-            'company' => $company->loadCount(['users', 'customers', 'packages'])
-                ->load('subscription')
-                ->only([
-                    'id', 'name', 'slug', 'status', 'plan', 'staff_limit', 'contact_name',
-                    'contact_email', 'contact_phone', 'brand_color', 'logo_data',
-                    'users_count', 'customers_count', 'packages_count', 'subscription',
-                ]),
+            'company' => [
+                ...$company->loadCount(['users', 'customers', 'packages'])
+                    ->load('subscription')
+                    ->only([
+                        'id', 'name', 'slug', 'status', 'plan', 'staff_limit', 'contact_name',
+                        'contact_email', 'contact_phone', 'brand_color', 'logo_data',
+                        'users_count', 'customers_count', 'packages_count', 'subscription',
+                    ]),
+                'active_admins_count' => $company->users()
+                    ->where('role', 'company_admin')
+                    ->where('is_active', true)
+                    ->count(),
+            ],
             'staff' => $company->users()->orderBy('name')->paginate(15, ['*'], 'staff_page')->withQueryString(),
             'customers' => $company->customers()->withCount('packages')->latest()->paginate(15),
             'recentPackages' => Package::withoutGlobalScopes()->where('company_id', $company->id)

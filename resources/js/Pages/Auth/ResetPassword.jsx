@@ -25,6 +25,8 @@ export default function ResetPassword({ token, email }) {
     return (
         <GuestLayout>
             <Head title="Reset Password" />
+            <h1 className="internal-auth-title">Choose a new password</h1>
+            <p className="internal-auth-intro">Use at least twelve characters and avoid a password used on another service.</p>
 
             <form onSubmit={submit}>
                 <div>
@@ -83,7 +85,7 @@ export default function ResetPassword({ token, email }) {
                 </div>
 
                 <div className="mt-4 flex items-center justify-end">
-                    <PrimaryButton className="ms-4" disabled={processing}>
+                    <PrimaryButton type="submit" disabled={processing}>
                         Reset Password
                     </PrimaryButton>
                 </div>

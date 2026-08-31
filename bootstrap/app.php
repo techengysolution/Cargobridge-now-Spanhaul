@@ -1,8 +1,16 @@
 <?php
 
+use App\Http\Middleware\ConfineToInternalPortals;
+use App\Http\Middleware\EnsureCompanyStaff;
+use App\Http\Middleware\EnsureCustomerAuthenticated;
+use App\Http\Middleware\EnsurePlatformOwner;
+use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
 
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -13,23 +21,28 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
         $middleware->web(append: [
-            \App\Http\Middleware\HandleInertiaRequests::class,
-            \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
+            HandleInertiaRequests::class,
+            AddLinkHeadersForPreloadedAssets::class,
         ]);
         $middleware->validateCsrfTokens(except: ['webhooks/whatsapp']);
-        $middleware->redirectGuestsTo(function (\Illuminate\Http\Request $request): string {
-            return match ($request->getHost()) {
-                config('portals.owner_domain') => 'https://'.config('portals.owner_domain').'/login',
-                config('portals.customer_domain') => 'https://'.config('portals.customer_domain').'/login',
-                default => 'https://'.config('portals.staff_domain').'/login',
-            };
+        // Authentication utility routes are shared by the owner and staff
+        // hosts. Keep redirects on the host, scheme and port that initiated
+        // the request instead of accidentally sending an owner to the staff
+        // portal (or dropping a non-standard local port).
+        $middleware->redirectGuestsTo(function (Request $request): string {
+            if (app()->environment('local')) {
+                return $request->getSchemeAndHttpHost().'/login';
+            }
+
+            return 'https://'.$request->getHost().'/login';
         });
+        $middleware->redirectUsersTo('/dashboard');
         $middleware->alias([
-            'platform.owner' => \App\Http\Middleware\EnsurePlatformOwner::class,
-            'company.staff' => \App\Http\Middleware\EnsureCompanyStaff::class,
-            'staff.role' => \App\Http\Middleware\EnsureRole::class,
-            'customer.auth' => \App\Http\Middleware\EnsureCustomerAuthenticated::class,
-            'internal.portal' => \App\Http\Middleware\ConfineToInternalPortals::class,
+            'platform.owner' => EnsurePlatformOwner::class,
+            'company.staff' => EnsureCompanyStaff::class,
+            'staff.role' => EnsureRole::class,
+            'customer.auth' => EnsureCustomerAuthenticated::class,
+            'internal.portal' => ConfineToInternalPortals::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

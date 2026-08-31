@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -38,6 +39,7 @@ class ShipmentBatchController extends Controller
         ]);
         $data += ['company_id' => $companyId, 'created_by' => $request->user()->id, 'status' => 'open_for_assignment'];
         ShipmentBatch::create($data);
+
         return back()->with('success', 'Shipment batch created.');
     }
 
@@ -60,7 +62,7 @@ class ShipmentBatchController extends Controller
             ->where('current_status', 'received_verified_china')
             ->get();
 
-        abort_if($eligible->isEmpty(), 422, 'There are no received '.strtoupper($shipmentBatch->shipping_method)." packages waiting to be loaded. Receive them on the receiving desk first.");
+        abort_if($eligible->isEmpty(), 422, 'There are no received '.strtoupper($shipmentBatch->shipping_method).' packages waiting to be loaded. Receive them on the receiving desk first.');
 
         $eligible->each(fn (Package $package) => $package->update(['shipment_batch_id' => $shipmentBatch->id]));
 
@@ -90,23 +92,40 @@ class ShipmentBatchController extends Controller
             'estimated_arrival_at' => ['nullable', 'date'],
         ]);
 
-        $packages = Package::where('company_id', $companyId)->whereIn('id', $data['ids'])->get();
-        abort_if($packages->isEmpty(), 404);
+        $ids = array_values(array_unique(array_map('intval', $data['ids'])));
+        $packages = Package::where('company_id', $companyId)->whereIn('id', $ids)->get();
 
-        $batch = ShipmentBatch::create([
-            'company_id' => $companyId,
-            'created_by' => $request->user()->id,
-            'reference' => $data['reference'],
-            'shipping_method' => $data['shipping_method'],
-            'origin' => $data['origin'],
-            'destination' => $data['destination'],
-            'estimated_loading_at' => $data['estimated_loading_at'] ?? null,
-            'estimated_departure_at' => $data['estimated_departure_at'] ?? null,
-            'estimated_arrival_at' => $data['estimated_arrival_at'] ?? null,
-            'status' => 'open_for_assignment',
-        ]);
+        if ($packages->count() !== count($ids)) {
+            throw ValidationException::withMessages(['ids' => 'Some selected packages could not be found.']);
+        }
+        if ($packages->contains(fn (Package $package) => $package->current_status !== 'received_verified_china')) {
+            throw ValidationException::withMessages(['ids' => 'Only packages received and verified in China can start a new shipment.']);
+        }
+        if ($packages->contains(fn (Package $package) => $package->shipment_batch_id !== null)) {
+            throw ValidationException::withMessages(['ids' => 'A selected package is already assigned to a shipment.']);
+        }
+        if ($packages->contains(fn (Package $package) => $package->shipping_method !== $data['shipping_method'])) {
+            throw ValidationException::withMessages(['shipping_method' => 'Every selected package must use the shipment’s air or sea method.']);
+        }
 
-        $packages->each(fn (Package $package) => $package->update(['shipment_batch_id' => $batch->id]));
+        $batch = DB::transaction(function () use ($companyId, $data, $packages, $request): ShipmentBatch {
+            $batch = ShipmentBatch::create([
+                'company_id' => $companyId,
+                'created_by' => $request->user()->id,
+                'reference' => $data['reference'],
+                'shipping_method' => $data['shipping_method'],
+                'origin' => $data['origin'],
+                'destination' => $data['destination'],
+                'estimated_loading_at' => $data['estimated_loading_at'] ?? null,
+                'estimated_departure_at' => $data['estimated_departure_at'] ?? null,
+                'estimated_arrival_at' => $data['estimated_arrival_at'] ?? null,
+                'status' => 'open_for_assignment',
+            ]);
+
+            Package::whereIn('id', $packages->pluck('id'))->update(['shipment_batch_id' => $batch->id]);
+
+            return $batch;
+        });
 
         return back()->with('success', 'Shipment '.$batch->reference.' created with '.$packages->count().' received package(s).');
     }
@@ -127,6 +146,7 @@ class ShipmentBatchController extends Controller
         ]);
 
         $shipmentBatch->update($data);
+
         return back()->with('success', 'Shipment updated.');
     }
 
@@ -136,11 +156,15 @@ class ShipmentBatchController extends Controller
         abort_if($shipmentBatch->packages()->count() > 0, 422, 'This shipment still has packages on it. Remove them first.');
 
         $shipmentBatch->delete();
+
         return back()->with('success', 'Shipment deleted.');
     }
 
     public function advance(Request $request, ShipmentBatch $shipmentBatch, PackageWorkflowService $workflow, CustomerNotificationService $notifications): RedirectResponse
     {
+        abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
+        abort_if($shipmentBatch->status === 'closed', 422, 'This shipment is already closed.');
+
         $statuses = ShipmentBatch::STATUSES;
         $current = array_search($shipmentBatch->status, $statuses, true);
         $user = $request->user();
@@ -154,7 +178,7 @@ class ShipmentBatchController extends Controller
 
         $messageCount = $this->applyBatchStatus($shipmentBatch, $next, $workflow, $notifications, $request);
 
-        return back()->with('success', "Batch advanced to ".str_replace('_', ' ', $next).". {$messageCount} customer notification(s) generated.");
+        return back()->with('success', 'Batch advanced to '.str_replace('_', ' ', $next).". {$messageCount} customer notification(s) generated.");
     }
 
     /**
@@ -165,22 +189,27 @@ class ShipmentBatchController extends Controller
     {
         abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
 
-        $data = $request->validate(['status' => ['required', \Illuminate\Validation\Rule::in(self::BATCH_STATUSES)]]);
+        $data = $request->validate(['status' => ['required', Rule::in(self::BATCH_STATUSES)]]);
         $next = $data['status'];
+        if ($next === $shipmentBatch->status) {
+            throw ValidationException::withMessages(['status' => 'The shipment is already at that status.']);
+        }
         $user = $request->user();
 
-        $ghanaStages = ['arrived_ghana', 'customs_clearance', 'released', 'closed'];
-        $chinaStages = ['loading', 'loaded', 'departed_china', 'in_transit'];
-        if ($user->isChinaWarehouseStaff() && in_array($next, $ghanaStages, true)) {
+        $chinaStages = ['draft', 'open_for_assignment', 'scheduled', 'loading', 'loaded', 'departed_china', 'in_transit'];
+        $ghanaStages = ['in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed'];
+        if ($user->isChinaWarehouseStaff()
+            && (! in_array($shipmentBatch->status, $chinaStages, true) || ! in_array($next, $chinaStages, true))) {
             abort(403, 'Ghana operations must handle the remaining shipment stages.');
         }
-        if ($user->isGhanaOperationsStaff() && in_array($next, $chinaStages, true)) {
+        if ($user->isGhanaOperationsStaff()
+            && (! in_array($shipmentBatch->status, $ghanaStages, true) || ! in_array($next, $ghanaStages, true))) {
             abort(403, 'China operations must complete departure before Ghana can update this shipment.');
         }
 
         $messageCount = $this->applyBatchStatus($shipmentBatch, $next, $workflow, $notifications, $request);
 
-        return back()->with('success', "Shipment set to ".str_replace('_', ' ', $next).". {$messageCount} customer notification(s) generated.");
+        return back()->with('success', 'Shipment set to '.str_replace('_', ' ', $next).". {$messageCount} customer notification(s) generated.");
     }
 
     private const BATCH_STATUSES = ShipmentBatch::STATUSES;

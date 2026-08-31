@@ -9,8 +9,8 @@ use App\Models\ShipmentBatch;
 use App\Models\User;
 use App\Models\Warehouse;
 use Database\Seeders\DatabaseSeeder;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -257,6 +257,34 @@ class CompanySelfServiceTest extends TestCase
         $this->actingAs($china)->get(route('team.index'))->assertForbidden();
     }
 
+    public function test_company_admin_cannot_change_their_own_role_via_a_direct_request(): void
+    {
+        $this->actingAs($this->admin)
+            ->put(route('team.update', $this->admin), ['role' => 'ghana_operations'])
+            ->assertStatus(422);
+
+        $this->assertSame('company_admin', $this->admin->fresh()->role);
+    }
+
+    public function test_company_staff_creation_and_reset_require_twelve_character_passwords(): void
+    {
+        $this->actingAs($this->admin)->post(route('team.store'), [
+            'name' => 'Short Password Staff',
+            'email' => 'short-password@speedgh.com',
+            'role' => 'ghana_operations',
+            'password' => 'short123',
+        ])->assertSessionHasErrors('password');
+
+        $staff = $this->staff('ghana_operations', 'short-reset@speedgh.com');
+        $originalPassword = $staff->password;
+
+        $this->actingAs($this->admin)
+            ->post(route('team.reset', $staff), ['password' => 'short123'])
+            ->assertSessionHasErrors('password');
+
+        $this->assertSame($originalPassword, $staff->fresh()->password);
+    }
+
     public function test_company_admin_can_reset_a_staff_password(): void
     {
         $staff = User::create([
@@ -292,7 +320,7 @@ class CompanySelfServiceTest extends TestCase
             'pin' => '4821', 'pin_confirmation' => '4821',
         ])->assertRedirect();
 
-        $customer = \App\Models\Customer::where('phone', '+233 24 777 0001')->firstOrFail();
+        $customer = Customer::where('phone', '+233 24 777 0001')->firstOrFail();
         $this->assertSame($company->id, $customer->company_id, 'the importer is linked to the inviting company');
         $this->assertTrue((bool) $customer->communication_consent);
     }

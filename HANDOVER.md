@@ -36,12 +36,12 @@ TechEngy.
 
 ## 2. Live addresses
 
-| Address | Who uses it | Status (checked 29 Aug 2026) |
+| Address | Who uses it | Status (checked 31 Aug 2026) |
 |---|---|---|
 | `https://control.techengysolutions.com` | Techengy owner — the platform control panel | HTTP 200 ✅ |
 | `https://staff.techengysolutions.com` | All shipping-company staff | HTTP 200 ✅ |
 | `https://track.techengysolutions.com` | Customers + public tracking | HTTP 200 ✅ |
-| `https://spanhaul.techengysolutions.com` | Service address (customer-facing app) | HTTP 200 ✅ |
+| `https://spanhaul.techengysolutions.com` | Service address | Redirects to the tracking portal ✅ |
 | `https://cargo.techengysolutions.com` | Legacy — forwards to spanhaul; **the app code lives here** | Live, see §4 |
 | `https://techengysolutions.com` | Techengy's main website (materials / smart home / solar) | HTTP 200 ✅ |
 | `https://github.com/techengysolution/Cargobridge-now-Spanhaul` | Private source repo | Active; tested release code `52d35d1` is pushed on `main` |
@@ -50,9 +50,9 @@ TechEngy.
 reached", it is stale local DNS on their machine, not the server. Fix: `ipconfig /flushdns`, or test
 on phone mobile data.
 
-**The live site is behind the repo.** As of 29 Aug the privacy policy at
-`spanhaul.techengysolutions.com/privacy` returns **404** — the route exists in code (`routes/web.php`
-line 41) but `Spanhaul-Full-Update.zip` has not been applied on the server yet. See §6.
+**Production is synced to the 31 Aug release.** Marketing, tracking, privacy, terms and customer login
+all return HTTP 200 on `track.techengysolutions.com`; staff and control login also return HTTP 200.
+All five portal folders carry the same compiled build manifest.
 
 ## 3. Roles
 
@@ -161,17 +161,21 @@ are read from `https://track.techengysolutions.com/build/...`. The live `build/m
 fastest proof of which build is deployed — check whether a page's entry exists in it.
 
 Current package: **`~/Spanhaul-Release-2026-08-31.zip`** — built from tested release code `52d35d1`.
-SHA-256: `0b91753a54caa3ff3f691a37ecb5f1200cfc7a2f1a33613b372f0356d1c28aa0`.
+SHA-256: `d56a876b7d9d812bd6b573cadd4533a460738ab9f41bd658709e75aa127b8054`.
 It contains the complete compiled frontend, 96 changed source/runtime files, the safe installer and
 the read-only check page (202 files total, 1.7 MB). It includes the public redesign, PIN flow,
 consolidations and billing work, corrected mobile logo/auth layout, package CSV export and all pending
 migrations since `ed46cca`. The archive was checked for secrets and databases and every PHP file
 passed syntax validation. Opening `apply.php` copies the build to all five portals, copies the app
 files, runs `artisan migrate --force`, clears Laravel caches and deletes the public installer folder.
-It has **not** been applied yet.
 
-Also pending on the server: **`~/set-domains.php`** — the user renamed it to `set-domains (1).php`,
-which 404s. It needs renaming back and running.
+The release was applied successfully on 31 Aug 2026. Before deployment, a private database dump was
+written to `app/storage/app/deployment-backups/before-release-20260831-215953.sql`; the installer also
+made its per-file rollback backup. The refreshed local ZIP has the same application/build payload as
+the deployed release and an updated read-only checker.
+
+The old `set-domains.php` step is no longer required: all public, staff and control routes resolve on
+the intended hosts and `spanhaul.techengysolutions.com` redirects correctly to the tracking portal.
 
 To choose which app files go into a package:
 
@@ -224,7 +228,7 @@ requires Business Verification before App Review can even start.
 Full requirements, including the Ghana-specific blockers, are in
 **`~/Spanhaul-Tech-Provider-Requirements.md`**. Three blockers found on 29 Aug:
 
-1. No public privacy policy live on any domain (both return 404) — App Review will fail on this.
+1. **Resolved 31 Aug:** the public privacy policy is live at `track.techengysolutions.com/privacy`.
 2. `techengysolutions.com` presents Techengy as a building-materials / smart-home / solar company with
    no mention of software. Meta reviewers compare the website against the app.
 3. The Meta app is still named CargoBridge, and clients see that name during sign-up.
@@ -239,8 +243,8 @@ Full requirements, including the Ghana-specific blockers, are in
 
 ## 10. Outstanding server-side work
 
-- [ ] Apply `Spanhaul-Full-Update.zip` (staff login fix, es2015 build, public legal pages).
-- [ ] Rename and run `set-domains.php`.
+- [x] Apply the complete 31 Aug release (public redesign, PIN flow, staff export and mobile fixes).
+- [x] Portal-domain setup verified; the obsolete `set-domains.php` step is no longer required.
 - [ ] **Scheduler (cron) is NOT configured.** DirectAdmin → Cronjobs → every minute:
       `<PHP_PATH> /home/techengy/domains/cargo.techengysolutions.com/app/artisan schedule:run`
       It drains queued notification jobs each minute and sends loading-cutoff reminders hourly.
@@ -567,11 +571,11 @@ actual product:
   requests, and aligned all UI typography to Inter + Space Grotesk.
 - Fixed the mobile menu CTA styling and the duplicate preview-route warning.
 
-Preview: `npm run preview` (the bottom switcher now includes marketing, tracking, found/not-found,
-customer login, PIN, code verification and legal states).
+Preview: `npm run preview` (the bottom switcher includes marketing, tracking, found/not-found,
+customer login, PIN, code verification, legal states and the staff package list).
 
-This redesign is **local only** until a reviewed deployment package is built and applied. The current
-live pages still show the previous version.
+The reviewed redesign was deployed to production on 31 Aug 2026. A live Chromium audit then passed
+15/15 public page/viewport combinations at 320, 390 and 1,280 pixels.
 
 ## 26. Git access and developer onboarding
 

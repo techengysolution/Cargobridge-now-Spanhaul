@@ -91,12 +91,14 @@ if ($appRoot && is_dir($appRoot)) {
     $blade = $appRoot.'/resources/views/app.blade.php';
     $routes = $appRoot.'/routes/web.php';
 
+    $bladeContents = is_file($blade) ? (string) file_get_contents($blade) : '';
+    $currentFonts = str_contains($bladeContents, 'Space+Grotesk') && str_contains($bladeContents, 'family=Inter');
     $rows[] = [
         'Fonts file (app.blade.php)',
         is_file($blade)
-            ? (str_contains((string) file_get_contents($blade), 'manrope') ? 'NEW — Manrope + Inter installed' : 'OLD — still the previous version')
+            ? ($currentFonts ? 'NEW — Space Grotesk + Inter installed' : 'OLD — current brand fonts not found')
             : 'missing',
-        is_file($blade) && str_contains((string) file_get_contents($blade), 'manrope') ? 'ok' : 'bad',
+        $currentFonts ? 'ok' : 'bad',
     ];
 
     $rows[] = [
@@ -113,17 +115,26 @@ if ($appRoot && is_dir($appRoot)) {
        non-alarming row. */
     $configCache = 0;
     $viewCache = 0;
-    foreach (['bootstrap/cache' => &$configCache, 'storage/framework/views' => &$viewCache] as $relative => &$target) {
-        $dir = $appRoot.'/'.$relative;
-        if (is_dir($dir)) {
-            foreach (scandir($dir) ?: [] as $entry) {
-                if (str_ends_with($entry, '.php')) {
-                    $target++;
-                }
+    $bootstrapCache = $appRoot.'/bootstrap/cache';
+    if (is_dir($bootstrapCache)) {
+        foreach (scandir($bootstrapCache) ?: [] as $entry) {
+            // packages.php and services.php are Laravel's normal package
+            // discovery manifests. Only these optimized caches can conceal
+            // newly deployed configuration or routes.
+            if ($entry === 'config.php' || $entry === 'events.php' || preg_match('/^routes-.+\.php$/', $entry)) {
+                $configCache++;
             }
         }
     }
-    unset($target);
+
+    $viewDirectory = $appRoot.'/storage/framework/views';
+    if (is_dir($viewDirectory)) {
+        foreach (scandir($viewDirectory) ?: [] as $entry) {
+            if (str_ends_with($entry, '.php')) {
+                $viewCache++;
+            }
+        }
+    }
 
     $rows[] = [
         'Config / route cache',
@@ -157,6 +168,7 @@ if ($appRoot && is_dir($appRoot)) {
         ['Attach received cargo to a shipment', str_contains($read($appRoot.'/app/Http/Controllers/ShipmentBatchController.php'), 'public function attach')],
         ['Ready-for-collection step', str_contains($read($appRoot.'/app/Http/Controllers/ShipmentBatchController.php'), 'ready_for_collection')],
         ['Unregistered-cargo matching (shipping mark)', is_file($appRoot.'/database/migrations/2026_08_26_000100_add_shipping_mark_to_packages.php')],
+        ['Filtered staff package export', str_contains($read($appRoot.'/routes/web.php'), "name('packages.export')")],
     ];
     foreach ($checks as [$label, $present]) {
         $rows[] = [$label, $present ? 'installed' : 'NOT installed', $present ? 'ok' : 'bad'];

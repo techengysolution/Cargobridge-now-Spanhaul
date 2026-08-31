@@ -3,8 +3,8 @@
 **Owner / operator:** Techengy Solutions (the user is **non-technical** — write for a lay reader)
 **Product:** **Spanhaul** — multi-company shipment visibility for goods moving China → Ghana, expanding to other corridors later
 **Last updated:** 31 August 2026
-**Last verified:** 31 Aug 2026 — `php artisan test` → **203 passed (1369 assertions)**;
-`node preview/render-check.mjs` → **163/163 checks, 152 links, 0 dead**.
+**Last verified:** 31 Aug 2026 — `php artisan test` → **205 passed (1389 assertions)**;
+`node preview/render-check.mjs` → **167/167 checks, 152 links, 0 dead**.
 
 Always re-run both checks before reporting anything as done.
 
@@ -44,7 +44,7 @@ TechEngy.
 | `https://spanhaul.techengysolutions.com` | Service address (customer-facing app) | HTTP 200 ✅ |
 | `https://cargo.techengysolutions.com` | Legacy — forwards to spanhaul; **the app code lives here** | Live, see §4 |
 | `https://techengysolutions.com` | Techengy's main website (materials / smart home / solar) | HTTP 200 ✅ |
-| `https://github.com/techengysolution/cargobridge-platform` | Private source repo | Remote reported at `ef2406a`; local design commit `47c1a93` is not pushed |
+| `https://github.com/techengysolution/cargobridge-platform` | Private source repo | Remote last reported at `ef2406a`; tested release code is `52d35d1`, pending authenticated push |
 
 **DNS note:** spanhaul resolves globally to `209.159.152.235`. If the user reports "site can't be
 reached", it is stale local DNS on their machine, not the server. Fix: `ipconfig /flushdns`, or test
@@ -110,8 +110,8 @@ git remote add origin git@github.com:techengysolution/cargobridge-platform.git
 
 # 5. Verify — build MUST come before the tests, or 30 tests fail on a missing Vite manifest
 npm run build
-php artisan test                  # expect: 203 passed (1369 assertions)
-node preview/render-check.mjs     # expect: 163/163, 152 links, 0 dead
+php artisan test                  # expect: 205 passed (1389 assertions)
+node preview/render-check.mjs     # expect: 167/167, 152 links, 0 dead
 ```
 
 Both checks are real and both currently pass. **Do not report work as done without running them.**
@@ -160,13 +160,15 @@ re-loading the installer.
 are read from `https://track.techengysolutions.com/build/...`. The live `build/manifest.json` is the
 fastest proof of which build is deployed — check whether a page's entry exists in it.
 
-Current package: **`~/Spanhaul-Full-Update.zip`** — rebuilt 30 Aug 2026 (status-vocabulary
-release). Includes the CSS fix, the consolidations feature (tables + staff pages) and the
-status-normalisation migration. Applying it runs both new migrations.
-It contains the compiled frontend plus the 39 app-side files that changed since the last release,
-including the new billing migration. Opening `apply.php` in the browser copies the build to all five
-portals, copies the app files, runs `artisan migrate --force` (which creates the three new tables),
-clears Laravel caches and deletes itself. It has **not** been applied yet.
+Current package: **`~/Spanhaul-Release-2026-08-31.zip`** — built from tested release code `52d35d1`.
+SHA-256: `0b91753a54caa3ff3f691a37ecb5f1200cfc7a2f1a33613b372f0356d1c28aa0`.
+It contains the complete compiled frontend, 96 changed source/runtime files, the safe installer and
+the read-only check page (202 files total, 1.7 MB). It includes the public redesign, PIN flow,
+consolidations and billing work, corrected mobile logo/auth layout, package CSV export and all pending
+migrations since `ed46cca`. The archive was checked for secrets and databases and every PHP file
+passed syntax validation. Opening `apply.php` copies the build to all five portals, copies the app
+files, runs `artisan migrate --force`, clears Laravel caches and deletes the public installer folder.
+It has **not** been applied yet.
 
 Also pending on the server: **`~/set-domains.php`** — the user renamed it to `set-domains (1).php`,
 which 404s. It needs renaming back and running.
@@ -588,6 +590,30 @@ write access only when the machine genuinely needs to push. Rotate or remove the
 is retired.
 
 After cloning, follow §5 to install dependencies, build and run both test suites. Never commit `.env`,
-private keys, database copies, production logs or customer exports. This workspace deliberately has
-no GitHub remote or credential configured; local commit `47c1a93` must be reviewed before the owner
-chooses to push or deploy it.
+private keys, database copies, production logs or customer exports. The owner approved pushing and
+deploying the reviewed redesign on 31 Aug 2026. This workspace deliberately stores no GitHub or
+server credential; configure a fresh per-machine key before pushing or deploying.
+
+## 27. Mobile and package-export release (31 Aug 2026)
+
+Release code commit: `52d35d1`.
+
+This follow-up closes two owner-reported defects and one related mobile layout defect found during the
+full responsive review:
+
+- The public horizontal logo had applied the designer’s wordmark translation twice. The lettering was
+  pushed outside its SVG viewport, leaving a clipped mark on the tracking header and footer. The
+  lockup now renders correctly at desktop and phone widths.
+- Customer authentication could become wider than a 320 px phone because the grid item retained its
+  intrinsic minimum width. The phone/PIN/code panel is now constrained to the viewport.
+- The staff Packages **Export** control is now a real download link. It exports every row matching the
+  current search, status, method, owner and registration-date filters as UTF-8 CSV. The export is
+  tenant-isolated, streams in chunks for large lists, opens cleanly in Excel, and neutralises
+  spreadsheet-formula prefixes in user-entered fields.
+- A latent error on the staff package-detail page was repaired by injecting its request dependency.
+- The local preview now includes the staff package list and correctly loads the legal-page components.
+
+Validation for this release: production build passed with 2,830 modules; component/link checker
+passed 167/167 with 152 links and 0 dead; backend suite passed 205 tests with 1,389 assertions; and a
+real Chromium audit passed all 50 combinations of ten key page states at 320, 360, 390, 768 and 1,280
+pixel widths.

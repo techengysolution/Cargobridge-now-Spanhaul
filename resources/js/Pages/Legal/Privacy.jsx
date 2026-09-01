@@ -1,8 +1,10 @@
 import LegalShell, { LegalSection } from '@/Components/LegalShell';
+import { publicRoute } from '@/Components/PublicSite';
+import { Link } from '@inertiajs/react';
 
 export default function Privacy() {
     return (
-        <LegalShell title="Privacy notice" updated="31 August 2026">
+        <LegalShell title="Privacy notice" updated="1 September 2026">
             <p>
                 Spanhaul is operated by <strong>Techengy Solutions</strong>, Accra, Ghana. This notice
                 explains what personal information the platform holds about you, why it is held, who can
@@ -18,7 +20,7 @@ export default function Privacy() {
                 </p>
                 <p>
                     Techengy Solutions is directly responsible for platform account records, sign-in
-                    security and the operation of the service itself.
+                    security, sales enquiries submitted on this website and the operation of the service itself.
                 </p>
             </LegalSection>
 
@@ -37,6 +39,14 @@ export default function Privacy() {
                     <li>Photographs taken as evidence of receipt where your shipping company uses that feature</li>
                     <li>Each status change, with its location and timestamp</li>
                     <li>Any problem report you choose to raise</li>
+                </ul>
+                <p><strong>When you request a product demo or quote:</strong></p>
+                <ul>
+                    <li>Your company and contact name, work email, phone number and role</li>
+                    <li>Your approximate monthly package volume, current process and any message you submit</li>
+                    <li>The time you consented to sales contact and limited campaign-attribution fields, where present</li>
+                    <li>A one-way hash of the submitting IP address for abuse prevention; the raw address is not stored in the sales enquiry record</li>
+                    <li>Follow-up notes and the status of the sales conversation</li>
                 </ul>
                 <p><strong>Security records:</strong></p>
                 <ul>
@@ -65,6 +75,8 @@ export default function Privacy() {
                     <li>To send you status updates and loading-date notices you have agreed to receive</li>
                     <li>To answer problem reports about your cargo</li>
                     <li>To keep the platform secure and prevent unauthorised access</li>
+                    <li>To review and respond to a demo or quote request you have explicitly submitted</li>
+                    <li>To prevent basic form abuse and maintain a useful record of that sales conversation</li>
                 </ul>
             </LegalSection>
 
@@ -97,6 +109,10 @@ export default function Privacy() {
                     <strong>Your data is separated from every other company on the platform.</strong> Staff
                     of one shipping company cannot see the customers, packages or records of another.
                 </p>
+                <p>
+                    Public sales enquiries are available only to authorised Techengy Solutions platform-owner
+                    accounts. Shipping-company staff cannot browse that inbox.
+                </p>
                 <p>We do not sell personal information, and we do not use it for advertising.</p>
             </LegalSection>
 
@@ -112,7 +128,8 @@ export default function Privacy() {
                 <p>
                     Shipment records are kept for as long as your shipping company needs them for
                     operations, dispute resolution and statutory record-keeping. One-time sign-in codes
-                    expire within ten minutes and cannot be reused.
+                    expire within ten minutes and cannot be reused. Sales enquiry records are removed after
+                    two years without activity.
                 </p>
                 <p>
                     Where your shipping company stops using the platform, the handling of its retained
@@ -147,9 +164,9 @@ export default function Privacy() {
 
             <LegalSection heading="10. Contact">
                 <p>
-                    Techengy Solutions — Accra, Greater Accra Region, Ghana.
-                    Contact details for your specific shipment are shown on its tracking page, under
-                    package details.
+                    Techengy Solutions — Accra, Greater Accra Region, Ghana. For a request concerning a
+                    sales enquiry, use the <Link href={publicRoute('marketing.contact')}>Spanhaul contact page</Link>.
+                    Contact details for your specific shipment are shown on its tracking page, under package details.
                 </p>
             </LegalSection>
         </LegalShell>

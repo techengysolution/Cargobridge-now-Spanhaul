@@ -17,6 +17,7 @@ import {
     Users,
     Warehouse,
 } from 'lucide-react';
+import { FaqList } from '@/Components/Marketing';
 import {
     PublicFooter,
     PublicHeader,
@@ -34,8 +35,8 @@ import {
 
 const STATS = [
     { value: '1', suffix: '', label: 'shared record from China warehouse to Ghana handover' },
-    { value: '3', suffix: '', label: 'focused workspaces for owners, staff and importers' },
-    { value: '0', suffix: '×', label: 'duplicate updates for the same recorded event' },
+    { value: '3', suffix: '', label: 'operational roles for administrators, China and Ghana teams' },
+    { value: 'Every', suffix: '', label: 'importer gets a private, company-linked cargo view' },
 ];
 
 const JOURNEY = [
@@ -65,11 +66,11 @@ const FEATURES = [
     },
     {
         icon: BellRing, tone: 'blue', title: 'One update per event',
-        body: 'Every importer sees a clean in-app update feed. Spanhaul prevents the same shipment event from being recorded twice.',
+        body: 'Every importer sees a clean in-app update feed. Automatic WhatsApp updates are coming soon after provider approval and live testing.',
     },
     {
-        icon: Users, tone: 'ink', title: 'Built for many companies',
-        body: 'Each shipping company gets isolated data, its own staff roles and its own customers on one shared platform.',
+        icon: Users, tone: 'ink', title: 'Personalized shipping identity',
+        body: 'Each importer gets a stable shipping mark and a copy-ready China warehouse address using the shipping company’s configured details.',
     },
 ];
 
@@ -81,16 +82,39 @@ const LANES = [
 
 const PORTALS = [
     {
-        icon: PackageCheck, title: 'For customers',
+        icon: PackageCheck, title: 'For importers',
         body: 'One place for every shipment, with a private update feed and a public tracking link you can share.',
         points: ['Track by package ID, no login', 'Sign in with phone or special ID + PIN', 'Register expected packages', 'Report a problem directly'],
-        action: { label: 'Open customer portal', route: 'customer.login' },
+        action: { label: 'Track a package', route: 'tracking.home' },
     },
     {
         icon: Warehouse, title: 'For shipping companies',
-        body: 'Run receiving, batches, loading schedules and customer communication from one staff portal.',
-        points: ['Role-based China and Ghana teams', 'Batch and schedule publishing', 'Photo evidence on receipt', 'Consolidated notification log'],
-        action: { label: 'Staff sign in', route: 'staff.login' },
+        body: 'Run receiving, batches, loading schedules and importer communication from one staff portal.',
+        points: ['Role-based China and Ghana teams', 'Batch and schedule publishing', 'Photo evidence on receipt', 'Bills and payment visibility'],
+        action: { label: 'Explore shipping-company tools', route: 'marketing.companies' },
+    },
+];
+
+const FAQ = [
+    {
+        question: 'Who is Spanhaul for?',
+        answer: 'Spanhaul is bought and operated by China–Ghana shipping companies. Their importers use the tracking and private customer portals supplied as part of the platform.',
+    },
+    {
+        question: 'Does Spanhaul move or clear cargo?',
+        answer: 'No. Spanhaul is freight operations software. The shipping company remains responsible for the physical movement, customs decisions, published dates and customer service.',
+    },
+    {
+        question: 'Can an importer see another customer’s goods?',
+        answer: 'No. Private portal access is linked to the importer and company, while public tracking exposes only limited package journey information to someone holding the package ID.',
+    },
+    {
+        question: 'Does the website promise transit times?',
+        answer: 'No. Shipping companies publish their actual batch loading and estimated arrival dates. Spanhaul displays what the operator records rather than inventing a generic guarantee.',
+    },
+    {
+        question: 'How is Spanhaul priced?',
+        answer: 'Pricing is tailored after reviewing package volume, staff workflow and rollout requirements. No unapproved public price or free-trial promise is implied.',
     },
 ];
 
@@ -171,43 +195,57 @@ export default function Welcome() {
     return (
         <div className="cb-site">
             <Head>
-                <title>Spanhaul — China to Ghana shipment visibility</title>
-                <meta
-                    name="description"
-                    content="Spanhaul gives China–Ghana shipping companies one clear operating record for receiving, shipments, importer tracking, loading schedules and updates."
-                />
+                <title>Spanhaul — China–Ghana freight operations software</title>
+                <meta name="description" content="Spanhaul gives China–Ghana shipping companies one clear operating record for warehouse receiving, consolidations, importer tracking, bills and updates." />
+                <meta property="og:title" content="Spanhaul — China–Ghana freight operations software" />
+                <meta property="og:description" content="One operating record for China and Ghana freight teams, with a private shipment portal for every importer." />
+                <meta property="og:type" content="website" />
+                <meta property="og:url" content={publicRoute('marketing.about')} />
+                <meta name="twitter:card" content="summary" />
+                <link rel="canonical" href={publicRoute('marketing.about')} />
+                <script type="application/ld+json">{JSON.stringify({
+                    '@context': 'https://schema.org',
+                    '@type': 'SoftwareApplication',
+                    name: 'Spanhaul',
+                    applicationCategory: 'BusinessApplication',
+                    operatingSystem: 'Web',
+                    description: 'Freight operations software for China–Ghana shipping companies.',
+                    url: publicRoute('marketing.about'),
+                    provider: { '@type': 'Organization', name: 'Techengy Solutions', address: { '@type': 'PostalAddress', addressLocality: 'Accra', addressCountry: 'GH' } },
+                })}</script>
             </Head>
 
             {/* The marketing page also serves shipping companies, so this is the
                 one public surface that signposts the staff portal. */}
-            <PublicHeader showStaffLink marketing />
+            <PublicHeader active="marketing.about" showStaffLink marketing />
 
             <main>
             {/* ── Hero ─────────────────────────────────────────────── */}
             <section className="cb-hero" id="track">
                 <div className="cb-shell cb-hero-grid">
                     <div className="cb-hero-copy">
-                        <span className="cb-hero-badge"><span className="dot" /> China → Ghana freight visibility</span>
+                        <span className="cb-hero-badge"><span className="dot" /> Freight operations software · China → Ghana</span>
 
                         <h1 className="cb-h1">
-                            One span. Every carton.<br />
-                            <span className="cb-mark">Both shores.</span>
+                            Every shipment.<br />
+                            <span className="cb-mark">One clear record.</span>
                         </h1>
 
                         <p className="cb-lead">
-                            Spanhaul gives China–Ghana shipping companies one clear operating record.
-                            Importers can follow their own goods while warehouse and operations teams move
-                            every package from expected arrival to final handover.
+                            Spanhaul connects China warehouse receiving, air and sea consolidations,
+                            Ghana operations, importer visibility and billing—without the spreadsheet
+                            handoffs and scattered update threads.
                         </p>
 
                         <div className="cb-hero-actions">
-                            <Link className="cb-btn cb-btn-gold cb-btn-lg" href={publicRoute('tracking.home')}>
-                                Track a package <ArrowRight size={17} />
+                            <Link className="cb-btn cb-btn-gold cb-btn-lg" href={publicRoute('marketing.contact')}>
+                                Request a tailored demo <ArrowRight size={17} />
                             </Link>
-                            <a className="cb-btn cb-btn-ghost-dark cb-btn-lg" href="#how">
-                                See how it works
-                            </a>
+                            <Link className="cb-btn cb-btn-ghost-dark cb-btn-lg" href={publicRoute('marketing.companies')}>
+                                See it for shipping companies
+                            </Link>
                         </div>
+                        <p className="cb-hero-importer-path">Looking for your cargo? <Link href={publicRoute('tracking.home')}>Track a package</Link> or <Link href={publicRoute('customer.login')}>open your importer portal</Link>.</p>
 
                         <div className="cb-hero-stats">
                             {STATS.map(stat => (
@@ -226,7 +264,7 @@ export default function Welcome() {
                             <MessageCircle size={15} /> <span>Importer update <b>ready in-app</b></span>
                         </span>
                         <span className="cb-float-chip cb-float-chip-b">
-                            <ShieldCheck size={15} /> <span>Loading cutoff <b>24h notice</b></span>
+                            <ShieldCheck size={15} /> <span>WhatsApp updates <b>coming soon</b></span>
                         </span>
                     </div>
                 </div>
@@ -240,7 +278,7 @@ export default function Welcome() {
                     <SectionHead
                         eyebrow="The journey"
                         title="From a courier number in China to collection in Ghana"
-                        lead="Every package moves through the same five stages. Staff record each one, and the customer is told about it automatically — once, and only once."
+                        lead="Every package moves through the same five stages. Staff record each one, and the importer’s private timeline reflects the confirmed event once."
                     />
                     <div className="cb-journey">
                         {JOURNEY.map(step => (
@@ -341,6 +379,18 @@ export default function Welcome() {
                             </article>
                         ))}
                     </div>
+                </div>
+            </section>
+
+            <section className="cb-section cb-on-paper" id="faq">
+                <div className="cb-shell cb-narrow">
+                    <SectionHead
+                        eyebrow="Frequently asked questions"
+                        title="Clear answers before you take the next step."
+                        lead="Spanhaul separates the software from the physical freight service and is explicit about launch-state integrations."
+                        center
+                    />
+                    <FaqList items={FAQ} />
                 </div>
             </section>
 

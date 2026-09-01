@@ -26,6 +26,11 @@ Schedule::command('cargobridge:loading-reminders')
     ->hourly()
     ->withoutOverlapping(10);
 
+// Sales contact details are retained only while there is a current business need.
+Schedule::command('model:prune --model="App\\Models\\SalesEnquiry"')
+    ->daily()
+    ->withoutOverlapping(10);
+
 // Public portal reachability, queue age, notification failures, backup age and
 // TLS expiry are measured together. Repeated alert emails are rate-limited by
 // the owner-controlled cooldown.

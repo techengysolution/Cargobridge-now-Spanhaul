@@ -1,0 +1,173 @@
+import Pagination from '@/Components/Pagination';
+import { PageHeading } from '@/Components/ProductUI';
+import OwnerLayout from '@/Layouts/OwnerLayout';
+import { Head, router, useForm } from '@inertiajs/react';
+import { Building2, Inbox, Mail, Phone, Search } from 'lucide-react';
+import { Fragment, useState } from 'react';
+
+const STATUS_LABELS = {
+    new: 'New',
+    contacted: 'Contacted',
+    qualified: 'Qualified',
+    won: 'Won',
+    not_a_fit: 'Not a fit',
+};
+
+const VOLUME_LABELS = {
+    under_100: 'Under 100 / month',
+    '100_499': '100–499 / month',
+    '500_1999': '500–1,999 / month',
+    '2000_plus': '2,000+ / month',
+    not_sure: 'Not sure',
+};
+
+const PROCESS_LABELS = {
+    spreadsheets: 'Spreadsheets',
+    messaging: 'Messaging apps',
+    other_software: 'Other freight software',
+    mixed: 'A mix of tools',
+    starting_out: 'Starting out',
+};
+
+function EnquiryEditor({ enquiry, statuses, onClose }) {
+    const form = useForm({
+        status: enquiry.status,
+        owner_notes: enquiry.owner_notes || '',
+    });
+
+    const save = event => {
+        event.preventDefault();
+        form.put(route('owner.sales-enquiries.update', enquiry.id), {
+            preserveScroll: true,
+            onSuccess: onClose,
+        });
+    };
+
+    return (
+        <form className="sales-enquiry-editor" onSubmit={save}>
+            <div className="sales-enquiry-editor-grid">
+                <div>
+                    <span className="detail-label">Contact</span>
+                    <strong>{enquiry.contact_name}{enquiry.role ? ` · ${enquiry.role}` : ''}</strong>
+                    <a href={`mailto:${enquiry.work_email}`}><Mail size={15} />{enquiry.work_email}</a>
+                    <a href={`tel:${String(enquiry.phone).replace(/[^+\d]/g, '')}`}><Phone size={15} />{enquiry.phone}</a>
+                </div>
+                <div>
+                    <span className="detail-label">Operation</span>
+                    <strong>{VOLUME_LABELS[enquiry.monthly_shipments] || enquiry.monthly_shipments}</strong>
+                    <span>{PROCESS_LABELS[enquiry.current_process] || enquiry.current_process || 'Current process not supplied'}</span>
+                    <small>Consent recorded {new Date(enquiry.consent_recorded_at).toLocaleString()}</small>
+                </div>
+            </div>
+
+            {enquiry.message && (
+                <div className="sales-enquiry-message">
+                    <span className="detail-label">What they want us to know</span>
+                    <p>{enquiry.message}</p>
+                </div>
+            )}
+
+            <div className="sales-enquiry-followup">
+                <label>
+                    <span>Status</span>
+                    <select value={form.data.status} onChange={event => form.setData('status', event.target.value)}>
+                        {statuses.map(status => <option value={status} key={status}>{STATUS_LABELS[status]}</option>)}
+                    </select>
+                    {form.errors.status && <small className="field-error">{form.errors.status}</small>}
+                </label>
+                <label>
+                    <span>Follow-up notes</span>
+                    <textarea rows="4" value={form.data.owner_notes} onChange={event => form.setData('owner_notes', event.target.value)} placeholder="Record the latest conversation, next step or reason for closing." />
+                    {form.errors.owner_notes && <small className="field-error">{form.errors.owner_notes}</small>}
+                </label>
+            </div>
+            <div className="sales-enquiry-actions">
+                <button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>
+                <button type="submit" className="btn btn-primary" disabled={form.processing}>{form.processing ? 'Saving…' : 'Save follow-up'}</button>
+            </div>
+        </form>
+    );
+}
+
+export default function Index({ enquiries, filters, counts, statuses }) {
+    const [search, setSearch] = useState(filters.q || '');
+    const [openId, setOpenId] = useState(null);
+    const total = Object.values(counts).reduce((sum, value) => sum + Number(value), 0);
+
+    const applyFilter = (key, value) => {
+        router.get(route('owner.sales-enquiries.index'), {
+            q: search || undefined,
+            status: filters.status || undefined,
+            [key]: value || undefined,
+        }, { preserveState: true, preserveScroll: true });
+    };
+
+    return (
+        <OwnerLayout>
+            <Head title="Sales enquiries" />
+            <PageHeading
+                eyebrow="Commercial pipeline"
+                title="Sales enquiries"
+                description="Demo and quote requests submitted through the public Spanhaul site."
+            />
+
+            <div className="sales-enquiry-stats" aria-label="Sales enquiry totals">
+                <div><span>All enquiries</span><strong>{total}</strong></div>
+                <div><span>New</span><strong>{counts.new}</strong></div>
+                <div><span>Qualified</span><strong>{counts.qualified}</strong></div>
+                <div><span>Won</span><strong>{counts.won}</strong></div>
+            </div>
+
+            <div className="panel list-panel">
+                <div className="list-tabs simple-tools">
+                    <div>
+                        <h2>Lead inbox</h2>
+                        <p>Contact details are retained for up to two years after the last activity.</p>
+                    </div>
+                </div>
+
+                <form className="filter-bar" onSubmit={event => { event.preventDefault(); applyFilter('q', search); }}>
+                    <div className="table-search">
+                        <Search size={17} />
+                        <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search company or contact" aria-label="Search sales enquiries" />
+                    </div>
+                    <select value={filters.status || ''} onChange={event => applyFilter('status', event.target.value)} aria-label="Filter sales enquiries by status">
+                        <option value="">All statuses</option>
+                        {statuses.map(status => <option value={status} key={status}>{STATUS_LABELS[status]} ({counts[status]})</option>)}
+                    </select>
+                    {(filters.q || filters.status) && (
+                        <button type="button" className="filter-chip" onClick={() => { setSearch(''); router.get(route('owner.sales-enquiries.index')); }}>Clear filters</button>
+                    )}
+                </form>
+
+                <div className="table-wrap">
+                    <table className="data-table sales-enquiry-table">
+                        <thead><tr><th>Company</th><th>Contact</th><th>Volume</th><th>Received</th><th>Status</th><th /></tr></thead>
+                        <tbody>
+                            {enquiries.data.map(enquiry => (
+                                <Fragment key={enquiry.id}>
+                                    <tr>
+                                        <td><div className="owner-table-company"><span className="sales-company-icon"><Building2 size={17} /></span><span><strong>{enquiry.company_name}</strong><small>{PROCESS_LABELS[enquiry.current_process] || 'Process not supplied'}</small></span></div></td>
+                                        <td><strong>{enquiry.contact_name}</strong><br /><small>{enquiry.work_email}</small></td>
+                                        <td>{VOLUME_LABELS[enquiry.monthly_shipments] || enquiry.monthly_shipments}</td>
+                                        <td>{new Date(enquiry.created_at).toLocaleDateString('en-GB')}</td>
+                                        <td><span className={`sales-status sales-status-${enquiry.status}`}>{STATUS_LABELS[enquiry.status]}</span></td>
+                                        <td><button type="button" className="text-button" onClick={() => setOpenId(openId === enquiry.id ? null : enquiry.id)} aria-expanded={openId === enquiry.id}>{openId === enquiry.id ? 'Close' : 'Review'}</button></td>
+                                    </tr>
+                                    {openId === enquiry.id && (
+                                        <tr className="sales-editor-row"><td colSpan="6"><EnquiryEditor enquiry={enquiry} statuses={statuses} onClose={() => setOpenId(null)} /></td></tr>
+                                    )}
+                                </Fragment>
+                            ))}
+                        </tbody>
+                    </table>
+
+                    {!enquiries.data.length && (
+                        <div className="empty-state"><Inbox size={30} /><h3>No enquiries match those filters</h3><p>New demo requests will appear here automatically.</p></div>
+                    )}
+                </div>
+                <Pagination paginator={enquiries} />
+            </div>
+        </OwnerLayout>
+    );
+}

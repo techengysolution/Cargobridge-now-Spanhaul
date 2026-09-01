@@ -1,0 +1,223 @@
+import { CheckList, FaqList, MarketingPage, PageHero } from '@/Components/Marketing';
+import { SectionHead, SupportCta, publicRoute } from '@/Components/PublicSite';
+import { Link } from '@inertiajs/react';
+import {
+    ArrowRight, Boxes, Building2, CheckCircle2, ClipboardCheck,
+    FileText, LockKeyhole, MapPin, PackageCheck, Ship, Users,
+} from 'lucide-react';
+
+const outcomes = [
+    {
+        icon: ClipboardCheck,
+        title: 'Replace handoff guesswork',
+        body: 'China receipt, consolidation, departure, Ghana arrival and collection stay on one ordered record instead of scattered chats.',
+    },
+    {
+        icon: Users,
+        title: 'Give each team the right view',
+        body: 'Administrators, China warehouse staff and Ghana operations get role-specific workspaces without crossing company boundaries.',
+    },
+    {
+        icon: PackageCheck,
+        title: 'Make importer updates self-service',
+        body: 'Every importer gets a private portal for their packages, loading schedule, bills and problem reports.',
+    },
+];
+
+const faq = [
+    {
+        question: 'Is Spanhaul a freight forwarder?',
+        answer: 'No. Spanhaul is operating software for independent shipping companies. Your company keeps its customer relationships, operational decisions and freight services.',
+    },
+    {
+        question: 'Can staff from another shipping company see our records?',
+        answer: 'No. Company data is separated throughout the platform, and staff access is limited by both company and role.',
+    },
+    {
+        question: 'Does it support both air and sea freight?',
+        answer: 'Yes. Packages and consolidations can be managed as air or sea freight, with separate loading schedules and milestone histories.',
+    },
+    {
+        question: 'How do importers join?',
+        answer: 'A staff member shares a company-specific invitation link. The importer registers and receives a stable shipping mark plus a personalized China warehouse address to copy.',
+    },
+    {
+        question: 'Are WhatsApp updates already automatic?',
+        answer: 'The notification workflow and launch controls are built, but automatic WhatsApp delivery is marked coming soon until provider approval and a genuine end-to-end activation test are complete. In-portal updates remain available.',
+    },
+    {
+        question: 'Can you quote before we commit?',
+        answer: 'Yes. Pricing is tailored to your operation. A demo conversation covers volume, team roles, setup and the customer experience before a commercial proposal is made.',
+    },
+];
+
+function WorkflowCard() {
+    const rows = [
+        ['Courier reference received', 'Expected'],
+        ['China warehouse checked', 'Verified'],
+        ['Assigned to sea consolidation', 'Loaded'],
+        ['Importer timeline updated', 'Visible'],
+    ];
+
+    return (
+        <div className="cb-ops-card" aria-label="Example operating workflow">
+            <div className="cb-ops-top">
+                <span><Boxes size={17} /> Cargo workflow</span>
+                <small>One live record</small>
+            </div>
+            <div className="cb-ops-package">
+                <div><strong>SPH-AK-1042</strong><span>Personalized shipping mark</span></div>
+                <Ship size={22} />
+            </div>
+            <div className="cb-ops-rows">
+                {rows.map(([label, status], index) => (
+                    <div className="cb-ops-row" key={label}>
+                        <span className={`cb-ops-dot ${index < 3 ? 'done' : ''}`} />
+                        <span>{label}</span>
+                        <b>{status}</b>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+export default function Companies() {
+    return (
+        <MarketingPage
+            active="marketing.companies"
+            title="Freight operations software for China–Ghana shipping companies"
+            description="Spanhaul gives China and Ghana freight teams one operating record, role-based workspaces and a private shipment portal for every importer."
+            routeName="marketing.companies"
+        >
+            <PageHero
+                eyebrow={<><Building2 size={14} /> For shipping companies</>}
+                title="Run China–Ghana freight without the"
+                highlight="spreadsheet handoffs."
+                lead="Spanhaul connects China warehouse receipt, consolidation, Ghana operations, importer visibility and billing in one company-isolated platform."
+                actions={(
+                    <>
+                        <Link className="cb-btn cb-btn-gold" href={publicRoute('marketing.contact')}>Request a tailored demo <ArrowRight size={17} /></Link>
+                        <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('marketing.pricing')}>How pricing works</Link>
+                    </>
+                )}
+                aside={<WorkflowCard />}
+            />
+
+            <section className="cb-proof-strip" aria-label="Spanhaul platform scope">
+                <div className="cb-shell cb-proof-grid">
+                    <div><strong>China ↔ Ghana</strong><span>Purpose-built lane workflow</span></div>
+                    <div><strong>3 workspaces</strong><span>Admin, China and Ghana roles</span></div>
+                    <div><strong>One portal</strong><span>Private importer visibility</span></div>
+                    <div><strong>Your company</strong><span>Isolated records and branding</span></div>
+                </div>
+            </section>
+
+            <section className="cb-section cb-on-paper">
+                <div className="cb-shell">
+                    <SectionHead
+                        eyebrow="Operational outcomes"
+                        title="A clearer day for staff. A calmer journey for importers."
+                        lead="Spanhaul keeps each physical freight event connected to the people who need to act on it or see it."
+                    />
+                    <div className="cb-card-grid">
+                        {outcomes.map(({ icon: Icon, title, body }) => (
+                            <article className="cb-card" key={title}>
+                                <div className="cb-card-icon"><Icon size={22} /></div>
+                                <h3>{title}</h3>
+                                <p>{body}</p>
+                            </article>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            <section className="cb-section cb-on-white">
+                <div className="cb-shell cb-before-after">
+                    <div>
+                        <SectionHead
+                            eyebrow="One source of truth"
+                            title="Move the operation out of memory and message threads."
+                            lead="The platform does not replace operational judgement. It gives every handoff an explicit owner, state and history."
+                        />
+                        <div className="cb-compare-grid">
+                            <article className="cb-compare-card before">
+                                <span>Before</span>
+                                <h3>Teams reconstruct the story</h3>
+                                <ul>
+                                    <li>Warehouse receipt lives in chat</li>
+                                    <li>Loading sheets drift from package records</li>
+                                    <li>Importers ask staff for every update</li>
+                                    <li>Payment status is hard to see across teams</li>
+                                </ul>
+                            </article>
+                            <article className="cb-compare-card after">
+                                <span>With Spanhaul</span>
+                                <h3>The shipment record tells the story</h3>
+                                <CheckList items={[
+                                    'Receipt evidence and discrepancies stay attached',
+                                    'Packages are assigned to named consolidations',
+                                    'Confirmed events reach the importer portal',
+                                    'China and Ghana teams can see bill status',
+                                ]} />
+                            </article>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section className="cb-section cb-on-paper" id="workflow">
+                <div className="cb-shell">
+                    <SectionHead
+                        eyebrow="Role-based workflow"
+                        title="Each team sees the work in front of them."
+                        lead="Permissions are designed around the real handoff from customer administration to China receiving and Ghana release."
+                        center
+                    />
+                    <div className="cb-role-grid">
+                        {[
+                            { icon: Building2, role: 'Company administrators', text: 'Invite importers, manage staff, configure warehouse details, review operations and manage billing.' },
+                            { icon: PackageCheck, role: 'China warehouse', text: 'Find expected packages, verify physical receipt, record evidence or discrepancies, and prepare loading.' },
+                            { icon: MapPin, role: 'Ghana operations', text: 'Follow inbound consolidations, record customs and arrival milestones, manage bills, release and collection.' },
+                            { icon: LockKeyhole, role: 'Importers', text: 'Track only their own cargo, copy their personal warehouse address, review bills and report a problem privately.' },
+                        ].map(({ icon: Icon, role, text }) => (
+                            <article className="cb-role-card" key={role}>
+                                <Icon size={22} />
+                                <h3>{role}</h3>
+                                <p>{text}</p>
+                            </article>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            <section className="cb-section cb-on-white">
+                <div className="cb-shell cb-split cb-split-balanced">
+                    <div>
+                        <SectionHead
+                            eyebrow="Transparent rollout"
+                            title="Know what is available now—and what stays gated."
+                            lead="Spanhaul keeps external payment and messaging integrations disabled until configuration and acceptance checks are complete."
+                        />
+                        <Link className="cb-link" href={publicRoute('marketing.contact')}>Discuss your launch plan <ArrowRight size={16} /></Link>
+                    </div>
+                    <div className="cb-readiness-card">
+                        <div><CheckCircle2 size={19} /><span><strong>Available</strong> Freight records, teams, importer portal, bills, reports and problem handling</span></div>
+                        <div><CheckCircle2 size={19} /><span><strong>Available</strong> Personalized shipping marks and copy-ready China warehouse addresses</span></div>
+                        <div className="soon"><FileText size={19} /><span><strong>Controlled activation</strong> Online payments after provider configuration</span></div>
+                        <div className="soon"><FileText size={19} /><span><strong>Coming soon</strong> Automatic WhatsApp updates after provider approval and live testing</span></div>
+                    </div>
+                </div>
+            </section>
+
+            <section className="cb-section cb-on-paper" id="faq">
+                <div className="cb-shell cb-narrow">
+                    <SectionHead eyebrow="Questions, answered" title="What shipping companies ask before a demo." center />
+                    <FaqList items={faq} />
+                </div>
+            </section>
+
+            <SupportCta marketing />
+        </MarketingPage>
+    );
+}

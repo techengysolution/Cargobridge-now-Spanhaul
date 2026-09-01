@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImporterBillingController;
 use App\Http\Controllers\ImporterPaymentController;
 use App\Http\Controllers\LoadingScheduleController;
+use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Owner\OwnerActivityController;
 use App\Http\Controllers\Owner\OwnerAllStaffController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Owner\OwnerCompanyController;
 use App\Http\Controllers\Owner\OwnerDashboardController;
 use App\Http\Controllers\Owner\OwnerMonitoringController;
 use App\Http\Controllers\Owner\OwnerReportsController;
+use App\Http\Controllers\Owner\OwnerSalesEnquiryController;
 use App\Http\Controllers\Owner\OwnerSearchController;
 use App\Http\Controllers\Owner\OwnerShipmentsController;
 use App\Http\Controllers\Owner\OwnerStaffController;
@@ -52,8 +54,22 @@ Route::domain($customerDomain)->group(function () {
     // same SSL + public_html as the tracking site; move it to the apex
     // domain whenever techengysolutions.com is pointed at this app.
     Route::get('/about', fn () => Inertia::render('Welcome'))->name('marketing.about');
+    Route::get('/for-shipping-companies', [MarketingController::class, 'companies'])->name('marketing.companies');
+    Route::get('/pricing', [MarketingController::class, 'pricing'])->name('marketing.pricing');
+    Route::get('/contact', [MarketingController::class, 'contact'])->name('marketing.contact');
+    Route::post('/contact', [MarketingController::class, 'store'])->middleware('throttle:5,10')->name('marketing.contact.store');
     Route::get('/privacy', fn () => Inertia::render('Legal/Privacy'))->name('marketing.privacy');
     Route::get('/terms', fn () => Inertia::render('Legal/Terms'))->name('marketing.terms');
+    Route::get('/sitemap.xml', function () {
+        $urls = collect([
+            'tracking.home', 'marketing.about', 'marketing.companies',
+            'marketing.pricing', 'marketing.contact', 'marketing.privacy', 'marketing.terms',
+        ])->map(fn (string $name) => '  <url><loc>'.e(route($name)).'</loc></url>')->implode("\n");
+
+        return response("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{$urls}\n</urlset>\n", 200, [
+            'Content-Type' => 'application/xml; charset=UTF-8',
+        ]);
+    })->name('marketing.sitemap');
     Route::get('/join/{company}', [CustomerPortalController::class, 'joinForm'])->name('customer.join');
     Route::post('/join/{company}', [CustomerPortalController::class, 'join'])->middleware('throttle:10,1')->name('customer.join.store');
     Route::get('/login', [CustomerPortalController::class, 'login'])->name('customer.login');
@@ -100,6 +116,8 @@ Route::domain($ownerDomain)->group(function () {
         Route::get('/staff', OwnerAllStaffController::class)->name('owner.staff.index');
         Route::get('/shipments', OwnerShipmentsController::class)->name('owner.shipments.index');
         Route::get('/reports', [OwnerReportsController::class, 'index'])->name('owner.reports.index');
+        Route::get('/sales-enquiries', [OwnerSalesEnquiryController::class, 'index'])->name('owner.sales-enquiries.index');
+        Route::put('/sales-enquiries/{salesEnquiry}', [OwnerSalesEnquiryController::class, 'update'])->name('owner.sales-enquiries.update');
         Route::get('/search', OwnerSearchController::class)->name('owner.search');
         Route::get('/activity', [OwnerActivityController::class, 'index'])->name('owner.activity.index');
         Route::get('/monitoring', [OwnerMonitoringController::class, 'index'])->name('owner.monitoring.index');

@@ -46,9 +46,9 @@ export function sectionHref(anchor, onMarketingPage = false) {
 }
 
 const NAV = [
-    { label: 'How it works', anchor: '#how' },
-    { label: 'Features', anchor: '#features' },
-    { label: 'Routes', anchor: '#routes' },
+    { label: 'Product', route: 'marketing.about' },
+    { label: 'Shipping companies', route: 'marketing.companies' },
+    { label: 'Pricing', route: 'marketing.pricing' },
     { label: 'Track a package', route: 'tracking.home' },
 ];
 
@@ -103,8 +103,8 @@ export function PublicHeader({ active = null, showNav = true, showStaffLink = fa
                             <Lock size={15} /> Staff portal
                         </Link>
                     )}
-                    <Link href={publicRoute('customer.login')} className="cb-btn cb-btn-gold cb-btn-sm">
-                        Customer portal <ArrowRight size={15} />
+                    <Link href={publicRoute(marketing ? 'marketing.contact' : 'customer.login')} className="cb-btn cb-btn-gold cb-btn-sm">
+                        {marketing ? 'Request a demo' : 'Customer portal'} <ArrowRight size={15} />
                     </Link>
                 </div>
 
@@ -125,9 +125,14 @@ export function PublicHeader({ active = null, showNav = true, showStaffLink = fa
                         {item.label}
                     </a>
                 ))}
-                <Link href={publicRoute('customer.login')} className="cb-btn cb-btn-gold" onClick={() => setOpen(false)}>
-                    Customer portal <ArrowRight size={15} />
+                <Link href={publicRoute(marketing ? 'marketing.contact' : 'customer.login')} className="cb-btn cb-btn-gold" onClick={() => setOpen(false)}>
+                    {marketing ? 'Request a demo' : 'Customer portal'} <ArrowRight size={15} />
                 </Link>
+                {marketing && (
+                    <Link href={publicRoute('customer.login')} className="cb-btn cb-btn-ghost-dark" onClick={() => setOpen(false)}>
+                        Importer sign in
+                    </Link>
+                )}
                 {showStaffLink && (
                     <Link href={publicRoute('staff.login')} className="cb-btn cb-btn-ghost-dark" onClick={() => setOpen(false)}>
                         <Lock size={15} /> Staff portal
@@ -158,25 +163,27 @@ export function PublicFooter({ showStaffLink = false, marketing = false }) {
                         <ul>
                             <li><Link href={publicRoute('tracking.home')}>Track a package</Link></li>
                             <li><Link href={publicRoute('customer.login')}>Sign in to my shipments</Link></li>
-                            <li><a href={sectionHref('#how', marketing)}>How tracking works</a></li>
+                            <li><Link href={`${publicRoute('marketing.about')}#how`}>How tracking works</Link></li>
                         </ul>
                     </div>
 
                     <div className="cb-footer-col">
-                        <h4>Shipping companies</h4>
+                        <h4>For shipping companies</h4>
                         <ul>
-                            <li><a href={sectionHref('#features', marketing)}>What you get</a></li>
-                            <li><a href={sectionHref('#routes', marketing)}>Routes and lanes</a></li>
-                            <li><Link href={publicRoute('marketing.about')}>About Spanhaul</Link></li>
+                            <li><Link href={publicRoute('marketing.companies')}>Operations platform</Link></li>
+                            <li><Link href={publicRoute('marketing.pricing')}>Tailored pricing</Link></li>
+                            <li><Link href={`${publicRoute('marketing.about')}#features`}>Product features</Link></li>
+                            <li><Link href={publicRoute('marketing.contact')}>Request a demo</Link></li>
                             {showStaffLink && <li><Link href={publicRoute('staff.login')}>Staff sign in</Link></li>}
                         </ul>
                     </div>
 
                     <div className="cb-footer-col">
-                        <h4>Support &amp; legal</h4>
+                        <h4>Company &amp; trust</h4>
                         <ul>
-                            <li><a href={sectionHref('#support', marketing)}>Contact support</a></li>
-                            <li><Link href={publicRoute('customer.login')}>Report a problem</Link></li>
+                            <li><Link href={publicRoute('marketing.about')}>About Spanhaul</Link></li>
+                            <li><Link href={`${publicRoute('marketing.about')}#faq`}>Frequently asked questions</Link></li>
+                            <li><Link href={publicRoute('marketing.contact')}>Contact sales</Link></li>
                             <li><Link href={publicRoute('marketing.privacy')}>Privacy notice</Link></li>
                             <li><Link href={publicRoute('marketing.terms')}>Terms of service</Link></li>
                         </ul>
@@ -232,25 +239,37 @@ export function SectionHead({ eyebrow, title, lead, center = false }) {
     );
 }
 
-export function SupportCta({ id = 'support' }) {
+export function SupportCta({ id = 'support', marketing = false }) {
     return (
         <section className="cb-cta" id={id}>
             <div className="cb-shell cb-cta-inner">
                 <div className="cb-col" style={{ gap: 16 }}>
                     <span className="cb-eyebrow cb-eyebrow-on-dark">
-                        <Headphones size={14} /> Need an update?
+                        {marketing ? <><Building2 size={14} /> Built around your operation</> : <><Headphones size={14} /> Need an update?</>}
                     </span>
-                    <h2 className="cb-h2">Your shipment should not be a mystery.</h2>
+                    <h2 className="cb-h2">
+                        {marketing ? 'See how your team would run freight in Spanhaul.' : 'Your shipment should not be a mystery.'}
+                    </h2>
                     <p className="cb-lead">
-                        Track one package with its ID, or open your private account to see every
-                        shipment and update linked to you.
+                        {marketing
+                            ? 'Tell us how your China and Ghana teams work today. We will shape the conversation around your volume, roles and customer journey.'
+                            : 'Track one package with its ID, or open your private account to see every shipment and update linked to you.'}
                     </p>
                 </div>
                 <div className="cb-cta-actions">
-                    <Link className="cb-btn cb-btn-gold" href={publicRoute('tracking.home')}>Track a package</Link>
-                    <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('customer.login')}>
-                        <Building2 size={16} /> Open my shipments
-                    </Link>
+                    {marketing ? (
+                        <>
+                            <Link className="cb-btn cb-btn-gold" href={publicRoute('marketing.contact')}>Request a demo <ArrowRight size={16} /></Link>
+                            <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('marketing.pricing')}>Explore pricing</Link>
+                        </>
+                    ) : (
+                        <>
+                            <Link className="cb-btn cb-btn-gold" href={publicRoute('tracking.home')}>Track a package</Link>
+                            <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('customer.login')}>
+                                <Building2 size={16} /> Open my shipments
+                            </Link>
+                        </>
+                    )}
                 </div>
             </div>
         </section>

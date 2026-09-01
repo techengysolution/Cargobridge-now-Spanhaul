@@ -70,6 +70,9 @@ const SHARED = {
 
 const COMPONENTS = {
     welcome: 'Welcome',
+    companies: 'Sales/Companies',
+    pricing: 'Sales/Pricing',
+    contact: 'Sales/Contact',
     tracking: 'Tracking/Show',
     login: 'Customer/Auth/Login',
     verify: 'Customer/Auth/Verify',
@@ -80,6 +83,9 @@ const COMPONENTS = {
 
 export const NAV = [
     { key: 'welcome', label: 'Marketing site' },
+    { key: 'companies', label: 'For shipping companies' },
+    { key: 'pricing', label: 'Pricing' },
+    { key: 'contact', label: 'Request a demo' },
     { key: 'tracking', label: 'Tracking' },
     { key: 'tracking-found', label: 'Tracking · found' },
     { key: 'tracking-missing', label: 'Tracking · not found' },
@@ -112,6 +118,14 @@ export function buildPage(search = '') {
             ...base,
             component: COMPONENTS.tracking,
             props: { ...base.props, query, searched, package: found ? PACKAGE : null },
+        };
+    }
+
+    if (key === 'companies' || key === 'pricing' || key === 'contact') {
+        return {
+            ...base,
+            component: COMPONENTS[key],
+            props: { ...base.props, ...(key === 'contact' ? { submitted: false } : {}) },
         };
     }
 
@@ -188,6 +202,10 @@ const ROUTE_MAP = {
     'tracking.home': '/?p=tracking',
     'tracking.show': '/?p=tracking',
     'marketing.about': '/?p=welcome',
+    'marketing.companies': '/?p=companies',
+    'marketing.pricing': '/?p=pricing',
+    'marketing.contact': '/?p=contact',
+    'marketing.contact.store': '/?p=contact',
     'marketing.privacy': '/?p=privacy',
     'marketing.terms': '/?p=terms',
     'customer.login': '/?p=login',
@@ -215,6 +233,8 @@ const ROUTE_MAP = {
     'owner.customers.preview': '/control/customers/3/preview',
     'owner.shipments.index': '/control/shipments',
     'owner.reports.index': '/control/reports',
+    'owner.sales-enquiries.index': '/control/sales-enquiries',
+    'owner.sales-enquiries.update': '/control/sales-enquiries/1',
     'owner.search': '/control/search',
     'owner.activity.index': '/control/activity',
     'owner.billing.show': '/control/companies/1/billing',

@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Activity, BarChart3, Building2, ChevronRight, Globe2, History, LayoutDashboard, Menu, MessageCircle, PackageSearch, Search, Settings, ShieldCheck, Users, X } from 'lucide-react';
+import { Activity, BarChart3, Building2, ChevronRight, Globe2, History, Inbox, LayoutDashboard, Menu, MessageCircle, PackageSearch, Search, Settings, ShieldCheck, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Avatar, FlashToast, Logo } from '@/Components/ProductUI';
 import useModalAccessibility from '@/Hooks/useModalAccessibility';
@@ -7,6 +7,7 @@ import useModalAccessibility from '@/Hooks/useModalAccessibility';
 const items = [
     { route: 'owner.dashboard', label: 'Platform overview', icon: LayoutDashboard },
     { route: 'owner.companies.index', label: 'Shipping companies', icon: Building2 },
+    { route: 'owner.sales-enquiries.index', label: 'Sales enquiries', icon: Inbox },
     { route: 'owner.staff.index', label: 'All staff', icon: Users },
     { route: 'owner.shipments.index', label: 'All shipments', icon: PackageSearch },
     { route: 'owner.reports.index', label: 'Reports', icon: BarChart3 },

@@ -19,6 +19,7 @@ const ACTION_LABEL = {
     'billing.payment_recorded': 'Payment recorded',
     'billing.payment_voided': 'Payment voided',
     'billing.payment_restored': 'Payment restored',
+    'sales_enquiry.updated': 'Sales enquiry updated',
 };
 
 /**

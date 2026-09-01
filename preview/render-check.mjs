@@ -132,6 +132,32 @@ assert('renders 3 route lanes', q('.cb-lane').length === 3, `found ${q('.cb-lane
 assert('renders header + footer chrome', q('.cb-header').length === 1 && q('.cb-footer').length === 1);
 assert('links the customer portal to customer.login', [...q('a')].some(a => a.getAttribute('href') === '/?p=login'));
 assert('signposts the staff portal for shipping companies', text().includes('Staff portal'));
+assert('makes the demo request the primary sales action', [...q('a')].some(a => a.textContent.includes('Request a tailored demo') && a.getAttribute('href') === '/?p=contact'));
+assert('answers common buyer questions', q('.cb-faq').length >= 5);
+
+console.log('\nSales/Companies.jsx — shipping-company sales page');
+await renderPage('/resources/js/Pages/Sales/Companies.jsx', buildPage('?p=companies').props);
+assert('renders the buyer-specific value proposition', text().includes('spreadsheet handoffs'));
+assert('shows all four operating audiences', q('.cb-role-card').length === 4);
+assert('separates available and controlled rollout capabilities', text().includes('Controlled activation') && text().includes('Coming soon'));
+assert('renders objection-handling FAQs', q('.cb-faq').length === 6);
+
+console.log('\nSales/Pricing.jsx — tailored pricing page');
+await renderPage('/resources/js/Pages/Sales/Pricing.jsx', buildPage('?p=pricing').props);
+assert('uses tailored quote language', text().includes('Tailored proposal') && text().includes('Request a tailored quote'));
+assert('does not invent a public currency price', !/[₵$£€]\s?\d/.test(text()));
+assert('shows a three-step buying conversation', q('.cb-buying-step').length === 3);
+
+console.log('\nSales/Contact.jsx — database-backed demo request');
+resetSpy();
+await renderPage('/resources/js/Pages/Sales/Contact.jsx', buildPage('?p=contact').props);
+assert('renders the required prospect identity fields', ['company_name', 'contact_name', 'work_email', 'phone'].every(name => q(`[name="${name}"]`).length === 1));
+assert('renders explicit consent control', q('input[type="checkbox"]').length === 1 && text().includes('I agree'));
+assert('renders a hidden honeypot field', q('.cb-honeypot input').length === 1);
+await act(async () => container.querySelector('form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true })));
+assert('posts the enquiry to the sales endpoint', spy.submitted[0]?.method === 'post' && spy.submitted[0]?.url === '/?p=contact');
+await renderPage('/resources/js/Pages/Sales/Contact.jsx', { ...buildPage('?p=contact').props, submitted: true });
+assert('renders the saved-enquiry confirmation state', q('[data-testid="sales-enquiry-success"]').length === 1);
 
 /* ── 2. Tracking — first visit ─────────────────────────────────────── */
 
@@ -633,6 +659,27 @@ const OWNER_PAGES = [
         ],
     },
     {
+        component: '/resources/js/Pages/Owner/SalesEnquiries/Index.jsx',
+        label: 'sales enquiries',
+        props: {
+            enquiries: ownerPaginator([{
+                id: 9, company_name: 'Akwaaba Freight', contact_name: 'Ama Mensah',
+                work_email: 'ama@akwaaba.example', phone: '+233 24 555 0101', role: 'Operations lead',
+                monthly_shipments: '500_1999', current_process: 'mixed',
+                message: 'We need one operating record.', status: 'new', owner_notes: null,
+                consent_recorded_at: '2026-09-01T08:00:00Z', created_at: '2026-09-01T08:00:00Z',
+            }]),
+            filters: { q: '', status: '' },
+            counts: { new: 1, contacted: 0, qualified: 0, won: 0, not_a_fit: 0 },
+            statuses: ['new', 'contacted', 'qualified', 'won', 'not_a_fit'],
+        },
+        checks: [
+            ['lists the prospect company and contact', () => text().includes('Akwaaba Freight') && text().includes('Ama Mensah')],
+            ['shows the lead pipeline totals', () => q('.sales-enquiry-stats').length === 1],
+            ['provides search and status filters', () => q('.filter-bar input').length === 1 && q('.filter-bar select').length === 1],
+        ],
+    },
+    {
         component: '/resources/js/Pages/Owner/Shipments/Index.jsx',
         label: 'all shipments',
         props: { batches: ownerPaginator([{ id: 5, reference: 'AIR-2608-12', shipping_method: 'air',
@@ -833,6 +880,9 @@ console.log('\nDead-link audit — every href on every public page');
 
 const PUBLIC_PAGES = [
     { key: 'welcome', component: '/resources/js/Pages/Welcome.jsx', label: 'marketing site' },
+    { key: 'companies', component: '/resources/js/Pages/Sales/Companies.jsx', label: 'shipping-company sales' },
+    { key: 'pricing', component: '/resources/js/Pages/Sales/Pricing.jsx', label: 'tailored pricing' },
+    { key: 'contact', component: '/resources/js/Pages/Sales/Contact.jsx', label: 'request demo' },
     { key: 'tracking', component: '/resources/js/Pages/Tracking/Show.jsx', label: 'tracking (first visit)' },
     { key: 'tracking-found', component: '/resources/js/Pages/Tracking/Show.jsx', label: 'tracking (result)' },
     { key: 'tracking-missing', component: '/resources/js/Pages/Tracking/Show.jsx', label: 'tracking (not found)' },

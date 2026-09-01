@@ -122,7 +122,9 @@ class PackageController extends Controller
             }
         }
 
-        $markNumber = Customer::shippingMarkUniqueNumber($search);
+        $markNumber = Customer::shippingMarkSuffix($search) !== null
+            ? Customer::shippingMarkUniqueNumber($search)
+            : null;
 
         return Package::query()
             ->when($search, function ($query) use ($search, $markSearch, $markNumber) {
@@ -190,7 +192,9 @@ class PackageController extends Controller
             }
         }
 
-        $markNumber = Customer::shippingMarkUniqueNumber($search);
+        $markNumber = Customer::shippingMarkSuffix($search) !== null
+            ? Customer::shippingMarkUniqueNumber($search)
+            : null;
         $query = Package::where('company_id', $companyId);
         if (! empty($data['all_matching'])) {
             // Apply to every package matching the current filter, not just the

@@ -24,7 +24,9 @@ class CustomerController extends Controller
             }
         }
 
-        $markNumber = Customer::shippingMarkUniqueNumber($search);
+        $markNumber = Customer::shippingMarkSuffix($search) !== null
+            ? Customer::shippingMarkUniqueNumber($search)
+            : null;
         $customers = Customer::withCount('packages')
             ->when($search, fn ($q) => $q->where(fn ($q) => $q
                 ->where('name', 'like', "%{$search}%")

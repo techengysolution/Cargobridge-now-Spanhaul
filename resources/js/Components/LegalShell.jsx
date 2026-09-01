@@ -5,9 +5,17 @@ import { PublicFooter, PublicHeader, publicRoute } from '@/Components/PublicSite
 /* Shared shell for the legal pages so both read as part of the site
    rather than as loose documents. */
 export default function LegalShell({ title, updated, children }) {
+    const isPrivacy = title.toLowerCase().includes('privacy');
+    const description = isPrivacy
+        ? 'How Spanhaul and Techengy Solutions collect, use, protect and retain account, shipment and sales enquiry information.'
+        : 'The terms governing access to and use of the Spanhaul freight operations platform and public shipment tracking service.';
+
     return (
         <div className="cb-site">
-            <Head title={title} />
+            <Head title={title}>
+                <meta head-key="description" name="description" content={description} />
+                <link head-key="canonical" rel="canonical" href={publicRoute(isPrivacy ? 'marketing.privacy' : 'marketing.terms')} />
+            </Head>
             <PublicHeader showNav={false} />
 
             <main className="cb-legal">

@@ -27,13 +27,13 @@ export function MarketingPage({ children, active, title, description, routeName,
     return (
         <div className="cb-site">
             <Head title={title}>
-                <meta name="description" content={description} />
+                <meta head-key="description" name="description" content={description} />
                 <meta property="og:title" content={`${title} | Spanhaul`} />
                 <meta property="og:description" content={description} />
                 <meta property="og:type" content="website" />
                 <meta property="og:url" content={canonical} />
                 <meta name="twitter:card" content="summary" />
-                <link rel="canonical" href={canonical} />
+                <link head-key="canonical" rel="canonical" href={canonical} />
                 <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
             </Head>
             <PublicHeader active={active} showStaffLink marketing />

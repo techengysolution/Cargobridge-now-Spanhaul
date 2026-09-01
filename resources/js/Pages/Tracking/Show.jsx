@@ -93,9 +93,11 @@ export default function Show({ query, searched, package: pkg }) {
             <Head>
                 <title>{pkg ? `Tracking ${pkg.internal_id}` : 'Track your package'}</title>
                 <meta
+                    head-key="description"
                     name="description"
                     content="Track a shipment from the China warehouse to final collection in Ghana. Enter your package ID to see every recorded stage."
                 />
+                <link head-key="canonical" rel="canonical" href={publicRoute('tracking.home')} />
             </Head>
 
             <PublicHeader />

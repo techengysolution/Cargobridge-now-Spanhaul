@@ -196,13 +196,13 @@ export default function Welcome() {
         <div className="cb-site">
             <Head>
                 <title>Spanhaul — China–Ghana freight operations software</title>
-                <meta name="description" content="Spanhaul gives China–Ghana shipping companies one clear operating record for warehouse receiving, consolidations, importer tracking, bills and updates." />
+                <meta head-key="description" name="description" content="Spanhaul gives China–Ghana shipping companies one clear operating record for warehouse receiving, consolidations, importer tracking, bills and updates." />
                 <meta property="og:title" content="Spanhaul — China–Ghana freight operations software" />
                 <meta property="og:description" content="One operating record for China and Ghana freight teams, with a private shipment portal for every importer." />
                 <meta property="og:type" content="website" />
                 <meta property="og:url" content={publicRoute('marketing.about')} />
                 <meta name="twitter:card" content="summary" />
-                <link rel="canonical" href={publicRoute('marketing.about')} />
+                <link head-key="canonical" rel="canonical" href={publicRoute('marketing.about')} />
                 <script type="application/ld+json">{JSON.stringify({
                     '@context': 'https://schema.org',
                     '@type': 'SoftwareApplication',

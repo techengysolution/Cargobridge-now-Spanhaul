@@ -8,7 +8,7 @@
 
         <meta name="application-name" content="Spanhaul">
         <meta name="theme-color" content="#0B1728">
-        <meta name="description" content="Spanhaul keeps China–Ghana cargo visible from expected package to final handover.">
+        <meta inertia="description" name="description" content="Spanhaul keeps China–Ghana cargo visible from expected package to final handover.">
 
         {{-- One compact brand-font request. Both families are open licensed (SIL OFL 1.1). --}}
         <link rel="preconnect" href="https://fonts.googleapis.com">

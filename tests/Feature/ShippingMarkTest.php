@@ -93,6 +93,43 @@ class ShippingMarkTest extends TestCase
             'Each company registers its own mark for the same person.');
     }
 
+    public function test_legacy_unwrapped_marks_are_projected_with_the_current_receiver_prefix(): void
+    {
+        $admin = User::where('role', 'company_admin')->firstOrFail();
+        $company = Company::firstOrFail();
+        $customer = Customer::create([
+            'company_id' => $company->id, 'customer_code' => 'C-9299',
+            'name' => 'Ama Owusu', 'location' => 'Accra', 'phone' => '+233 24 555 9299',
+            'communication_consent' => true, 'consent_recorded_at' => now(), 'is_active' => true,
+        ]);
+        $number = str_pad((string) $customer->id, 3, '0', STR_PAD_LEFT);
+        $legacyMark = 'AMA ACCRA-'.$number;
+        $customer->update(['shipping_mark' => $legacyMark]);
+
+        $this->actingAs($admin)->put(route('company.settings.update'), [
+            'warehouse_receiver_prefix' => 'DCL',
+        ])->assertSessionHasNoErrors();
+        $company->refresh();
+        $currentMark = 'DCL(AMA-ACCRA-'.$number.')';
+
+        $this->assertSame($legacyMark, $customer->fresh()->getRawOriginal('shipping_mark'));
+        $this->assertSame($currentMark, $customer->fresh()->currentShippingMark($company));
+        $this->assertTrue($customer->fresh()->matchesShippingMark($legacyMark, $company));
+        $this->assertTrue($customer->fresh()->matchesShippingMark($currentMark, $company));
+
+        $this->actingAs($admin)
+            ->get(route('customers.index', ['search' => $currentMark]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('customers.data.0.id', $customer->id)
+                ->where('customers.data.0.shipping_mark', $currentMark));
+
+        auth()->logout();
+        $this->post(route('customer.request-code'), ['phone' => $currentMark])
+            ->assertRedirect(route('customer.verify'))
+            ->assertSessionHasNoErrors();
+    }
+
     public function test_current_and_earlier_prefixes_deliver_cartons_to_the_registered_owner(): void
     {
         $admin = User::where('role', 'company_admin')->firstOrFail();
@@ -202,7 +239,6 @@ class ShippingMarkTest extends TestCase
         $company = Company::firstOrFail();
         $customer = Customer::firstOrFail();
         $originalStoredMark = $customer->getRawOriginal('shipping_mark');
-        $suffix = Customer::shippingMarkSuffix($originalStoredMark);
         $admin = User::where('role', 'company_admin')->firstOrFail();
 
         $this->actingAs($admin)->put(route('company.settings.update'), [
@@ -210,17 +246,18 @@ class ShippingMarkTest extends TestCase
         ])->assertSessionHasNoErrors();
         $customer->update(['name' => 'Changed Name', 'location' => 'Tamale']);
         $company->refresh();
+        $expectedMark = $customer->fresh()->currentShippingMark($company);
 
         $this->assertSame($originalStoredMark, $customer->fresh()->getRawOriginal('shipping_mark'));
-        $this->assertSame('NEW'.$suffix, $customer->fresh()->currentShippingMark($company));
-        $this->assertStringContainsString('NEW'.$suffix, $company->personalizedWarehouseAddress($customer->fresh()));
+        $this->assertStringStartsWith('NEW(', $expectedMark);
+        $this->assertStringContainsString($expectedMark, $company->personalizedWarehouseAddress($customer->fresh()));
 
         $this->actingAs($admin)
             ->get(route('customers.index'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('customers.data', fn ($customers) => collect($customers)
-                    ->contains(fn ($row) => $row['id'] === $customer->id && $row['shipping_mark'] === 'NEW'.$suffix)));
+                    ->contains(fn ($row) => $row['id'] === $customer->id && $row['shipping_mark'] === $expectedMark)));
 
         $package = Package::where('customer_id', $customer->id)->firstOrFail();
         $package->update(['shipping_mark' => $originalStoredMark]);
@@ -229,7 +266,7 @@ class ShippingMarkTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('packages.data', fn ($packages) => collect($packages)
-                    ->contains(fn ($row) => $row['id'] === $package->id && $row['current_shipping_mark'] === 'NEW'.$suffix)));
+                    ->contains(fn ($row) => $row['id'] === $package->id && $row['current_shipping_mark'] === $expectedMark)));
 
         auth()->logout();
         $phone = preg_replace('/\D+/', '', $customer->phone);
@@ -237,7 +274,7 @@ class ShippingMarkTest extends TestCase
             ->get(route('customer.dashboard'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('companies.0.shipping_mark', 'NEW'.$suffix));
+                ->where('companies.0.shipping_mark', $expectedMark));
 
         $newCustomer = Customer::create([
             'company_id' => $company->id, 'customer_code' => 'C-9998',

@@ -24,6 +24,7 @@ class CustomerController extends Controller
             }
         }
 
+        $markNumber = Customer::shippingMarkUniqueNumber($search);
         $customers = Customer::withCount('packages')
             ->when($search, fn ($q) => $q->where(fn ($q) => $q
                 ->where('name', 'like', "%{$search}%")
@@ -31,7 +32,10 @@ class CustomerController extends Controller
                 ->orWhere('phone', 'like', "%{$search}%")
                 ->orWhere('customer_code', 'like', "%{$search}%")
                 ->orWhere('shipping_mark', 'like', "%{$search}%")
-                ->when($markSearch !== $search, fn ($q) => $q->orWhere('shipping_mark', 'like', "%{$markSearch}%"))))
+                ->when($markSearch !== $search, fn ($q) => $q->orWhere('shipping_mark', 'like', "%{$markSearch}%"))
+                ->when($markNumber !== null, fn ($q) => $q
+                    ->orWhere('shipping_mark', 'like', '%-'.$markNumber)
+                    ->orWhere('id', (int) $markNumber))))
             ->latest()
             ->paginate(20)
             ->withQueryString()

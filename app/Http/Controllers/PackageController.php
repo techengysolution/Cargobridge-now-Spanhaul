@@ -122,9 +122,11 @@ class PackageController extends Controller
             }
         }
 
+        $markNumber = Customer::shippingMarkUniqueNumber($search);
+
         return Package::query()
-            ->when($search, function ($query) use ($search, $markSearch) {
-                $query->where(function ($query) use ($search, $markSearch) {
+            ->when($search, function ($query) use ($search, $markSearch, $markNumber) {
+                $query->where(function ($query) use ($search, $markSearch, $markNumber) {
                     $query->where('internal_package_id', 'like', "%{$search}%")
                         ->orWhere('courier_tracking_number', 'like', "%{$search}%")
                         ->orWhere('shipping_mark', 'like', "%{$search}%")
@@ -133,7 +135,10 @@ class PackageController extends Controller
                             ->orWhere('phone', 'like', "%{$search}%")
                             ->orWhere('customer_code', 'like', "%{$search}%")
                             ->orWhere('shipping_mark', 'like', "%{$search}%")
-                            ->when($markSearch !== $search, fn ($q) => $q->orWhere('shipping_mark', 'like', "%{$markSearch}%")));
+                            ->when($markSearch !== $search, fn ($q) => $q->orWhere('shipping_mark', 'like', "%{$markSearch}%"))
+                            ->when($markNumber !== null, fn ($q) => $q
+                                ->orWhere('shipping_mark', 'like', '%-'.$markNumber)
+                                ->orWhere('id', (int) $markNumber)));
                 });
             })
             ->when($request->string('status')->toString(), fn ($query, $status) => $query->where('current_status', $status))
@@ -185,13 +190,14 @@ class PackageController extends Controller
             }
         }
 
+        $markNumber = Customer::shippingMarkUniqueNumber($search);
         $query = Package::where('company_id', $companyId);
         if (! empty($data['all_matching'])) {
             // Apply to every package matching the current filter, not just the
             // ticked page — companies receive thousands at a time.
             $query
-                ->when($search, function ($q) use ($search, $markSearch) {
-                    $q->where(function ($q) use ($search, $markSearch) {
+                ->when($search, function ($q) use ($search, $markSearch, $markNumber) {
+                    $q->where(function ($q) use ($search, $markSearch, $markNumber) {
                         $q->where('internal_package_id', 'like', "%{$search}%")
                             ->orWhere('courier_tracking_number', 'like', "%{$search}%")
                             ->orWhere('shipping_mark', 'like', "%{$search}%")
@@ -200,7 +206,10 @@ class PackageController extends Controller
                                 ->orWhere('phone', 'like', "%{$search}%")
                                 ->orWhere('customer_code', 'like', "%{$search}%")
                                 ->orWhere('shipping_mark', 'like', "%{$search}%")
-                                ->when($markSearch !== $search, fn ($c) => $c->orWhere('shipping_mark', 'like', "%{$markSearch}%")));
+                                ->when($markSearch !== $search, fn ($c) => $c->orWhere('shipping_mark', 'like', "%{$markSearch}%"))
+                                ->when($markNumber !== null, fn ($c) => $c
+                                    ->orWhere('shipping_mark', 'like', '%-'.$markNumber)
+                                    ->orWhere('id', (int) $markNumber)));
                     });
                 })
                 ->when($data['f_status'] ?? null, fn ($q, $status) => $q->where('current_status', $status))

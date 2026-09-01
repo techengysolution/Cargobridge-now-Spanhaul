@@ -76,10 +76,10 @@ class Customer extends Model
     public function currentShippingMark(?Company $company = null): string
     {
         $stored = trim((string) $this->getRawOriginal('shipping_mark'));
-        $suffix = static::shippingMarkSuffix($stored);
-        if ($stored === '' || $suffix === null) {
-            return $stored;
+        if ($stored === '') {
+            return '';
         }
+        $suffix = $this->shippingMarkIdentitySuffix($stored);
 
         $company ??= $this->company;
         $prefix = static::normaliseReceiverPrefix((string) $company?->warehouse_receiver_prefix);
@@ -97,10 +97,10 @@ class Customer extends Model
     public function acceptedShippingMarks(?Company $company = null): array
     {
         $stored = trim((string) $this->getRawOriginal('shipping_mark'));
-        $suffix = static::shippingMarkSuffix($stored);
-        if ($stored === '' || $suffix === null) {
-            return $stored === '' ? [] : [$stored];
+        if ($stored === '') {
+            return [];
         }
+        $suffix = $this->shippingMarkIdentitySuffix($stored);
 
         $company ??= $this->company;
         $prefixes = [
@@ -128,6 +128,39 @@ class Customer extends Model
         return preg_match('/(\(.+\))$/u', trim($mark), $matches) === 1
             ? $matches[1]
             : null;
+    }
+
+    /** Extract the unique number from either a current or legacy mark. */
+    public static function shippingMarkUniqueNumber(string $mark): ?string
+    {
+        return preg_match('/-(\d+)\)?$/u', trim($mark), $matches) === 1
+            ? $matches[1]
+            : null;
+    }
+
+    /**
+     * Older importers may still store marks such as "AMA ACCRA-002". Project
+     * those records into the same current structure without rewriting history.
+     */
+    private function shippingMarkIdentitySuffix(string $stored): string
+    {
+        $suffix = static::shippingMarkSuffix($stored);
+        if ($suffix !== null) {
+            return $suffix;
+        }
+
+        $legacyNumber = static::shippingMarkUniqueNumber($stored);
+        if ($legacyNumber !== null) {
+            $number = str_pad(ltrim($legacyNumber, '0') ?: '0', 3, '0', STR_PAD_LEFT);
+            $legacyIdentity = (string) preg_replace('/-\d+$/u', '', $stored);
+            $identity = static::markSegment($legacyIdentity, 'IMPORTER-GHANA', 51);
+
+            return '('.$identity.'-'.$number.')';
+        }
+
+        return '('.static::firstNameSegment((string) $this->name)
+            .'-'.static::markSegment((string) $this->location, 'GHANA', 30)
+            .'-'.str_pad((string) $this->getKey(), 3, '0', STR_PAD_LEFT).')';
     }
 
     public function firstNameForMark(): string

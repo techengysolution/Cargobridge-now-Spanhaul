@@ -469,9 +469,19 @@ class CustomerPortalController extends Controller
             return null;
         }
 
+        $uniqueNumber = Customer::shippingMarkUniqueNumber($trimmed);
         $phones = Customer::withoutGlobalScopes()
             ->with('company')
-            ->where('shipping_mark', 'like', '%'.$suffix)
+            ->where(function ($query) use ($suffix, $uniqueNumber): void {
+                $query->where('shipping_mark', 'like', '%'.$suffix);
+                if ($uniqueNumber !== null) {
+                    // Legacy marks used "NAME LOCATION-002" without the
+                    // prefix wrapper, so their stable unique number is the
+                    // indexed bridge to the current DCL(NAME-LOCATION-002).
+                    $query->orWhere('shipping_mark', 'like', '%-'.$uniqueNumber)
+                        ->orWhere('id', (int) $uniqueNumber);
+                }
+            })
             ->get()
             ->filter(fn (Customer $candidate): bool => $candidate->matchesShippingMark($trimmed, $candidate->company))
             ->map(fn (Customer $candidate): string => $this->digits((string) $candidate->phone))

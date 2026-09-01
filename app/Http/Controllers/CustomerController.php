@@ -14,9 +14,34 @@ class CustomerController extends Controller
 {
     public function index(Request $request): Response
     {
+        $company = $request->user()->company;
+        $search = $request->string('search')->trim()->toString();
+        $markSearch = $search;
+        foreach ([$company->warehouse_receiver_prefix, ...$company->warehouseReceiverPrefixAliases()] as $prefix) {
+            if ($prefix !== '' && str_starts_with(strtoupper($search), strtoupper($prefix).'(')) {
+                $markSearch = substr($search, strlen($prefix));
+                break;
+            }
+        }
+
         $customers = Customer::withCount('packages')
-            ->when($request->string('search')->toString(), fn ($q, $search) => $q->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('location', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")->orWhere('customer_code', 'like', "%{$search}%")->orWhere('shipping_mark', 'like', "%{$search}%")))
-            ->latest()->paginate(20)->withQueryString();
+            ->when($search, fn ($q) => $q->where(fn ($q) => $q
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('location', 'like', "%{$search}%")
+                ->orWhere('phone', 'like', "%{$search}%")
+                ->orWhere('customer_code', 'like', "%{$search}%")
+                ->orWhere('shipping_mark', 'like', "%{$search}%")
+                ->when($markSearch !== $search, fn ($q) => $q->orWhere('shipping_mark', 'like', "%{$markSearch}%"))))
+            ->latest()
+            ->paginate(20)
+            ->withQueryString()
+            ->through(function (Customer $customer) use ($company): Customer {
+                // The database keeps a stable identity; staff always receive
+                // the operational mark with the company's current prefix.
+                $customer->setAttribute('shipping_mark', $customer->currentShippingMark($company));
+
+                return $customer;
+            });
 
         return Inertia::render('Customers/Index', ['customers' => $customers, 'filters' => $request->only('search')]);
     }

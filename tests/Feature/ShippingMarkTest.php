@@ -93,7 +93,7 @@ class ShippingMarkTest extends TestCase
             'Each company registers its own mark for the same person.');
     }
 
-    public function test_a_pasted_mark_delivers_the_carton_to_its_registered_owner(): void
+    public function test_current_and_earlier_prefixes_deliver_cartons_to_the_registered_owner(): void
     {
         $admin = User::where('role', 'company_admin')->firstOrFail();
         $company = Company::firstOrFail();
@@ -104,16 +104,62 @@ class ShippingMarkTest extends TestCase
             'name' => 'Kwesi Appiah', 'location' => 'Takoradi', 'phone' => '+233 24 555 9301',
             'communication_consent' => true, 'consent_recorded_at' => now(), 'is_active' => true,
         ]);
+        $originalMark = $customer->shipping_mark;
 
-        // The carton arrives bearing exactly the mark the app gave Kwesi.
+        $this->actingAs($admin)->put(route('company.settings.update'), [
+            'warehouse_receiver_prefix' => 'ABC',
+        ])->assertSessionHasNoErrors();
+        $intermediateMark = $customer->currentShippingMark($company->fresh());
+
+        $this->actingAs($admin)->put(route('company.settings.update'), [
+            'warehouse_receiver_prefix' => 'DCL',
+        ])->assertSessionHasNoErrors();
+        $currentMark = $customer->currentShippingMark($company->fresh());
+
+        // Cartons may have been labelled before either settings change. All
+        // accepted prefixes resolve to the same stable importer identity.
         $this->actingAs($admin)->post(route('receive.bulk'), [
             'warehouse_id' => $warehouse->id,
-            'tracking_numbers' => 'MARK-TRK-9301 '.$customer->shipping_mark,
+            'tracking_numbers' => implode("\n", [
+                'MARK-TRK-OLD '.$originalMark,
+                'MARK-TRK-MID '.$intermediateMark,
+                'MARK-TRK-NEW '.$currentMark,
+            ]),
         ])->assertSessionHasNoErrors();
 
-        $package = Package::where('courier_tracking_number', 'MARK-TRK-9301')->firstOrFail();
-        $this->assertSame($customer->id, $package->customer_id);
-        $this->assertSame('received_verified_china', $package->current_status);
+        foreach (['MARK-TRK-OLD', 'MARK-TRK-MID', 'MARK-TRK-NEW'] as $tracking) {
+            $package = Package::where('courier_tracking_number', $tracking)->firstOrFail();
+            $this->assertSame($customer->id, $package->customer_id);
+            $this->assertSame('received_verified_china', $package->current_status);
+        }
+    }
+
+    public function test_importer_sign_in_accepts_current_and_previous_receiver_prefixes(): void
+    {
+        $admin = User::where('role', 'company_admin')->firstOrFail();
+        $company = Company::firstOrFail();
+        $customer = Customer::firstOrFail();
+
+        $this->actingAs($admin)->put(route('company.settings.update'), [
+            'warehouse_receiver_prefix' => 'MID',
+        ])->assertSessionHasNoErrors();
+        $middleMark = $customer->currentShippingMark($company->fresh());
+
+        $this->actingAs($admin)->put(route('company.settings.update'), [
+            'warehouse_receiver_prefix' => 'DCL',
+        ])->assertSessionHasNoErrors();
+        $currentMark = $customer->currentShippingMark($company->fresh());
+        auth()->logout();
+
+        foreach ([$middleMark, $currentMark] as $mark) {
+            $this->post(route('customer.request-code'), ['phone' => $mark])
+                ->assertRedirect(route('customer.verify'))
+                ->assertSessionHasNoErrors();
+            $this->assertSame(
+                preg_replace('/\D+/', '', $customer->phone),
+                session('otp_phone'),
+            );
+        }
     }
 
     public function test_the_importer_sees_their_updates_inside_the_app(): void
@@ -151,16 +197,48 @@ class ShippingMarkTest extends TestCase
                 ->where('companies.0.warehouse_address_block', $expected));
     }
 
-    public function test_changing_company_details_does_not_silently_change_an_established_mark(): void
+    public function test_changing_the_prefix_updates_staff_and_importer_marks_without_losing_the_stable_identity(): void
     {
         $company = Company::firstOrFail();
         $customer = Customer::firstOrFail();
-        $original = $customer->shipping_mark;
+        $originalStoredMark = $customer->getRawOriginal('shipping_mark');
+        $suffix = Customer::shippingMarkSuffix($originalStoredMark);
+        $admin = User::where('role', 'company_admin')->firstOrFail();
 
-        $company->update(['warehouse_receiver_prefix' => 'NEW']);
+        $this->actingAs($admin)->put(route('company.settings.update'), [
+            'warehouse_receiver_prefix' => 'NEW',
+        ])->assertSessionHasNoErrors();
         $customer->update(['name' => 'Changed Name', 'location' => 'Tamale']);
+        $company->refresh();
 
-        $this->assertSame($original, $customer->fresh()->shipping_mark);
+        $this->assertSame($originalStoredMark, $customer->fresh()->getRawOriginal('shipping_mark'));
+        $this->assertSame('NEW'.$suffix, $customer->fresh()->currentShippingMark($company));
+        $this->assertStringContainsString('NEW'.$suffix, $company->personalizedWarehouseAddress($customer->fresh()));
+
+        $this->actingAs($admin)
+            ->get(route('customers.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('customers.data', fn ($customers) => collect($customers)
+                    ->contains(fn ($row) => $row['id'] === $customer->id && $row['shipping_mark'] === 'NEW'.$suffix)));
+
+        $package = Package::where('customer_id', $customer->id)->firstOrFail();
+        $package->update(['shipping_mark' => $originalStoredMark]);
+        $this->actingAs($admin)
+            ->get(route('packages.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('packages.data', fn ($packages) => collect($packages)
+                    ->contains(fn ($row) => $row['id'] === $package->id && $row['current_shipping_mark'] === 'NEW'.$suffix)));
+
+        auth()->logout();
+        $phone = preg_replace('/\D+/', '', $customer->phone);
+        $this->withSession(['customer_phone_digits' => $phone])
+            ->get(route('customer.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('companies.0.shipping_mark', 'NEW'.$suffix));
+
         $newCustomer = Customer::create([
             'company_id' => $company->id, 'customer_code' => 'C-9998',
             'name' => 'New Importer', 'location' => 'Tamale', 'phone' => '+233 24 555 9998',

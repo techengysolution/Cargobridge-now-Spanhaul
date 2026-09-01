@@ -230,7 +230,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                                 <div className="matched-details">
                                     <div className="matched-customer">
                                         <Avatar name={matchedPackage.customer?.name} tone="violet" />
-                                        <span><small>Customer</small><strong>{matchedPackage.customer?.name}</strong><em>{matchedPackage.customer?.customer_code}</em></span>
+                                        <span><small>Customer</small><strong>{matchedPackage.customer?.name}</strong><em>{matchedPackage.current_shipping_mark || matchedPackage.customer?.shipping_mark || matchedPackage.customer?.customer_code} · {matchedPackage.customer?.customer_code}</em></span>
                                     </div>
                                     <div><small>Supplier</small><strong>{matchedPackage.supplier || '—'}</strong></div>
                                     <div><small>Shipping method</small><MethodBadge method={matchedPackage.shipping_method} /></div>

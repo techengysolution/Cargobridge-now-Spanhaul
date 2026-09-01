@@ -84,15 +84,47 @@ class CompanySettingsController extends Controller
             'china_warehouse_contact' => ['sometimes', 'required', 'string', 'max:40'],
             'ghana_office_address' => ['nullable', 'string', 'max:1000'],
             'brand_color' => ['nullable', 'string', 'max:20'],
-            'logo_data' => ['nullable', 'string', 'max:300000'],
+            // MEDIUMTEXT safely holds this bounded payload. The browser also
+            // scales new uploads well below the limit before submitting them.
+            'logo_data' => [
+                'nullable',
+                'string',
+                'max:500000',
+                'regex:/\Adata:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=\r\n]+\z/',
+            ],
+        ], [
+            'logo_data.max' => 'The logo is still too large. Choose a smaller image and try again.',
+            'logo_data.regex' => 'Choose a PNG, JPEG, WebP or GIF image for the company logo.',
         ]);
 
+        $prefixChanged = false;
         if (isset($data['warehouse_receiver_prefix'])) {
             $data['warehouse_receiver_prefix'] = strtoupper($data['warehouse_receiver_prefix']);
+            $previousPrefix = strtoupper((string) $company->warehouse_receiver_prefix);
+            $prefixChanged = $previousPrefix !== $data['warehouse_receiver_prefix'];
+
+            if ($prefixChanged && $previousPrefix !== '') {
+                // Keep every earlier prefix as a lookup alias. Staff and
+                // importers see the new prefix immediately, while cartons
+                // labelled before this edit still match their owner.
+                $settings = (array) ($company->settings ?? []);
+                $aliases = collect((array) ($settings['warehouse_receiver_prefix_aliases'] ?? []))
+                    ->push($previousPrefix)
+                    ->map(fn (mixed $prefix): string => strtoupper(trim((string) $prefix)))
+                    ->filter()
+                    ->reject(fn (string $prefix): bool => $prefix === $data['warehouse_receiver_prefix'])
+                    ->unique()
+                    ->values()
+                    ->all();
+                $settings['warehouse_receiver_prefix_aliases'] = $aliases;
+                $data['settings'] = $settings;
+            }
         }
         $company->update($data);
 
-        return back()->with('success', 'Company details saved. Importers immediately see the personalized warehouse address and contact.');
+        return back()->with('success', $prefixChanged
+            ? 'Company details saved. Staff and importers now use the new receiver prefix; earlier carton labels remain recognised.'
+            : 'Company details saved. Importers immediately see the personalized warehouse address and contact.');
     }
 
     /**

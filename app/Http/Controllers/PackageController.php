@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Package;
 use App\Models\ShipmentBatch;
@@ -20,11 +21,13 @@ class PackageController extends Controller
 {
     public function index(Request $request): Response
     {
+        $company = $request->user()->company;
         $packages = $this->filteredPackages($request)
-            ->with(['customer:id,name,customer_code', 'warehouse:id,name,code', 'batch:id,reference'])
+            ->with(['customer:id,company_id,name,customer_code,shipping_mark', 'warehouse:id,name,code', 'batch:id,reference'])
             ->latest()
             ->paginate(20)
-            ->withQueryString();
+            ->withQueryString()
+            ->through(fn (Package $package): Package => $this->withCurrentShippingMark($package, $company));
 
         $awaitingOwner = Package::whereNull('customer_id')->where('current_status', 'received_verified_china')->count();
 
@@ -32,7 +35,7 @@ class PackageController extends Controller
             'packages' => $packages,
             'filters' => $request->only('search', 'status', 'method', 'awaiting_owner', 'from', 'to'),
             'awaitingOwner' => $awaitingOwner,
-            'customers' => Customer::where('is_active', true)->orderBy('name')->get(['id', 'name', 'customer_code']),
+            'customers' => $this->customerOptions($company),
             'batches' => ShipmentBatch::where('company_id', (int) $request->user()->company_id)->whereNotIn('status', ['closed'])->orderByDesc('id')->get(['id', 'reference']),
         ]);
     }
@@ -40,12 +43,13 @@ class PackageController extends Controller
     /** Download every package matching the visible list filters as an Excel-friendly CSV. */
     public function export(Request $request): StreamedResponse
     {
+        $company = $request->user()->company;
         $query = $this->filteredPackages($request)
-            ->with(['customer:id,name,customer_code', 'warehouse:id,name,code', 'batch:id,reference']);
+            ->with(['customer:id,company_id,name,customer_code,shipping_mark', 'warehouse:id,name,code', 'batch:id,reference']);
 
         $filename = 'spanhaul-packages-'.now()->format('Y-m-d-His').'.csv';
 
-        return response()->streamDownload(function () use ($query): void {
+        return response()->streamDownload(function () use ($query, $company): void {
             $output = fopen('php://output', 'wb');
             if ($output === false) {
                 return;
@@ -68,14 +72,18 @@ class PackageController extends Controller
                 return preg_match('/^\s*[=+\-@]/u', $value) ? "'".$value : $value;
             };
 
-            $query->orderBy('id')->chunkById(500, function ($packages) use ($output, $safe): void {
+            $query->orderBy('id')->chunkById(500, function ($packages) use ($output, $safe, $company): void {
                 foreach ($packages as $package) {
+                    $operationalMark = $package->customer
+                        ? $package->customer->currentShippingMark($company)
+                        : $package->shipping_mark;
+
                     fputcsv($output, [
                         $safe($package->internal_package_id),
                         $safe($package->courier_tracking_number),
                         $safe($package->customer?->name),
                         $safe($package->customer?->customer_code),
-                        $safe($package->shipping_mark),
+                        $safe($operationalMark),
                         $safe($package->description),
                         $safe($package->shipping_method),
                         $safe($package->current_status),
@@ -104,12 +112,28 @@ class PackageController extends Controller
     /** Keep the on-screen list, bulk actions and exported file on one filter definition. */
     private function filteredPackages(Request $request): Builder
     {
+        $search = $request->string('search')->trim()->toString();
+        $company = $request->user()->company;
+        $markSearch = $search;
+        foreach ([$company->warehouse_receiver_prefix, ...$company->warehouseReceiverPrefixAliases()] as $prefix) {
+            if ($prefix !== '' && str_starts_with(strtoupper($search), strtoupper($prefix).'(')) {
+                $markSearch = substr($search, strlen($prefix));
+                break;
+            }
+        }
+
         return Package::query()
-            ->when($request->string('search')->toString(), function ($query, $search) {
-                $query->where(function ($query) use ($search) {
+            ->when($search, function ($query) use ($search, $markSearch) {
+                $query->where(function ($query) use ($search, $markSearch) {
                     $query->where('internal_package_id', 'like', "%{$search}%")
                         ->orWhere('courier_tracking_number', 'like', "%{$search}%")
-                        ->orWhereHas('customer', fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"));
+                        ->orWhere('shipping_mark', 'like', "%{$search}%")
+                        ->orWhereHas('customer', fn ($q) => $q
+                            ->where('name', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%")
+                            ->orWhere('customer_code', 'like', "%{$search}%")
+                            ->orWhere('shipping_mark', 'like', "%{$search}%")
+                            ->when($markSearch !== $search, fn ($q) => $q->orWhere('shipping_mark', 'like', "%{$markSearch}%")));
                 });
             })
             ->when($request->string('status')->toString(), fn ($query, $status) => $query->where('current_status', $status))
@@ -135,7 +159,8 @@ class PackageController extends Controller
      */
     public function bulkAction(Request $request, PackageWorkflowService $workflow): RedirectResponse
     {
-        $companyId = (int) $request->user()->company_id;
+        $company = $request->user()->company;
+        $companyId = (int) $company->id;
 
         $data = $request->validate([
             'ids' => ['required_without_all:all_matching', 'nullable', 'array'],
@@ -151,16 +176,31 @@ class PackageController extends Controller
             'customer_id' => ['required_if:action,assign_customer', 'integer'],
         ]);
 
+        $search = trim((string) ($data['f_search'] ?? ''));
+        $markSearch = $search;
+        foreach ([$company->warehouse_receiver_prefix, ...$company->warehouseReceiverPrefixAliases()] as $prefix) {
+            if ($prefix !== '' && str_starts_with(strtoupper($search), strtoupper($prefix).'(')) {
+                $markSearch = substr($search, strlen($prefix));
+                break;
+            }
+        }
+
         $query = Package::where('company_id', $companyId);
         if (! empty($data['all_matching'])) {
             // Apply to every package matching the current filter, not just the
             // ticked page — companies receive thousands at a time.
             $query
-                ->when($data['f_search'] ?? null, function ($q, $search) {
-                    $q->where(function ($q) use ($search) {
+                ->when($search, function ($q) use ($search, $markSearch) {
+                    $q->where(function ($q) use ($search, $markSearch) {
                         $q->where('internal_package_id', 'like', "%{$search}%")
                             ->orWhere('courier_tracking_number', 'like', "%{$search}%")
-                            ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"));
+                            ->orWhere('shipping_mark', 'like', "%{$search}%")
+                            ->orWhereHas('customer', fn ($c) => $c
+                                ->where('name', 'like', "%{$search}%")
+                                ->orWhere('phone', 'like', "%{$search}%")
+                                ->orWhere('customer_code', 'like', "%{$search}%")
+                                ->orWhere('shipping_mark', 'like', "%{$search}%")
+                                ->when($markSearch !== $search, fn ($c) => $c->orWhere('shipping_mark', 'like', "%{$markSearch}%")));
                     });
                 })
                 ->when($data['f_status'] ?? null, fn ($q, $status) => $q->where('current_status', $status))
@@ -251,12 +291,42 @@ class PackageController extends Controller
 
     public function show(Request $request, Package $package): Response
     {
+        $company = $request->user()->company;
+        $package->load(['customer', 'warehouse', 'batch', 'histories', 'attachments']);
+        $this->withCurrentShippingMark($package, $company);
+
         return Inertia::render('Packages/Show', [
-            'package' => $package->load(['customer', 'warehouse', 'batch', 'histories', 'attachments']),
+            'package' => $package,
             'warehouses' => Warehouse::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'city']),
-            'customers' => Customer::where('is_active', true)->orderBy('name')->get(['id', 'name', 'customer_code']),
-            'batches' => ShipmentBatch::where('company_id', (int) $request->user()->company_id)->whereNotIn('status', ['closed'])->orderByDesc('id')->get(['id', 'reference']),
+            'customers' => $this->customerOptions($company),
+            'batches' => ShipmentBatch::where('company_id', (int) $company->id)->whereNotIn('status', ['closed'])->orderByDesc('id')->get(['id', 'reference']),
         ]);
+    }
+
+    /** Add the current operational mark without overwriting the carton audit value. */
+    private function withCurrentShippingMark(Package $package, Company $company): Package
+    {
+        if ($package->customer) {
+            $mark = $package->customer->currentShippingMark($company);
+            $package->customer->setAttribute('shipping_mark', $mark);
+            $package->setAttribute('current_shipping_mark', $mark);
+        } else {
+            $package->setAttribute('current_shipping_mark', $package->shipping_mark);
+        }
+
+        return $package;
+    }
+
+    private function customerOptions(Company $company)
+    {
+        return Customer::where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'company_id', 'name', 'customer_code', 'shipping_mark'])
+            ->map(function (Customer $customer) use ($company): Customer {
+                $customer->setAttribute('shipping_mark', $customer->currentShippingMark($company));
+
+                return $customer;
+            });
     }
 
     /**

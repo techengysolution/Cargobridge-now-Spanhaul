@@ -29,9 +29,12 @@ export default function Show({ package: pkg, warehouses = [], customers = [] }) 
 
     const assignForm = useForm({ customer_id: '', shipping_mark: pkg.shipping_mark || '' });
 
-    // The shipping mark is usually the importer's own code; typing it
-    // suggests the matching customer so staff confirm rather than search.
-    const suggested = customers.find(c => c.customer_code && c.customer_code.toLowerCase() === assignForm.data.shipping_mark.trim().toLowerCase());
+    // Typing the current shipping mark, customer code or importer name
+    // suggests the matching account so staff confirm rather than search.
+    const enteredMark = assignForm.data.shipping_mark.trim().toLowerCase();
+    const suggested = customers.find(c =>
+        [c.shipping_mark, c.customer_code, c.name].some(value => value && value.toLowerCase() === enteredMark)
+    );
 
     const assign = event => {
         event.preventDefault();
@@ -90,14 +93,14 @@ export default function Show({ package: pkg, warehouses = [], customers = [] }) 
                         <FormField label="Importer" required error={assignForm.errors.customer_id}>
                             <select value={assignForm.data.customer_id} onChange={event => assignForm.setData('customer_id', event.target.value)}>
                                 <option value="">Choose importer…</option>
-                                {customers.map(c => <option key={c.id} value={c.id}>{c.name} · {c.customer_code}</option>)}
+                                {customers.map(c => <option key={c.id} value={c.id}>{c.name} · {c.shipping_mark || c.customer_code}</option>)}
                             </select>
                         </FormField>
                     </div>
                     {suggested && (
                         <div className="assign-suggestion">
                             <UserCheck size={16} />
-                            <span>Mark <strong>{suggested.customer_code}</strong> matches <strong>{suggested.name}</strong>.</span>
+                            <span>Mark <strong>{suggested.shipping_mark || suggested.customer_code}</strong> matches <strong>{suggested.name}</strong>.</span>
                             <button type="button" className="btn btn-secondary btn-tiny" onClick={() => assignForm.setData('customer_id', String(suggested.id))}>Use {suggested.name}</button>
                         </div>
                     )}
@@ -182,7 +185,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [] }) 
                             <small>Customer</small>
                             <strong>{pkg.customer?.name || pkg.shipping_mark || 'Unidentified package'}</strong>
                             <em>{pkg.customer
-                                ? (pkg.customer.customer_code + ' · ' + (pkg.customer.phone || ''))
+                                ? ((pkg.current_shipping_mark || pkg.customer.shipping_mark || pkg.customer.customer_code) + ' · ' + pkg.customer.customer_code + ' · ' + (pkg.customer.phone || ''))
                                 : (pkg.shipping_mark ? 'Shipping mark — not found in system' : 'Awaiting customer match')}</em>
                         </span>
                     </div>

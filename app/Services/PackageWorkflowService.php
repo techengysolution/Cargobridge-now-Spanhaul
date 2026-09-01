@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\SendNotificationJob;
+use App\Models\Customer;
 use App\Models\Notification;
 use App\Models\Package;
 use App\Models\StatusHistory;
@@ -156,7 +157,7 @@ class PackageWorkflowService
      * Match an unassigned package to its importer once staff know the owner,
      * then notify that importer their cargo has been received.
      */
-    public function assignToCustomer(Package $package, \App\Models\Customer $customer): Package
+    public function assignToCustomer(Package $package, Customer $customer): Package
     {
         if ($package->company_id !== $customer->company_id) {
             throw new \InvalidArgumentException('A package can only be matched to an importer of the same company.');
@@ -168,6 +169,10 @@ class PackageWorkflowService
             $package->update([
                 'customer_id' => $customer->id,
                 'current_status' => 'received_verified_china',
+                // Preserve a mark read from the physical carton. If staff are
+                // assigning a blank record, start it with the company's
+                // current operational receiver prefix.
+                'shipping_mark' => $package->shipping_mark ?: $customer->currentShippingMark(),
             ]);
             $package->setRelation('customer', $customer);
 
@@ -205,6 +210,7 @@ class PackageWorkflowService
             ->value('internal_package_id');
 
         $sequence = $last ? ((int) Str::afterLast($last, '-')) + 1 : 1;
+
         return $prefix.str_pad((string) $sequence, 3, '0', STR_PAD_LEFT);
     }
 

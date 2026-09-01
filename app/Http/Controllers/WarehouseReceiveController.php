@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Package;
 use App\Models\Warehouse;
@@ -19,6 +20,11 @@ class WarehouseReceiveController extends Controller
     {
         $tracking = trim($request->string('tracking')->toString());
         $package = $tracking ? Package::with('customer')->where('courier_tracking_number', $tracking)->first() : null;
+        if ($package?->customer) {
+            $mark = $package->customer->currentShippingMark($request->user()->company);
+            $package->customer->setAttribute('shipping_mark', $mark);
+            $package->setAttribute('current_shipping_mark', $mark);
+        }
 
         return Inertia::render('Receive/Index', [
             'tracking' => $tracking,
@@ -49,6 +55,7 @@ class WarehouseReceiveController extends Controller
         ]);
 
         $workflow->receive($package, $data);
+
         return redirect()->route('receive.index')->with('success', "{$package->internal_package_id} received and verified. Customer updates were queued.");
     }
 
@@ -76,7 +83,8 @@ class WarehouseReceiveController extends Controller
      */
     public function bulk(Request $request, PackageWorkflowService $workflow, CustomerNotificationService $notifications): RedirectResponse
     {
-        $companyId = (int) $request->user()->company_id;
+        $company = $request->user()->company;
+        $companyId = (int) $company->id;
 
         $data = $request->validate([
             'warehouse_id' => ['required', Rule::exists('warehouses', 'id')->where('company_id', $companyId)],
@@ -117,6 +125,7 @@ class WarehouseReceiveController extends Controller
 
                 if ($package->current_status === 'package_expected') {
                     $received->push($package);
+
                     continue;
                 }
 
@@ -125,22 +134,24 @@ class WarehouseReceiveController extends Controller
                 // straight away when the mark matches a customer.
                 if (! $package->customer_id && $mark) {
                     $package->update(['shipping_mark' => $mark]);
-                    $match = $this->matchCustomer($customers, $mark);
+                    $match = $this->matchCustomer($customers, $mark, $company);
                     if ($match) {
                         $workflow->assignToCustomer($package, $match);
                         $autoAssigned->push(['tracking' => $tracking, 'customer' => $match->name]);
                     } else {
                         $marksUpdated->push(['tracking' => $tracking, 'mark' => $mark]);
                     }
+
                     continue;
                 }
 
                 $alreadyReceived->push(['tracking' => $tracking, 'status' => $package->current_status]);
+
                 continue;
             }
 
             // Not registered. Try to match by shipping mark to an importer.
-            $match = $mark ? $this->matchCustomer($customers, $mark) : null;
+            $match = $mark ? $this->matchCustomer($customers, $mark, $company) : null;
 
             if ($match) {
                 $package = $workflow->createReceivedUnassigned([
@@ -229,15 +240,14 @@ class WarehouseReceiveController extends Controller
      * (their name plus a unique number), their code, or their name as
      * written on the parcel — so match against all three.
      */
-    private function matchCustomer($customers, string $mark): ?Customer
+    private function matchCustomer($customers, string $mark, Company $company): ?Customer
     {
         $mark = trim($mark);
         if ($mark === '') {
             return null;
         }
 
-        return $customers->first(fn (Customer $customer) =>
-            strcasecmp((string) $customer->shipping_mark, $mark) === 0
+        return $customers->first(fn (Customer $customer) => $customer->matchesShippingMark($mark, $company)
             || strcasecmp((string) $customer->customer_code, $mark) === 0
             || strcasecmp((string) $customer->name, $mark) === 0
         );
@@ -260,6 +270,7 @@ class WarehouseReceiveController extends Controller
         $data['condition'] = 'unverified';
 
         $package = $workflow->createUnidentified($data);
+
         return redirect()->route('receive.index')->with('success', "Unidentified package {$package->internal_package_id} saved to the exceptions queue.");
     }
 }

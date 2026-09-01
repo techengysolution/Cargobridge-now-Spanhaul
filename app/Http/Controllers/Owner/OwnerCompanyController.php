@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
 use App\Models\Company;
+use App\Models\Customer;
 use App\Models\Package;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -172,6 +173,16 @@ class OwnerCompanyController extends Controller
             ? max(1, (int) $request->query('staff_page', 1))
             : max(1, (int) $request->query('page', 1)));
 
+        $customers = $company->customers()
+            ->withCount('packages')
+            ->latest()
+            ->paginate(15)
+            ->through(function (Customer $customer) use ($company): Customer {
+                $customer->setAttribute('shipping_mark', $customer->currentShippingMark($company));
+
+                return $customer;
+            });
+
         $response = Inertia::render('Owner/Companies/Show', [
             'company' => [
                 ...$company->loadCount(['users', 'customers', 'packages'])
@@ -187,7 +198,7 @@ class OwnerCompanyController extends Controller
                     ->count(),
             ],
             'staff' => $company->users()->orderBy('name')->paginate(15, ['*'], 'staff_page')->withQueryString(),
-            'customers' => $company->customers()->withCount('packages')->latest()->paginate(15),
+            'customers' => $customers,
             'recentPackages' => Package::withoutGlobalScopes()->where('company_id', $company->id)
                 ->with('customer:id,name')->latest()->limit(10)->get(),
             'packageMetrics' => Package::withoutGlobalScopes()->where('company_id', $company->id)

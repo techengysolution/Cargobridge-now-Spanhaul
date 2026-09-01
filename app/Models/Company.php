@@ -39,10 +39,23 @@ class Company extends Model
         return substr($prefix ?: 'WH', 0, 10);
     }
 
+    /** @return array<int, string> */
+    public function warehouseReceiverPrefixAliases(): array
+    {
+        $aliases = (array) data_get($this->settings, 'warehouse_receiver_prefix_aliases', []);
+
+        return collect($aliases)
+            ->map(fn (mixed $prefix): string => strtoupper(trim((string) $prefix)))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
     /** Build the exact warehouse block this importer sees and copies. */
     public function personalizedWarehouseAddress(Customer $customer): string
     {
-        $mark = (string) $customer->shipping_mark;
+        $mark = $customer->currentShippingMark($this);
         $address = trim((string) $this->china_warehouse_address);
 
         // Continue to support companies that previously pasted an example

@@ -356,4 +356,51 @@ class CompanySelfServiceTest extends TestCase
         $this->assertSame('#0a7d5f', $this->admin->company->refresh()->brand_color);
         $this->assertNotNull($this->admin->company->logo_data);
     }
+
+    public function test_a_logo_larger_than_mysql_text_saves_without_a_server_error(): void
+    {
+        // 120 KB reproduces the production failure against a 64-KiB TEXT
+        // column while staying comfortably inside the bounded app limit.
+        $logo = 'data:image/jpeg;base64,'.str_repeat('A', 120000);
+
+        $this->actingAs($this->admin)->put(route('company.settings.update'), [
+            'brand_color' => '#123456',
+            'logo_data' => $logo,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame($logo, $this->company->fresh()->logo_data);
+    }
+
+    public function test_saving_only_an_address_does_not_replace_or_remove_the_existing_logo(): void
+    {
+        $logo = 'data:image/jpeg;base64,'.str_repeat('A', 90000);
+        $this->company->update(['logo_data' => $logo]);
+
+        $this->actingAs($this->admin)->put(route('company.settings.update'), [
+            'china_warehouse_address' => 'Address-only update, Guangzhou',
+            'warehouse_receiver_prefix' => 'DCL',
+            'china_warehouse_contact' => '+86 138 1000 2000',
+            'ghana_office_address' => 'Accra office',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->company->refresh();
+        $this->assertSame('Address-only update, Guangzhou', $this->company->china_warehouse_address);
+        $this->assertSame($logo, $this->company->logo_data);
+    }
+
+    public function test_an_unbounded_or_invalid_logo_is_rejected_without_losing_the_saved_logo(): void
+    {
+        $original = 'data:image/png;base64,AAAA';
+        $this->company->update(['logo_data' => $original]);
+
+        $this->actingAs($this->admin)->put(route('company.settings.update'), [
+            'logo_data' => 'data:image/jpeg;base64,'.str_repeat('A', 500001),
+        ])->assertSessionHasErrors('logo_data');
+        $this->assertSame($original, $this->company->fresh()->logo_data);
+
+        $this->actingAs($this->admin)->put(route('company.settings.update'), [
+            'logo_data' => 'not-an-image',
+        ])->assertSessionHasErrors('logo_data');
+        $this->assertSame($original, $this->company->fresh()->logo_data);
+    }
 }

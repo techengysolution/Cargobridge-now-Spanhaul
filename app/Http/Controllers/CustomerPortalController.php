@@ -277,7 +277,7 @@ class CustomerPortalController extends Controller
                 'company_id' => $customer->company_id,
                 'name' => $customer->company->name,
                 'customer_code' => $customer->customer_code,
-                'shipping_mark' => $customer->shipping_mark,
+                'shipping_mark' => $customer->currentShippingMark($customer->company),
                 'location' => $customer->location,
                 'warehouse_receiver_prefix' => $customer->company->warehouse_receiver_prefix,
                 'china_warehouse_contact' => $customer->company->china_warehouse_contact,
@@ -451,11 +451,35 @@ class CustomerPortalController extends Controller
             return $this->digits($trimmed);
         }
 
+        // The mark originally stored on the importer remains a fast exact
+        // lookup for labels that are already in circulation.
         $customer = Customer::withoutGlobalScopes()
             ->whereRaw('UPPER(shipping_mark) = ?', [strtoupper($trimmed)])
             ->first();
+        if ($customer) {
+            return $this->digits((string) $customer->phone);
+        }
 
-        return $customer ? $this->digits((string) $customer->phone) : null;
+        // A current or intermediate receiver prefix is projected over the
+        // same stable parenthesised identity. Resolve only an unambiguous
+        // phone so a coincidentally identical suffix at two companies cannot
+        // select the wrong importer account.
+        $suffix = Customer::shippingMarkSuffix($trimmed);
+        if ($suffix === null) {
+            return null;
+        }
+
+        $phones = Customer::withoutGlobalScopes()
+            ->with('company')
+            ->where('shipping_mark', 'like', '%'.$suffix)
+            ->get()
+            ->filter(fn (Customer $candidate): bool => $candidate->matchesShippingMark($trimmed, $candidate->company))
+            ->map(fn (Customer $candidate): string => $this->digits((string) $candidate->phone))
+            ->filter()
+            ->unique()
+            ->values();
+
+        return $phones->count() === 1 ? $phones->first() : null;
     }
 
     /** WhatsApp only becomes the channel once it is switched on AND configured. */
@@ -478,7 +502,12 @@ class CustomerPortalController extends Controller
         ]);
         $customer = $customers->firstWhere('id', (int) $data['customer_id']);
         $request->validate(['courier_tracking_number' => [Rule::unique('packages')->where('company_id', $customer->company_id)]]);
-        $workflow->createExpected([...$data, 'company_id' => $customer->company_id, 'quantity_unit' => 'cartons']);
+        $workflow->createExpected([
+            ...$data,
+            'company_id' => $customer->company_id,
+            'shipping_mark' => $customer->currentShippingMark($customer->company),
+            'quantity_unit' => 'cartons',
+        ]);
 
         return back()->with('success', 'Expected package registered. You will receive an update after warehouse verification.');
     }

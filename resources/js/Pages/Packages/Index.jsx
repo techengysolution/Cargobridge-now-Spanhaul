@@ -175,7 +175,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                         <span className="bulk-sep" />
                         <select value={bulkCustomer} onChange={event => setBulkCustomer(event.target.value)} aria-label="Importer">
                             <option value="">Assign to importer…</option>
-                            {customers.map(c => <option key={c.id} value={c.id}>{c.name} · {c.customer_code}</option>)}
+                            {customers.map(c => <option key={c.id} value={c.id}>{c.name} · {c.shipping_mark || c.customer_code}</option>)}
                         </select>
                         <button type="button" className="btn btn-secondary btn-tiny" disabled={!bulkCustomer} onClick={() => runBulk('assign_customer', { customer_id: bulkCustomer })}>Assign selected</button>
                         <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setNewShipment(true)}><Plane size={14} />New shipment from selected</button>
@@ -200,7 +200,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                                             <Avatar name={pkg.customer?.name || pkg.shipping_mark || 'Unidentified'} tone={i % 2 ? 'blue' : 'violet'} size="sm" />
                                             <span>
                                                 <strong>{pkg.customer?.name || pkg.shipping_mark || 'Unidentified'}</strong>
-                                                <small>{pkg.customer?.customer_code || (pkg.shipping_mark ? 'Shipping mark — not in system' : 'No mark')}</small>
+                                                <small>{pkg.customer ? `${pkg.current_shipping_mark || pkg.customer.shipping_mark || pkg.customer.customer_code} · ${pkg.customer.customer_code}` : (pkg.shipping_mark ? 'Shipping mark — not in system' : 'No mark')}</small>
                                             </span>
                                             {!pkg.customer && <span className={`needs-owner${pkg.shipping_mark ? ' not-in-system' : ''}`}>{pkg.shipping_mark ? 'Not in system' : 'Needs owner'}</span>}
                                         </div>
@@ -245,9 +245,10 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
 function AssignModal({ pkg, customers, onClose }) {
     const form = useForm({ customer_id: '', shipping_mark: pkg.shipping_mark || '' });
 
+    const enteredMark = form.data.shipping_mark.trim().toLowerCase();
     const suggested = customers.find(c =>
-        c.customer_code && c.customer_code.toLowerCase() === form.data.shipping_mark.trim().toLowerCase()
-    ) || customers.find(c => c.name && c.name.toLowerCase() === form.data.shipping_mark.trim().toLowerCase());
+        [c.shipping_mark, c.customer_code, c.name].some(value => value && value.toLowerCase() === enteredMark)
+    );
 
     const submit = event => {
         event.preventDefault();
@@ -275,7 +276,7 @@ function AssignModal({ pkg, customers, onClose }) {
                         <FormField label="Importer" required error={form.errors.customer_id}>
                             <select value={form.data.customer_id} onChange={event => form.setData('customer_id', event.target.value)}>
                                 <option value="">Choose importer…</option>
-                                {customers.map(c => <option key={c.id} value={c.id}>{c.name} · {c.customer_code}</option>)}
+                                {customers.map(c => <option key={c.id} value={c.id}>{c.name} · {c.shipping_mark || c.customer_code}</option>)}
                             </select>
                         </FormField>
                     </div>

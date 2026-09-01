@@ -5,32 +5,97 @@ import { PageHeading } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
 
+const LOGO_TARGET_LENGTH = 280000;
+const LOGO_MAX_SOURCE_BYTES = 10 * 1024 * 1024;
+
+function optimiseLogo(file) {
+    return new Promise((resolve, reject) => {
+        if (!file.type.startsWith('image/')) {
+            reject(new Error('Choose a PNG, JPEG, WebP or GIF image.'));
+            return;
+        }
+        if (file.size > LOGO_MAX_SOURCE_BYTES) {
+            reject(new Error('Choose an image smaller than 10 MB.'));
+            return;
+        }
+
+        const image = new Image();
+        const objectUrl = URL.createObjectURL(file);
+        image.onload = () => {
+            try {
+                let maximumSide = 900;
+                let quality = 0.86;
+                let encoded = '';
+
+                for (let attempt = 0; attempt < 9; attempt += 1) {
+                    const scale = Math.min(1, maximumSide / Math.max(image.naturalWidth, image.naturalHeight));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+                    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+                    const context = canvas.getContext('2d');
+                    context.clearRect(0, 0, canvas.width, canvas.height);
+                    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+                    // WebP preserves transparent logo backgrounds while keeping
+                    // the base64 payload small. Unsupported browsers fall back
+                    // to PNG automatically and the size loop still applies.
+                    encoded = canvas.toDataURL('image/webp', quality);
+                    if (encoded.length <= LOGO_TARGET_LENGTH) break;
+                    maximumSide = Math.max(180, Math.round(maximumSide * 0.8));
+                    quality = Math.max(0.5, quality - 0.07);
+                }
+
+                if (encoded.length > 500000) {
+                    reject(new Error('This image could not be reduced enough. Choose a simpler or smaller logo.'));
+                } else {
+                    resolve(encoded);
+                }
+            } catch {
+                reject(new Error('This image could not be prepared. Choose another logo file.'));
+            } finally {
+                URL.revokeObjectURL(objectUrl);
+            }
+        };
+        image.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            reject(new Error('This image could not be opened. Choose another logo file.'));
+        };
+        image.src = objectUrl;
+    });
+}
+
 export default function Company({ company, warehouses = [], inviteUrl, paystack = { enabled: false, mode: 'disabled', banks: [] } }) {
     const [addingWarehouse, setAddingWarehouse] = useState(false);
 
-    const form = useForm({
+    // Each panel submits only the fields it owns. In particular, saving an
+    // address or phone number never resends the base64 logo payload.
+    const addressForm = useForm({
+        china_warehouse_address: company.china_warehouse_address || '',
+        warehouse_receiver_prefix: company.warehouse_receiver_prefix || '',
+        china_warehouse_contact: company.china_warehouse_contact || '',
+        ghana_office_address: company.ghana_office_address || '',
+    });
+    const contactForm = useForm({
         contact_name: company.contact_name || '',
         contact_email: company.contact_email || '',
         contact_phone: company.contact_phone || '',
         support_email: company.support_email || '',
         support_phone: company.support_phone || '',
-        china_warehouse_address: company.china_warehouse_address || '',
-        warehouse_receiver_prefix: company.warehouse_receiver_prefix || '',
-        china_warehouse_contact: company.china_warehouse_contact || '',
-        ghana_office_address: company.ghana_office_address || '',
+    });
+    const brandingForm = useForm({
         brand_color: company.brand_color || '#2563eb',
         logo_data: company.logo_data || '',
     });
+    const [logoProcessing, setLogoProcessing] = useState(false);
 
     const [copied, setCopied] = useState(false);
     const importerInviteUrl = inviteUrl || route('customer.join', company.id);
     const inviteMessage = `Join ${company.name} on Spanhaul. Create your secure importer account here: ${importerInviteUrl}`;
     const whatsappInviteUrl = `https://wa.me/?text=${encodeURIComponent(inviteMessage)}`;
-    const sampleMark = `${(form.data.warehouse_receiver_prefix || 'WH').toUpperCase()}(AMA-ACCRA-001)`;
+    const sampleMark = `${(addressForm.data.warehouse_receiver_prefix || 'WH').toUpperCase()}(AMA-ACCRA-001)`;
     const sampleAddressBlock = [
         `Mark: ${sampleMark}`,
-        form.data.china_warehouse_contact ? `Contact: ${form.data.china_warehouse_contact}` : 'Contact: Add the China warehouse contact number',
-        form.data.china_warehouse_address ? `Address: ${form.data.china_warehouse_address}` : 'Address: Add the physical China warehouse address',
+        addressForm.data.china_warehouse_contact ? `Contact: ${addressForm.data.china_warehouse_contact}` : 'Contact: Add the China warehouse contact number',
+        addressForm.data.china_warehouse_address ? `Address: ${addressForm.data.china_warehouse_address}` : 'Address: Add the physical China warehouse address',
         '',
         sampleMark,
     ].join('\n');
@@ -49,12 +114,20 @@ export default function Company({ company, warehouses = [], inviteUrl, paystack 
             done();
         } catch { done(); }
     };
-    const onLogoFile = event => {
+    const onLogoFile = async event => {
         const file = event.target.files?.[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => form.setData('logo_data', String(reader.result));
-        reader.readAsDataURL(file);
+
+        brandingForm.clearErrors('logo_data');
+        setLogoProcessing(true);
+        try {
+            brandingForm.setData('logo_data', await optimiseLogo(file));
+        } catch (error) {
+            brandingForm.setError('logo_data', error.message || 'Choose another logo file.');
+            event.target.value = '';
+        } finally {
+            setLogoProcessing(false);
+        }
     };
 
     const warehouseForm = useForm({ name: '', city: '', country_code: 'CN', address: '', timezone: 'Asia/Shanghai' });
@@ -65,7 +138,9 @@ export default function Company({ company, warehouses = [], inviteUrl, paystack 
         confirm_account: false,
     });
 
-    const save = event => { event.preventDefault(); form.put(route('company.settings.update')); };
+    const saveAddress = event => { event.preventDefault(); addressForm.put(route('company.settings.update'), { preserveScroll: true }); };
+    const saveContact = event => { event.preventDefault(); contactForm.put(route('company.settings.update'), { preserveScroll: true }); };
+    const saveBranding = event => { event.preventDefault(); brandingForm.put(route('company.settings.update'), { preserveScroll: true }); };
     const addWarehouse = event => {
         event.preventDefault();
         warehouseForm.post(route('company.warehouses.store'), { onSuccess: () => { setAddingWarehouse(false); warehouseForm.reset(); } });
@@ -82,37 +157,37 @@ export default function Company({ company, warehouses = [], inviteUrl, paystack 
             />
 
             <div className="settings-columns">
-                <form className="panel settings-card" onSubmit={save}>
+                <form className="panel settings-card" onSubmit={saveAddress}>
                     <div className="panel-head border-head">
                         <div><h2>Personalized China warehouse address</h2><p>Enter each part once. Spanhaul inserts every importer's own mark automatically.</p></div>
                         <MapPin size={19} />
                     </div>
 
                     <div className="form-grid">
-                        <FormField label="Warehouse receiver prefix" required error={form.errors.warehouse_receiver_prefix} hint="2–10 letters or numbers, such as DCL.">
+                        <FormField label="Warehouse receiver prefix" required error={addressForm.errors.warehouse_receiver_prefix} hint="2–10 letters or numbers, such as DCL.">
                             <input
                                 required
-                                value={form.data.warehouse_receiver_prefix}
-                                onChange={event => form.setData('warehouse_receiver_prefix', event.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10))}
+                                value={addressForm.data.warehouse_receiver_prefix}
+                                onChange={event => addressForm.setData('warehouse_receiver_prefix', event.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10))}
                                 placeholder="DCL"
                                 maxLength={10}
                             />
                         </FormField>
-                        <FormField label="China warehouse contact number" required error={form.errors.china_warehouse_contact}>
+                        <FormField label="China warehouse contact number" required error={addressForm.errors.china_warehouse_contact}>
                             <input
                                 required
-                                value={form.data.china_warehouse_contact}
-                                onChange={event => form.setData('china_warehouse_contact', event.target.value)}
+                                value={addressForm.data.china_warehouse_contact}
+                                onChange={event => addressForm.setData('china_warehouse_contact', event.target.value)}
                                 placeholder="e.g. +86 138 0000 0000"
                                 inputMode="tel"
                             />
                         </FormField>
-                        <FormField label="Physical China warehouse address" required error={form.errors.china_warehouse_address} hint="Enter only the physical address. Do not type a name placeholder." className="span-2">
+                        <FormField label="Physical China warehouse address" required error={addressForm.errors.china_warehouse_address} hint="Enter only the physical address. Do not type a name placeholder." className="span-2">
                             <textarea
                                 required
                                 rows={4}
-                                value={form.data.china_warehouse_address}
-                                onChange={event => form.setData('china_warehouse_address', event.target.value)}
+                                value={addressForm.data.china_warehouse_address}
+                                onChange={event => addressForm.setData('china_warehouse_address', event.target.value)}
                                 placeholder={'Room or building\nStreet and district\nCity, province, China\nPostal code'}
                             />
                         </FormField>
@@ -120,19 +195,19 @@ export default function Company({ company, warehouses = [], inviteUrl, paystack 
                             <strong>Importer preview</strong>
                             <small>Each importer sees and copies this exact structure with their own name, location and unique number.</small>
                             <pre>{sampleAddressBlock}</pre>
-                            <p>Changing the prefix affects new importer marks only. Existing marks remain unchanged so labels already on cartons stay valid.</p>
+                            <p>Changing the prefix updates the shipping marks shown and used by staff and importers immediately. Labels printed with an earlier prefix remain recognised.</p>
                         </div>
-                        <FormField label="Ghana office address" error={form.errors.ghana_office_address} className="span-2">
+                        <FormField label="Ghana office address" error={addressForm.errors.ghana_office_address} className="span-2">
                             <textarea
                                 rows={3}
-                                value={form.data.ghana_office_address}
-                                onChange={event => form.setData('ghana_office_address', event.target.value)}
+                                value={addressForm.data.ghana_office_address}
+                                onChange={event => addressForm.setData('ghana_office_address', event.target.value)}
                                 placeholder="Where importers collect their goods in Ghana"
                             />
                         </FormField>
                     </div>
 
-                    {(!form.data.china_warehouse_address || !form.data.china_warehouse_contact || !form.data.warehouse_receiver_prefix) && (
+                    {(!addressForm.data.china_warehouse_address || !addressForm.data.china_warehouse_contact || !addressForm.data.warehouse_receiver_prefix) && (
                         <div className="settings-warning">
                             <strong>Complete the China warehouse details</strong>
                             <p>The importer copy block needs a receiver prefix, warehouse contact number and physical address.</p>
@@ -140,57 +215,57 @@ export default function Company({ company, warehouses = [], inviteUrl, paystack 
                     )}
 
                     <div className="form-actions">
-                        <button type="submit" className="btn btn-primary" disabled={form.processing}>
-                            <CheckCircle2 size={17} /> {form.processing ? 'Saving…' : 'Save company details'}
+                        <button type="submit" className="btn btn-primary" disabled={addressForm.processing}>
+                            <CheckCircle2 size={17} /> {addressForm.processing ? 'Saving…' : 'Save warehouse details'}
                         </button>
                     </div>
                 </form>
 
-                <form className="panel settings-card" onSubmit={save}>
+                <form className="panel settings-card" onSubmit={saveContact}>
                     <div className="panel-head border-head">
                         <div><h2>Contact details</h2><p>Shown to importers on their tracking pages when they need help.</p></div>
                         <Phone size={19} />
                     </div>
 
                     <div className="form-grid">
-                        <FormField label="Contact name" error={form.errors.contact_name}>
-                            <input value={form.data.contact_name} onChange={event => form.setData('contact_name', event.target.value)} />
+                        <FormField label="Contact name" error={contactForm.errors.contact_name}>
+                            <input value={contactForm.data.contact_name} onChange={event => contactForm.setData('contact_name', event.target.value)} />
                         </FormField>
-                        <FormField label="Contact phone" error={form.errors.contact_phone}>
-                            <input value={form.data.contact_phone} onChange={event => form.setData('contact_phone', event.target.value)} />
+                        <FormField label="Contact phone" error={contactForm.errors.contact_phone}>
+                            <input value={contactForm.data.contact_phone} onChange={event => contactForm.setData('contact_phone', event.target.value)} />
                         </FormField>
-                        <FormField label="Contact email" error={form.errors.contact_email}>
-                            <input type="email" value={form.data.contact_email} onChange={event => form.setData('contact_email', event.target.value)} />
+                        <FormField label="Contact email" error={contactForm.errors.contact_email}>
+                            <input type="email" value={contactForm.data.contact_email} onChange={event => contactForm.setData('contact_email', event.target.value)} />
                         </FormField>
-                        <FormField label="Support phone (shown to importers)" error={form.errors.support_phone}>
-                            <input value={form.data.support_phone} onChange={event => form.setData('support_phone', event.target.value)} />
+                        <FormField label="Support phone (shown to importers)" error={contactForm.errors.support_phone}>
+                            <input value={contactForm.data.support_phone} onChange={event => contactForm.setData('support_phone', event.target.value)} />
                         </FormField>
-                        <FormField label="Support email (shown to importers)" error={form.errors.support_email} className="span-2">
-                            <input type="email" value={form.data.support_email} onChange={event => form.setData('support_email', event.target.value)} />
+                        <FormField label="Support email (shown to importers)" error={contactForm.errors.support_email} className="span-2">
+                            <input type="email" value={contactForm.data.support_email} onChange={event => contactForm.setData('support_email', event.target.value)} />
                         </FormField>
                     </div>
                     <div className="form-actions">
-                        <button type="submit" className="btn btn-primary" disabled={form.processing}>
-                            <CheckCircle2 size={17} /> {form.processing ? 'Saving…' : 'Save contact details'}
+                        <button type="submit" className="btn btn-primary" disabled={contactForm.processing}>
+                            <CheckCircle2 size={17} /> {contactForm.processing ? 'Saving…' : 'Save contact details'}
                         </button>
                     </div>
                 </form>
             </div>
 
-            <form className="panel settings-card" onSubmit={save}>
+            <form className="panel settings-card" onSubmit={saveBranding}>
                 <div className="panel-head border-head">
                     <div><h2>Your branding & importer invite</h2><p>Your logo and colour appear to your importers; share one invite link to onboard them.</p></div>
                 </div>
                 <div className="form-grid" style={{ padding: '18px 20px 0' }}>
-                    <FormField label="Company logo">
-                        <input type="file" accept="image/*" onChange={onLogoFile} />
+                    <FormField label="Company logo" error={brandingForm.errors.logo_data} hint={logoProcessing ? 'Preparing a compact logo…' : 'PNG, JPEG, WebP or GIF. Large images are reduced before upload.'}>
+                        <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={onLogoFile} disabled={logoProcessing} />
                     </FormField>
                     <FormField label="Brand colour">
-                        <input type="color" value={form.data.brand_color} onChange={event => form.setData('brand_color', event.target.value)} style={{ height: 42, width: '100%', border: '1px solid var(--line-strong)', borderRadius: 8, background: '#fff' }} />
+                        <input type="color" value={brandingForm.data.brand_color} onChange={event => brandingForm.setData('brand_color', event.target.value)} style={{ height: 42, width: '100%', border: '1px solid var(--line-strong)', borderRadius: 8, background: '#fff' }} />
                     </FormField>
                     <div className="span-2 brand-chip" style={{ padding: '0 0 6px' }}>
-                        {form.data.logo_data ? <img className="company-logo-sm" src={form.data.logo_data} alt="logo preview" /> : <span className="join-logo-fallback" style={{ background: form.data.brand_color, width: 34, height: 34, fontSize: 13 }}>{company.name.split(' ').map(w => w[0]).slice(0,2).join('')}</span>}
-                        <strong style={{ color: form.data.brand_color }}>{company.name}</strong>
+                        {brandingForm.data.logo_data ? <img className="company-logo-sm" src={brandingForm.data.logo_data} alt="logo preview" /> : <span className="join-logo-fallback" style={{ background: brandingForm.data.brand_color, width: 34, height: 34, fontSize: 13 }}>{company.name.split(' ').map(w => w[0]).slice(0,2).join('')}</span>}
+                        <strong style={{ color: brandingForm.data.brand_color }}>{company.name}</strong>
                     </div>
                     <FormField label="Importer invite link" className="span-2">
                         <div className="invite-link-control">
@@ -202,8 +277,8 @@ export default function Company({ company, warehouses = [], inviteUrl, paystack 
                     </FormField>
                 </div>
                 <div className="form-actions">
-                    <button type="submit" className="btn btn-primary" disabled={form.processing}>
-                        <CheckCircle2 size={17} /> {form.processing ? 'Saving…' : 'Save branding'}
+                    <button type="submit" className="btn btn-primary" disabled={brandingForm.processing || logoProcessing}>
+                        <CheckCircle2 size={17} /> {logoProcessing ? 'Preparing logo…' : (brandingForm.processing ? 'Saving…' : 'Save branding')}
                     </button>
                 </div>
             </form>

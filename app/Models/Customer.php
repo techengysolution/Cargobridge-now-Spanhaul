@@ -49,8 +49,7 @@ class Customer extends Model
         $prefix = Schema::hasColumn('companies', 'warehouse_receiver_prefix')
             ? (string) $company?->warehouse_receiver_prefix
             : Company::defaultWarehousePrefix((string) $company?->name);
-        $prefix = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', Str::ascii($prefix)));
-        $prefix = substr($prefix ?: 'WH', 0, 10);
+        $prefix = static::normaliseReceiverPrefix($prefix);
 
         $firstName = static::firstNameSegment($name);
         $place = static::markSegment((string) $location, 'GHANA', 30);
@@ -67,9 +66,80 @@ class Customer extends Model
         return $mark;
     }
 
+    /**
+     * Return the mark staff and importers should use now.
+     *
+     * The parenthesised importer identity is deliberately stable so changing
+     * a company setting cannot detach cargo already in transit. Only the
+     * receiver prefix is projected from the company's current setting.
+     */
+    public function currentShippingMark(?Company $company = null): string
+    {
+        $stored = trim((string) $this->getRawOriginal('shipping_mark'));
+        $suffix = static::shippingMarkSuffix($stored);
+        if ($stored === '' || $suffix === null) {
+            return $stored;
+        }
+
+        $company ??= $this->company;
+        $prefix = static::normaliseReceiverPrefix((string) $company?->warehouse_receiver_prefix);
+
+        return $prefix.$suffix;
+    }
+
+    /**
+     * All marks that may still be printed on a carton for this importer.
+     * Previous prefixes are kept as aliases when a company changes settings,
+     * so receiving and sign-in continue to recognise labels already in use.
+     *
+     * @return array<int, string>
+     */
+    public function acceptedShippingMarks(?Company $company = null): array
+    {
+        $stored = trim((string) $this->getRawOriginal('shipping_mark'));
+        $suffix = static::shippingMarkSuffix($stored);
+        if ($stored === '' || $suffix === null) {
+            return $stored === '' ? [] : [$stored];
+        }
+
+        $company ??= $this->company;
+        $prefixes = [
+            (string) $company?->warehouse_receiver_prefix,
+            ...($company?->warehouseReceiverPrefixAliases() ?? []),
+        ];
+
+        return collect([$stored, ...array_map(
+            fn (string $prefix): string => static::normaliseReceiverPrefix($prefix).$suffix,
+            $prefixes,
+        )])->filter()->unique(fn (string $mark): string => strtoupper($mark))->values()->all();
+    }
+
+    public function matchesShippingMark(string $mark, ?Company $company = null): bool
+    {
+        $mark = trim($mark);
+
+        return $mark !== '' && collect($this->acceptedShippingMarks($company))
+            ->contains(fn (string $candidate): bool => strcasecmp($candidate, $mark) === 0);
+    }
+
+    /** The stable parenthesised identity, useful when searching a new prefix. */
+    public static function shippingMarkSuffix(string $mark): ?string
+    {
+        return preg_match('/(\(.+\))$/u', trim($mark), $matches) === 1
+            ? $matches[1]
+            : null;
+    }
+
     public function firstNameForMark(): string
     {
         return static::firstNameSegment((string) $this->name);
+    }
+
+    private static function normaliseReceiverPrefix(string $prefix): string
+    {
+        $prefix = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', Str::ascii($prefix)));
+
+        return substr($prefix ?: 'WH', 0, 10);
     }
 
     private static function firstNameSegment(string $name): string

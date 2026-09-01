@@ -250,6 +250,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .matched-details { padding-top: 15px; display: grid; grid-template-columns: 1.5fr 1.3fr .7fr .65fr; gap: 16px; }.matched-details > div { min-width: 0; display: flex; flex-direction: column; }.matched-details small { color: #7e8999; font-size: 8px; margin-bottom: 5px; }.matched-details strong { font-size: 9.5px; }.matched-customer { flex-direction: row !important; gap: 8px; align-items: center; }.matched-customer > span { display: flex; flex-direction: column; }.matched-customer small { margin-bottom: 3px; }.matched-customer em { color: #8a95a4; font-size: 8px; font-style: normal; margin-top: 3px; }
 .verification-card { padding: 18px; }.section-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }.section-title > div { display: flex; align-items: center; gap: 9px; }.section-title > div > span { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; background: var(--blue); color: #fff; font-size: 9px; font-weight: 800; }.section-title h2 { margin: 0; font-size: 14px; }.section-title small { color: #8591a2; font-size: 8px; }
 .form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }.form-grid label, .notes-field { min-width: 0; display: flex; flex-direction: column; gap: 6px; }.form-grid label > span, .notes-field > span, .field-label { color: #526075; font-size: 9.5px; font-weight: 700; }.form-grid label > span b, .notes-field > span b, .field-label b { color: var(--red); }.form-grid input, .form-grid select, .form-grid textarea, .notes-field textarea { width: 100%; height: 40px; padding: 0 10px; border: 1px solid #d9e0e8; border-radius: 7px; background: #fff; outline: 0; font-size: 11px; }.form-grid textarea { padding-top: 10px; height: 75px; resize: vertical; }.span-2 { grid-column: span 2; }
+.form-hint { color: var(--muted); font-size: 10.5px; line-height: 1.45; }
 .measurement-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }.input-with-unit { height: 40px; display: flex; align-items: center; gap: 7px; border: 1px solid #d9e0e8; border-radius: 7px; padding-left: 9px; background: #fff; }.input-with-unit:focus-within { border-color: #8faeea; box-shadow: 0 0 0 3px rgba(37,99,235,.07); }.input-with-unit svg { color: #8894a4; }.input-with-unit input { min-width: 0; flex: 1; height: 38px; border: 0; outline: 0; padding: 0; }.input-with-unit b { height: 38px; display: flex; align-items: center; padding: 0 9px; border-left: 1px solid #e1e6ec; color: #7d899a; font-size: 8px; font-weight: 700; }.scale-glyph { color: #718096; font-size: 9px; font-weight: 800; }
 .condition-block { margin-top: 16px; }.condition-options { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; margin-top: 8px; }.condition-options button { min-height: 39px; display: flex; align-items: center; gap: 7px; border: 1px solid #d9e0e8; background: #fff; border-radius: 7px; color: #667386; text-align: left; padding: 7px 9px; font-size: 9px; font-weight: 650; }.condition-options button > span { width: 16px; height: 16px; border: 1px solid #cbd3dd; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; }.condition-options button.selected { border-color: #73af95; color: #087653; background: #f0faf6; }.condition-options button.selected > span { border-color: var(--green); background: var(--green); color: white; }
 .photo-grid { margin: 16px 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }.drop-zone { min-height: 67px; border: 1px dashed #b9c5d4; border-radius: 8px; background: #fafbfc; display: flex; align-items: center; gap: 10px; padding: 12px; color: #708095; text-align: left; }.drop-zone:hover { border-color: #7196e3; background: #f7f9ff; }.drop-zone > span { display: flex; flex: 1; flex-direction: column; }.drop-zone strong { color: #4a586d; font-size: 9.5px; }.drop-zone small { font-size: 8px; color: #909aa9; margin-top: 3px; }.notes-field textarea { height: 62px; padding: 9px 10px; resize: vertical; }.notes-field em { margin-left: 4px; color: #98a1af; font-style: normal; font-weight: 500; }
@@ -605,6 +606,19 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .customer-warehouse-row p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-2, #40506a); white-space: pre-line; }
 .customer-warehouse-row small { font-size: 11.5px; color: var(--muted); }
 
+.customer-warehouse-row .customer-address-block {
+  width: 100%;
+  margin: 8px 0;
+  padding: 13px 14px;
+  border: 1px solid #dbe4f1;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #172033;
+  font: 600 13px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .customer-warehouse-row button {
   height: 34px;
   padding: 0 14px;
@@ -639,6 +653,30 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 
 .settings-warning strong { display: block; font-size: 12.5px; color: #8a6106; margin-bottom: 3px; }
 .settings-warning p { margin: 0; font-size: 12px; color: #8a6106; line-height: 1.5; }
+
+.personalized-address-preview {
+  padding: 14px;
+  border: 1px solid #d8e2f0;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+.personalized-address-preview > strong,
+.personalized-address-preview > small { display: block; }
+.personalized-address-preview > strong { color: var(--ink); font-size: 13px; }
+.personalized-address-preview > small { margin-top: 3px; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+.personalized-address-preview pre {
+  margin: 11px 0 8px;
+  padding: 12px;
+  border-radius: 7px;
+  background: #fff;
+  color: #172033;
+  font: 600 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.personalized-address-preview p { margin: 0; color: #74520a; font-size: 11px; line-height: 1.5; }
+.invite-link-control .btn-whatsapp { border-color: #128c58; background: #128c58; color: #fff; text-decoration: none; }
+.invite-link-control .btn-whatsapp:hover { background: #0c7548; }
 
 .settings-inline-form { padding: 18px 20px 0; border-top: 1px solid var(--line); margin-top: 14px; }
 

@@ -38,7 +38,7 @@ class CustomerAccessModelsTest extends TestCase
     private function joinAs(string $name, string $phone, Company $company): Customer
     {
         $this->post(route('customer.join.store', $company), [
-            'name' => $name, 'phone' => $phone, 'pin' => '4821', 'pin_confirmation' => '4821',
+            'name' => $name, 'location' => 'Accra', 'phone' => $phone, 'pin' => '4821', 'pin_confirmation' => '4821',
         ])->assertSessionHasNoErrors();
 
         return Customer::withoutGlobalScopes()
@@ -71,7 +71,7 @@ class CustomerAccessModelsTest extends TestCase
 
         // She opens the second company's invite link while already "having the app".
         $this->post(route('customer.join.store', $second), [
-            'phone' => '+233 24 000 8002', 'pin' => '4821',
+            'location' => 'Tema', 'phone' => '+233 24 000 8002', 'pin' => '4821',
         ])->assertRedirect(route('customer.dashboard'));
 
         $this->assertSame(
@@ -81,6 +81,10 @@ class CustomerAccessModelsTest extends TestCase
                 ->where('phone', '+233 24 000 8002')
                 ->firstOrFail()->company_id
         );
+        $this->assertSame('Accra', Customer::withoutGlobalScopes()
+            ->where('company_id', $second->id)
+            ->where('phone', '+233 24 000 8002')
+            ->firstOrFail()->location);
 
         // And she is signed in, straight into the portal.
         $this->get(route('customer.dashboard'))->assertOk()
@@ -94,10 +98,28 @@ class CustomerAccessModelsTest extends TestCase
         $this->joinAs('Ama Safe', '+233 24 000 8003', $first);
 
         $this->post(route('customer.join.store', $second), [
-            'phone' => '+233 24 000 8003', 'pin' => '0000',
+            'location' => 'Tema', 'phone' => '+233 24 000 8003', 'pin' => '0000',
         ])->assertSessionHasErrors('pin');
 
         $this->assertDatabaseMissing('customers', ['company_id' => $second->id, 'phone' => '+233 24 000 8003']);
+    }
+
+    public function test_a_legacy_account_without_a_pin_cannot_be_claimed_through_another_invite(): void
+    {
+        $first = Company::firstOrFail();
+        $second = $this->secondCompany();
+        Customer::withoutGlobalScopes()->create([
+            'company_id' => $first->id, 'customer_code' => 'C-8099',
+            'name' => 'Legacy Importer', 'location' => 'Accra', 'phone' => '+233 24 000 8099',
+            'communication_consent' => true, 'consent_recorded_at' => now(), 'is_active' => true,
+        ]);
+
+        $this->post(route('customer.join.store', $second), [
+            'name' => 'Attacker Name', 'location' => 'Tema', 'phone' => '+233 24 000 8099',
+            'pin' => '4821', 'pin_confirmation' => '4821',
+        ])->assertSessionHasErrors('phone');
+
+        $this->assertDatabaseMissing('customers', ['company_id' => $second->id, 'phone' => '+233 24 000 8099']);
     }
 
     public function test_the_switcher_shows_one_company_at_a_time_without_relogging(): void

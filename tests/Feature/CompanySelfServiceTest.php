@@ -65,6 +65,8 @@ class CompanySelfServiceTest extends TestCase
     {
         $this->actingAs($this->admin)->put(route('company.settings.update'), [
             'china_warehouse_address' => "Room 402, Baiyun District\nGuangzhou, China",
+            'warehouse_receiver_prefix' => 'dcl',
+            'china_warehouse_contact' => '+86 138 1234 5678',
             'ghana_office_address' => '12 Airport City, Accra',
             'support_phone' => '+233 30 200 4411',
             'support_email' => 'help@example.com',
@@ -72,7 +74,19 @@ class CompanySelfServiceTest extends TestCase
 
         $this->company->refresh();
         $this->assertSame("Room 402, Baiyun District\nGuangzhou, China", $this->company->china_warehouse_address);
+        $this->assertSame('DCL', $this->company->warehouse_receiver_prefix);
+        $this->assertSame('+86 138 1234 5678', $this->company->china_warehouse_contact);
         $this->assertSame('+233 30 200 4411', $this->company->support_phone);
+    }
+
+    public function test_receiver_prefix_and_warehouse_contact_are_validated(): void
+    {
+        $this->actingAs($this->admin)->put(route('company.settings.update'), [
+            'warehouse_receiver_prefix' => 'DCL ()',
+            'china_warehouse_contact' => '',
+        ])->assertSessionHasErrors(['warehouse_receiver_prefix', 'china_warehouse_contact']);
+
+        $this->assertSame('TCL', $this->company->fresh()->warehouse_receiver_prefix);
     }
 
     public function test_a_saved_address_reaches_the_importer_portal_immediately(): void
@@ -142,6 +156,7 @@ class CompanySelfServiceTest extends TestCase
 
         $this->actingAs($this->admin)->put(route('customers.update', $customer), [
             'name' => 'Ama Boateng-Adjie',
+            'location' => 'East Legon',
             'phone' => '+233 24 999 8888',
             'whatsapp_number' => '+233 24 999 8888',
             'email' => 'ama@example.com',
@@ -320,12 +335,14 @@ class CompanySelfServiceTest extends TestCase
         $this->get('http://'.config('portals.customer_domain').'/join/'.$company->id)->assertOk();
 
         $this->post('http://'.config('portals.customer_domain').'/join/'.$company->id, [
-            'name' => 'Hazel Importer', 'phone' => '+233 24 777 0001',
+            'name' => 'Hazel Importer', 'location' => 'Accra', 'phone' => '+233 24 777 0001',
             'pin' => '4821', 'pin_confirmation' => '4821',
         ])->assertRedirect();
 
         $customer = Customer::where('phone', '+233 24 777 0001')->firstOrFail();
         $this->assertSame($company->id, $customer->company_id, 'the importer is linked to the inviting company');
+        $this->assertSame('Accra', $customer->location);
+        $this->assertMatchesRegularExpression('/^TCL\(HAZEL-ACCRA-\d{3,}\)$/', $customer->shipping_mark);
         $this->assertTrue((bool) $customer->communication_consent);
     }
 

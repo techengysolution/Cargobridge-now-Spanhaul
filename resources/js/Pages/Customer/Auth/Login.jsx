@@ -111,7 +111,7 @@ export default function Login({ status, whatsappLive = false }) {
                                     autoCapitalize="characters"
                                     value={data.phone}
                                     onChange={event => setData('phone', event.target.value)}
-                                    placeholder="024 000 0000 or AMA BOATENG-021"
+                                    placeholder="024 000 0000 or DCL(AMA-ACCRA-021)"
                                     autoFocus
                                     aria-invalid={errors.phone ? 'true' : undefined}
                                     aria-describedby={errors.phone ? 'cb-phone-error' : 'cb-phone-help'}

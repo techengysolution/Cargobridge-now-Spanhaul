@@ -41,15 +41,18 @@ Ghana.** Three groups of people use it:
    No chasing, no phone calls.
 
    None of this needs WhatsApp: signing in is the buyer's phone number (or
-   the special ID a company gave them, like "AMA BOATENG-021") plus the
-   personal PIN they chose when joining — the ID only finds the account, the
+   the personalized shipping mark a company gave them, like
+   "DCL(AMA-ACCRA-021)") plus the personal PIN they chose when joining — the ID only finds the account, the
    PIN is the key, so knowing the number or the ID alone opens nothing.
    One login opens every company they use; a "Viewing" bar switches between
    recent companies without signing out, and an invite link from a new
    company drops them straight into the app after their PIN confirms it's them. The device is remembered for 30 days, so a returning buyer
    is not asked to sign in every visit. The portal then shows exactly the
-   companies that phone number is linked to — each with its own address and
-   the buyer's own mark there.
+   companies that phone number is linked to — each with its own ready-to-copy
+   China warehouse block. The block already contains the company's receiver
+   prefix, the buyer's first name and city/location, a unique number, the
+   warehouse contact, the physical address, and the buyer's mark again at the
+   bottom. The buyer never replaces a placeholder manually.
 10. Anyone who has the tracking number can check a box on a public page,
     without seeing the buyer's name or phone number.
 

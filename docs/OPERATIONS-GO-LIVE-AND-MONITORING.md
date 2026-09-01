@@ -78,9 +78,12 @@ Customers see confirmed consolidation charges only. Their portal displays the fi
 
 ## Importer invite and sign-in
 
-A company administrator opens **Staff portal → Company settings → Your branding & importer invite**, copies the customer-host invite URL, and shares it by WhatsApp, SMS, or email. The URL is generated server-side for the customer portal; it must never point to the staff host.
+A company administrator first opens **Staff portal → Company settings → Personalized China warehouse address** and records the receiver prefix (for example `DCL`), China warehouse contact number, and physical China address. Existing importer marks remain unchanged when these details change; new marks use the current prefix.
 
-- A new importer opens the link, enters their name and phone number, and chooses a 4–8 digit PIN.
+The administrator then opens **Your branding & importer invite**, copies the customer-host URL or uses **Share on WhatsApp**, and shares it in a WhatsApp chat/channel, by SMS, or by email. The URL is generated server-side for the customer portal; it must never point to the staff host.
+
+- A new importer opens the link, enters their name, phone/WhatsApp number, and required city/location, and chooses a 4–8 digit PIN.
+- Spanhaul creates one stable company-specific mark in the form `DCL(KOFI-ACCRA-042)`. The customer portal displays and copies one canonical `Mark / Contact / Address / mark` block; no placeholder replacement is required.
 - A returning importer opens the tracking portal, chooses **Customer sign in**, and enters either their phone number or their company shipping mark followed by their PIN.
 - The same phone/PIN opens every active shipping-company relationship linked to that phone. The company switcher keeps each tenant's packages and bills scoped correctly.
 

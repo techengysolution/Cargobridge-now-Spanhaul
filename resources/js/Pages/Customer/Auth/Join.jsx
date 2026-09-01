@@ -7,7 +7,7 @@ import FormField from '@/Components/FormField';
    They choose a personal PIN here; it is what signs them in, so knowing
    their phone number alone is never enough. */
 export default function Join({ company }) {
-    const form = useForm({ name: '', phone: '', pin: '', pin_confirmation: '' });
+    const form = useForm({ name: '', phone: '', location: '', pin: '', pin_confirmation: '' });
     const submit = event => { event.preventDefault(); form.post(route('customer.join.store', company.id)); };
     const brand = company.brand_color || '#2563eb';
 
@@ -28,23 +28,26 @@ export default function Join({ company }) {
 
                     <h1>Link your shipments</h1>
                     <p>
-                        Enter your name, the phone number you use with {company.name}, and choose a
-                        personal PIN. You'll sign in with that phone number and PIN, and see all your
-                        shipments with this company.
+                        Enter your name, WhatsApp number and city, then choose a personal PIN. You'll
+                        sign in with that phone number and PIN, see only your shipments, and receive a
+                        personalized warehouse shipping mark from {company.name}.
                     </p>
 
                     <form onSubmit={submit} className="join-form">
                         <FormField label="Full name" required error={form.errors.name}>
-                            <input value={form.data.name} onChange={event => form.setData('name', event.target.value)} placeholder="e.g. Ama Boateng" autoFocus />
+                            <input required value={form.data.name} onChange={event => form.setData('name', event.target.value)} placeholder="e.g. Ama Boateng" autoFocus />
                         </FormField>
                         <FormField label="Phone / WhatsApp number" required error={form.errors.phone}>
-                            <input value={form.data.phone} onChange={event => form.setData('phone', event.target.value)} placeholder="+233 24 000 0000" inputMode="tel" />
+                            <input required value={form.data.phone} onChange={event => form.setData('phone', event.target.value)} placeholder="+233 24 000 0000" inputMode="tel" autoComplete="tel" />
+                        </FormField>
+                        <FormField label="City / location" required error={form.errors.location} hint="Used in your warehouse shipping mark.">
+                            <input required value={form.data.location} onChange={event => form.setData('location', event.target.value)} placeholder="e.g. Accra, Tema or Kumasi" autoComplete="address-level2" />
                         </FormField>
                         <FormField label="Choose your PIN (4–8 digits)" required error={form.errors.pin}>
-                            <input value={form.data.pin} onChange={event => form.setData('pin', event.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="e.g. 4821" inputMode="numeric" autoComplete="new-password" />
+                            <input required value={form.data.pin} onChange={event => form.setData('pin', event.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="e.g. 4821" inputMode="numeric" autoComplete="new-password" />
                         </FormField>
                         <FormField label="Repeat your PIN" required error={form.errors.pin_confirmation}>
-                            <input value={form.data.pin_confirmation} onChange={event => form.setData('pin_confirmation', event.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="Same PIN again" inputMode="numeric" autoComplete="new-password" />
+                            <input required value={form.data.pin_confirmation} onChange={event => form.setData('pin_confirmation', event.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="Same PIN again" inputMode="numeric" autoComplete="new-password" />
                         </FormField>
                         <button type="submit" className="cb-btn cb-btn-block" style={{ background: brand, borderColor: brand, color: '#fff' }} disabled={form.processing}>
                             {form.processing ? 'Linking…' : <>Continue <ArrowRight size={17} /></>}

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\Package;
 use App\Models\User;
 use App\Models\Warehouse;
 use Database\Seeders\DatabaseSeeder;
@@ -36,6 +37,7 @@ class ShippingMarkTest extends TestCase
             'company_id' => $company->id,
             'customer_code' => 'C-9001',
             'name' => 'Akosua Mensah',
+            'location' => 'Accra',
             'phone' => '+233 20 123 9001',
             'communication_consent' => true,
             'consent_recorded_at' => now(),
@@ -43,8 +45,7 @@ class ShippingMarkTest extends TestCase
         ]);
 
         $this->assertNotNull($customer->shipping_mark);
-        $this->assertStringStartsWith('AKOSUA MENSAH-', $customer->shipping_mark);
-        $this->assertMatchesRegularExpression('/-\d{3,}$/', $customer->shipping_mark);
+        $this->assertMatchesRegularExpression('/^TCL\(AKOSUA-ACCRA-\d{3,}\)$/', $customer->shipping_mark);
     }
 
     public function test_two_importers_with_the_same_name_get_different_marks(): void
@@ -53,12 +54,12 @@ class ShippingMarkTest extends TestCase
 
         $first = Customer::create([
             'company_id' => $company->id, 'customer_code' => 'C-9101',
-            'name' => 'Yaw Darko', 'phone' => '+233 20 123 9101',
+            'name' => 'Yaw Darko', 'location' => 'Kumasi', 'phone' => '+233 20 123 9101',
             'communication_consent' => true, 'consent_recorded_at' => now(), 'is_active' => true,
         ]);
         $second = Customer::create([
             'company_id' => $company->id, 'customer_code' => 'C-9102',
-            'name' => 'Yaw Darko', 'phone' => '+233 20 123 9102',
+            'name' => 'Yaw Darko', 'location' => 'Kumasi', 'phone' => '+233 20 123 9102',
             'communication_consent' => true, 'consent_recorded_at' => now(), 'is_active' => true,
         ]);
 
@@ -72,21 +73,22 @@ class ShippingMarkTest extends TestCase
             'name' => 'Second Line Cargo', 'slug' => 'second-line',
             'contact_name' => 'S', 'contact_email' => 's@test.test', 'contact_phone' => '+233 20 000 1111',
             'status' => 'active', 'plan' => 'pilot', 'staff_limit' => 5, 'activated_at' => now(),
+            'warehouse_receiver_prefix' => 'SLC',
         ]);
 
         $atFirst = Customer::create([
             'company_id' => $first->id, 'customer_code' => 'C-9201',
-            'name' => 'Efi Ansah', 'phone' => '+233 24 555 9201',
+            'name' => 'Efi Ansah', 'location' => 'Tema', 'phone' => '+233 24 555 9201',
             'communication_consent' => true, 'consent_recorded_at' => now(), 'is_active' => true,
         ]);
         $atSecond = Customer::create([
             'company_id' => $second->id, 'customer_code' => 'C-9201',
-            'name' => 'Efi Ansah', 'phone' => '+233 24 555 9201',
+            'name' => 'Efi Ansah', 'location' => 'Tema', 'phone' => '+233 24 555 9201',
             'communication_consent' => true, 'consent_recorded_at' => now(), 'is_active' => true,
         ]);
 
-        $this->assertStringStartsWith('EFI ANSAH-', $atFirst->shipping_mark);
-        $this->assertStringStartsWith('EFI ANSAH-', $atSecond->shipping_mark);
+        $this->assertStringStartsWith('TCL(EFI-TEMA-', $atFirst->shipping_mark);
+        $this->assertStringStartsWith('SLC(EFI-TEMA-', $atSecond->shipping_mark);
         $this->assertNotSame($atFirst->shipping_mark, $atSecond->shipping_mark,
             'Each company registers its own mark for the same person.');
     }
@@ -99,7 +101,7 @@ class ShippingMarkTest extends TestCase
 
         $customer = Customer::create([
             'company_id' => $company->id, 'customer_code' => 'C-9301',
-            'name' => 'Kwesi Appiah', 'phone' => '+233 24 555 9301',
+            'name' => 'Kwesi Appiah', 'location' => 'Takoradi', 'phone' => '+233 24 555 9301',
             'communication_consent' => true, 'consent_recorded_at' => now(), 'is_active' => true,
         ]);
 
@@ -109,7 +111,7 @@ class ShippingMarkTest extends TestCase
             'tracking_numbers' => 'MARK-TRK-9301 '.$customer->shipping_mark,
         ])->assertSessionHasNoErrors();
 
-        $package = \App\Models\Package::where('courier_tracking_number', 'MARK-TRK-9301')->firstOrFail();
+        $package = Package::where('courier_tracking_number', 'MARK-TRK-9301')->firstOrFail();
         $this->assertSame($customer->id, $package->customer_id);
         $this->assertSame('received_verified_china', $package->current_status);
     }
@@ -129,16 +131,55 @@ class ShippingMarkTest extends TestCase
                 ->whereType('updates.0.package.internal_package_id', 'string'));
     }
 
-    public function test_the_importer_portal_shows_the_mark_and_the_copy_includes_it(): void
+    public function test_the_importer_portal_provides_one_exact_personalized_copy_block(): void
     {
         $customer = Customer::firstOrFail();
         $phone = preg_replace('/\D+/', '', $customer->whatsapp_number ?: $customer->phone);
+        $expected = "Mark: {$customer->shipping_mark}\n"
+            ."Contact: +86 138 0000 0000\n"
+            ."Address: Room 402, Baiyun District, Guangzhou, Guangdong, China\n\n"
+            .$customer->shipping_mark;
 
         $this->withSession(['customer_phone_digits' => $phone])
             ->get(route('customer.dashboard'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Customer/Dashboard')
-                ->where('companies.0.shipping_mark', $customer->shipping_mark));
+                ->where('customer.name', $customer->name)
+                ->where('companies.0.shipping_mark', $customer->shipping_mark)
+                ->where('companies.0.location', $customer->location)
+                ->where('companies.0.warehouse_address_block', $expected));
+    }
+
+    public function test_changing_company_details_does_not_silently_change_an_established_mark(): void
+    {
+        $company = Company::firstOrFail();
+        $customer = Customer::firstOrFail();
+        $original = $customer->shipping_mark;
+
+        $company->update(['warehouse_receiver_prefix' => 'NEW']);
+        $customer->update(['name' => 'Changed Name', 'location' => 'Tamale']);
+
+        $this->assertSame($original, $customer->fresh()->shipping_mark);
+        $newCustomer = Customer::create([
+            'company_id' => $company->id, 'customer_code' => 'C-9998',
+            'name' => 'New Importer', 'location' => 'Tamale', 'phone' => '+233 24 555 9998',
+            'communication_consent' => true, 'consent_recorded_at' => now(), 'is_active' => true,
+        ]);
+        $this->assertStringStartsWith('NEW(NEW-TAMALE-', $newCustomer->shipping_mark);
+    }
+
+    public function test_a_legacy_first_name_and_location_placeholder_is_personalized_automatically(): void
+    {
+        $company = Company::firstOrFail();
+        $customer = Customer::firstOrFail();
+        $company->update([
+            'china_warehouse_address' => "Mark: TCL(FIRST NAME AND LOCATION)\nContact: +86 123\nAddress: Legacy Guangzhou address\n\nTCL(FIRST NAME AND LOCATION)",
+        ]);
+
+        $this->assertSame(
+            "Mark: {$customer->shipping_mark}\nContact: +86 123\nAddress: Legacy Guangzhou address\n\n{$customer->shipping_mark}",
+            $company->personalizedWarehouseAddress($customer),
+        );
     }
 }

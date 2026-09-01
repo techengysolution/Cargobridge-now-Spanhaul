@@ -44,6 +44,8 @@ class CompanySettingsController extends Controller
                 'support_email' => $company->support_email,
                 'support_phone' => $company->support_phone,
                 'china_warehouse_address' => $company->china_warehouse_address,
+                'warehouse_receiver_prefix' => $company->warehouse_receiver_prefix,
+                'china_warehouse_contact' => $company->china_warehouse_contact,
                 'ghana_office_address' => $company->ghana_office_address,
                 'brand_color' => $company->brand_color,
                 'logo_data' => $company->logo_data,
@@ -77,15 +79,20 @@ class CompanySettingsController extends Controller
             'contact_phone' => ['nullable', 'string', 'max:40'],
             'support_email' => ['nullable', 'email', 'max:255'],
             'support_phone' => ['nullable', 'string', 'max:40'],
-            'china_warehouse_address' => ['nullable', 'string', 'max:1000'],
+            'china_warehouse_address' => ['sometimes', 'required', 'string', 'max:1000'],
+            'warehouse_receiver_prefix' => ['sometimes', 'required', 'string', 'min:2', 'max:10', 'regex:/^[A-Za-z0-9]+$/'],
+            'china_warehouse_contact' => ['sometimes', 'required', 'string', 'max:40'],
             'ghana_office_address' => ['nullable', 'string', 'max:1000'],
             'brand_color' => ['nullable', 'string', 'max:20'],
             'logo_data' => ['nullable', 'string', 'max:300000'],
         ]);
 
+        if (isset($data['warehouse_receiver_prefix'])) {
+            $data['warehouse_receiver_prefix'] = strtoupper($data['warehouse_receiver_prefix']);
+        }
         $company->update($data);
 
-        return back()->with('success', 'Company details saved. Importers see the new warehouse address immediately.');
+        return back()->with('success', 'Company details saved. Importers immediately see the personalized warehouse address and contact.');
     }
 
     /**

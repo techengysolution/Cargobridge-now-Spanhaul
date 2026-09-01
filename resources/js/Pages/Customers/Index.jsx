@@ -5,7 +5,7 @@ import { Avatar, PageHeading, PrimaryButton, SecondaryButton } from '@/Component
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
 
-const blank = { name: '', phone: '', whatsapp_number: '', email: '', preferred_channels: ['whatsapp'], communication_consent: true };
+const blank = { name: '', location: '', phone: '', whatsapp_number: '', email: '', preferred_channels: ['whatsapp'], communication_consent: true };
 
 export default function Index({ customers, filters }) {
     const [createOpen, setCreateOpen] = useState(false);
@@ -21,6 +21,7 @@ export default function Index({ customers, filters }) {
         setEditing(customer);
         editForm.setData({
             name: customer.name || '',
+            location: customer.location || '',
             phone: customer.phone || '',
             whatsapp_number: customer.whatsapp_number || '',
             email: customer.email || '',
@@ -48,10 +49,13 @@ export default function Index({ customers, filters }) {
         <>
             <div className="form-grid">
                 <FormField label="Full name" required error={errors.name}>
-                    <input value={data.name} onChange={event => setData('name', event.target.value)} />
+                    <input required value={data.name} onChange={event => setData('name', event.target.value)} />
+                </FormField>
+                <FormField label="City / location" required error={errors.location} hint="Included in new warehouse shipping marks.">
+                    <input required value={data.location} onChange={event => setData('location', event.target.value)} placeholder="e.g. Accra" />
                 </FormField>
                 <FormField label="Phone" required error={errors.phone}>
-                    <input value={data.phone} onChange={event => setData('phone', event.target.value)} placeholder="+233..." />
+                    <input required value={data.phone} onChange={event => setData('phone', event.target.value)} placeholder="+233..." />
                 </FormField>
                 <FormField label="WhatsApp number">
                     <input value={data.whatsapp_number} onChange={event => setData('whatsapp_number', event.target.value)} placeholder="+233..." />
@@ -136,7 +140,7 @@ export default function Index({ customers, filters }) {
                                             <span><strong>{customer.name}</strong><small>{customer.shipping_mark || customer.customer_code}{customer.shipping_mark ? ` · ${customer.customer_code}` : ''}</small></span>
                                         </div>
                                     </td>
-                                    <td><div className="primary-cell"><strong>{customer.phone}</strong><span>{customer.email || 'No email'}</span></div></td>
+                                    <td><div className="primary-cell"><strong>{customer.phone}</strong><span>{customer.location || 'Location not recorded'} · {customer.email || 'No email'}</span></div></td>
                                     <td>
                                         <span className="channel-cell">
                                             {customer.preferred_channels?.includes('whatsapp') && <MessageCircle size={15} />}

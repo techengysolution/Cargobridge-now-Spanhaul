@@ -9,18 +9,19 @@ platform owner (Techengy)**. Each one sees only their own world.
 
 ## For importers
 
-**Sign in without a password.** Type your phone number, receive a one-time
-code (on the screen while WhatsApp is in test mode; by WhatsApp once live),
-type it in, and you're in.
+**Create a secure account from the company's invite.** Enter your name,
+phone/WhatsApp number, city or location, and choose a personal PIN. Sign in
+later with your phone number (or company shipping mark) and that PIN.
 
-**Know where to send your goods.** The portal shows each shipping company's
-China warehouse address with a copy button. You give that address to your
-supplier.
+**Know exactly where to send your goods.** The portal shows one ready-to-copy
+China warehouse block for each company: your personalized mark, the warehouse
+contact number, the physical address, and your mark again at the bottom. Give
+the whole block to your supplier; there is no placeholder to replace.
 
 **Get your own mark, automatically.** For each company you use, the app gives
-you a mark of your own — your name plus a number — attached to the warehouse
-address you copy, and registered to you at that company. A different company
-gives you a different mark. Write it on every carton.
+you a stable mark built from that company's receiver prefix, your first name,
+your city/location and a unique number — for example `DCL(KOFI-ACCRA-042)`.
+A different company gives you a different mark. Write it on every carton.
 
 **Tell the company what is coming.** As soon as your supplier ships, you
 register the expected package: tracking number, air or sea, what is inside,
@@ -101,10 +102,12 @@ Three kinds of staff, each with their own tools: **company administrator**
 
 ### Running the company account (administrator)
 
-- Importers: add, correct, activate or deactivate; invite them with a link.
+- Importers: add, correct, activate or deactivate; invite them with a public
+  customer-host link that can be shared directly on WhatsApp.
 - Staff: create logins for each role, reset passwords, disable or re-enable.
-- Branding: upload the logo, pick the colour, publish the China warehouse
-  address — importers see all of it.
+- Branding and warehouse details: upload the logo, pick the colour, configure
+  the receiver prefix, China contact number and physical address. Spanhaul
+  personalizes the importer copy block automatically.
 - Notification log: every message the system sent or tried to send, with a
   retry for failed ones.
 - Each company sees **only its own data. Always.**

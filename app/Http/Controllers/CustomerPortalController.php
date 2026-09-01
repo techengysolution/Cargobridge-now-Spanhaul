@@ -49,6 +49,7 @@ class CustomerPortalController extends Controller
 
         $data = $request->validate([
             'name' => ['nullable', 'string', 'max:255'],
+            'location' => ['required', 'string', 'max:80'],
             'phone' => ['required', 'string', 'max:40'],
             'pin' => ['required', 'digits_between:4,8'],
             'pin_confirmation' => ['nullable', 'same:pin'],
@@ -72,6 +73,7 @@ class CustomerPortalController extends Controller
                     'company_id' => $company->id,
                     'customer_code' => 'C-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT),
                     'name' => $pinOwner->name,
+                    'location' => $pinOwner->location ?: $data['location'],
                     'phone' => $pinOwner->phone,
                     'whatsapp_number' => $pinOwner->whatsapp_number ?: $pinOwner->phone,
                     'communication_consent' => true,
@@ -80,6 +82,10 @@ class CustomerPortalController extends Controller
                     'pin_hash' => $pinOwner->pin_hash,
                 ]);
             }
+
+            $this->customersForPhone($digits)
+                ->whereNull('location')
+                ->update(['location' => $data['location']]);
 
             $request->session()->regenerate();
             $request->session()->put('customer_phone_digits', $digits);
@@ -90,9 +96,20 @@ class CustomerPortalController extends Controller
                 ->with('status', "{$company->name} linked to your account.");
         }
 
-        // Brand-new importer, or existing but without a PIN yet (bootstrap).
+        // A legacy importer without a PIN must prove control through their
+        // existing account first. Knowing a phone number is never enough to
+        // claim that person while joining a second company.
+        if ($existingElsewhere->isNotEmpty() && ! $alreadyHere) {
+            return back()->withErrors([
+                'phone' => 'This phone number already has an importer account. Sign in and set your PIN first, then reopen this invite to link the company securely.',
+            ]);
+        }
+
+        // Brand-new importer, or an existing importer at this company who
+        // still uses the first-time PIN setup flow.
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'location' => ['required', 'string', 'max:80'],
             'pin_confirmation' => ['required', 'same:pin'],
         ]);
 
@@ -102,6 +119,7 @@ class CustomerPortalController extends Controller
                 'company_id' => $company->id,
                 'customer_code' => 'C-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT),
                 'name' => $data['name'],
+                'location' => $data['location'],
                 'phone' => $request->input('phone'),
                 'whatsapp_number' => $request->input('phone'),
                 'communication_consent' => true,
@@ -254,7 +272,21 @@ class CustomerPortalController extends Controller
             'customer' => ['name' => $customers->first()->name, 'phone' => $customers->first()->phone, 'email' => $customers->first()->email],
             'focus' => $focus,
             'recent' => $recent->all(),
-            'companies' => $customers->map(fn ($customer) => ['customer_id' => $customer->id, 'company_id' => $customer->company_id, 'name' => $customer->company->name, 'customer_code' => $customer->customer_code, 'shipping_mark' => $customer->shipping_mark, 'china_warehouse_address' => $customer->company->china_warehouse_address, 'support_phone' => $customer->company->support_phone, 'brand_color' => $customer->company->brand_color, 'logo_data' => $customer->company->logo_data]),
+            'companies' => $customers->map(fn ($customer) => [
+                'customer_id' => $customer->id,
+                'company_id' => $customer->company_id,
+                'name' => $customer->company->name,
+                'customer_code' => $customer->customer_code,
+                'shipping_mark' => $customer->shipping_mark,
+                'location' => $customer->location,
+                'warehouse_receiver_prefix' => $customer->company->warehouse_receiver_prefix,
+                'china_warehouse_contact' => $customer->company->china_warehouse_contact,
+                'china_warehouse_address' => $customer->company->china_warehouse_address,
+                'warehouse_address_block' => $customer->company->personalizedWarehouseAddress($customer),
+                'support_phone' => $customer->company->support_phone,
+                'brand_color' => $customer->company->brand_color,
+                'logo_data' => $customer->company->logo_data,
+            ]),
             'packages' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)
                 ->with(['company:id,name', 'batch:id,reference,status,shipping_method,estimated_arrival_at'])
                 ->latest()->limit(12)->get(),

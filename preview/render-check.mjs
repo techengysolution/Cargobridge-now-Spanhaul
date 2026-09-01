@@ -249,7 +249,8 @@ assert('first-time importers choose a PIN that protects the account', text().inc
 await renderPage('/resources/js/Pages/Customer/Auth/Join.jsx', {
     company: { id: 3, name: 'GoldCoast Cargo', brand_color: '#1d4ed8', logo_data: null },
 });
-assert('joining asks the importer to choose their PIN', text().includes('Choose your PIN (4–8 digits)'));
+assert('joining asks for the required city/location and a personal PIN',
+    text().includes('City / location') && text().includes('Choose your PIN (4–8 digits)'));
 
 console.log('\nCustomer/Auth/Verify.jsx — paste and backspace');
 resetSpy();
@@ -315,7 +316,7 @@ await renderPage('/resources/js/Pages/Settings/Company.jsx', {
     company: {
         id: 1, name: 'GoldCoast Cargo', contact_name: 'Kofi Mensah', contact_email: 'kofi@example.com',
         contact_phone: '+233 20 000 0000', support_email: 'help@example.com', support_phone: '+233 30 200 4411',
-        china_warehouse_address: '', ghana_office_address: '12 Airport City, Accra',
+        china_warehouse_address: '', warehouse_receiver_prefix: 'GCC', china_warehouse_contact: '', ghana_office_address: '12 Airport City, Accra',
     },
     warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'GUA-01', city: 'Guangzhou', address: 'Baiyun District', is_active: true }],
     inviteUrl: 'https://track.example.com/join/1',
@@ -325,6 +326,8 @@ assert('company settings page renders', q('.settings-card').length >= 2);
 assert('settings page warns when no China address is set', q('.settings-warning').length === 1);
 assert('company can manage its own warehouses', q('.data-table').length >= 1 && text().includes('Guangzhou Warehouse'));
 assert('company invite uses the customer tracking host', [...q('input')].some(input => input.value === 'https://track.example.com/join/1'));
+assert('company can share the public invite on WhatsApp', [...q('a')].some(link => link.textContent.includes('Share on WhatsApp') && link.href.startsWith('https://wa.me/')));
+assert('company settings preview the structured personalized address block', text().includes('Mark: GCC(AMA-ACCRA-001)') && q('.personalized-address-preview pre').length === 1);
 assert('company sees WhatsApp and importer-payment rollout notices', text().includes('Automatic WhatsApp updates are coming soon') && text().includes('send confirmed bills and receive importer payments directly'));
 assert('disabled Paystack cannot expose settlement onboarding controls', text().includes('Paystack onboarding is coming soon') && !text().includes('Verify and connect settlement'));
 
@@ -424,10 +427,15 @@ await renderPage('/resources/js/Pages/Packages/Show.jsx', {
 assert('package page still renders', q('.package-overview-card').length === 1);
 assert('package page warns when physical details are missing', q('.detail-incomplete').length === 1);
 
+let copiedWarehouseBlock = '';
+Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: async value => { copiedWarehouseBlock = value; } },
+});
 await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', {
     customer: { name: 'Ama Boateng', phone: '+233 24 000 0000' },
     updates: [{ id: 1, rendered_message: 'Hello Ama, your package SF123 status is now received verified china.', created_at: '2026-08-28T09:00:00.000000Z', package: { internal_package_id: 'GC-0001', courier_tracking_number: 'SF123' } }],
-    companies: [{ customer_id: 11, company_id: 3, name: 'GoldCoast Cargo', customer_code: 'GC-0042', shipping_mark: 'AMA BOATENG-021', china_warehouse_address: 'Room 402, Baiyun District\nGuangzhou, Guangdong, China', support_phone: '+233 30 200 4411' }],
+    companies: [{ customer_id: 11, company_id: 3, name: 'GoldCoast Cargo', customer_code: 'GC-0042', shipping_mark: 'GCC(AMA-ACCRA-021)', location: 'Accra', warehouse_receiver_prefix: 'GCC', china_warehouse_contact: '+86 138 0000 0000', china_warehouse_address: 'Room 402, Baiyun District\nGuangzhou, Guangdong, China', warehouse_address_block: 'Mark: GCC(AMA-ACCRA-021)\nContact: +86 138 0000 0000\nAddress: Room 402, Baiyun District\nGuangzhou, Guangdong, China\n\nGCC(AMA-ACCRA-021)', support_phone: '+233 30 200 4411' }],
     packages: [{
         id: 900, description: 'Electronics', current_status: 'in_transit',
         internal_package_id: 'CGH-260831-001', shipping_method: 'air',
@@ -441,11 +449,15 @@ await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', {
 assert('customer dashboard still renders', q('.customer-welcome').length === 1);
 assert('importer is shown the warehouse address to give their supplier',
     text().includes('Room 402, Baiyun District') && q('.customer-warehouse-row').length === 1);
-assert('importer is shown their own unique shipping mark to write on cartons',
-    text().includes('AMA BOATENG-021') && q('.customer-mark-line').length === 1);
+assert('importer is shown their complete personalized address and unique carton mark',
+    text().includes('Mark: GCC(AMA-ACCRA-021)') && text().includes('Contact: +86 138 0000 0000')
+    && text().includes('GCC(AMA-ACCRA-021)') && q('.customer-address-block').length === 1);
 assert('importer sees their updates inside the app (WhatsApp later)',
     q('.customer-update-row').length === 1 && text().includes('received verified china'));
-assert('the address has a working copy control', [...q('.customer-warehouse-row button')].some(b => b.textContent.includes('Copy address')));
+assert('the full personalized block has one copy control', [...q('.customer-warehouse-row button')].some(b => b.textContent.includes('Copy full address')));
+await act(async () => q('.customer-warehouse-row button')[0].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
+assert('copy uses exactly the visible personalized block with no placeholder',
+    copiedWarehouseBlock === q('.customer-address-block')[0].textContent && !copiedWarehouseBlock.includes('FIRST NAME AND LOCATION'));
 assert('customer dashboard still renders package rows', q('.customer-package-row').length === 1);
 assert('customer dashboard keeps interpolated status classes', q('.status-info').length >= 1);
 assert('customer finance shows confirmed charge, payment and balance',

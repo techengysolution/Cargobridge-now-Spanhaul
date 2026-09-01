@@ -6,16 +6,68 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class Company extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'contact_name', 'contact_email', 'contact_phone', 'logo_path', 'brand_color', 'logo_data', 'support_email', 'support_phone', 'ghana_office_address', 'china_warehouse_address', 'timezone', 'status', 'plan', 'staff_limit', 'activated_at', 'suspended_at', 'settings', 'paystack_subaccount_code', 'paystack_business_name', 'paystack_bank_code', 'paystack_bank_name', 'paystack_account_name', 'paystack_account_last4', 'paystack_connection_status', 'paystack_mode', 'paystack_connected_at'];
+    protected $fillable = ['name', 'slug', 'contact_name', 'contact_email', 'contact_phone', 'logo_path', 'brand_color', 'logo_data', 'support_email', 'support_phone', 'ghana_office_address', 'china_warehouse_address', 'warehouse_receiver_prefix', 'china_warehouse_contact', 'timezone', 'status', 'plan', 'staff_limit', 'activated_at', 'suspended_at', 'settings', 'paystack_subaccount_code', 'paystack_business_name', 'paystack_bank_code', 'paystack_bank_name', 'paystack_account_name', 'paystack_account_last4', 'paystack_connection_status', 'paystack_mode', 'paystack_connected_at'];
 
     protected function casts(): array
     {
         return ['settings' => 'array', 'activated_at' => 'datetime', 'suspended_at' => 'datetime', 'paystack_connected_at' => 'datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Company $company): void {
+            if (blank($company->warehouse_receiver_prefix)) {
+                $company->warehouse_receiver_prefix = static::defaultWarehousePrefix((string) $company->name);
+            }
+        });
+    }
+
+    public static function defaultWarehousePrefix(string $name): string
+    {
+        $words = preg_split('/\s+/', trim(Str::ascii($name))) ?: [];
+        $prefix = collect($words)
+            ->filter(fn (string $word) => preg_match('/[A-Za-z0-9]/', $word) === 1)
+            ->map(fn (string $word) => strtoupper(substr((string) preg_replace('/[^A-Za-z0-9]/', '', $word), 0, 1)))
+            ->implode('');
+
+        return substr($prefix ?: 'WH', 0, 10);
+    }
+
+    /** Build the exact warehouse block this importer sees and copies. */
+    public function personalizedWarehouseAddress(Customer $customer): string
+    {
+        $mark = (string) $customer->shipping_mark;
+        $address = trim((string) $this->china_warehouse_address);
+
+        // Continue to support companies that previously pasted an example
+        // containing DCL(FIRST NAME AND LOCATION) into the one address field.
+        if ($address === '') {
+            return '';
+        }
+
+        if (preg_match('/FIRST\s+NAME\s+AND\s+LOCATION|\{(?:SHIPPING_MARK|FIRST_NAME|LOCATION)\}/i', $address)) {
+            $rendered = preg_replace('/[A-Z0-9]{2,10}\s*\(\s*FIRST\s+NAME\s+AND\s+LOCATION\s*\)/i', $mark, $address);
+            $rendered = str_ireplace(
+                ['{SHIPPING_MARK}', '{FIRST_NAME}', '{LOCATION}'],
+                [$mark, $customer->firstNameForMark(), strtoupper((string) $customer->location)],
+                (string) $rendered,
+            );
+
+            return trim($rendered);
+        }
+
+        return trim(implode("\n", array_filter([
+            "Mark: {$mark}",
+            'Contact: '.($this->china_warehouse_contact ?: 'Not provided — contact the shipping company'),
+            "Address: {$address}",
+            $mark !== '' ? "\n{$mark}" : null,
+        ])));
     }
 
     public function users(): HasMany

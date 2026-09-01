@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -14,7 +15,7 @@ class CustomerController extends Controller
     public function index(Request $request): Response
     {
         $customers = Customer::withCount('packages')
-            ->when($request->string('search')->toString(), fn ($q, $search) => $q->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")->orWhere('customer_code', 'like', "%{$search}%")))
+            ->when($request->string('search')->toString(), fn ($q, $search) => $q->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('location', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")->orWhere('customer_code', 'like', "%{$search}%")->orWhere('shipping_mark', 'like', "%{$search}%")))
             ->latest()->paginate(20)->withQueryString();
 
         return Inertia::render('Customers/Index', ['customers' => $customers, 'filters' => $request->only('search')]);
@@ -25,6 +26,7 @@ class CustomerController extends Controller
         $companyId = (int) $request->user()->company_id;
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'location' => ['required', 'string', 'max:80'],
             'phone' => ['required', 'string', 'max:40'],
             'whatsapp_number' => ['nullable', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:255'],
@@ -50,6 +52,7 @@ class CustomerController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'location' => ['required', 'string', 'max:80'],
             'phone' => ['required', 'string', 'max:40'],
             'whatsapp_number' => ['nullable', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:255'],
@@ -82,7 +85,7 @@ class CustomerController extends Controller
     {
         $data = $request->validate(['pin' => ['required', 'digits_between:4,8']]);
 
-        $customer->update(['pin_hash' => \Illuminate\Support\Facades\Hash::make($data['pin'])]);
+        $customer->update(['pin_hash' => Hash::make($data['pin'])]);
 
         return back()->with('success', "New PIN saved for {$customer->name}. Tell them securely — it signs them in.");
     }

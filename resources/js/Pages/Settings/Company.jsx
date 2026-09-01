@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Building2, CheckCircle2, MapPin, Phone, Plus, Power, ShieldCheck, WalletCards } from 'lucide-react';
+import { Building2, CheckCircle2, MapPin, MessageCircle, Phone, Plus, Power, ShieldCheck, WalletCards } from 'lucide-react';
 import { PageHeading } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
@@ -15,6 +15,8 @@ export default function Company({ company, warehouses = [], inviteUrl, paystack 
         support_email: company.support_email || '',
         support_phone: company.support_phone || '',
         china_warehouse_address: company.china_warehouse_address || '',
+        warehouse_receiver_prefix: company.warehouse_receiver_prefix || '',
+        china_warehouse_contact: company.china_warehouse_contact || '',
         ghana_office_address: company.ghana_office_address || '',
         brand_color: company.brand_color || '#2563eb',
         logo_data: company.logo_data || '',
@@ -22,10 +24,30 @@ export default function Company({ company, warehouses = [], inviteUrl, paystack 
 
     const [copied, setCopied] = useState(false);
     const importerInviteUrl = inviteUrl || route('customer.join', company.id);
-    const copyInvite = () => {
+    const inviteMessage = `Join ${company.name} on Spanhaul. Create your secure importer account here: ${importerInviteUrl}`;
+    const whatsappInviteUrl = `https://wa.me/?text=${encodeURIComponent(inviteMessage)}`;
+    const sampleMark = `${(form.data.warehouse_receiver_prefix || 'WH').toUpperCase()}(AMA-ACCRA-001)`;
+    const sampleAddressBlock = [
+        `Mark: ${sampleMark}`,
+        form.data.china_warehouse_contact ? `Contact: ${form.data.china_warehouse_contact}` : 'Contact: Add the China warehouse contact number',
+        form.data.china_warehouse_address ? `Address: ${form.data.china_warehouse_address}` : 'Address: Add the physical China warehouse address',
+        '',
+        sampleMark,
+    ].join('\n');
+    const copyInvite = async () => {
         const done = () => { setCopied(true); setTimeout(() => setCopied(false), 1600); };
-        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(importerInviteUrl).then(done).catch(done);
-        else done();
+        try {
+            if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(importerInviteUrl);
+            else {
+                const field = document.createElement('textarea');
+                field.value = importerInviteUrl;
+                document.body.appendChild(field);
+                field.select();
+                document.execCommand('copy');
+                field.remove();
+            }
+            done();
+        } catch { done(); }
     };
     const onLogoFile = event => {
         const file = event.target.files?.[0];
@@ -62,19 +84,44 @@ export default function Company({ company, warehouses = [], inviteUrl, paystack 
             <div className="settings-columns">
                 <form className="panel settings-card" onSubmit={save}>
                     <div className="panel-head border-head">
-                        <div><h2>Address importers are shown</h2><p>This is copied straight into every importer's portal, with a copy button.</p></div>
+                        <div><h2>Personalized China warehouse address</h2><p>Enter each part once. Spanhaul inserts every importer's own mark automatically.</p></div>
                         <MapPin size={19} />
                     </div>
 
                     <div className="form-grid">
-                        <FormField label="China warehouse address" error={form.errors.china_warehouse_address} className="span-2">
+                        <FormField label="Warehouse receiver prefix" required error={form.errors.warehouse_receiver_prefix} hint="2–10 letters or numbers, such as DCL.">
+                            <input
+                                required
+                                value={form.data.warehouse_receiver_prefix}
+                                onChange={event => form.setData('warehouse_receiver_prefix', event.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10))}
+                                placeholder="DCL"
+                                maxLength={10}
+                            />
+                        </FormField>
+                        <FormField label="China warehouse contact number" required error={form.errors.china_warehouse_contact}>
+                            <input
+                                required
+                                value={form.data.china_warehouse_contact}
+                                onChange={event => form.setData('china_warehouse_contact', event.target.value)}
+                                placeholder="e.g. +86 138 0000 0000"
+                                inputMode="tel"
+                            />
+                        </FormField>
+                        <FormField label="Physical China warehouse address" required error={form.errors.china_warehouse_address} hint="Enter only the physical address. Do not type a name placeholder." className="span-2">
                             <textarea
+                                required
                                 rows={4}
                                 value={form.data.china_warehouse_address}
                                 onChange={event => form.setData('china_warehouse_address', event.target.value)}
-                                placeholder={'Recipient name and phone\nStreet, district\nCity, province, China\nPostal code'}
+                                placeholder={'Room or building\nStreet and district\nCity, province, China\nPostal code'}
                             />
                         </FormField>
+                        <div className="span-2 personalized-address-preview">
+                            <strong>Importer preview</strong>
+                            <small>Each importer sees and copies this exact structure with their own name, location and unique number.</small>
+                            <pre>{sampleAddressBlock}</pre>
+                            <p>Changing the prefix affects new importer marks only. Existing marks remain unchanged so labels already on cartons stay valid.</p>
+                        </div>
                         <FormField label="Ghana office address" error={form.errors.ghana_office_address} className="span-2">
                             <textarea
                                 rows={3}
@@ -85,10 +132,10 @@ export default function Company({ company, warehouses = [], inviteUrl, paystack 
                         </FormField>
                     </div>
 
-                    {!company.china_warehouse_address && (
+                    {(!form.data.china_warehouse_address || !form.data.china_warehouse_contact || !form.data.warehouse_receiver_prefix) && (
                         <div className="settings-warning">
-                            <strong>No China address yet</strong>
-                            <p>Importers currently see “no address published” and will keep calling you for it.</p>
+                            <strong>Complete the China warehouse details</strong>
+                            <p>The importer copy block needs a receiver prefix, warehouse contact number and physical address.</p>
                         </div>
                     )}
 
@@ -122,10 +169,15 @@ export default function Company({ company, warehouses = [], inviteUrl, paystack 
                             <input type="email" value={form.data.support_email} onChange={event => form.setData('support_email', event.target.value)} />
                         </FormField>
                     </div>
+                    <div className="form-actions">
+                        <button type="submit" className="btn btn-primary" disabled={form.processing}>
+                            <CheckCircle2 size={17} /> {form.processing ? 'Saving…' : 'Save contact details'}
+                        </button>
+                    </div>
                 </form>
             </div>
 
-            <section className="panel settings-card">
+            <form className="panel settings-card" onSubmit={save}>
                 <div className="panel-head border-head">
                     <div><h2>Your branding & importer invite</h2><p>Your logo and colour appear to your importers; share one invite link to onboard them.</p></div>
                 </div>
@@ -144,11 +196,17 @@ export default function Company({ company, warehouses = [], inviteUrl, paystack 
                         <div className="invite-link-control">
                             <input readOnly value={importerInviteUrl} onFocus={e => e.target.select()} />
                             <button type="button" className="btn btn-secondary" onClick={copyInvite}>{copied ? 'Copied' : 'Copy link'}</button>
+                            <a className="btn btn-whatsapp" href={whatsappInviteUrl} target="_blank" rel="noreferrer"><MessageCircle size={16} />Share on WhatsApp</a>
                         </div>
-                        <small>Send this customer-portal link by WhatsApp, SMS or email. A new importer enters their name and phone number, then chooses a PIN.</small>
+                        <small>Share this public customer-portal link in WhatsApp chats or channels, by SMS, or by email. An importer securely registers their name, phone number, city/location and personal PIN.</small>
                     </FormField>
                 </div>
-            </section>
+                <div className="form-actions">
+                    <button type="submit" className="btn btn-primary" disabled={form.processing}>
+                        <CheckCircle2 size={17} /> {form.processing ? 'Saving…' : 'Save branding'}
+                    </button>
+                </div>
+            </form>
 
             <section className="panel settings-card paystack-setup-card">
                 <div className="panel-head border-head">

@@ -29,7 +29,7 @@ class CustomerProtectionTest extends TestCase
     private function joinAs(string $name, string $phone, Company $company, string $pin = '4821'): void
     {
         $this->post(route('customer.join.store', $company), [
-            'name' => $name, 'phone' => $phone, 'pin' => $pin, 'pin_confirmation' => $pin,
+            'name' => $name, 'location' => 'Accra', 'phone' => $phone, 'pin' => $pin, 'pin_confirmation' => $pin,
         ])->assertSessionHasNoErrors();
     }
 
@@ -38,8 +38,20 @@ class CustomerProtectionTest extends TestCase
         $company = Company::firstOrFail();
 
         $this->post(route('customer.join.store', $company), [
-            'name' => 'No Pin Person', 'phone' => '+233 24 000 7001',
+            'name' => 'No Pin Person', 'location' => 'Accra', 'phone' => '+233 24 000 7001',
         ])->assertSessionHasErrors('pin');
+    }
+
+    public function test_joining_requires_a_city_or_location(): void
+    {
+        $company = Company::firstOrFail();
+
+        $this->post(route('customer.join.store', $company), [
+            'name' => 'No Location Person', 'phone' => '+233 24 000 7010',
+            'pin' => '4821', 'pin_confirmation' => '4821',
+        ])->assertSessionHasErrors('location');
+
+        $this->assertDatabaseMissing('customers', ['phone' => '+233 24 000 7010']);
     }
 
     public function test_someone_who_only_knows_the_number_cannot_open_the_account(): void

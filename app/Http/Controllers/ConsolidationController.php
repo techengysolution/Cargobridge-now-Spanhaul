@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Consolidation;
 use App\Models\Package;
 use App\Services\ActivityLogger;
+use App\Services\PaystackService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,7 +37,14 @@ class ConsolidationController extends Controller
                 ->when(in_array($status, Consolidation::STATUSES, true), fn ($q) => $q->where('status', $status))
                 ->latest()
                 ->paginate(20)
-                ->withQueryString(),
+                ->withQueryString()
+                ->through(function (Consolidation $consolidation): Consolidation {
+                    $consolidation->setAttribute('settlement_status', $consolidation->settlementStatus());
+                    $consolidation->setAttribute('outstanding_amount', $consolidation->outstandingAmount());
+                    $consolidation->setAttribute('bill_status', $consolidation->billStatus());
+
+                    return $consolidation;
+                }),
             'filters' => ['status' => $status],
         ]);
     }
@@ -78,7 +88,7 @@ class ConsolidationController extends Controller
             $consolidation = Consolidation::create([
                 'company_id' => $request->user()->company_id,
                 'customer_id' => $customers->first(),
-                'reference' => 'CONS-'.strtolower(\Illuminate\Support\Str::random(6)),
+                'reference' => 'CONS-'.strtolower(Str::random(6)),
                 'total_cbm' => 0,
                 'status' => 'draft',
                 'created_by' => $request->user()->id,
@@ -102,13 +112,35 @@ class ConsolidationController extends Controller
             ->with('success', "{$packages->count()} packages grouped as {$consolidation->reference}.");
     }
 
-    public function show(Consolidation $consolidation): Response
+    public function show(Request $request, Consolidation $consolidation): Response
     {
+        $canManageFinance = in_array($request->user()->role, ['company_admin', 'ghana_operations'], true);
+
         return Inertia::render('Consolidations/Show', [
-            'consolidation' => $consolidation->load(['customer:id,name,customer_code,phone', 'creator:id,name']),
+            'consolidation' => $consolidation->load(['customer:id,name,customer_code,phone,email', 'creator:id,name', 'billSender:id,name']),
             'packages' => $consolidation->packages()->orderBy('courier_tracking_number')->get(),
             'computedCbm' => $consolidation->computedCbm(),
             'computedCharge' => $consolidation->computedCharge(),
+            'settlement' => [
+                'charge' => $consolidation->finalCharge(),
+                'paid' => (float) $consolidation->amount_paid,
+                'outstanding' => $consolidation->outstandingAmount(),
+                'status' => $consolidation->settlementStatus(),
+                'bill_status' => $consolidation->billStatus(),
+                'due_at' => $consolidation->bill_due_at,
+                'sent_at' => $consolidation->bill_sent_at,
+                'sent_by' => $consolidation->billSender?->name,
+                'last_reminder_at' => $consolidation->last_payment_reminder_at,
+            ],
+            'payments' => $consolidation->importerPayments()
+                ->latest()->limit(20)->get(['id', 'reference', 'amount', 'currency', 'status', 'channel', 'paid_at', 'refunded_amount', 'refunded_at', 'created_at']),
+            'canManageFinance' => $canManageFinance,
+            'paystack' => [
+                'enabled' => app(PaystackService::class)->configured(),
+                'company_connected' => $consolidation->company?->paystack_connection_status === 'connected'
+                    && $consolidation->company?->paystack_mode === app(PaystackService::class)->mode(),
+                'mode' => app(PaystackService::class)->mode(),
+            ],
         ]);
     }
 
@@ -119,14 +151,36 @@ class ConsolidationController extends Controller
             'charge_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'total_cbm' => ['nullable', 'numeric', 'min:0', 'max:99999'],
             'currency' => ['nullable', Rule::in(['GHS', 'USD'])],
+            'amount_paid' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'payment_note' => ['nullable', 'string', 'max:1000'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        $role = $request->user()->role;
+        $pricingKeys = ['rate_per_cbm', 'charge_amount', 'total_cbm', 'currency', 'notes'];
+        $financeKeys = ['amount_paid', 'payment_note'];
+        $pricingTouched = collect($pricingKeys)->contains(fn (string $key) => array_key_exists($key, $data));
+        $financeTouched = collect($financeKeys)->contains(fn (string $key) => array_key_exists($key, $data));
+        abort_if($pricingTouched && ! in_array($role, ['company_admin', 'china_warehouse'], true), 403);
+        if ($pricingTouched && $consolidation->status === 'confirmed') {
+            throw ValidationException::withMessages([
+                'charge_amount' => 'This bill is confirmed and its customer charge is frozen. Create an authorised correction workflow rather than changing the issued amount.',
+            ]);
+        }
+        abort_if($financeTouched && ! in_array($role, ['company_admin', 'ghana_operations'], true), 403);
+        if ($financeTouched && $consolidation->importerPayments()->where('status', 'pending')->exists()) {
+            throw ValidationException::withMessages([
+                'amount_paid' => 'A Paystack checkout is still pending. Verify its result before recording a manual payment, to prevent duplicate collection.',
+            ]);
+        }
 
         $consolidation->fill([
             'rate_per_cbm' => $data['rate_per_cbm'] ?? $consolidation->rate_per_cbm,
             'charge_amount' => $data['charge_amount'] ?? $consolidation->charge_amount,
             'currency' => $data['currency'] ?? $consolidation->currency,
-            'notes' => $data['notes'] ?? $consolidation->notes,
+            'amount_paid' => $data['amount_paid'] ?? $consolidation->amount_paid,
+            'payment_note' => array_key_exists('payment_note', $data) ? $data['payment_note'] : $consolidation->payment_note,
+            'notes' => array_key_exists('notes', $data) ? $data['notes'] : $consolidation->notes,
         ]);
 
         // A manual CBM wins over the carton math until the operator asks to
@@ -136,13 +190,58 @@ class ConsolidationController extends Controller
             $consolidation->cbm_overridden = abs((float) $data['total_cbm'] - $consolidation->computedCbm()) > 0.0005;
         }
 
+        $paid = (float) $consolidation->amount_paid;
+        $charge = $consolidation->finalCharge();
+        if (array_key_exists('amount_paid', $data)
+            && $paid !== (float) $consolidation->getOriginal('amount_paid')
+            && blank($data['payment_note'] ?? $consolidation->payment_note)) {
+            throw ValidationException::withMessages([
+                'payment_note' => 'Add the verified receipt or correction reason whenever the recorded payment changes.',
+            ]);
+        }
+        $gatewayPaid = (float) $consolidation->importerPayments()
+            ->whereIn('status', ['success', 'part_refunded', 'refunded'])
+            ->get()
+            ->sum(fn ($payment) => (float) $payment->amount - (float) $payment->refunded_amount);
+        if ($paid < $gatewayPaid) {
+            throw ValidationException::withMessages([
+                'amount_paid' => 'The total cannot be lower than payments Paystack has already confirmed.',
+            ]);
+        }
+        if ($paid > 0 && $consolidation->status !== 'confirmed') {
+            throw ValidationException::withMessages([
+                'amount_paid' => 'Confirm the consolidation for billing before recording a payment.',
+            ]);
+        }
+        if ($paid > 0 && $charge === null) {
+            throw ValidationException::withMessages([
+                'amount_paid' => 'Set the customer charge before recording a payment.',
+            ]);
+        }
+        if ($charge !== null && $paid > $charge) {
+            throw ValidationException::withMessages([
+                'amount_paid' => 'The recorded payment cannot exceed the confirmed charge.',
+            ]);
+        }
+
+        $consolidation->paid_at = $charge !== null && ($charge <= 0 || $paid >= $charge) ? now() : null;
         $consolidation->save();
 
-        $this->activity->record('consolidation.updated', $consolidation,
-            "Updated pricing for {$consolidation->reference}.",
-            companyId: $consolidation->company_id);
+        $this->activity->record(
+            array_key_exists('amount_paid', $data) ? 'consolidation.settlement_updated' : 'consolidation.updated',
+            $consolidation,
+            array_key_exists('amount_paid', $data)
+                ? "Updated payment status for {$consolidation->reference} to {$consolidation->settlementStatus()}."
+                : "Updated pricing for {$consolidation->reference}.",
+            [
+                'charge' => $consolidation->finalCharge(),
+                'amount_paid' => (float) $consolidation->amount_paid,
+                'outstanding' => $consolidation->outstandingAmount(),
+            ],
+            companyId: $consolidation->company_id,
+        );
 
-        return back()->with('success', 'Consolidation saved.');
+        return back()->with('success', 'Consolidation pricing and settlement saved.');
     }
 
     /** Recompute the volume from the members' carton dimensions. */
@@ -158,7 +257,22 @@ class ConsolidationController extends Controller
 
     public function confirm(Consolidation $consolidation): RedirectResponse
     {
-        $consolidation->update(['status' => 'confirmed']);
+        $charge = $consolidation->finalCharge();
+        if ($charge === null) {
+            throw ValidationException::withMessages([
+                'charge_amount' => 'Set a rate or final charge before confirming this consolidation for billing.',
+            ]);
+        }
+
+        $consolidation->update([
+            'status' => 'confirmed',
+            // Freeze the customer-facing amount, even when it originated
+            // from CBM × rate. Issued bills cannot be silently recalculated.
+            'charge_amount' => $charge,
+            'confirmed_at' => now(),
+            'bill_due_at' => $consolidation->bill_due_at ?? now()->addDays(7)->toDateString(),
+            'paid_at' => $charge <= 0 ? now() : null,
+        ]);
 
         $this->activity->record('consolidation.confirmed', $consolidation,
             "Confirmed {$consolidation->reference} for billing.",
@@ -169,6 +283,9 @@ class ConsolidationController extends Controller
 
     public function removePackage(Consolidation $consolidation, Package $package): RedirectResponse
     {
+        if ($consolidation->status !== 'draft') {
+            throw ValidationException::withMessages(['consolidation' => 'Packages cannot be removed after the customer bill is confirmed.']);
+        }
         abort_unless($package->consolidation_id === $consolidation->id, 422, 'That package is not in this consolidation.');
 
         $package->update(['consolidation_id' => null]);
@@ -183,6 +300,17 @@ class ConsolidationController extends Controller
     /** Ungrouping deletes the consolidation and frees every member package. */
     public function destroy(Consolidation $consolidation): RedirectResponse
     {
+        if ($consolidation->status === 'confirmed') {
+            throw ValidationException::withMessages([
+                'consolidation' => 'A confirmed customer bill cannot be ungrouped. Preserve it for the shared China–Ghana finance record.',
+            ]);
+        }
+        if ((float) $consolidation->amount_paid > 0) {
+            throw ValidationException::withMessages([
+                'consolidation' => 'This consolidation has a recorded payment and cannot be ungrouped. Correct the payment first.',
+            ]);
+        }
+
         $reference = $consolidation->reference;
 
         DB::transaction(function () use ($consolidation): void {

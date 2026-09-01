@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Jobs\SendNotificationJob;
 use App\Models\Company;
+use App\Models\Consolidation;
 use App\Models\Customer;
 use App\Models\CustomerAccessCode;
 use App\Models\CustomerProblemReport;
@@ -11,6 +12,8 @@ use App\Models\LoadingSchedule;
 use App\Models\Notification;
 use App\Models\Package;
 use App\Services\PackageWorkflowService;
+use App\Services\PaystackService;
+use App\Services\WhatsAppCloudService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -212,7 +215,10 @@ class CustomerPortalController extends Controller
         $phone = (string) $request->session()->get('otp_phone');
         $access = CustomerAccessCode::where('phone', $phone)->whereNull('used_at')->latest('created_at')->first();
         if (! $access || $access->expires_at->isPast() || $access->attempts >= 5 || ! Hash::check($data['code'], $access->code_hash)) {
-            if ($access) { $access->increment('attempts'); }
+            if ($access) {
+                $access->increment('attempts');
+            }
+
             return back()->withErrors(['code' => 'The code is incorrect or expired. Request a new code.']);
         }
         $customers = $this->customersForPhone($phone)->get();
@@ -245,7 +251,7 @@ class CustomerPortalController extends Controller
             ->values();
 
         return Inertia::render('Customer/Dashboard', [
-            'customer' => ['name' => $customers->first()->name, 'phone' => $customers->first()->phone],
+            'customer' => ['name' => $customers->first()->name, 'phone' => $customers->first()->phone, 'email' => $customers->first()->email],
             'focus' => $focus,
             'recent' => $recent->all(),
             'companies' => $customers->map(fn ($customer) => ['customer_id' => $customer->id, 'company_id' => $customer->company_id, 'name' => $customer->company->name, 'customer_code' => $customer->customer_code, 'shipping_mark' => $customer->shipping_mark, 'china_warehouse_address' => $customer->company->china_warehouse_address, 'support_phone' => $customer->company->support_phone, 'brand_color' => $customer->company->brand_color, 'logo_data' => $customer->company->logo_data]),
@@ -256,10 +262,42 @@ class CustomerPortalController extends Controller
                 ->whereIn('company_id', $customers->pluck('company_id'))->where('status', 'published')
                 ->where('cargo_cutoff_at', '>', now())->with('company:id,name')
                 ->orderBy('cargo_cutoff_at')->limit(10)->get(),
+            // Customers see only confirmed totals and settlement state — not
+            // internal rates, calculations, staff notes or draft charges.
+            'charges' => Consolidation::withoutGlobalScopes()
+                ->whereIn('customer_id', $ids)
+                ->where('status', 'confirmed')
+                ->with('company:id,name')
+                ->latest()
+                ->limit(20)
+                ->get()
+                ->map(fn (Consolidation $consolidation) => [
+                    'id' => $consolidation->id,
+                    'reference' => $consolidation->reference,
+                    'company' => $consolidation->company?->name,
+                    'currency' => $consolidation->currency,
+                    'charge' => $consolidation->finalCharge(),
+                    'paid' => (float) $consolidation->amount_paid,
+                    'outstanding' => $consolidation->outstandingAmount(),
+                    'status' => $consolidation->settlementStatus(),
+                    'confirmed_at' => $consolidation->confirmed_at ?? $consolidation->updated_at,
+                    'due_at' => $consolidation->bill_due_at,
+                    'bill_sent_at' => $consolidation->bill_sent_at,
+                    'bill_status' => $consolidation->billStatus(),
+                    'can_pay' => app(PaystackService::class)->configured()
+                        && $consolidation->company?->paystack_connection_status === 'connected'
+                        && $consolidation->company?->paystack_mode === app(PaystackService::class)->mode()
+                        && $consolidation->currency === 'GHS'
+                        && (float) $consolidation->outstandingAmount() > 0,
+                ]),
+            'paystack' => [
+                'enabled' => app(PaystackService::class)->configured(),
+                'mode' => app(PaystackService::class)->mode(),
+            ],
             // The app is the update channel for now; WhatsApp links in
             // later. Every message the system generated for this importer
             // is listed, newest first, exactly as it would have been sent.
-            'updates' => \App\Models\Notification::withoutGlobalScopes()
+            'updates' => Notification::withoutGlobalScopes()
                 ->whereIn('customer_id', $ids)
                 ->where('event_type', '!=', 'customer_login_code')
                 ->with('package:id,internal_package_id,courier_tracking_number')
@@ -288,6 +326,7 @@ class CustomerPortalController extends Controller
 
         if (! $match) {
             $request->session()->increment('pin_attempts');
+
             return back()->withErrors(['pin' => 'That PIN is not right.']);
         }
 
@@ -352,6 +391,7 @@ class CustomerPortalController extends Controller
 
         if ($needsPin) {
             $request->session()->put('customer_needs_pin', true);
+
             return redirect()->route('customer.set-pin')->withCookie(
                 cookie('importer_remember', $phone, 60 * 24 * 30)
             );
@@ -390,7 +430,7 @@ class CustomerPortalController extends Controller
     private function whatsappIsLive(): bool
     {
         return ! config('services.notifications.simulate', true)
-            && app(\App\Services\WhatsAppCloudService::class)->configured();
+            && app(WhatsAppCloudService::class)->configured();
     }
 
     public function registerPackage(Request $request, PackageWorkflowService $workflow): RedirectResponse
@@ -407,6 +447,7 @@ class CustomerPortalController extends Controller
         $customer = $customers->firstWhere('id', (int) $data['customer_id']);
         $request->validate(['courier_tracking_number' => [Rule::unique('packages')->where('company_id', $customer->company_id)]]);
         $workflow->createExpected([...$data, 'company_id' => $customer->company_id, 'quantity_unit' => 'cartons']);
+
         return back()->with('success', 'Expected package registered. You will receive an update after warehouse verification.');
     }
 
@@ -422,6 +463,7 @@ class CustomerPortalController extends Controller
         $package = $data['package_id'] ? Package::withoutGlobalScopes()->find($data['package_id']) : null;
         $customer = $package ? $customers->firstWhere('id', $package->customer_id) : $customers->first();
         CustomerProblemReport::create([...$data, 'company_id' => $customer->company_id, 'customer_id' => $customer->id]);
+
         return back()->with('success', 'Your problem report was sent to the shipping team.');
     }
 
@@ -429,12 +471,14 @@ class CustomerPortalController extends Controller
     {
         $request->session()->forget(['customer_phone_digits', 'customer_id', 'customer_needs_pin', 'otp_phone']);
         $request->session()->regenerateToken();
+
         return redirect()->route('customer.login')->withoutCookie('importer_remember');
     }
 
     private function portalCustomers(Request $request)
     {
         $phone = (string) $request->session()->get('customer_phone_digits');
+
         return $this->customersForPhone($phone)->get();
     }
 

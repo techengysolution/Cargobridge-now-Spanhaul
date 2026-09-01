@@ -24,7 +24,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
-        $middleware->validateCsrfTokens(except: ['webhooks/whatsapp']);
+        $middleware->validateCsrfTokens(except: ['webhooks/whatsapp', 'webhooks/paystack']);
         // Authentication utility routes are shared by the owner and staff
         // hosts. Keep redirects on the host, scheme and port that initiated
         // the request instead of accidentally sending an owner to the staff

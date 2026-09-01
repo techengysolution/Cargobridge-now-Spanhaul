@@ -48,6 +48,60 @@ class LoadingScheduleAndBulkNotificationTest extends TestCase
         $this->assertStringContainsString('Cargo cutoff', Notification::where('event_type', 'loading_schedule_published')->firstOrFail()->rendered_message);
     }
 
+    public function test_cancelling_a_published_schedule_notifies_only_its_original_recipients(): void
+    {
+        $schedule = LoadingSchedule::create([
+            'company_id' => $this->admin->company_id,
+            'reference' => 'AIR-CANCEL-01', 'shipping_method' => 'air',
+            'origin' => 'Guangzhou', 'destination' => 'Accra',
+            'cargo_cutoff_at' => now()->addDays(2), 'loading_at' => now()->addDays(3),
+            'status' => 'draft', 'created_by' => $this->admin->id,
+        ]);
+        $this->actingAs($this->admin)->post(route('schedules.publish', $schedule))->assertSessionHasNoErrors();
+        $originalRecipients = Notification::where('loading_schedule_id', $schedule->id)
+            ->where('event_type', 'loading_schedule_published')
+            ->pluck('customer_id')->unique();
+
+        $lateCustomer = Customer::create([
+            'company_id' => $this->admin->company_id,
+            'customer_code' => 'C-LATE',
+            'name' => 'Late Customer',
+            'phone' => '+233209999999',
+            'whatsapp_number' => '+233209999999',
+            'preferred_channels' => ['whatsapp'],
+            'communication_consent' => true,
+            'consent_recorded_at' => now(),
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->admin)->post(route('schedules.cancel', $schedule))->assertSessionHasNoErrors();
+
+        $cancelledRecipients = Notification::where('loading_schedule_id', $schedule->id)
+            ->where('event_type', 'loading_schedule_cancelled')
+            ->pluck('customer_id')->unique();
+        $this->assertEqualsCanonicalizing($originalRecipients->all(), $cancelledRecipients->all());
+        $this->assertFalse($cancelledRecipients->contains($lateCustomer->id));
+        $this->assertStringContainsString('has been cancelled', Notification::where('event_type', 'loading_schedule_cancelled')->firstOrFail()->rendered_message);
+    }
+
+    public function test_cancelling_a_draft_schedule_sends_no_customer_message(): void
+    {
+        $schedule = LoadingSchedule::create([
+            'company_id' => $this->admin->company_id,
+            'reference' => 'SEA-DRAFT-CANCEL', 'shipping_method' => 'sea',
+            'origin' => 'Shenzhen', 'destination' => 'Tema',
+            'cargo_cutoff_at' => now()->addDays(2), 'loading_at' => now()->addDays(3),
+            'status' => 'draft', 'created_by' => $this->admin->id,
+        ]);
+
+        $this->actingAs($this->admin)->post(route('schedules.cancel', $schedule))->assertSessionHasNoErrors();
+        $this->assertSame('cancelled', $schedule->fresh()->status);
+        $this->assertDatabaseMissing('notifications', [
+            'loading_schedule_id' => $schedule->id,
+            'event_type' => 'loading_schedule_cancelled',
+        ]);
+    }
+
     public function test_customer_portal_shows_upcoming_loading_dates(): void
     {
         $customer = Customer::firstOrFail();

@@ -160,8 +160,9 @@ export default function Verify({ phone, status, previewCode, hasPin = false, bra
                     {hasPin && (
                         <form onSubmit={event => { event.preventDefault(); pinForm.post(publicRoute('customer.login-pin')); }} className="cb-col" style={{ gap: 18 }} noValidate>
                             <div className="cb-field">
-                                <span className="cb-field-label">Your PIN (4–8 digits)</span>
+                                <label className="cb-field-label" htmlFor="customer-pin">Your PIN (4–8 digits)</label>
                                 <input
+                                    id="customer-pin"
                                     className="cb-input"
                                     type="password"
                                     inputMode="numeric"

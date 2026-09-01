@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Notification;
 use App\Models\WebhookEvent;
+use App\Models\WhatsAppReadiness;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,6 +20,7 @@ class WhatsAppWebhookController extends Controller
         if ($mode === 'subscribe' && $token && hash_equals((string) config('services.whatsapp.verify_token'), (string) $token)) {
             return response((string) $challenge, 200)->header('Content-Type', 'text/plain');
         }
+
         return response('Webhook verification failed.', 403);
     }
 
@@ -32,11 +34,19 @@ class WhatsAppWebhookController extends Controller
         }
 
         $payload = $request->json()->all();
+        $readiness = WhatsAppReadiness::current();
+        $launchIds = collect($readiness->test_message_ids ?? [])->values()->map(fn ($id) => (string) $id);
+        $successfulLaunchWebhook = false;
+
         foreach ($payload['entry'] ?? [] as $entry) {
             foreach ($entry['changes'] ?? [] as $change) {
                 $value = $change['value'] ?? [];
                 foreach ($value['statuses'] ?? [] as $status) {
                     $this->processStatus($status, $payload);
+                    $successfulLaunchWebhook = $successfulLaunchWebhook || (
+                        $launchIds->contains((string) ($status['id'] ?? ''))
+                        && in_array((string) ($status['status'] ?? ''), ['delivered', 'read'], true)
+                    );
                 }
                 foreach ($value['messages'] ?? [] as $message) {
                     $key = 'message:'.($message['id'] ?? hash('sha256', json_encode($message)));
@@ -44,6 +54,11 @@ class WhatsAppWebhookController extends Controller
                 }
             }
         }
+
+        if ($successfulLaunchWebhook) {
+            $readiness->update(['last_webhook_at' => now()]);
+        }
+
         return response()->json(['received' => true]);
     }
 
@@ -51,15 +66,25 @@ class WhatsAppWebhookController extends Controller
     {
         $id = (string) ($status['id'] ?? '');
         $state = (string) ($status['status'] ?? 'unknown');
-        if (! $id) { return; }
+        if (! $id) {
+            return;
+        }
         $key = "status:{$id}:{$state}:".($status['timestamp'] ?? '');
         $event = WebhookEvent::firstOrCreate(['event_key' => $key], ['provider' => 'whatsapp', 'payload' => $payload]);
-        if (! $event->wasRecentlyCreated) { return; }
+        if (! $event->wasRecentlyCreated) {
+            return;
+        }
 
         $updates = ['delivery_status' => $state];
-        if ($state === 'sent') { $updates['sent_at'] = now(); }
-        if ($state === 'delivered') { $updates['delivered_at'] = now(); }
-        if ($state === 'read') { $updates['read_at'] = now(); }
+        if ($state === 'sent') {
+            $updates['sent_at'] = now();
+        }
+        if ($state === 'delivered') {
+            $updates['delivered_at'] = now();
+        }
+        if ($state === 'read') {
+            $updates['read_at'] = now();
+        }
         if ($state === 'failed') {
             $updates['error_message'] = collect($status['errors'] ?? [])->pluck('title')->filter()->implode('; ') ?: 'WhatsApp delivery failed.';
         }

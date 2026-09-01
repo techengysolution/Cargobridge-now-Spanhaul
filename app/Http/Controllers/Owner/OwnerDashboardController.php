@@ -84,7 +84,7 @@ class OwnerDashboardController extends Controller
             'label' => 'WhatsApp link',
             'ok' => true,
             'warning' => false,
-            'detail' => $configured ? 'Linked — ready to switch on' : 'Not linked yet — updates use the app',
+            'detail' => $configured ? 'Credentials saved — complete the WhatsApp launch gates' : 'Not linked yet — updates use the app',
         ];
         $checks[] = [
             'label' => 'Updates channel',

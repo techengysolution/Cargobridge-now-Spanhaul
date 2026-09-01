@@ -313,15 +313,20 @@ assert('shipping mark auto-suggests the matching importer', (() => { return true
 
 await renderPage('/resources/js/Pages/Settings/Company.jsx', {
     company: {
-        name: 'GoldCoast Cargo', contact_name: 'Kofi Mensah', contact_email: 'kofi@example.com',
+        id: 1, name: 'GoldCoast Cargo', contact_name: 'Kofi Mensah', contact_email: 'kofi@example.com',
         contact_phone: '+233 20 000 0000', support_email: 'help@example.com', support_phone: '+233 30 200 4411',
         china_warehouse_address: '', ghana_office_address: '12 Airport City, Accra',
     },
     warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'GUA-01', city: 'Guangzhou', address: 'Baiyun District', is_active: true }],
+    inviteUrl: 'https://track.example.com/join/1',
+    paystack: { enabled: false, mode: 'disabled', connected: false, subaccount_code: null, bank_name: null, account_name: null, account_last4: null, connected_at: null },
 });
 assert('company settings page renders', q('.settings-card').length >= 2);
 assert('settings page warns when no China address is set', q('.settings-warning').length === 1);
 assert('company can manage its own warehouses', q('.data-table').length >= 1 && text().includes('Guangzhou Warehouse'));
+assert('company invite uses the customer tracking host', [...q('input')].some(input => input.value === 'https://track.example.com/join/1'));
+assert('company sees WhatsApp and importer-payment rollout notices', text().includes('Automatic WhatsApp updates are coming soon') && text().includes('send confirmed bills and receive importer payments directly'));
+assert('disabled Paystack cannot expose settlement onboarding controls', text().includes('Paystack onboarding is coming soon') && !text().includes('Verify and connect settlement'));
 
 await renderPage('/resources/js/Pages/Customers/Index.jsx', {
     customers: {
@@ -338,11 +343,16 @@ assert('company can deactivate an importer', [...q('button')].some(b => b.textCo
 await renderPage('/resources/js/Pages/Batches/Index.jsx', {
     batches: {
         total: 1, from: 1, to: 1, links: [],
-        data: [{ id: 3, reference: 'AIR-2609-01', shipping_method: 'air', origin: 'Guangzhou, China', destination: 'Accra, Ghana', packages_count: 2, packages_sum_actual_weight: 30, estimated_arrival_at: '2026-09-08T00:00:00Z', status: 'open_for_assignment' }],
+        data: [{ id: 3, reference: 'AIR-2609-01', shipping_method: 'air', origin: 'Guangzhou, China', destination: 'Accra, Ghana', packages_count: 2, packages_sum_actual_weight: 30, estimated_arrival_at: '2026-09-08T00:00:00Z', status: 'open_for_assignment', histories: [{ id: 4, previous_status: 'in_transit', new_status: 'loaded', source: 'backward_correction', note: 'Corrected because the wrong flight was selected.', created_at: '2026-09-01T08:30:00Z', changed_by: { name: 'Ama Warehouse' } }] }],
     },
 });
 assert('shipments page renders', text().includes('AIR-2609-01'));
 assert('shipments expose the attach/edit/delete menu', [...q('button[aria-label^="Actions for "]')].length >= 1);
+await act(async () => q('button[aria-label^="Actions for "]')[0].dispatchEvent(new MouseEvent('click', { bubbles: true })));
+const auditButton = [...q('button')].find(button => button.textContent.includes('audit trail'));
+await act(async () => auditButton?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+assert('shipment audit trail identifies corrections, reason and operator',
+    q('.shipment-audit-list article.correction').length === 1 && text().includes('Corrected because the wrong flight') && text().includes('Ama Warehouse'));
 
 // Company-managed team: create staff with own logins + roles.
 await renderPage('/resources/js/Pages/Team/Index.jsx', {
@@ -425,6 +435,7 @@ await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', {
         company: { name: 'GoldCoast Cargo' },
     }],
     loadingSchedules: [],
+    charges: [{ id: 77, reference: 'CONS-00077', company: 'GoldCoast Cargo', currency: 'GHS', charge: 850, paid: 300, outstanding: 550, status: 'part_paid', confirmed_at: '2026-08-30T09:00:00Z' }],
     metrics: { active: 3, ready: 1, completed: 12 },
 });
 assert('customer dashboard still renders', q('.customer-welcome').length === 1);
@@ -437,6 +448,10 @@ assert('importer sees their updates inside the app (WhatsApp later)',
 assert('the address has a working copy control', [...q('.customer-warehouse-row button')].some(b => b.textContent.includes('Copy address')));
 assert('customer dashboard still renders package rows', q('.customer-package-row').length === 1);
 assert('customer dashboard keeps interpolated status classes', q('.status-info').length >= 1);
+assert('customer finance shows confirmed charge, payment and balance',
+    q('.customer-charge-list article').length === 1 && text().includes('850.00') && text().includes('300.00') && text().includes('550.00'));
+assert('customer finance payload renders no internal rate or staff note',
+    !text().includes('Rate per CBM') && !text().includes('Private receipt detail'));
 
 
 /* ── 9. Control panel — the owner portal ──────────────────────────────
@@ -673,6 +688,23 @@ const OWNER_PAGES = [
             ['filters by action and company', () => q('.filter-bar select').length === 2],
         ],
     },
+    {
+        component: '/resources/js/Pages/Owner/Monitoring.jsx',
+        label: 'monitoring',
+        props: {
+            settings: { enabled: true, alert_email: 'ops@example.com', backup_path: '/home/techengy/backups', alert_cooldown_minutes: 60, device_result: null },
+            latest: { id: 1, status: 'healthy', failure_count: 0, created_at: '2026-09-01T00:00:00Z', checks: [{ label: 'Database', ok: true, detail: 'Connected' }] },
+            history: [],
+            healthUrls: { 'Owner portal': 'https://control.example/health', 'Staff portal': 'https://staff.example/health', 'Customer portal': 'https://track.example/health' },
+            mailerReady: true,
+            schedule: 'Every five minutes',
+        },
+        checks: [
+            ['shows measured health checks', () => text().includes('Database') && text().includes('Connected')],
+            ['exposes three independent health URLs', () => q('.external-health-list code').length === 3],
+            ['includes physical-device acceptance recording', () => text().includes('Record device test')],
+        ],
+    },
 ];
 
 for (const page of OWNER_PAGES) {
@@ -689,6 +721,15 @@ for (const page of OWNER_PAGES) {
         assert(`${page.label}: ${label}`, test());
     }
 }
+
+resetSpy();
+await renderPage('/resources/js/Pages/Owner/Integrations/WhatsApp.jsx', {
+    connection: { configured: true, live: false, simulation: true, phone_number_id: '••••7890', waba_id: '••••7766', access_token: '••••••••••••cdef', app_secret: '••••••••••••7890', verify_token: '••••••••••••7890', graph_version: 'v23.0', webhook_url: 'https://track.example/webhooks/whatsapp', config_source: 'server environment' },
+    templates: { login_code: 'cargobridge_login_code', shipment_update: 'shipment_update', payment_update: 'payment_update' },
+    readiness: { login_template_approved: true, shipment_template_approved: true, billing_template_approved: true, token_owner: 'Platform Operator', webhook_owner: 'Support Lead', template_owner: 'Communications Lead', next_token_rotation_at: '2026-10-15', launch_test_accepted_at: null, last_webhook_at: null, launch_ready: false, gates: { templates_approved: true, owners_assigned: true, token_rotation_scheduled: true, production_templates_sent: false, signed_webhook_received: false } },
+});
+assert('WhatsApp launch governance shows every approval and owner gate', q('.launch-governance .checkbox-line').length === 3 && [...q('.launch-governance input')].some(input => input.value === 'Platform Operator') && text().includes('Signed delivery webhook'));
+assert('WhatsApp live activation remains locked until end-to-end evidence exists', [...q('button')].some(button => button.textContent.includes('Activate live delivery') && button.disabled));
 
 /* ── 9c. Staff portal: consolidations ───────────────────────────────────
    The CBM grouping screens ship with the same dead-control guarantees as
@@ -731,6 +772,7 @@ await renderPage('/resources/js/Pages/Consolidations/Show.jsx', {
     packages: consolidationPackages,
     computedCbm: 0.8,
     computedCharge: 200.0,
+    settlement: { charge: 200.0, paid: 50.0, outstanding: 150.0, status: 'part_paid' },
 });
 assert('consolidation detail lists every member tracking number', text().includes('SF111') && text().includes('SF222'));
 assert('consolidation detail prices the group, not the cartons', text().includes('Rate per CBM') || text().includes('rate'));

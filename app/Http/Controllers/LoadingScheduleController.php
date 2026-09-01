@@ -23,6 +23,7 @@ class LoadingScheduleController extends Controller
     {
         $data = $this->validated($request);
         LoadingSchedule::create([...$data, 'company_id' => $request->user()->company_id, 'created_by' => $request->user()->id, 'status' => 'draft']);
+
         return back()->with('success', 'Loading schedule saved as a draft. Publish it when the dates are confirmed.');
     }
 
@@ -30,6 +31,7 @@ class LoadingScheduleController extends Controller
     {
         abort_if(in_array($loadingSchedule->status, ['loading', 'completed', 'cancelled'], true), 422, 'This schedule can no longer be edited.');
         $loadingSchedule->update($this->validated($request, $loadingSchedule));
+
         return back()->with('success', 'Loading schedule updated. Publish again to notify customers about the revised dates.');
     }
 
@@ -42,13 +44,22 @@ class LoadingScheduleController extends Controller
             'notification_version' => $loadingSchedule->notification_version + 1,
         ]);
         $count = $notifications->publishLoadingSchedule($loadingSchedule->fresh());
+
         return back()->with('success', "Schedule published. {$count} customer notification(s) generated.");
     }
 
-    public function cancel(LoadingSchedule $loadingSchedule): RedirectResponse
+    public function cancel(LoadingSchedule $loadingSchedule, CustomerNotificationService $notifications): RedirectResponse
     {
+        abort_if($loadingSchedule->status === 'cancelled', 422, 'This loading schedule is already cancelled.');
+        abort_if($loadingSchedule->status === 'completed', 422, 'A completed loading schedule cannot be cancelled.');
+
+        $wasPublished = $loadingSchedule->status === 'published' || $loadingSchedule->published_at !== null;
         $loadingSchedule->update(['status' => 'cancelled']);
-        return back()->with('success', 'Loading schedule cancelled.');
+        $count = $wasPublished ? $notifications->cancelLoadingSchedule($loadingSchedule->fresh()) : 0;
+
+        return back()->with('success', $wasPublished
+            ? "Loading schedule cancelled. {$count} original recipient(s) were notified."
+            : 'Draft loading schedule cancelled. No customer notification was needed.');
     }
 
     public function destroy(Request $request, LoadingSchedule $loadingSchedule): RedirectResponse
@@ -57,12 +68,14 @@ class LoadingScheduleController extends Controller
         abort_if(in_array($loadingSchedule->status, ['loading', 'completed'], true), 422, 'A schedule that is loading or completed cannot be deleted — cancel it instead.');
 
         $loadingSchedule->delete();
+
         return back()->with('success', 'Loading schedule deleted.');
     }
 
     private function validated(Request $request, ?LoadingSchedule $schedule = null): array
     {
         $companyId = $request->user()->company_id;
+
         return $request->validate([
             'reference' => ['required', 'string', 'max:50', Rule::unique('loading_schedules')->where('company_id', $companyId)->ignore($schedule?->id)],
             'shipping_method' => ['required', Rule::in(['air', 'sea'])],

@@ -3,9 +3,12 @@
 namespace App\Services;
 
 use App\Jobs\SendNotificationJob;
+use App\Models\Consolidation;
 use App\Models\Customer;
+use App\Models\ImporterPayment;
 use App\Models\LoadingSchedule;
 use App\Models\Notification;
+use App\Models\Package;
 use App\Models\ShipmentBatch;
 use Illuminate\Support\Collection;
 
@@ -16,10 +19,14 @@ class CustomerNotificationService
         $sent = 0;
         $packages->whereNotNull('customer_id')->groupBy('customer_id')->each(function (Collection $items) use ($batch, &$sent): void {
             $customer = $items->first()->customer;
-            if (! $customer?->communication_consent) { return; }
+            if (! $customer?->communication_consent) {
+                return;
+            }
             $tracking = $items->pluck('courier_tracking_number')->filter()->unique()->values();
             $numbers = $tracking->take(12)->implode(', ');
-            if ($tracking->count() > 12) { $numbers .= ' and '.($tracking->count() - 12).' more'; }
+            if ($tracking->count() > 12) {
+                $numbers .= ' and '.($tracking->count() - 12).' more';
+            }
             $status = self::stageLabel($batch->status);
 
             $message = $batch->status === 'released'
@@ -66,7 +73,9 @@ class CustomerNotificationService
                     $message = $reminder
                         ? "Reminder: {$method} cargo cutoff for {$schedule->reference} is {$cutoff}. Loading is scheduled for {$loading}. Please ensure your goods arrive before the cutoff. Route: {$schedule->origin} to {$schedule->destination}."
                         : "New {$method} loading schedule: {$schedule->reference}. Cargo cutoff: {$cutoff}. Loading date: {$loading}. Route: {$schedule->origin} to {$schedule->destination}. Please prepare and register your goods before the cutoff.";
-                    if ($schedule->customer_note) { $message .= ' '.$schedule->customer_note; }
+                    if ($schedule->customer_note) {
+                        $message .= ' '.$schedule->customer_note;
+                    }
                     $event = $reminder ? 'loading_schedule_reminder' : 'loading_schedule_published';
                     $scope = $reminder ? "schedule:{$schedule->id}:reminder:{$schedule->notification_version}" : "schedule:{$schedule->id}:published:{$schedule->notification_version}";
                     $sent += $this->createNotifications($customer, $message, $event, [
@@ -75,6 +84,41 @@ class CustomerNotificationService
                     ]);
                 }
             });
+
+        return $sent;
+    }
+
+    /** Notify exactly the importers who received this schedule when it is cancelled. */
+    public function cancelLoadingSchedule(LoadingSchedule $schedule): int
+    {
+        $recipientIds = Notification::withoutGlobalScopes()
+            ->where('loading_schedule_id', $schedule->id)
+            ->where('event_type', 'loading_schedule_published')
+            ->distinct()
+            ->pluck('customer_id');
+
+        if ($recipientIds->isEmpty()) {
+            return 0;
+        }
+
+        $sent = 0;
+        Customer::withoutGlobalScopes()
+            ->where('company_id', $schedule->company_id)
+            ->whereIn('id', $recipientIds)
+            ->where('is_active', true)
+            ->where('communication_consent', true)
+            ->chunkById(200, function ($customers) use ($schedule, &$sent): void {
+                foreach ($customers as $customer) {
+                    $method = strtoupper($schedule->shipping_method);
+                    $loading = $schedule->loading_at->timezone('Africa/Accra')->format('d M Y, H:i');
+                    $message = "Important: the {$method} loading schedule {$schedule->reference}, planned for {$loading}, has been cancelled. Do not rely on the previous dates. We will notify you when a replacement schedule is confirmed.";
+                    $sent += $this->createNotifications($customer, $message, 'loading_schedule_cancelled', [
+                        'loading_schedule_id' => $schedule->id,
+                        'idempotency_scope' => "schedule:{$schedule->id}:cancelled",
+                    ]);
+                }
+            });
+
         return $sent;
     }
 
@@ -82,7 +126,7 @@ class CustomerNotificationService
      * One consolidated message per customer after a packing list is received,
      * listing every one of their tracking numbers in that paste.
      *
-     * @param  Collection<int, \App\Models\Package>  $packages
+     * @param  Collection<int, Package>  $packages
      */
     public function sendBulkReceipt(Collection $packages, ?string $warehouseName = null): int
     {
@@ -120,12 +164,66 @@ class CustomerNotificationService
         return $sent;
     }
 
+    public function sendBill(Consolidation $consolidation, bool $reminder = false): int
+    {
+        $customer = $consolidation->customer;
+        if (! $customer?->communication_consent || $consolidation->status !== 'confirmed') {
+            return 0;
+        }
+
+        $charge = number_format((float) $consolidation->finalCharge(), 2);
+        $outstanding = number_format((float) $consolidation->outstandingAmount(), 2);
+        $due = $consolidation->bill_due_at?->format('d M Y');
+        $paystack = app(PaystackService::class);
+        $onlinePaymentReady = $paystack->configured()
+            && $consolidation->company->paystack_connection_status === 'connected'
+            && $consolidation->company->paystack_mode === $paystack->mode();
+        $paymentAction = $onlinePaymentReady
+            ? 'Sign in to Spanhaul to review the bill and pay securely through Paystack.'
+            : 'Sign in to Spanhaul to review the bill. Secure Paystack payment is coming soon.';
+        $message = $reminder
+            ? "Payment reminder from {$consolidation->company->name}: {$consolidation->currency} {$outstanding} remains outstanding on bill {$consolidation->reference}.".($due ? " Due date: {$due}. " : ' ').$paymentAction
+            : "New shipping bill from {$consolidation->company->name}: {$consolidation->reference} for {$consolidation->currency} {$charge}.".($due ? " Due date: {$due}. " : ' ').$paymentAction;
+
+        return $this->createNotifications($customer, $message, $reminder ? 'payment_reminder' : 'payment_bill', [
+            'consolidation_id' => $consolidation->id,
+            'template_name' => config('services.whatsapp.templates.payment_update', 'payment_update'),
+            'idempotency_scope' => $reminder
+                ? "bill:{$consolidation->id}:reminder:".now()->toDateString()
+                : "bill:{$consolidation->id}:sent:".now()->toDateString(),
+        ]);
+    }
+
+    public function sendPaymentReceipt(ImporterPayment $payment): int
+    {
+        $message = "Payment received: {$payment->currency} ".number_format((float) $payment->amount, 2)." for bill {$payment->consolidation->reference}. Outstanding balance: {$payment->currency} ".number_format((float) $payment->consolidation->outstandingAmount(), 2).'. Both your China and Ghana shipping teams can now see the updated status.';
+
+        return $this->createNotifications($payment->customer, $message, 'payment_received', [
+            'consolidation_id' => $payment->consolidation_id,
+            'template_name' => config('services.whatsapp.templates.payment_update', 'payment_update'),
+            'idempotency_scope' => "payment:{$payment->id}:received",
+        ]);
+    }
+
+    public function sendRefundReceipt(ImporterPayment $payment, float $amount): int
+    {
+        $message = "Paystack refund processed: {$payment->currency} ".number_format($amount, 2)." from bill {$payment->consolidation->reference}. Updated outstanding balance: {$payment->currency} ".number_format((float) $payment->consolidation->outstandingAmount(), 2).'. Your shipping teams can see the same updated status.';
+
+        return $this->createNotifications($payment->customer, $message, 'payment_refunded', [
+            'consolidation_id' => $payment->consolidation_id,
+            'template_name' => config('services.whatsapp.templates.payment_update', 'payment_update'),
+            'idempotency_scope' => "payment:{$payment->id}:refund-total:".number_format((float) $payment->refunded_amount, 2, '.', ''),
+        ]);
+    }
+
     private function createNotifications(Customer $customer, string $message, string $event, array $context): int
     {
         $created = 0;
         foreach ($customer->preferred_channels ?: ['whatsapp'] as $channel) {
             $recipient = $channel === 'email' ? $customer->email : ($customer->whatsapp_number ?: $customer->phone);
-            if (! $recipient) { continue; }
+            if (! $recipient) {
+                continue;
+            }
             $simulation = config('services.notifications.simulate', true);
             $notification = Notification::firstOrCreate(
                 ['idempotency_key' => hash('sha256', implode(':', [$customer->company_id, $customer->id, $context['idempotency_scope'], $channel]))],
@@ -134,11 +232,12 @@ class CustomerNotificationService
                     'customer_id' => $customer->id,
                     'shipment_batch_id' => $context['shipment_batch_id'] ?? null,
                     'loading_schedule_id' => $context['loading_schedule_id'] ?? null,
+                    'consolidation_id' => $context['consolidation_id'] ?? null,
                     'event_type' => $event,
                     'channel' => $channel,
                     'recipient' => $recipient,
                     'rendered_message' => $message,
-                    'template_name' => $channel === 'whatsapp' ? config('services.whatsapp.templates.shipment_update', 'shipment_update') : null,
+                    'template_name' => $channel === 'whatsapp' ? ($context['template_name'] ?? config('services.whatsapp.templates.shipment_update', 'shipment_update')) : null,
                     'template_data' => $channel === 'whatsapp' ? ['parameters' => [$message]] : null,
                     'delivery_status' => $simulation ? 'delivered' : 'queued',
                     'attempt_count' => $simulation ? 1 : 0,
@@ -148,9 +247,12 @@ class CustomerNotificationService
             );
             if ($notification->wasRecentlyCreated) {
                 $created++;
-                if (! $simulation && $channel === 'whatsapp') { SendNotificationJob::dispatch($notification->id); }
+                if (! $simulation && $channel === 'whatsapp') {
+                    SendNotificationJob::dispatch($notification->id);
+                }
             }
         }
+
         return $created;
     }
 }

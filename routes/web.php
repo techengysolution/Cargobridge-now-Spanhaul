@@ -1,11 +1,14 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\CompanyPaystackController;
 use App\Http\Controllers\CompanySettingsController;
 use App\Http\Controllers\ConsolidationController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerPortalController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ImporterBillingController;
+use App\Http\Controllers\ImporterPaymentController;
 use App\Http\Controllers\LoadingScheduleController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Owner\OwnerActivityController;
@@ -13,6 +16,7 @@ use App\Http\Controllers\Owner\OwnerAllStaffController;
 use App\Http\Controllers\Owner\OwnerBillingController;
 use App\Http\Controllers\Owner\OwnerCompanyController;
 use App\Http\Controllers\Owner\OwnerDashboardController;
+use App\Http\Controllers\Owner\OwnerMonitoringController;
 use App\Http\Controllers\Owner\OwnerReportsController;
 use App\Http\Controllers\Owner\OwnerSearchController;
 use App\Http\Controllers\Owner\OwnerShipmentsController;
@@ -20,9 +24,11 @@ use App\Http\Controllers\Owner\OwnerStaffController;
 use App\Http\Controllers\Owner\OwnerWhatsAppController;
 use App\Http\Controllers\Owner\SupportAccessController;
 use App\Http\Controllers\PackageController;
+use App\Http\Controllers\PaystackWebhookController;
 use App\Http\Controllers\PortalRedirectController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ShipmentBatchController;
+use App\Http\Controllers\SystemHealthController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\WarehouseReceiveController;
@@ -38,6 +44,7 @@ $oldDomain = config('portals.old_domain');
 
 // Customer tracking and passwordless portal live on their own simple subdomain.
 Route::domain($customerDomain)->group(function () {
+    Route::get('/health', SystemHealthController::class)->name('tracking.health');
     Route::get('/', [TrackingController::class, 'show'])->name('tracking.home');
     Route::get('/track/{token?}', [TrackingController::class, 'show'])->name('tracking.show');
 
@@ -54,6 +61,8 @@ Route::domain($customerDomain)->group(function () {
     Route::get('/verify', [CustomerPortalController::class, 'verify'])->name('customer.verify');
     Route::post('/verify', [CustomerPortalController::class, 'confirmCode'])->middleware('throttle:10,1')->name('customer.confirm-code');
     Route::post('/login-pin', [CustomerPortalController::class, 'loginWithPin'])->middleware('throttle:10,1')->name('customer.login-pin');
+    Route::get('/payments/paystack/callback', [ImporterPaymentController::class, 'callback'])->name('payments.paystack.callback');
+    Route::post('/webhooks/paystack', PaystackWebhookController::class)->name('webhooks.paystack');
 
     Route::middleware('customer.auth')->group(function () {
         Route::get('/set-pin', [CustomerPortalController::class, 'setPinForm'])->name('customer.set-pin');
@@ -62,6 +71,7 @@ Route::domain($customerDomain)->group(function () {
         Route::get('/dashboard', [CustomerPortalController::class, 'dashboard'])->name('customer.dashboard');
         Route::post('/packages', [CustomerPortalController::class, 'registerPackage'])->name('customer.packages.store');
         Route::post('/problems', [CustomerPortalController::class, 'reportProblem'])->name('customer.problems.store');
+        Route::post('/bills/{consolidation}/pay', [ImporterPaymentController::class, 'initialize'])->middleware('throttle:5,1')->name('customer.bills.pay');
         Route::post('/logout', [CustomerPortalController::class, 'logout'])->name('customer.logout');
     });
 
@@ -70,6 +80,7 @@ Route::domain($customerDomain)->group(function () {
 
 // The platform owner has a dedicated control-panel host.
 Route::domain($ownerDomain)->group(function () {
+    Route::get('/health', SystemHealthController::class)->name('owner.health');
     Route::middleware('guest')->get('/login', [AuthenticatedSessionController::class, 'create'])->name('owner.login');
     Route::get('/', [PortalRedirectController::class, 'ownerHome']);
 
@@ -91,6 +102,10 @@ Route::domain($ownerDomain)->group(function () {
         Route::get('/reports', [OwnerReportsController::class, 'index'])->name('owner.reports.index');
         Route::get('/search', OwnerSearchController::class)->name('owner.search');
         Route::get('/activity', [OwnerActivityController::class, 'index'])->name('owner.activity.index');
+        Route::get('/monitoring', [OwnerMonitoringController::class, 'index'])->name('owner.monitoring.index');
+        Route::put('/monitoring', [OwnerMonitoringController::class, 'update'])->name('owner.monitoring.update');
+        Route::post('/monitoring/run', [OwnerMonitoringController::class, 'run'])->name('owner.monitoring.run');
+        Route::post('/monitoring/device-test', [OwnerMonitoringController::class, 'recordDeviceTest'])->name('owner.monitoring.device-test');
         Route::get('/companies/{company}/billing', [OwnerBillingController::class, 'show'])->name('owner.billing.show');
         Route::post('/companies/{company}/billing/subscription', [OwnerBillingController::class, 'saveSubscription'])->name('owner.billing.subscription');
         Route::post('/companies/{company}/billing/payments', [OwnerBillingController::class, 'storePayment'])->name('owner.billing.payments.store');
@@ -98,6 +113,8 @@ Route::domain($ownerDomain)->group(function () {
         Route::get('/integrations/whatsapp', [OwnerWhatsAppController::class, 'index'])->name('owner.integrations.whatsapp');
         Route::post('/integrations/whatsapp', [OwnerWhatsAppController::class, 'update'])->name('owner.integrations.whatsapp.update');
         Route::post('/integrations/whatsapp/test', [OwnerWhatsAppController::class, 'test'])->name('owner.integrations.whatsapp.test');
+        Route::post('/integrations/whatsapp/launch-test', [OwnerWhatsAppController::class, 'launchTest'])->name('owner.integrations.whatsapp.launch-test');
+        Route::post('/integrations/whatsapp/readiness', [OwnerWhatsAppController::class, 'saveReadiness'])->name('owner.integrations.whatsapp.readiness');
         Route::post('/integrations/whatsapp/activate', [OwnerWhatsAppController::class, 'activate'])->name('owner.integrations.whatsapp.activate');
         Route::post('/integrations/whatsapp/pause', [OwnerWhatsAppController::class, 'pause'])->name('owner.integrations.whatsapp.pause');
     });
@@ -106,6 +123,7 @@ Route::domain($ownerDomain)->group(function () {
 // Every shipping-company employee signs in on the staff subdomain. Role
 // middleware decides whether they see administration, China or Ghana tools.
 Route::domain($staffDomain)->group(function () {
+    Route::get('/health', SystemHealthController::class)->name('staff.health');
     Route::middleware('guest')->get('/login', [AuthenticatedSessionController::class, 'create'])->name('staff.login');
     Route::get('/', [PortalRedirectController::class, 'staffHome']);
 
@@ -134,6 +152,7 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/customers/{customer}/pin', [CustomerController::class, 'resetPin'])->name('customers.pin.reset');
                 Route::get('/company-settings', [CompanySettingsController::class, 'edit'])->name('company.settings.edit');
                 Route::put('/company-settings', [CompanySettingsController::class, 'update'])->name('company.settings.update');
+                Route::post('/company-settings/paystack', [CompanyPaystackController::class, 'connect'])->name('company.paystack.connect');
                 Route::post('/company-settings/warehouses', [CompanySettingsController::class, 'storeWarehouse'])->name('company.warehouses.store');
                 Route::post('/company-settings/warehouses/{warehouse}', [CompanySettingsController::class, 'toggleWarehouse'])->name('company.warehouses.toggle');
 
@@ -151,10 +170,16 @@ Route::domain($staffDomain)->group(function () {
             // charged as a single CBM unit. Visible to every staff role.
             Route::get('/consolidations', [ConsolidationController::class, 'index'])->name('consolidations.index');
             Route::get('/consolidations/{consolidation}', [ConsolidationController::class, 'show'])->name('consolidations.show');
+            Route::middleware('staff.role:company_admin,china_warehouse,ghana_operations')
+                ->put('/consolidations/{consolidation}', [ConsolidationController::class, 'update'])
+                ->name('consolidations.update');
+            Route::middleware('staff.role:company_admin,ghana_operations')->group(function () {
+                Route::post('/consolidations/{consolidation}/send-bill', [ImporterBillingController::class, 'send'])->name('consolidations.bill.send');
+                Route::post('/consolidations/{consolidation}/remind-payment', [ImporterBillingController::class, 'remind'])->name('consolidations.bill.remind');
+            });
 
             Route::middleware('staff.role:company_admin,china_warehouse')->group(function () {
                 Route::post('/consolidations', [ConsolidationController::class, 'store'])->name('consolidations.store');
-                Route::put('/consolidations/{consolidation}', [ConsolidationController::class, 'update'])->name('consolidations.update');
                 Route::post('/consolidations/{consolidation}/recompute', [ConsolidationController::class, 'recompute'])->name('consolidations.recompute');
                 Route::post('/consolidations/{consolidation}/confirm', [ConsolidationController::class, 'confirm'])->name('consolidations.confirm');
                 Route::post('/consolidations/{consolidation}/packages/{package}/remove', [ConsolidationController::class, 'removePackage'])->name('consolidations.packages.remove');

@@ -1,7 +1,7 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import FormField from '@/Components/FormField';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Check, MoreHorizontal, Package, PackagePlus, Pencil, Plane, Plus, RefreshCw, Ship, Trash2, X } from 'lucide-react';
+import { Check, History, MoreHorizontal, Package, PackagePlus, Pencil, Plane, Plus, RefreshCw, Ship, Trash2, X } from 'lucide-react';
 import { MethodBadge, PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { useEffect, useState } from 'react';
 
@@ -10,7 +10,8 @@ const CHINA_BATCH_STATUSES = ['draft', 'open_for_assignment', 'scheduled', 'load
 const GHANA_BATCH_STATUSES = ['in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed'];
 
 export default function Index({ batches }) {
-    const role = usePage().props.auth.user?.role;
+    const { auth, errors = {} } = usePage().props;
+    const role = auth.user?.role;
     const canManage = role === 'company_admin' || role === 'china_warehouse';
     const allowedBatchStatuses = role === 'china_warehouse'
         ? CHINA_BATCH_STATUSES
@@ -23,6 +24,8 @@ export default function Index({ batches }) {
     const [menuPos, setMenuPos] = useState({ x: 0, y: 0 });
     const [statusFor, setStatusFor] = useState(null);
     const [targetStatus, setTargetStatus] = useState('loaded');
+    const [correctionReason, setCorrectionReason] = useState('');
+    const [trailFor, setTrailFor] = useState(null);
 
     useEffect(() => {
         const close = () => setMenuId(null);
@@ -56,7 +59,15 @@ export default function Index({ batches }) {
     const submitExactStatus = e => {
         e.preventDefault();
         if (statusMovesBackward && !window.confirm(`Move ${statusFor.reference} backward from ${statusFor.status.replaceAll('_', ' ')} to ${targetStatus.replaceAll('_', ' ')}? This correction also moves its packages backward and notifies customers.`)) return;
-        router.post(route('batches.setStatus', statusFor.id), { status: targetStatus }, { onSuccess: () => setStatusFor(null) });
+        router.post(route('batches.setStatus', statusFor.id), {
+            status: targetStatus,
+            correction_reason: statusMovesBackward ? correctionReason : null,
+        }, {
+            onSuccess: () => {
+                setStatusFor(null);
+                setCorrectionReason('');
+            },
+        });
     };
 
     const openMenu = (e, id) => { e.preventDefault(); e.stopPropagation(); setMenuId(c => c === id ? null : id); };
@@ -89,12 +100,13 @@ export default function Index({ batches }) {
                                     <td><StatusBadge status={batch.status} /></td>
                                     <td>
                                         <div className="row-menu-wrap">
-                                            {(canManage || canChangeBatchStatus(batch)) && <button type="button" className="icon-btn" aria-label={`Actions for ${batch.reference}`} onClick={e => openMenu(e, batch.id)}><MoreHorizontal size={17} /></button>}
-                                            {menuId === batch.id && (canManage || canChangeBatchStatus(batch)) && (
+                                            <button type="button" className="icon-btn" aria-label={`Actions for ${batch.reference}`} onClick={e => openMenu(e, batch.id)}><MoreHorizontal size={17} /></button>
+                                            {menuId === batch.id && (
                                                 <div className="row-menu" onClick={e => e.stopPropagation()}>
+                                                    <button type="button" onClick={() => { setTrailFor(batch); setMenuId(null); }}><History size={15} />View audit trail</button>
                                                     {canManage && <button type="button" onClick={() => { router.post(route('batches.attach', batch.id)); setMenuId(null); }}><PackagePlus size={15} />Attach received cargo</button>}
                                                     {canManage && <button type="button" onClick={() => openEdit(batch)}><Pencil size={15} />Edit shipment</button>}
-                                                    {canChangeBatchStatus(batch) && <button type="button" onClick={() => { setStatusFor(batch); setTargetStatus(batch.status); setMenuId(null); }}><RefreshCw size={15} />Set exact status</button>}
+                                                    {canChangeBatchStatus(batch) && <button type="button" onClick={() => { setStatusFor(batch); setTargetStatus(batch.status); setCorrectionReason(''); setMenuId(null); }}><RefreshCw size={15} />Set exact status</button>}
                                                     {canAdvanceBatch(batch) && <button type="button" onClick={() => { router.post(route('batches.advance', batch.id)); setMenuId(null); }}><RefreshCw size={15} />Advance stage</button>}
                                                     {canManage && <button type="button" className="danger-ghost" disabled={batch.packages_count > 0} onClick={() => remove(batch)}><Trash2 size={15} />Delete</button>}
                                                 </div>
@@ -117,15 +129,43 @@ export default function Index({ batches }) {
                     <form className="modal" onSubmit={submitExactStatus}>
                         <div className="modal-head"><div><span className="eyebrow">{statusFor.reference}</span><h2>Set exact status</h2><p>Moves the shipment to the chosen stage and updates its packages + notifications.</p></div><button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setStatusFor(null)}><X size={20} /></button></div>
                         <div className="modal-body">
-                            <FormField label="Status" required>
+                            <FormField label="Status" required error={errors.status}>
                                 <select value={targetStatus} onChange={e => setTargetStatus(e.target.value)}>
                                     {allowedBatchStatuses.map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
                                 </select>
                             </FormField>
-                            {statusMovesBackward && <p className="form-error" role="alert">This is a backward correction. The shipment’s packages will also move backward and customers will be notified.</p>}
+                            {statusMovesBackward && <>
+                                <p className="form-error" role="alert">This is a backward correction. The shipment’s packages will also move backward and customers will be notified.</p>
+                                <FormField label="Reason for the correction" required error={errors.correction_reason}>
+                                    <textarea value={correctionReason} onChange={e => setCorrectionReason(e.target.value)} placeholder="Explain what was entered incorrectly and why this stage is correct." />
+                                </FormField>
+                            </>}
                         </div>
-                        <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={() => setStatusFor(null)}>Cancel</button><button type="submit" className="btn btn-primary" disabled={targetStatus === statusFor.status}>Set status</button></div>
+                        <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={() => setStatusFor(null)}>Cancel</button><button type="submit" className="btn btn-primary" disabled={targetStatus === statusFor.status || (statusMovesBackward && correctionReason.trim().length < 10)}>Set status</button></div>
                     </form>
+                </div>
+            )}
+            {trailFor && (
+                <div className="modal-layer">
+                    <div className="modal-scrim" onClick={() => setTrailFor(null)} />
+                    <section className="modal shipment-audit-modal">
+                        <div className="modal-head"><div><span className="eyebrow">{trailFor.reference}</span><h2>Shipment audit trail</h2><p>Every recorded stage change, operator and correction reason.</p></div><button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setTrailFor(null)}><X size={20} /></button></div>
+                        <div className="modal-body shipment-audit-list">
+                            {(trailFor.histories || []).map(history => (
+                                <article key={history.id} className={history.source === 'backward_correction' ? 'correction' : ''}>
+                                    <span className="audit-dot" />
+                                    <div>
+                                        <strong>{history.previous_status ? history.previous_status.replaceAll('_', ' ') : 'Created'} → {history.new_status.replaceAll('_', ' ')}</strong>
+                                        <p>{history.note || (history.source === 'stage_advance' ? 'Advanced through the normal workflow.' : 'Exact stage selected by an authorised operator.')}</p>
+                                        <small>{history.changed_by?.name || 'System'} · {new Date(history.created_at).toLocaleString()}</small>
+                                    </div>
+                                    {history.source === 'backward_correction' && <span className="audit-correction-badge">Correction</span>}
+                                </article>
+                            ))}
+                            {!trailFor.histories?.length && <div className="empty-state"><History size={28} /><p>No shipment status changes have been recorded yet.</p></div>}
+                        </div>
+                        <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={() => setTrailFor(null)}>Close</button></div>
+                    </section>
                 </div>
             )}
         </OperationsLayout>

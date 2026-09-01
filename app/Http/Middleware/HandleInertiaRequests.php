@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\PaystackService;
+use App\Services\WhatsAppCloudService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -17,6 +19,7 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+
         return [
             ...parent::share($request),
             'auth' => [
@@ -27,6 +30,11 @@ class HandleInertiaRequests extends Middleware
                 'name' => $request->attributes->get('customer')->name,
                 'phone' => $request->attributes->get('customer')->phone,
             ] : null,
+            'rollout' => [
+                'whatsapp_live' => ! config('services.notifications.simulate', true)
+                    && app(WhatsAppCloudService::class)->configured(),
+                'paystack_live' => app(PaystackService::class)->configured(),
+            ],
             'support_preview' => fn () => $request->session()->has('support_owner_id') ? [
                 'type' => 'staff',
                 'staff_name' => $request->session()->get('support_staff_name'),

@@ -44,6 +44,16 @@ return [
         'preview_code' => env('CUSTOMER_OTP_PREVIEW', false),
     ],
 
+    'paystack' => [
+        'enabled' => env('PAYSTACK_ENABLED', false),
+        'live_approved' => env('PAYSTACK_LIVE_APPROVED', false),
+        'secret_key' => env('PAYSTACK_SECRET_KEY'),
+        'public_key' => env('PAYSTACK_PUBLIC_KEY'),
+        'base_url' => env('PAYSTACK_BASE_URL', 'https://api.paystack.co'),
+        // With no platform fee, the shipping-company subaccount bears Paystack's processing fee.
+        'fee_bearer' => env('PAYSTACK_FEE_BEARER', 'subaccount'),
+    ],
+
     'whatsapp' => [
         'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v23.0'),
         'token' => env('WHATSAPP_ACCESS_TOKEN'),
@@ -55,6 +65,7 @@ return [
         'templates' => [
             'login_code' => env('WHATSAPP_TEMPLATE_LOGIN_CODE', 'cargobridge_login_code'),
             'shipment_update' => env('WHATSAPP_TEMPLATE_SHIPMENT_UPDATE', 'shipment_update'),
+            'payment_update' => env('WHATSAPP_TEMPLATE_PAYMENT_UPDATE', 'payment_update'),
         ],
     ],
 

@@ -665,7 +665,7 @@ class OwnerControlPortalTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Owner/Dashboard')
                 ->where('health.state', 'operational')
-                ->where('health.checks.1.detail', 'Linked — ready to switch on')
+                ->where('health.checks.1.detail', 'Credentials saved — complete the WhatsApp launch gates')
                 ->where('health.checks.2.detail', 'In the app for now; WhatsApp can be linked later')
                 ->where('health.checks.3.ok', true));
     }

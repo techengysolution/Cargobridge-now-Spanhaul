@@ -218,12 +218,93 @@ class ConsolidationTest extends TestCase
         $one = $this->measuredPackage('CF-001');
         $this->actingAs($this->admin)->post(route('consolidations.store'), ['ids' => [$one->id]]);
         $consolidation = Consolidation::firstOrFail();
+        $consolidation->update(['rate_per_cbm' => 250]);
 
         $this->actingAs($this->admin)
             ->post(route('consolidations.confirm', $consolidation))
             ->assertSessionHasNoErrors();
 
         $this->assertSame('confirmed', $consolidation->fresh()->status);
+    }
+
+    public function test_confirming_requires_a_customer_charge_and_records_settlement_safely(): void
+    {
+        $one = $this->measuredPackage('PAY-001');
+        $this->actingAs($this->admin)->post(route('consolidations.store'), ['ids' => [$one->id]]);
+        $consolidation = Consolidation::firstOrFail();
+
+        $this->actingAs($this->admin)
+            ->post(route('consolidations.confirm', $consolidation))
+            ->assertSessionHasErrors('charge_amount');
+
+        $consolidation->update(['charge_amount' => 1000]);
+        $this->actingAs($this->admin)
+            ->post(route('consolidations.confirm', $consolidation))
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)
+            ->put(route('consolidations.update', $consolidation), [
+                'amount_paid' => 400,
+                'payment_note' => 'Mobile money receipt MM-100',
+            ])->assertSessionHasNoErrors();
+
+        $this->assertSame('part_paid', $consolidation->fresh()->settlementStatus());
+        $this->assertSame(600.0, $consolidation->fresh()->outstandingAmount());
+        $this->assertNull($consolidation->fresh()->paid_at);
+        $this->actingAs($this->admin)
+            ->post(route('consolidations.destroy', $consolidation))
+            ->assertSessionHasErrors('consolidation');
+        $this->assertDatabaseHas('consolidations', ['id' => $consolidation->id]);
+
+        $this->actingAs($this->admin)
+            ->put(route('consolidations.update', $consolidation), ['amount_paid' => 1200])
+            ->assertSessionHasErrors('amount_paid');
+        $this->assertSame('400.00', (string) $consolidation->fresh()->amount_paid);
+
+        $this->actingAs($this->admin)
+            ->put(route('consolidations.update', $consolidation), ['amount_paid' => 1000])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('paid', $consolidation->fresh()->settlementStatus());
+        $this->assertNotNull($consolidation->fresh()->paid_at);
+    }
+
+    public function test_customer_portal_shows_only_confirmed_finance_without_internal_pricing(): void
+    {
+        $confirmed = Consolidation::create([
+            'company_id' => $this->company->id,
+            'customer_id' => $this->customer->id,
+            'reference' => 'CONS-CUSTOMER',
+            'total_cbm' => 2,
+            'rate_per_cbm' => 300,
+            'charge_amount' => 600,
+            'amount_paid' => 200,
+            'payment_note' => 'Private receipt detail',
+            'status' => 'confirmed',
+            'notes' => 'Private staff note',
+            'created_by' => $this->admin->id,
+        ]);
+        Consolidation::create([
+            'company_id' => $this->company->id,
+            'customer_id' => $this->customer->id,
+            'reference' => 'CONS-DRAFT',
+            'total_cbm' => 1,
+            'charge_amount' => 100,
+            'status' => 'draft',
+            'created_by' => $this->admin->id,
+        ]);
+
+        $owner = User::where('role', 'system_admin')->firstOrFail();
+        $this->actingAs($owner)->post(route('owner.customers.preview', $this->customer));
+        $this->get(route('customer.dashboard'))->assertInertia(fn (Assert $page) => $page
+            ->component('Customer/Dashboard')
+            ->has('charges', 1)
+            ->where('charges.0.reference', $confirmed->reference)
+            ->where('charges.0.charge', 600)
+            ->where('charges.0.paid', 200)
+            ->where('charges.0.outstanding', 400)
+            ->where('charges.0.status', 'part_paid')
+            ->missing('charges.0.rate_per_cbm')
+            ->missing('charges.0.payment_note')
+            ->missing('charges.0.notes'));
     }
 
     public function test_another_companys_staff_cannot_open_a_consolidation(): void

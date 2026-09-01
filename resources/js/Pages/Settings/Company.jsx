@@ -1,11 +1,11 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Building2, CheckCircle2, MapPin, Phone, Plus, Power } from 'lucide-react';
+import { Building2, CheckCircle2, MapPin, Phone, Plus, Power, ShieldCheck, WalletCards } from 'lucide-react';
 import { PageHeading } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
 
-export default function Company({ company, warehouses = [], inviteUrl }) {
+export default function Company({ company, warehouses = [], inviteUrl, paystack = { enabled: false, mode: 'disabled', banks: [] } }) {
     const [addingWarehouse, setAddingWarehouse] = useState(false);
 
     const form = useForm({
@@ -36,6 +36,12 @@ export default function Company({ company, warehouses = [], inviteUrl }) {
     };
 
     const warehouseForm = useForm({ name: '', city: '', country_code: 'CN', address: '', timezone: 'Asia/Shanghai' });
+    const paystackForm = useForm({
+        business_name: company.paystack_business_name || company.name,
+        bank_code: '',
+        account_number: '',
+        confirm_account: false,
+    });
 
     const save = event => { event.preventDefault(); form.put(route('company.settings.update')); };
     const addWarehouse = event => {
@@ -135,12 +141,35 @@ export default function Company({ company, warehouses = [], inviteUrl }) {
                         <strong style={{ color: form.data.brand_color }}>{company.name}</strong>
                     </div>
                     <FormField label="Importer invite link" className="span-2">
-                        <div style={{ display: 'flex', gap: 8 }}>
-                            <input readOnly value={importerInviteUrl} style={{ flex: 1 }} onFocus={e => e.target.select()} />
+                        <div className="invite-link-control">
+                            <input readOnly value={importerInviteUrl} onFocus={e => e.target.select()} />
                             <button type="button" className="btn btn-secondary" onClick={copyInvite}>{copied ? 'Copied' : 'Copy link'}</button>
                         </div>
+                        <small>Send this customer-portal link by WhatsApp, SMS or email. A new importer enters their name and phone number, then chooses a PIN.</small>
                     </FormField>
                 </div>
+            </section>
+
+            <section className="panel settings-card paystack-setup-card">
+                <div className="panel-head border-head">
+                    <div><h2>Importer payments through Paystack</h2><p>Connect the Ghana settlement account that should receive your importers’ shipping payments directly.</p></div>
+                    <WalletCards size={19} />
+                </div>
+                <div className="paystack-explainer">
+                    <ShieldCheck size={20}/><span><strong>No Spanhaul platform fee at launch</strong><small>Paystack processes checkout and settles this company’s share to its verified subaccount. Spanhaul never stores the full bank account number.</small></span>
+                </div>
+                {company.paystack_connection_status === 'connected' && <div className="paystack-connected"><CheckCircle2 size={20}/><span><strong>{company.paystack_account_name}</strong><small>{company.paystack_bank_name} · account ending {company.paystack_account_last4} · {company.paystack_mode||'unknown'} mode{company.paystack_mode!==paystack.mode&&paystack.enabled?' · reconnect for the active mode':''}</small></span></div>}
+                {!paystack.enabled ? <div className="paystack-coming-soon"><strong>Paystack onboarding is coming soon</strong><p>The platform Paystack account and signed webhook must pass test mode before bank-account connection opens. You can already confirm bills, share balances between China and Ghana, and send in-app payment reminders.</p></div> : <form className="form-body" onSubmit={event => { event.preventDefault(); paystackForm.post(route('company.paystack.connect'), { preserveScroll: true, onSuccess: () => paystackForm.reset('bank_code', 'account_number', 'confirm_account') }); }}>
+                    {paystack.error && <p className="form-error" role="alert">{paystack.error}</p>}
+                    <div className="form-grid">
+                        <FormField label="Business name" required error={paystackForm.errors.business_name}><input value={paystackForm.data.business_name} onChange={event=>paystackForm.setData('business_name',event.target.value)}/></FormField>
+                        <FormField label="Settlement bank" required error={paystackForm.errors.bank_code}><select value={paystackForm.data.bank_code} onChange={event=>paystackForm.setData('bank_code',event.target.value)}><option value="">Choose bank</option>{paystack.banks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></FormField>
+                        <FormField label="Account number" required error={paystackForm.errors.account_number} className="span-2"><input inputMode="numeric" autoComplete="off" value={paystackForm.data.account_number} onChange={event=>paystackForm.setData('account_number',event.target.value.replace(/\D/g,''))} placeholder="Paystack verifies this before saving"/></FormField>
+                        <label className="checkbox-line span-2"><input type="checkbox" checked={paystackForm.data.confirm_account} onChange={event=>paystackForm.setData('confirm_account',event.target.checked)}/><span><strong>I have checked the bank and account number</strong><small>Future importer payments will settle to this account.</small></span></label>
+                    </div>
+                    {paystackForm.errors.confirm_account && <p className="form-error">{paystackForm.errors.confirm_account}</p>}
+                    <div className="form-actions"><button className="btn btn-primary" type="submit" disabled={paystackForm.processing}><ShieldCheck size={17}/>Verify and connect settlement</button></div>
+                </form>}
             </section>
 
             <section className="panel settings-card">

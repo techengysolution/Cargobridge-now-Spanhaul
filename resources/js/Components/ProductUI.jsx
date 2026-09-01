@@ -24,10 +24,10 @@ export function humanStatus(status = '') {
 export function StatusBadge({ status }) {
     const normalized = status.toLowerCase();
     let type = 'neutral';
-    if (['verified', 'ready', 'delivered', 'opened', 'read', 'collected', 'released', 'active'].some(v => normalized.includes(v))) type = 'success';
-    if (['transit', 'assigned', 'customs', 'departed', 'arrived'].some(v => normalized.includes(v))) type = 'info';
-    if (['loading', 'expected', 'awaiting', 'open_for', 'scheduled', 'queued'].some(v => normalized.includes(v))) type = 'warning';
-    if (['discrepancy', 'failed', 'damaged', 'unidentified', 'prohibited', 'suspended', 'disabled'].some(v => normalized.includes(v))) type = 'danger';
+    if (['verified', 'ready', 'delivered', 'opened', 'read', 'collected', 'released', 'active', 'healthy', 'passed', 'paid'].some(v => normalized.includes(v))) type = 'success';
+    if (['transit', 'assigned', 'customs', 'departed', 'arrived', 'sent'].some(v => normalized.includes(v))) type = 'info';
+    if (['loading', 'expected', 'awaiting', 'open_for', 'scheduled', 'queued', 'required', 'unpaid', 'part_paid', 'pending', 'ready_to_send', 'part_refunded'].some(v => normalized.includes(v))) type = 'warning';
+    if (['discrepancy', 'failed', 'damaged', 'unidentified', 'prohibited', 'suspended', 'disabled', 'attention', 'overdue', 'abandoned', 'reversed'].some(v => normalized.includes(v))) type = 'danger';
     return <span className={`status status-${type}`}><span className="status-dot"/>{humanStatus(status)}</span>;
 }
 
@@ -41,12 +41,12 @@ export function PageHeading({ eyebrow, title, description, actions }) {
     return <div className="page-heading"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></div>{actions && <div className="page-actions">{actions}</div>}</div>;
 }
 
-export function PrimaryButton({ children, icon: Icon, type = 'button', onClick, className = '' }) {
-    return <button type={type} onClick={onClick} className={`btn btn-primary ${className}`}>{Icon && <Icon size={17}/>} {children}</button>;
+export function PrimaryButton({ children, icon: Icon, type = 'button', onClick, className = '', disabled = false }) {
+    return <button type={type} onClick={onClick} disabled={disabled} className={`btn btn-primary ${className}`}>{Icon && <Icon size={17}/>} {children}</button>;
 }
 
-export function SecondaryButton({ children, icon: Icon, type = 'button', onClick, className = '' }) {
-    return <button type={type} onClick={onClick} className={`btn btn-secondary ${className}`}>{Icon && <Icon size={17}/>} {children}</button>;
+export function SecondaryButton({ children, icon: Icon, type = 'button', onClick, className = '', disabled = false }) {
+    return <button type={type} onClick={onClick} disabled={disabled} className={`btn btn-secondary ${className}`}>{Icon && <Icon size={17}/>} {children}</button>;
 }
 
 export function FlashToast({ message, tone = 'success', onClose }) {

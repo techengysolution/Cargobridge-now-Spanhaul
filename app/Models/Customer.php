@@ -56,6 +56,18 @@ class Customer extends Model
         return $mark;
     }
 
-    public function company(): BelongsTo { return $this->belongsTo(Company::class); }
-    public function packages(): HasMany { return $this->hasMany(Package::class); }
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function packages(): HasMany
+    {
+        return $this->hasMany(Package::class);
+    }
+
+    public function importerPayments(): HasMany
+    {
+        return $this->hasMany(ImporterPayment::class);
+    }
 }

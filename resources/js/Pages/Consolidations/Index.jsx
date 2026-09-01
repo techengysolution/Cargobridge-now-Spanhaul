@@ -18,9 +18,9 @@ export default function Index({ consolidations, filters }) {
         <OperationsLayout>
             <Head title="Consolidations" />
             <PageHeading
-                eyebrow="Billing by volume"
-                title="Consolidations"
-                description="Group one importer's packages into a single chargeable unit, priced per CBM. Grouping happens from the Packages page: select packages, then “Group as one”."
+                eyebrow="Shared China–Ghana finance"
+                title="Bills & consolidations"
+                description="Group one importer's packages into one bill. China and Ghana teams see the same confirmed charge, paid amount and outstanding balance; authorised Ghana staff and administrators manage reminders."
             />
 
             <div className="panel list-panel">
@@ -51,7 +51,9 @@ export default function Index({ consolidations, filters }) {
                                 <th className="num">Volume (CBM)</th>
                                 <th className="num">Rate / CBM</th>
                                 <th className="num">Charge</th>
-                                <th>Status</th>
+                                <th className="num">Paid</th>
+                                <th className="num">Outstanding</th>
+                                <th>Bill status</th>
                                 <th />
                             </tr>
                         </thead>
@@ -69,7 +71,9 @@ export default function Index({ consolidations, filters }) {
                                     <td className="num">{Number(consolidation.total_cbm).toFixed(3)}</td>
                                     <td className="num">{consolidation.rate_per_cbm !== null ? money(consolidation.rate_per_cbm, consolidation.currency) : '—'}</td>
                                     <td className="num"><strong>{money(consolidation.charge_amount, consolidation.currency)}</strong></td>
-                                    <td><StatusBadge status={consolidation.status === 'confirmed' ? 'verified' : 'package_expected'} /></td>
+                                    <td className="num">{consolidation.status === 'confirmed' ? money(consolidation.amount_paid, consolidation.currency) : '—'}</td>
+                                    <td className="num">{consolidation.status === 'confirmed' ? money(consolidation.outstanding_amount, consolidation.currency) : '—'}</td>
+                                    <td><StatusBadge status={consolidation.status === 'confirmed' ? consolidation.bill_status : 'draft'} /></td>
                                     <td>›</td>
                                 </tr>
                             ))}

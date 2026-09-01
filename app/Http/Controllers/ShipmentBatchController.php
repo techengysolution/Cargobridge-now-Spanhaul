@@ -20,7 +20,13 @@ class ShipmentBatchController extends Controller
     public function index(): Response
     {
         return Inertia::render('Batches/Index', [
-            'batches' => ShipmentBatch::withCount('packages')->withSum('packages', 'actual_weight')->latest()->paginate(20),
+            'batches' => ShipmentBatch::withCount('packages')
+                ->withSum('packages', 'actual_weight')
+                ->with([
+                    'histories' => fn ($query) => $query->with('changedBy:id,name')->latest('created_at'),
+                ])
+                ->latest()
+                ->paginate(20),
         ]);
     }
 
@@ -176,7 +182,15 @@ class ShipmentBatchController extends Controller
         }
         $next = $statuses[min(($current === false ? 0 : $current) + 1, count($statuses) - 1)];
 
-        $messageCount = $this->applyBatchStatus($shipmentBatch, $next, $workflow, $notifications, $request);
+        $messageCount = $this->applyBatchStatus(
+            $shipmentBatch,
+            $next,
+            $workflow,
+            $notifications,
+            $request,
+            null,
+            'stage_advance',
+        );
 
         return back()->with('success', 'Batch advanced to '.str_replace('_', ' ', $next).". {$messageCount} customer notification(s) generated.");
     }
@@ -189,11 +203,24 @@ class ShipmentBatchController extends Controller
     {
         abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
 
-        $data = $request->validate(['status' => ['required', Rule::in(self::BATCH_STATUSES)]]);
+        $data = $request->validate([
+            'status' => ['required', Rule::in(self::BATCH_STATUSES)],
+            'correction_reason' => ['nullable', 'string', 'min:10', 'max:1000'],
+        ]);
         $next = $data['status'];
         if ($next === $shipmentBatch->status) {
             throw ValidationException::withMessages(['status' => 'The shipment is already at that status.']);
         }
+
+        $currentIndex = array_search($shipmentBatch->status, self::BATCH_STATUSES, true);
+        $nextIndex = array_search($next, self::BATCH_STATUSES, true);
+        $movingBackward = $currentIndex !== false && $nextIndex !== false && $nextIndex < $currentIndex;
+        if ($movingBackward && blank($data['correction_reason'] ?? null)) {
+            throw ValidationException::withMessages([
+                'correction_reason' => 'Explain why this shipment and its packages must move backward.',
+            ]);
+        }
+
         $user = $request->user();
 
         $chinaStages = ['draft', 'open_for_assignment', 'scheduled', 'loading', 'loaded', 'departed_china', 'in_transit'];
@@ -207,16 +234,33 @@ class ShipmentBatchController extends Controller
             abort(403, 'China operations must complete departure before Ghana can update this shipment.');
         }
 
-        $messageCount = $this->applyBatchStatus($shipmentBatch, $next, $workflow, $notifications, $request);
+        $messageCount = $this->applyBatchStatus(
+            $shipmentBatch,
+            $next,
+            $workflow,
+            $notifications,
+            $request,
+            $data['correction_reason'] ?? null,
+            $movingBackward ? 'backward_correction' : 'exact_status_change',
+        );
 
-        return back()->with('success', 'Shipment set to '.str_replace('_', ' ', $next).". {$messageCount} customer notification(s) generated.");
+        $recorded = $movingBackward ? ' The correction reason was added to the audit trail.' : '';
+
+        return back()->with('success', 'Shipment set to '.str_replace('_', ' ', $next).". {$messageCount} customer notification(s) generated.{$recorded}");
     }
 
     private const BATCH_STATUSES = ShipmentBatch::STATUSES;
 
-    private function applyBatchStatus(ShipmentBatch $shipmentBatch, string $next, PackageWorkflowService $workflow, CustomerNotificationService $notifications, Request $request): int
-    {
-        return DB::transaction(function () use ($shipmentBatch, $next, $workflow, $notifications, $request): int {
+    private function applyBatchStatus(
+        ShipmentBatch $shipmentBatch,
+        string $next,
+        PackageWorkflowService $workflow,
+        CustomerNotificationService $notifications,
+        Request $request,
+        ?string $note = null,
+        string $source = 'staff',
+    ): int {
+        return DB::transaction(function () use ($shipmentBatch, $next, $workflow, $notifications, $request, $note, $source): int {
             $previous = $shipmentBatch->status;
             $shipmentBatch->update(['status' => $next]);
             StatusHistory::create([
@@ -225,6 +269,8 @@ class ShipmentBatchController extends Controller
                 'previous_status' => $previous,
                 'new_status' => $next,
                 'location' => $shipmentBatch->origin,
+                'note' => $note,
+                'source' => $source,
                 'changed_by' => $request->user()->id,
                 'created_at' => now(),
             ]);

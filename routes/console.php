@@ -25,3 +25,10 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --timeout=30')
 Schedule::command('cargobridge:loading-reminders')
     ->hourly()
     ->withoutOverlapping(10);
+
+// Public portal reachability, queue age, notification failures, backup age and
+// TLS expiry are measured together. Repeated alert emails are rate-limited by
+// the owner-controlled cooldown.
+Schedule::command('spanhaul:monitor')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);

@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Warehouse;
+use App\Services\PaystackService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 /**
  * Company self-service settings.
@@ -17,9 +20,19 @@ use Inertia\Response;
  */
 class CompanySettingsController extends Controller
 {
-    public function edit(Request $request): Response
+    public function edit(Request $request, PaystackService $paystack): Response
     {
         $company = $request->user()->company;
+        $banks = [];
+        $paystackError = null;
+        if ($paystack->configured()) {
+            try {
+                $banks = $paystack->banks();
+            } catch (Throwable $exception) {
+                report($exception);
+                $paystackError = 'Paystack bank setup is temporarily unavailable. Existing settlement details remain unchanged.';
+            }
+        }
 
         return Inertia::render('Settings/Company', [
             'company' => [
@@ -34,8 +47,22 @@ class CompanySettingsController extends Controller
                 'ghana_office_address' => $company->ghana_office_address,
                 'brand_color' => $company->brand_color,
                 'logo_data' => $company->logo_data,
+                'paystack_business_name' => $company->paystack_business_name,
+                'paystack_bank_name' => $company->paystack_bank_name,
+                'paystack_account_name' => $company->paystack_account_name,
+                'paystack_account_last4' => $company->paystack_account_last4,
+                'paystack_connection_status' => $company->paystack_connection_status,
+                'paystack_mode' => $company->paystack_mode,
+                'paystack_connected_at' => $company->paystack_connected_at,
             ],
             'inviteUrl' => route('customer.join', $company),
+            'paystack' => [
+                'enabled' => $paystack->configured(),
+                'mode' => $paystack->mode(),
+                'banks' => $banks,
+                'error' => $paystackError,
+                'webhook_url' => route('webhooks.paystack'),
+            ],
             'warehouses' => $company->warehouses()->orderBy('name')->get(['id', 'name', 'code', 'city', 'address', 'is_active']),
         ]);
     }
@@ -89,7 +116,7 @@ class CompanySettingsController extends Controller
         return back()->with('success', 'Warehouse added.');
     }
 
-    public function toggleWarehouse(Request $request, \App\Models\Warehouse $warehouse): RedirectResponse
+    public function toggleWarehouse(Request $request, Warehouse $warehouse): RedirectResponse
     {
         abort_unless($warehouse->company_id === $request->user()->company_id, 403);
 

@@ -804,6 +804,30 @@ class PackingListReceiveTest extends TestCase
         $this->assertTrue(Notification::where('customer_id', $customer->id)->where('event_type', 'batch_status_update')->count() >= 1);
     }
 
+    public function test_a_backward_shipment_correction_requires_and_records_a_reason(): void
+    {
+        $batch = ShipmentBatch::create([
+            'company_id' => $this->admin->company_id, 'reference' => 'AIR-CORRECT', 'shipping_method' => 'air',
+            'origin' => 'Guangzhou', 'destination' => 'Accra', 'status' => 'arrived_ghana', 'created_by' => $this->admin->id,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post(route('batches.setStatus', $batch), ['status' => 'in_transit'])
+            ->assertSessionHasErrors('correction_reason');
+        $this->assertSame('arrived_ghana', $batch->fresh()->status);
+
+        $reason = 'Arrival was entered against the wrong flight manifest.';
+        $this->actingAs($this->admin)
+            ->post(route('batches.setStatus', $batch), ['status' => 'in_transit', 'correction_reason' => $reason])
+            ->assertSessionHasNoErrors();
+
+        $history = $batch->histories()->latest('created_at')->firstOrFail();
+        $this->assertSame('in_transit', $batch->fresh()->status);
+        $this->assertSame('backward_correction', $history->source);
+        $this->assertSame($reason, $history->note);
+        $this->assertSame($this->admin->id, $history->changed_by);
+    }
+
     public function test_a_batch_rejects_duplicate_status_history_and_cannot_advance_past_closed(): void
     {
         $batch = ShipmentBatch::create([

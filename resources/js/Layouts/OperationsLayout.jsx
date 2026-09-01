@@ -1,12 +1,12 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Bell, Boxes, Building2, CalendarDays, UsersRound, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, X } from 'lucide-react';
+import { Bell, Boxes, Building2, CalendarDays, UsersRound, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, MessageCircle, Package, Plane, ScanLine, Search, Settings, Users, WalletCards, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Avatar, FlashToast, Logo } from '@/Components/ProductUI';
 import useModalAccessibility from '@/Hooks/useModalAccessibility';
 
 export default function OperationsLayout({ children }) {
     useModalAccessibility();
-    const { auth, flash, support_preview } = usePage().props;
+    const { auth, flash, support_preview, rollout = {} } = usePage().props;
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [toastTone, setToastTone] = useState(flash?.error ? 'error' : 'success');
     const [toast, setToast] = useState(flash?.success || flash?.error || '');
@@ -25,7 +25,7 @@ export default function OperationsLayout({ children }) {
             { route: 'packages.index', label: 'Packages', icon: Package },
             { route: 'schedules.index', label: 'Loading dates', icon: CalendarDays },
             { route: 'batches.index', label: 'Shipments', icon: Plane },
-            { route: 'consolidations.index', label: 'Consolidations', icon: Boxes },
+            { route: 'consolidations.index', label: 'Bills & consolidations', icon: Boxes },
         ];
         const manage = isAdmin ? [{ route: 'customers.index', label: 'Customers', icon: Users }, { route: 'team.index', label: 'Team & staff', icon: UsersRound }, { route: 'notifications.index', label: 'Notifications', icon: Bell }, { route: 'company.settings.edit', label: 'Company settings', icon: Building2 }] : [];
         return [{ label: 'WORKSPACE', items: workspace }, ...(manage.length ? [{ label: 'MANAGE', items: manage }] : [])];
@@ -44,6 +44,7 @@ export default function OperationsLayout({ children }) {
         <div className="main-shell">
             <header className="topbar"><button type="button" className="icon-btn menu-button" aria-label="Open navigation" title="Open navigation" onClick={() => setSidebarOpen(true)}><Menu size={22}/></button><form className="global-search" action={route('packages.index')} role="search"><Search size={18}/><input name="search" aria-label="Search packages, tracking numbers or customers" placeholder="Search tracking no., package or customer"/><span className="search-shortcut">⌘ K</span></form><div className="topbar-actions"><Link className="tracking-preview" aria-label="Open customer tracking" title="Open customer tracking" href={route('tracking.home')}><ExternalLink size={16}/><span>Customer tracking</span></Link>{isAdmin&&<Link className="icon-btn notification-button" aria-label="Open notifications" title="Open notifications" href={route('notifications.index')}><Bell size={19}/></Link>}</div></header>
             {support_preview?.type === 'staff' && <div className="support-preview-banner"><Eye size={17}/><span>You are previewing the staff portal as <strong>{support_preview.staff_name}</strong>.</span><button onClick={() => router.post(route('support.return-owner'))}>Return to owner portal</button></div>}
+            <div className="rollout-banner"><MessageCircle size={17}/><span><strong>{rollout.whatsapp_live ? 'WhatsApp updates are live.' : 'Automatic WhatsApp updates are coming soon.'}</strong> Shipment, bill and payment reminders stay visible in the app while Meta approval is completed.</span><WalletCards size={17}/><span><strong>{rollout.paystack_live ? 'Paystack billing is available.' : 'Importer payments are coming soon.'}</strong> Shipping companies will be able to send confirmed bills and receive importer payments directly in Spanhaul. China and Ghana teams share the same payment status.</span></div>
             <main className="app-content">{children}</main>
         </div>
         <FlashToast message={toast} onClose={() => setToast('')}/>

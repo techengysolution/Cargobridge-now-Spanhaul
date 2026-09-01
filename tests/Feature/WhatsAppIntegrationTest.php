@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Customer;
 use App\Models\Notification;
 use App\Models\User;
+use App\Models\WhatsAppReadiness;
+use App\Services\EnvironmentSettings;
 use App\Services\WhatsAppCloudService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,6 +30,8 @@ class WhatsAppIntegrationTest extends TestCase
             'services.whatsapp.app_secret' => 'test-app-secret-1234567890',
             'services.whatsapp.verify_token' => 'test-verify-token-1234567890',
             'services.whatsapp.templates.login_code' => 'cargobridge_login_code',
+            'services.whatsapp.templates.shipment_update' => 'shipment_update',
+            'services.whatsapp.templates.payment_update' => 'payment_update',
         ]);
     }
 
@@ -59,6 +63,67 @@ class WhatsAppIntegrationTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), '/v23.0/1234567890/messages')
             && $request['template']['name'] === 'cargobridge_login_code'
             && $request['to'] === '233240000000');
+    }
+
+    public function test_live_activation_requires_approvals_production_templates_and_their_signed_webhook(): void
+    {
+        $owner = User::where('role', 'system_admin')->firstOrFail();
+        $this->actingAs($owner)
+            ->post(route('owner.integrations.whatsapp.activate'), ['confirm' => true])
+            ->assertSessionHasErrors('confirm');
+
+        $this->actingAs($owner)->post(route('owner.integrations.whatsapp.readiness'), [
+            'login_template_approved' => true,
+            'shipment_template_approved' => true,
+            'billing_template_approved' => true,
+            'token_owner' => 'Platform Operator',
+            'webhook_owner' => 'Support Lead',
+            'template_owner' => 'Communications Lead',
+            'next_token_rotation_at' => now()->addDays(60)->toDateString(),
+        ])->assertSessionHasNoErrors();
+
+        Http::fakeSequence()
+            ->push(['messages' => [['id' => 'wamid.login-launch']]], 200)
+            ->push(['messages' => [['id' => 'wamid.shipment-launch']]], 200)
+            ->push(['messages' => [['id' => 'wamid.billing-launch']]], 200);
+        $this->actingAs($owner)->post(route('owner.integrations.whatsapp.launch-test'), [
+            'recipient' => '+233240000000',
+        ])->assertSessionHasNoErrors();
+
+        $readiness = WhatsAppReadiness::current()->fresh();
+        $this->assertNotNull($readiness->launch_test_accepted_at);
+        $this->assertNull($readiness->last_webhook_at);
+        $this->assertFalse($readiness->launchReady());
+
+        $failedPayload = ['entry' => [['changes' => [['value' => ['statuses' => [[
+            'id' => 'wamid.login-launch', 'status' => 'failed', 'timestamp' => '1786929999',
+        ]]]]]]]];
+        $failedJson = json_encode($failedPayload);
+        $this->call('POST', route('webhooks.whatsapp.receive'), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $failedJson, 'test-app-secret-1234567890'),
+        ], $failedJson)->assertOk();
+        $this->assertNull($readiness->fresh()->last_webhook_at);
+
+        $payload = ['entry' => [['changes' => [['value' => ['statuses' => [[
+            'id' => 'wamid.shipment-launch', 'status' => 'delivered', 'timestamp' => '1786930000',
+        ]]]]]]]];
+        $json = json_encode($payload);
+        $signature = 'sha256='.hash_hmac('sha256', $json, 'test-app-secret-1234567890');
+        $this->call('POST', route('webhooks.whatsapp.receive'), [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_HUB_SIGNATURE_256' => $signature,
+        ], $json)->assertOk();
+
+        $this->assertTrue($readiness->fresh()->launchReady());
+        $this->mock(EnvironmentSettings::class, function ($mock): void {
+            $mock->shouldReceive('update')
+                ->once()
+                ->with(['NOTIFICATION_SIMULATION' => 'false', 'CUSTOMER_OTP_PREVIEW' => 'false']);
+        });
+        $this->actingAs($owner)
+            ->post(route('owner.integrations.whatsapp.activate'), ['confirm' => true])
+            ->assertSessionHasNoErrors();
     }
 
     public function test_meta_can_verify_the_webhook(): void

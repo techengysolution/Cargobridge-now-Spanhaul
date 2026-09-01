@@ -135,7 +135,7 @@ export default function Login({ status, whatsappLive = false }) {
                     <p className="cb-form-note">
                         {whatsappLive
                             ? 'If your account needs a code, Spanhaul sends one authentication message to your registered WhatsApp number. We never use it for marketing.'
-                            : 'Next, enter your personal PIN. New accounts may receive a one-time setup code on screen before choosing a PIN.'}
+                            : 'Next, enter your personal PIN. Automatic WhatsApp shipment, bill and payment updates are coming soon; until Meta approval is complete, every update remains available securely inside the app.'}
                     </p>
 
                     <div className="cb-auth-alt">

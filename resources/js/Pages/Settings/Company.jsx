@@ -5,7 +5,7 @@ import { PageHeading } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
 
-export default function Company({ company, warehouses = [] }) {
+export default function Company({ company, warehouses = [], inviteUrl }) {
     const [addingWarehouse, setAddingWarehouse] = useState(false);
 
     const form = useForm({
@@ -21,10 +21,10 @@ export default function Company({ company, warehouses = [] }) {
     });
 
     const [copied, setCopied] = useState(false);
-    const inviteUrl = `${window.location.origin}/join/${company.id}`;
+    const importerInviteUrl = inviteUrl || route('customer.join', company.id);
     const copyInvite = () => {
         const done = () => { setCopied(true); setTimeout(() => setCopied(false), 1600); };
-        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(inviteUrl).then(done).catch(done);
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(importerInviteUrl).then(done).catch(done);
         else done();
     };
     const onLogoFile = event => {
@@ -136,7 +136,7 @@ export default function Company({ company, warehouses = [] }) {
                     </div>
                     <FormField label="Importer invite link" className="span-2">
                         <div style={{ display: 'flex', gap: 8 }}>
-                            <input readOnly value={inviteUrl} style={{ flex: 1 }} onFocus={e => e.target.select()} />
+                            <input readOnly value={importerInviteUrl} style={{ flex: 1 }} onFocus={e => e.target.select()} />
                             <button type="button" className="btn btn-secondary" onClick={copyInvite}>{copied ? 'Copied' : 'Copy link'}</button>
                         </div>
                     </FormField>

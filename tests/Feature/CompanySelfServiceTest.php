@@ -54,7 +54,11 @@ class CompanySelfServiceTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('company.settings.edit'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('Settings/Company')->has('company')->has('warehouses'));
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Settings/Company')
+                ->has('company')
+                ->has('warehouses')
+                ->where('inviteUrl', fn (string $url) => parse_url($url, PHP_URL_HOST) === config('portals.customer_domain')));
     }
 
     public function test_company_admin_saves_the_address_their_importers_are_shown(): void

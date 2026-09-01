@@ -35,6 +35,7 @@ class CompanySettingsController extends Controller
                 'brand_color' => $company->brand_color,
                 'logo_data' => $company->logo_data,
             ],
+            'inviteUrl' => route('customer.join', $company),
             'warehouses' => $company->warehouses()->orderBy('name')->get(['id', 'name', 'code', 'city', 'address', 'is_active']),
         ]);
     }

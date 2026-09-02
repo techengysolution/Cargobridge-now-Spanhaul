@@ -51,7 +51,7 @@ const JOURNEY = [
 const FEATURES = [
     {
         icon: Search, tone: 'gold', title: 'Public tracking, no account needed',
-        body: 'Anyone with a package ID can follow a shipment from the China warehouse to collection in Ghana. Personal and internal details stay hidden.',
+        body: 'Anyone with a tracking number or package ID can follow a shipment from the China warehouse to collection in Ghana. Personal and internal details stay hidden.',
     },
     {
         icon: ShieldCheck, tone: 'teal', title: 'Private importer access',
@@ -85,7 +85,7 @@ const PORTALS = [
     {
         icon: PackageCheck, title: 'For importers',
         body: 'One place for every shipment, with a private update feed and a public tracking link you can share.',
-        points: ['Track by package ID, no login', 'Sign in with phone or special ID + PIN', 'Register expected packages', 'Report a problem directly'],
+        points: ['Track by tracking number or package ID, no login', 'Sign in with phone or special ID + PIN', 'Register expected packages', 'Report a problem directly'],
         action: { label: 'Track a package', route: 'tracking.home' },
     },
     {
@@ -107,7 +107,7 @@ const FAQ = [
     },
     {
         question: 'Can an importer see another customer’s goods?',
-        answer: 'No. Private portal access is linked to the importer and company, while public tracking exposes only limited package journey information to someone holding the package ID.',
+        answer: 'No. Private portal access is linked to the importer and company, while public tracking exposes only limited package journey information to someone holding the tracking number or package ID.',
     },
     {
         question: 'Does the website promise transit times?',
@@ -408,7 +408,7 @@ export default function Welcome() {
                         <article>
                             <span>Public layer</span>
                             <h3>Package journey only</h3>
-                            <p>A holder of a package ID can see limited shipment stages—not customer contact details, bills or internal evidence.</p>
+                            <p>A holder of a tracking number or package ID can see limited shipment stages—not customer contact details, bills or internal evidence.</p>
                         </article>
                         <article>
                             <span>Importer layer</span>

@@ -123,7 +123,7 @@ export default function Privacy() {
 
             <LegalSection heading="6. Public tracking">
                 <p>
-                    Anyone holding a package ID can look up that package. A public tracking result shows
+                    Anyone holding a tracking number or package ID can look up that package. A public tracking result shows
                     shipment stages, recorded weight and the shipping company's name. It does not show
                     your name, phone number, email address or the commercial terms of your shipment.
                 </p>

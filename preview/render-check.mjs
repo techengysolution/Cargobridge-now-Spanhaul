@@ -189,6 +189,12 @@ assert('submits disabled while the query is empty', q('.cb-track-search button')
 assert('shows the explainer, not a result', q('.cb-result-card').length === 0 && text().includes('Every stage, recorded once'));
 assert('offers customers no door into the staff portal', !/staff/i.test(text()),
     'the word "staff" appears on the customer tracking page');
+assert('search placeholder shows a supplier tracking number example',
+    (q('#cb-track-input')[0]?.getAttribute('placeholder') || '').includes('YT7939342259138'),
+    'placeholder must be the YT… tracking number example (owner instruction 2 Sep 2026)');
+assert('lead copy says tracking numbers come from the supplier or platform',
+    text().includes('supplier or platform you bought from'),
+    'tracking lead must not claim the shipping company provides the tracking number');
 
 /* ── 3. Tracking — package found ───────────────────────────────────── */
 

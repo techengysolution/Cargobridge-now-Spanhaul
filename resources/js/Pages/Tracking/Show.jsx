@@ -104,11 +104,11 @@ export default function Show({ query, searched, package: pkg }) {
                 <meta
                     head-key="description"
                     name="description"
-                    content="Track a shipment from the China warehouse to final collection in Ghana. Enter your package ID to see every recorded stage."
+                    content="Track a shipment from the China warehouse to final collection in Ghana. Enter the tracking number from your supplier or platform, or your package ID, to see every recorded stage."
                 />
                 <meta head-key="robots" name="robots" content={searched ? 'noindex, follow' : 'index, follow'} />
                 <meta property="og:title" content="Track your package · Spanhaul China–Ghana cargo view" />
-                <meta property="og:description" content="Enter your package ID to follow each recorded stage from the China warehouse to Ghana handover." />
+                <meta property="og:description" content="Enter the tracking number from your supplier or platform, or your package ID, to follow each recorded stage from the China warehouse to Ghana handover." />
                 <meta property="og:type" content="website" />
                 <meta property="og:url" content={publicRoute('tracking.home')} />
                 <meta property="og:image" content="https://track.techengysolutions.com/images/spanhaul-og.png" />
@@ -138,20 +138,21 @@ export default function Show({ query, searched, package: pkg }) {
 
                     <p className="cb-lead">
                         Follow your shipment from the China warehouse to final collection in Ghana.
-                        Enter the package ID your shipping company gave you.
+                        Enter the tracking number from the supplier or platform you bought from —
+                        or the package ID your shipping company gave you.
                     </p>
 
                     <form className="cb-track-search" onSubmit={submit} role="search">
                         <Search size={21} aria-hidden="true" />
                         <label htmlFor="cb-track-input" className="sr-only" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
-                            Package ID
+                            Tracking number or package ID
                         </label>
                         <input
                             ref={searchInputRef}
                             id="cb-track-input"
                             value={value}
                             onChange={event => setValue(event.target.value)}
-                            placeholder="e.g. CGH-260831-001"
+                            placeholder="e.g. YT7939342259138"
                             autoComplete="off"
                             spellCheck="false"
                         />
@@ -178,9 +179,9 @@ export default function Show({ query, searched, package: pkg }) {
                         <span className="cb-notfound-icon"><SearchX size={28} /></span>
                         <h2>We couldn’t find that package</h2>
                         <p>
-                            Nothing is recorded for <code>{query}</code>. Check the package ID from your
-                            shipping company and try again — or sign in with your phone number to see
-                            every shipment registered to you.
+                            Nothing is recorded for <code>{query}</code>. Check the tracking number from your
+                            supplier or platform, or the package ID from your shipping company, and try
+                            again — or sign in with your phone number to see every shipment registered to you.
                         </p>
                         <div className="cb-row" style={{ marginTop: 8 }}>
                             <Link className="cb-btn cb-btn-gold" href={publicRoute('customer.login')}>

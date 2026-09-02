@@ -71,7 +71,8 @@ All five portal folders carry the same compiled build manifest.
 
 - **Host:** InterServer, control panel **DirectAdmin** — `https://vda7500b.trouble-free.net:2222`
 - **Main domain:** `techengysolutions.com`
-- **Application code (all portals share it):** `/home/techengy/domains/cargo.techengysolutions.com/app`
+- **Application code (all portals share it):** `/home/techengy/domains/spanhaul.techengysolutions.com/app`
+  (relocated from `cargo.…/app` on 2 Sep 2026 — see §30).
 - Each portal subdomain has its own `public_html` with an `index.php` front controller that boots
   that shared app, plus `build/` (one Vite build shared by every portal).
 - **Database (MySQL):** host `localhost`, db `techengy_cargo`, user `techengy_cargo_app`
@@ -81,8 +82,9 @@ All five portal folders carry the same compiled build manifest.
 - Portal hostnames come from `config/portals.php` (owner / staff / customer / legacy / old), overridable
   with `PORTAL_LEGACY_DOMAIN` and `PORTAL_OLD_DOMAIN` in `.env`.
 
-**⚠ Retiring `cargo` is blocked.** The app itself lives under the cargo folder, so that domain cannot
-be deleted until the app is relocated. Do not remove it.
+**✅ `cargo` retired 2 Sep 2026 (§30).** The app was relocated first; `cargo.techengysolutions.com`
+now 301-redirects to the service address. The owner may delete the subdomain in DirectAdmin
+whenever convenient — nothing references it any more.
 
 ## 5. Development environment (this sandbox)
 
@@ -107,8 +109,12 @@ npm i jsdom --no-save      # only needed for the render/link checker
 # 4. Git remote (.git/config is NOT persisted)
 # Access must first be granted by the owner as a collaborator or per-machine deploy key.
 git remote add origin git@github.com:techengysolution/Cargobridge-now-Spanhaul.git
-chmod 600 ~/.ssh/spanhaul_release_20260831   # snapshot restores reset key permissions
-git config core.sshCommand "ssh -i ~/.ssh/spanhaul_release_20260831 -o IdentitiesOnly=yes"
+chmod 600 ~/.ssh/spanhaul_dev_20260902        # snapshot restores reset key permissions
+# Server SSH uses the NEW key (old exposed key was removed from the server 2 Sep 2026, §30).
+git config core.sshCommand "ssh -i ~/.ssh/spanhaul_dev_20260902 -o IdentitiesOnly=yes"
+# GitHub still accepts the OLD key (spanhaul_release_20260831) until the owner swaps the
+# deploy key in GitHub settings (§30). Keep the old private key until that swap is done,
+# then use the new key for git as well and delete the old one.
 
 # 5. Verify — build MUST come before the tests, or 30 tests fail on a missing Vite manifest
 npm run build
@@ -710,3 +716,49 @@ test message; switch the app to Live; submit the `cargobridge_login_code` and
 `shipment_update` templates for approval; create a permanent system-user token;
 then turn simulation off from the owner WhatsApp page and, once live, also switch
 `CUSTOMER_OTP_PREVIEW=false` (§10).
+
+## 30. Secret rotation and cargo retirement (2 Sep 2026)
+
+The publicly shared Drive folder contained the private SSH key and the production
+`.env`. The owner asked for rotation. Done, server-side:
+
+- **Server SSH key:** new keypair `spanhaul_dev_20260902` installed; the exposed
+  `spanhaul_release_20260831` key was removed from `authorized_keys` and now gets
+  *Permission denied*. The workspace keeps the old private key only because GitHub
+  still uses it as the repo deploy key (see swap step below); delete it once swapped.
+- **Database password:** reset by the owner in DirectAdmin MySQL Management and
+  applied to `.env` via a server-side file (never typed into chat).
+- **APP_KEY:** regenerated (`key:generate --force`). Everyone was signed out once —
+  expected and intended.
+- **WHATSAPP_VERIFY_TOKEN:** regenerated; the Meta verify handshake re-tested
+  successfully with the new token. When the owner configures webhooks in the Meta
+  console, read the current token from the server `.env`.
+- **Mail:** nothing to rotate — the app uses the sendmail mailer, no SMTP password.
+
+**Incident record (honesty):** the first rotation attempt ran `ALTER USER …;
+FLUSH PRIVILEGES;` as one command. The ALTER succeeded, FLUSH failed (the app user
+lacks RELOAD), and the freshly generated password died with the aborted session
+while `.env` still held the old one — the site returned errors for roughly 40
+minutes until the owner's DirectAdmin reset was applied. Lesson baked into future
+work: change a credential and persist its replacement in the same atomic step, and
+never call FLUSH PRIVILEGES with the app user.
+
+**App relocation (owner's standing intent):** the shared application moved from
+`/home/techengy/domains/cargo.techengysolutions.com/app` to
+`/home/techengy/domains/spanhaul.techengysolutions.com/app`. All five portal
+`index.php` front controllers, the cron line, the backup script and `check.php`
+were repointed; Laravel path caches cleared; every portal re-verified 200; the
+scheduler ticked from the new path; the backup script re-tested.
+`cargo.techengysolutions.com/public_html/index.php` now 301-redirects to the service
+address (previous version kept as `index.php.pre-move-bak`). **The owner can delete
+the cargo subdomain in DirectAdmin now** — nothing references it.
+
+**Remaining owner actions (secrets I must not hold):**
+1. Make the Drive folder private.
+2. Swap the GitHub deploy key: GitHub → repo → Settings → Deploy keys → remove
+   `spanhaul-release-2026-08-31`, add the new public key (allow write access):
+   `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIfh9tcdHBtJfUaqeRJAfXXqenpqC+tT0jxv4JqiW3Yi spanhaul-dev-2026-09-02`
+   Tell the developer once done; they will switch git to the new key and delete the
+   old private key from the workspace.
+3. Delete the cargo subdomain when convenient.
+4. The Meta console WhatsApp steps from §29.

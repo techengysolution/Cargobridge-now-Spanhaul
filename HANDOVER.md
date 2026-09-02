@@ -107,6 +107,8 @@ npm i jsdom --no-save      # only needed for the render/link checker
 # 4. Git remote (.git/config is NOT persisted)
 # Access must first be granted by the owner as a collaborator or per-machine deploy key.
 git remote add origin git@github.com:techengysolution/Cargobridge-now-Spanhaul.git
+chmod 600 ~/.ssh/spanhaul_release_20260831   # snapshot restores reset key permissions
+git config core.sshCommand "ssh -i ~/.ssh/spanhaul_release_20260831 -o IdentitiesOnly=yes"
 
 # 5. Verify — build MUST come before the tests, or 30 tests fail on a missing Vite manifest
 npm run build

@@ -755,10 +755,27 @@ the cargo subdomain in DirectAdmin now** — nothing references it.
 
 **Remaining owner actions (secrets I must not hold):**
 1. Make the Drive folder private.
-2. Swap the GitHub deploy key: GitHub → repo → Settings → Deploy keys → remove
+2. Swap the GitHub deploy key — **PARKED 2 Sep 2026 by owner decision ("let's use the
+   same git for now")**. When ready: GitHub → repo → Settings → Deploy keys → remove
    `spanhaul-release-2026-08-31`, add the new public key (allow write access):
    `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIfh9tcdHBtJfUaqeRJAfXXqenpqC+tT0jxv4JqiW3Yi spanhaul-dev-2026-09-02`
    Tell the developer once done; they will switch git to the new key and delete the
    old private key from the workspace.
 3. Delete the cargo subdomain when convenient.
 4. The Meta console WhatsApp steps from §29.
+
+## 31. Prospect enquiry email (2 Sep 2026)
+
+Owner instruction: enquiries from the live contact form must reach
+`info@techengysolutions.com`. Verified true end to end: the form stores a
+`SalesEnquiry`, then mails `config('marketing.sales_enquiry_recipient')`
+(`SALES_ENQUIRY_TO`, defaulting to info@). A real submission through the live form
+and three probes all landed in the info@ mailbox at
+`~/imap/techengysolutions.com/info/Maildir/` (the account's default `~/Maildir` is a
+different, dormant inbox — do not use it to judge delivery). Note for any future
+mail debugging: this host stores maildir files Zstandard-compressed and has no
+user-readable exim queue; judge delivery by file mtimes in the recipient's own
+Maildir. Sender name was corrected from "TechEngy Cargo" to "Techengy Solutions"
+(server `.env` + `.env.production.example`); sender address remains
+notifications@techengysolutions.com and replies go straight to the prospect
+(Reply-To). Four test messages dated 2 Sep sit unread in the info@ inbox.

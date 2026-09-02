@@ -1,7 +1,9 @@
 import { CheckList, MarketingPage } from '@/Components/Marketing';
 import { SectionHead, publicRoute } from '@/Components/PublicSite';
+import { ATTRIBUTION_FIELDS, attributionForForm } from '@/lib/marketingAttribution';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, CheckCircle2, LockKeyhole, MessagesSquare, ShieldCheck } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 
 const volumes = [
     ['under_100', 'Fewer than 100 packages'],
@@ -25,9 +27,7 @@ function FieldError({ message }) {
 
 export default function Contact({ submitted = false }) {
     const { url = '' } = usePage();
-    const params = typeof window === 'undefined'
-        ? new URLSearchParams(String(url).split('?')[1] || '')
-        : new URLSearchParams(window.location.search);
+    const successRef = useRef(null);
 
     const form = useForm({
         company_name: '',
@@ -40,10 +40,31 @@ export default function Contact({ submitted = false }) {
         message: '',
         consent: false,
         website: '',
-        utm_source: params.get('utm_source') || '',
-        utm_medium: params.get('utm_medium') || '',
-        utm_campaign: params.get('utm_campaign') || '',
+        utm_source: '',
+        utm_medium: '',
+        utm_campaign: '',
+        utm_content: '',
+        landing_page: '',
+        referrer: '',
     });
+
+    useEffect(() => {
+        const attribution = attributionForForm(url);
+        form.setData({ ...form.data, ...attribution });
+        // Attribution is captured once on page entry; form edits must not
+        // retrigger it or overwrite a prospect's in-progress answers.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [url]);
+
+    useEffect(() => {
+        if (submitted) successRef.current?.focus();
+    }, [submitted]);
+
+    useEffect(() => {
+        const firstError = Object.keys(form.errors || {})[0];
+        if (!firstError || typeof document === 'undefined') return;
+        document.querySelector(`[name="${firstError}"]`)?.focus();
+    }, [form.errors]);
 
     const submit = event => {
         event.preventDefault();
@@ -53,15 +74,20 @@ export default function Contact({ submitted = false }) {
     return (
         <MarketingPage
             active="marketing.contact"
-            title="Request a Spanhaul demo"
-            description="Tell Spanhaul about your China–Ghana shipping operation and request a tailored product demo and commercial conversation."
+            title="Book a China–Ghana freight workflow review"
+            description="Book a 30-minute Spanhaul workflow review for your China receiving, Ghana operations, importer updates and rollout requirements."
             routeName="marketing.contact"
         >
             <section className="cb-contact-hero cb-on-dark">
                 <div className="cb-shell cb-contact-intro">
-                    <span className="cb-eyebrow cb-eyebrow-on-dark"><MessagesSquare size={14} /> Request a demo</span>
-                    <h1 className="cb-h1">Let’s talk about the freight operation <span className="cb-mark">you actually run.</span></h1>
-                    <p className="cb-lead">Share the essentials. The Spanhaul team will use them to understand your workflow and follow up about a tailored demo or proposal.</p>
+                    <span className="cb-eyebrow cb-eyebrow-on-dark"><MessagesSquare size={14} /> 30-minute workflow review</span>
+                    <h1 className="cb-h1">Book a China–Ghana freight <span className="cb-mark">workflow review.</span></h1>
+                    <p className="cb-lead">Show us how your China receiving and Ghana operations work today. We will map your process to Spanhaul and outline a realistic next step.</p>
+                    <div className="cb-contact-next-steps" aria-label="What happens next">
+                        <span><b>1</b> Share your operation</span>
+                        <span><b>2</b> We review the workflow</span>
+                        <span><b>3</b> Receive a tailored rollout path</span>
+                    </div>
                 </div>
             </section>
 
@@ -84,18 +110,21 @@ export default function Contact({ submitted = false }) {
 
                     <div className="cb-form-card">
                         {submitted ? (
-                            <div className="cb-form-success" data-testid="sales-enquiry-success">
+                            <div ref={successRef} tabIndex="-1" role="status" className="cb-form-success" data-testid="sales-enquiry-success">
                                 <span><CheckCircle2 size={30} /></span>
-                                <p className="cb-eyebrow">Request received</p>
-                                <h2>Thank you. Your enquiry is now in the Spanhaul sales inbox.</h2>
-                                <p>We will use the details you provided to follow up about your operation. No importer or shipping record has been created by this request.</p>
+                                <p className="cb-eyebrow">Workflow-review request received</p>
+                                <h2>Thank you. Your request is now in the Spanhaul sales inbox.</h2>
+                                <p>We will review your company, volume and current process before following up to arrange the conversation. The review is not a subscription, and no importer or shipment record has been created.</p>
                                 <div className="cb-form-success-actions">
                                     <Link className="cb-btn cb-btn-blue" href={publicRoute('marketing.companies')}>Explore the platform <ArrowRight size={16} /></Link>
                                     <Link className="cb-link" href={publicRoute('marketing.about')}><ArrowLeft size={15} /> Back to product</Link>
                                 </div>
                             </div>
                         ) : (
-                            <form onSubmit={submit} noValidate>
+                            <form data-sales-form onSubmit={submit} noValidate>
+                                {ATTRIBUTION_FIELDS.map(field => (
+                                    <input key={field} type="hidden" name={field} value={form.data[field] || ''} readOnly />
+                                ))}
                                 <div className="cb-form-head">
                                     <span><LockKeyhole size={18} /></span>
                                     <div><h2>Tell us about your company</h2><p>All fields marked * are required.</p></div>
@@ -104,22 +133,22 @@ export default function Contact({ submitted = false }) {
                                 <div className="cb-form-grid">
                                     <label className="cb-field">
                                         <span>Company name *</span>
-                                        <input name="company_name" value={form.data.company_name} onChange={e => form.setData('company_name', e.target.value)} autoComplete="organization" required />
+                                        <input name="company_name" value={form.data.company_name} onChange={e => form.setData('company_name', e.target.value)} autoComplete="organization" aria-invalid={Boolean(form.errors.company_name)} required />
                                         <FieldError message={form.errors.company_name} />
                                     </label>
                                     <label className="cb-field">
                                         <span>Your name *</span>
-                                        <input name="contact_name" value={form.data.contact_name} onChange={e => form.setData('contact_name', e.target.value)} autoComplete="name" required />
+                                        <input name="contact_name" value={form.data.contact_name} onChange={e => form.setData('contact_name', e.target.value)} autoComplete="name" aria-invalid={Boolean(form.errors.contact_name)} required />
                                         <FieldError message={form.errors.contact_name} />
                                     </label>
                                     <label className="cb-field">
                                         <span>Work email *</span>
-                                        <input name="work_email" type="email" value={form.data.work_email} onChange={e => form.setData('work_email', e.target.value)} autoComplete="email" inputMode="email" required />
+                                        <input name="work_email" type="email" value={form.data.work_email} onChange={e => form.setData('work_email', e.target.value)} autoComplete="email" inputMode="email" aria-invalid={Boolean(form.errors.work_email)} required />
                                         <FieldError message={form.errors.work_email} />
                                     </label>
                                     <label className="cb-field">
                                         <span>Phone or WhatsApp number *</span>
-                                        <input name="phone" type="tel" value={form.data.phone} onChange={e => form.setData('phone', e.target.value)} autoComplete="tel" inputMode="tel" placeholder="Include country code" required />
+                                        <input name="phone" type="tel" value={form.data.phone} onChange={e => form.setData('phone', e.target.value)} autoComplete="tel" inputMode="tel" placeholder="Include country code" aria-invalid={Boolean(form.errors.phone)} required />
                                         <FieldError message={form.errors.phone} />
                                     </label>
                                     <label className="cb-field">
@@ -129,7 +158,7 @@ export default function Contact({ submitted = false }) {
                                     </label>
                                     <label className="cb-field">
                                         <span>Typical monthly packages *</span>
-                                        <select name="monthly_shipments" value={form.data.monthly_shipments} onChange={e => form.setData('monthly_shipments', e.target.value)} required>
+                                        <select name="monthly_shipments" value={form.data.monthly_shipments} onChange={e => form.setData('monthly_shipments', e.target.value)} aria-invalid={Boolean(form.errors.monthly_shipments)} required>
                                             <option value="">Choose a range</option>
                                             {volumes.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
                                         </select>
@@ -157,13 +186,13 @@ export default function Contact({ submitted = false }) {
                                 </label>
 
                                 <label className="cb-consent">
-                                    <input name="consent" type="checkbox" checked={form.data.consent} onChange={e => form.setData('consent', e.target.checked)} required />
+                                    <input name="consent" type="checkbox" checked={form.data.consent} onChange={e => form.setData('consent', e.target.checked)} aria-invalid={Boolean(form.errors.consent)} required />
                                     <span>I agree that Techengy Solutions may use these details to contact me about Spanhaul and this request. See the <Link href={publicRoute('marketing.privacy')}>privacy notice</Link>. *</span>
                                 </label>
                                 <FieldError message={form.errors.consent} />
 
                                 <button className="cb-btn cb-btn-blue cb-submit" type="submit" disabled={form.processing}>
-                                    {form.processing ? 'Sending request…' : 'Request my demo'} <ArrowRight size={17} />
+                                    {form.processing ? 'Sending request…' : 'Book my workflow review'} <ArrowRight size={17} />
                                 </button>
                                 <p className="cb-submit-note">Submitting this form does not create a subscription or importer account.</p>
                             </form>

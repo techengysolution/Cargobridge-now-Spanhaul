@@ -132,14 +132,18 @@ assert('renders 3 route lanes', q('.cb-lane').length === 3, `found ${q('.cb-lane
 assert('renders header + footer chrome', q('.cb-header').length === 1 && q('.cb-footer').length === 1);
 assert('links the customer portal to customer.login', [...q('a')].some(a => a.getAttribute('href') === '/?p=login'));
 assert('signposts the staff portal for shipping companies', text().includes('Staff portal'));
-assert('makes the demo request the primary sales action', [...q('a')].some(a => a.textContent.includes('Request a tailored demo') && a.getAttribute('href') === '/?p=contact'));
+assert('makes the workflow review the primary sales action', [...q('a')].some(a => a.textContent.includes('Book a workflow review') && a.getAttribute('href')?.startsWith('/?p=contact&')));
+assert('explains public, importer and company privacy layers', q('.cb-privacy-layer-grid article').length === 3);
+assert('presents all three honest rollout states', q('.cb-rollout-card').length === 3);
 assert('answers common buyer questions', q('.cb-faq').length >= 5);
 
 console.log('\nSales/Companies.jsx — shipping-company sales page');
 await renderPage('/resources/js/Pages/Sales/Companies.jsx', buildPage('?p=companies').props);
 assert('renders the buyer-specific value proposition', text().includes('spreadsheet handoffs'));
+assert('shows all five freight workflow stages', q('.cb-workflow-stage-grid li').length === 5);
 assert('shows all four operating audiences', q('.cb-role-card').length === 4);
-assert('separates available and controlled rollout capabilities', text().includes('Controlled activation') && text().includes('Coming soon'));
+assert('renders the pre-arrival operations checklist', q('.cb-prearrival-grid .cb-check-list li').length === 5);
+assert('separates available, controlled and coming-soon rollout capabilities', q('.cb-rollout-card').length === 3 && text().includes('Controlled activation') && text().includes('Coming soon'));
 assert('renders objection-handling FAQs', q('.cb-faq').length === 6);
 
 console.log('\nSales/Pricing.jsx — tailored pricing page');
@@ -148,16 +152,25 @@ assert('uses tailored quote language', text().includes('Tailored proposal') && t
 assert('does not invent a public currency price', !/[₵$£€]\s?\d/.test(text()));
 assert('shows a three-step buying conversation', q('.cb-buying-step').length === 3);
 
-console.log('\nSales/Contact.jsx — database-backed demo request');
+console.log('\nSales/Contact.jsx — database-backed workflow-review request');
 resetSpy();
+dom.reconfigure({ url: 'http://localhost/contact?utm_source=linkedin&utm_medium=paid-social&utm_campaign=ghana-forwarders&utm_content=hero-review' });
+dom.window.sessionStorage.clear();
 await renderPage('/resources/js/Pages/Sales/Contact.jsx', buildPage('?p=contact').props);
+assert('renders the specific workflow-review next steps', q('.cb-contact-next-steps span').length === 3 && text().includes('30-minute workflow review'));
 assert('renders the required prospect identity fields', ['company_name', 'contact_name', 'work_email', 'phone'].every(name => q(`[name="${name}"]`).length === 1));
 assert('renders explicit consent control', q('input[type="checkbox"]').length === 1 && text().includes('I agree'));
 assert('renders a hidden honeypot field', q('.cb-honeypot input').length === 1);
+assert('renders every first-touch attribution field', ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'landing_page', 'referrer'].every(name => q(`input[type="hidden"][name="${name}"]`).length === 1));
+assert('preserves URL campaign attribution and a privacy-minimised landing path', q('input[name="utm_source"]')[0]?.value === 'linkedin' && q('input[name="utm_content"]')[0]?.value === 'hero-review' && q('input[name="landing_page"]')[0]?.value === '/contact');
+dom.reconfigure({ url: 'http://localhost/contact?utm_source=website&utm_campaign=workflow-review&utm_content=mobile-sticky-cta' });
+await renderPage('/resources/js/Pages/Sales/Contact.jsx', buildPage('?p=contact').props);
+assert('keeps first-touch attribution when an internal CTA adds later tags', q('input[name="utm_source"]')[0]?.value === 'linkedin' && q('input[name="utm_content"]')[0]?.value === 'hero-review');
 await act(async () => container.querySelector('form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true })));
-assert('posts the enquiry to the sales endpoint', spy.submitted[0]?.method === 'post' && spy.submitted[0]?.url === '/?p=contact');
+assert('posts the enquiry to the sales endpoint with attribution', spy.submitted[0]?.method === 'post' && spy.submitted[0]?.url === '/?p=contact' && spy.submitted[0]?.data?.utm_campaign === 'ghana-forwarders');
 await renderPage('/resources/js/Pages/Sales/Contact.jsx', { ...buildPage('?p=contact').props, submitted: true });
-assert('renders the saved-enquiry confirmation state', q('[data-testid="sales-enquiry-success"]').length === 1);
+assert('renders the saved-enquiry confirmation state and explains next steps', q('[data-testid="sales-enquiry-success"]').length === 1 && text().includes('arrange the conversation'));
+dom.reconfigure({ url: 'http://localhost/' });
 
 /* ── 2. Tracking — first visit ─────────────────────────────────────── */
 
@@ -166,6 +179,8 @@ resetSpy();
 await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking').props);
 
 assert('renders the search field', q('#cb-track-input').length === 1);
+assert('separates the shipping-company buyer path above tracking', q('.cb-track-b2b-banner').length === 1 && text().includes('Run a China–Ghana shipping company?'));
+assert('offers first-time importer guidance', q('.cb-track-first-time a').length === 1 && text().includes('private invitation link'));
 const publicLogos = [...q('.cb-logo svg[data-brand="spanhaul-mark"]')];
 assert('public lockups keep the wordmark inside the SVG viewport', publicLogos.length >= 2
     && publicLogos.every(logo => logo.querySelectorAll('[transform="translate(165.6,94.8)"]').length === 1),
@@ -667,6 +682,9 @@ const OWNER_PAGES = [
                 work_email: 'ama@akwaaba.example', phone: '+233 24 555 0101', role: 'Operations lead',
                 monthly_shipments: '500_1999', current_process: 'mixed',
                 message: 'We need one operating record.', status: 'new', owner_notes: null,
+                source: 'website', utm_source: 'linkedin', utm_medium: 'paid-social',
+                utm_campaign: 'ghana-forwarders', utm_content: 'hero-review',
+                landing_page: '/for-shipping-companies', referrer: 'https://www.linkedin.com/feed/',
                 consent_recorded_at: '2026-09-01T08:00:00Z', created_at: '2026-09-01T08:00:00Z',
             }]),
             filters: { q: '', status: '' },
@@ -677,6 +695,7 @@ const OWNER_PAGES = [
             ['lists the prospect company and contact', () => text().includes('Akwaaba Freight') && text().includes('Ama Mensah')],
             ['shows the lead pipeline totals', () => q('.sales-enquiry-stats').length === 1],
             ['provides search and status filters', () => q('.filter-bar input').length === 1 && q('.filter-bar select').length === 1],
+            ['surfaces first-touch source in the lead row', () => text().includes('A mix of tools · linkedin')],
         ],
     },
     {

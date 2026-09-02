@@ -14,6 +14,7 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { captureMarketingAttribution } from '@/lib/marketingAttribution';
 
 /* ════════════════════════════════════════════════════════════════════
    Spanhaul — shared public-site chrome.
@@ -45,11 +46,27 @@ export function sectionHref(anchor, onMarketingPage = false) {
     return onMarketingPage ? anchor : `${publicRoute('marketing.about')}${anchor}`;
 }
 
+export function campaignHref(routeName, content, campaign = 'website-navigation') {
+    const query = new URLSearchParams({
+        utm_source: 'website',
+        utm_medium: 'organic',
+        utm_campaign: campaign,
+        utm_content: content,
+    });
+
+    const destination = publicRoute(routeName);
+    return `${destination}${destination.includes('?') ? '&' : '?'}${query.toString()}`;
+}
+
+export function workflowReviewHref(content = 'website-cta') {
+    return campaignHref('marketing.contact', content, 'workflow-review');
+}
+
 const NAV = [
-    { label: 'Product', route: 'marketing.about' },
+    { label: 'Track package', route: 'tracking.home' },
+    { label: 'For importers', route: 'customer.login' },
     { label: 'Shipping companies', route: 'marketing.companies' },
     { label: 'Pricing', route: 'marketing.pricing' },
-    { label: 'Track a package', route: 'tracking.home' },
 ];
 
 function navHref(item, marketing) {
@@ -75,11 +92,14 @@ export function SpanhaulLogo({ dark = true, href = null }) {
 export function PublicHeader({ active = null, showNav = true, showStaffLink = false, marketing = false }) {
     const [open, setOpen] = useState(false);
 
-    // Close the mobile drawer whenever we leave the page.
+    // Close the mobile drawer whenever we leave the page and preserve the
+    // campaign context before a visitor follows an internal sales link.
     useEffect(() => { setOpen(false); }, [active]);
+    useEffect(() => { captureMarketingAttribution(); }, []);
 
     return (
         <header className="cb-header">
+            <a className="cb-skip-link" href="#main-content">Skip to main content</a>
             <div className="cb-shell cb-header-inner">
                 <SpanhaulLogo dark href={publicRoute('tracking.home')} />
 
@@ -103,8 +123,8 @@ export function PublicHeader({ active = null, showNav = true, showStaffLink = fa
                             <Lock size={15} /> Staff portal
                         </Link>
                     )}
-                    <Link href={publicRoute(marketing ? 'marketing.contact' : 'customer.login')} className="cb-btn cb-btn-gold cb-btn-sm">
-                        {marketing ? 'Request a demo' : 'Customer portal'} <ArrowRight size={15} />
+                    <Link href={marketing ? workflowReviewHref('global-header') : publicRoute('customer.login')} className="cb-btn cb-btn-gold cb-btn-sm">
+                        {marketing ? 'Book workflow review' : 'Customer portal'} <ArrowRight size={15} />
                     </Link>
                 </div>
 
@@ -112,6 +132,7 @@ export function PublicHeader({ active = null, showNav = true, showStaffLink = fa
                     type="button"
                     className="cb-header-burger"
                     aria-expanded={open}
+                    aria-controls="public-mobile-navigation"
                     aria-label={open ? 'Close menu' : 'Open menu'}
                     onClick={() => setOpen(v => !v)}
                 >
@@ -119,14 +140,14 @@ export function PublicHeader({ active = null, showNav = true, showStaffLink = fa
                 </button>
             </div>
 
-            <div className={`cb-mobile-nav ${open ? 'open' : ''}`}>
+            <div id="public-mobile-navigation" className={`cb-mobile-nav ${open ? 'open' : ''}`}>
                 {showNav && NAV.map(item => (
                     <a key={item.route || item.anchor} href={navHref(item, marketing)} onClick={() => setOpen(false)}>
                         {item.label}
                     </a>
                 ))}
-                <Link href={publicRoute(marketing ? 'marketing.contact' : 'customer.login')} className="cb-btn cb-btn-gold" onClick={() => setOpen(false)}>
-                    {marketing ? 'Request a demo' : 'Customer portal'} <ArrowRight size={15} />
+                <Link href={marketing ? workflowReviewHref('mobile-navigation') : publicRoute('customer.login')} className="cb-btn cb-btn-gold" onClick={() => setOpen(false)}>
+                    {marketing ? 'Book workflow review' : 'Customer portal'} <ArrowRight size={15} />
                 </Link>
                 {marketing && (
                     <Link href={publicRoute('customer.login')} className="cb-btn cb-btn-ghost-dark" onClick={() => setOpen(false)}>
@@ -173,7 +194,7 @@ export function PublicFooter({ showStaffLink = false, marketing = false }) {
                             <li><Link href={publicRoute('marketing.companies')}>Operations platform</Link></li>
                             <li><Link href={publicRoute('marketing.pricing')}>Tailored pricing</Link></li>
                             <li><Link href={`${publicRoute('marketing.about')}#features`}>Product features</Link></li>
-                            <li><Link href={publicRoute('marketing.contact')}>Request a demo</Link></li>
+                            <li><Link href={workflowReviewHref('footer-shipping-companies')}>Book a workflow review</Link></li>
                             {showStaffLink && <li><Link href={publicRoute('staff.login')}>Staff sign in</Link></li>}
                         </ul>
                     </div>
@@ -183,7 +204,7 @@ export function PublicFooter({ showStaffLink = false, marketing = false }) {
                         <ul>
                             <li><Link href={publicRoute('marketing.about')}>About Spanhaul</Link></li>
                             <li><Link href={`${publicRoute('marketing.about')}#faq`}>Frequently asked questions</Link></li>
-                            <li><Link href={publicRoute('marketing.contact')}>Contact sales</Link></li>
+                            <li><Link href={workflowReviewHref('footer-company-trust')}>Contact sales</Link></li>
                             <li><Link href={publicRoute('marketing.privacy')}>Privacy notice</Link></li>
                             <li><Link href={publicRoute('marketing.terms')}>Terms of service</Link></li>
                         </ul>
@@ -191,7 +212,9 @@ export function PublicFooter({ showStaffLink = false, marketing = false }) {
                 </div>
 
                 <div className="cb-footer-bottom">
-                    <span>© {year} Spanhaul · Techengy Solutions</span>
+                    <span>© {year} Spanhaul</span>
+                    <span className="sep">·</span>
+                    <strong>A product of Techengy Solutions, Accra, Ghana</strong>
                     <span className="sep">·</span>
                     <span>China–Ghana shipment visibility</span>
                     <span className="sep">·</span>
@@ -259,7 +282,7 @@ export function SupportCta({ id = 'support', marketing = false }) {
                 <div className="cb-cta-actions">
                     {marketing ? (
                         <>
-                            <Link className="cb-btn cb-btn-gold" href={publicRoute('marketing.contact')}>Request a demo <ArrowRight size={16} /></Link>
+                            <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('closing-cta')}>Book a workflow review <ArrowRight size={16} /></Link>
                             <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('marketing.pricing')}>Explore pricing</Link>
                         </>
                     ) : (

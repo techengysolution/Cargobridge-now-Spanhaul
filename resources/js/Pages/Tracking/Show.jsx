@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowRight,
     Box,
+    Building2,
     Check,
     CircleHelp,
     History,
@@ -16,7 +17,7 @@ import {
     Ship,
     Warehouse,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     PublicFooter,
     PublicHeader,
@@ -24,6 +25,7 @@ import {
     PublicStatusBadge,
     SupportCta,
     TrustBar,
+    campaignHref,
     formatWhen,
     publicRoute,
     publicStatusLabel,
@@ -78,6 +80,13 @@ function JourneyRail({ status }) {
 
 export default function Show({ query, searched, package: pkg }) {
     const [value, setValue] = useState(query || '');
+    const searchInputRef = useRef(null);
+
+    useEffect(() => {
+        if (!searched && window.matchMedia?.('(min-width: 681px)').matches) {
+            searchInputRef.current?.focus({ preventScroll: true });
+        }
+    }, [searched]);
 
     const submit = event => {
         event.preventDefault();
@@ -91,21 +100,36 @@ export default function Show({ query, searched, package: pkg }) {
     return (
         <div className="cb-site">
             <Head>
-                <title>{pkg ? `Tracking ${pkg.internal_id}` : 'Track your package'}</title>
+                <title>{pkg ? `Tracking ${pkg.internal_id}` : 'Track your package · Spanhaul China–Ghana cargo view'}</title>
                 <meta
                     head-key="description"
                     name="description"
                     content="Track a shipment from the China warehouse to final collection in Ghana. Enter your package ID to see every recorded stage."
                 />
+                <meta head-key="robots" name="robots" content={searched ? 'noindex, follow' : 'index, follow'} />
+                <meta property="og:title" content="Track your package · Spanhaul China–Ghana cargo view" />
+                <meta property="og:description" content="Enter your package ID to follow each recorded stage from the China warehouse to Ghana handover." />
+                <meta property="og:type" content="website" />
+                <meta property="og:url" content={publicRoute('tracking.home')} />
+                <meta property="og:image" content="https://track.techengysolutions.com/images/spanhaul-og.png" />
+                <meta name="twitter:card" content="summary_large_image" />
                 <link head-key="canonical" rel="canonical" href={publicRoute('tracking.home')} />
             </Head>
 
             <PublicHeader />
 
-            <main>
+            <main id="main-content">
             {/* ── Search hero ──────────────────────────────────────── */}
             <section className="cb-hero cb-track-hero" id="track">
                 <div className="cb-shell cb-track-hero-inner">
+                    <aside className="cb-track-b2b-banner" aria-label="Spanhaul for shipping companies">
+                        <span className="cb-track-b2b-icon"><Building2 size={20} aria-hidden="true" /></span>
+                        <div>
+                            <strong>Run a China–Ghana shipping company?</strong>
+                            <p>Manage receiving, batches, importer updates and handover in one company-isolated workspace.</p>
+                        </div>
+                        <Link href={campaignHref('marketing.companies', 'tracking-b2b-banner', 'tracking-audience-split')}>See the operations platform <ArrowRight size={15} /></Link>
+                    </aside>
                     <span className="cb-eyebrow cb-eyebrow-on-dark">Shipment visibility</span>
 
                     <h1 className="cb-h1">
@@ -123,6 +147,7 @@ export default function Show({ query, searched, package: pkg }) {
                             Package ID
                         </label>
                         <input
+                            ref={searchInputRef}
                             id="cb-track-input"
                             value={value}
                             onChange={event => setValue(event.target.value)}
@@ -139,6 +164,10 @@ export default function Show({ query, searched, package: pkg }) {
                         <ShieldCheck size={15} />
                         Personal and internal details stay private — only shipment stages are shown.
                     </span>
+                    <p className="cb-track-first-time">
+                        First time here? Your shipping company can send you a private invitation link so you can set a PIN.{' '}
+                        <Link href={publicRoute('customer.login')}>Already invited? Open importer sign in.</Link>
+                    </p>
                 </div>
             </section>
 

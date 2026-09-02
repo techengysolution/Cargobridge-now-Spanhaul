@@ -27,7 +27,9 @@ class OwnerSalesEnquiryController extends Controller
                     $query->where('company_name', 'like', $like)
                         ->orWhere('contact_name', 'like', $like)
                         ->orWhere('work_email', 'like', $like)
-                        ->orWhere('phone', 'like', $like);
+                        ->orWhere('phone', 'like', $like)
+                        ->orWhere('utm_source', 'like', $like)
+                        ->orWhere('utm_campaign', 'like', $like);
                 });
             })
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', $status));

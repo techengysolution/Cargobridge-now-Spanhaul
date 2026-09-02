@@ -1,9 +1,9 @@
-import { CheckList, FaqList, MarketingPage, PageHero } from '@/Components/Marketing';
-import { SectionHead, SupportCta, publicRoute } from '@/Components/PublicSite';
+import { CheckList, FaqList, MarketingPage, PageHero, RolloutGrid } from '@/Components/Marketing';
+import { SectionHead, SupportCta, publicRoute, workflowReviewHref } from '@/Components/PublicSite';
 import { Link } from '@inertiajs/react';
 import {
-    ArrowRight, Boxes, Building2, CheckCircle2, ClipboardCheck,
-    FileText, LockKeyhole, MapPin, PackageCheck, Ship, Users,
+    ArrowRight, Boxes, Building2, ClipboardCheck,
+    LockKeyhole, MapPin, PackageCheck, Ship, Users,
 } from 'lucide-react';
 
 const outcomes = [
@@ -22,6 +22,22 @@ const outcomes = [
         title: 'Make importer updates self-service',
         body: 'Every importer gets a private portal for their packages, loading schedule, bills and problem reports.',
     },
+];
+
+const workflowStages = [
+    { number: '01', title: 'Expected package', body: 'The importer registers a courier reference before it reaches the China warehouse.' },
+    { number: '02', title: 'China verification', body: 'The warehouse confirms physical receipt, measurements, evidence and discrepancies.' },
+    { number: '03', title: 'Shipment assignment', body: 'Verified cargo is assigned to an air or sea consolidation and loading plan.' },
+    { number: '04', title: 'Transit visibility', body: 'Departure and movement updates stay connected to the same package record.' },
+    { number: '05', title: 'Ghana handover', body: 'Arrival, importer billing, release and collection complete the operating history.' },
+];
+
+const preArrivalChecks = [
+    'Every package has an importer, shipping mark and courier reference',
+    'Weights, dimensions, quantities, photos and discrepancies are reviewed',
+    'Packages are assigned to the correct air or sea consolidation',
+    'Loading, departure and arrival milestones have named owners',
+    'Confirmed importer bills and payment status are visible to Ghana operations',
 ];
 
 const faq = [
@@ -97,8 +113,9 @@ export default function Companies() {
                 lead="Spanhaul connects China warehouse receipt, consolidation, Ghana operations, importer visibility and billing in one company-isolated platform."
                 actions={(
                     <>
-                        <Link className="cb-btn cb-btn-gold" href={publicRoute('marketing.contact')}>Request a tailored demo <ArrowRight size={17} /></Link>
+                        <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('shipping-companies-hero')}>Book a workflow review <ArrowRight size={17} /></Link>
                         <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('marketing.pricing')}>How pricing works</Link>
+                        <small className="cb-hero-microcopy">For shipping-company operators—not consumer freight quotes.</small>
                     </>
                 )}
                 aside={<WorkflowCard />}
@@ -169,6 +186,26 @@ export default function Companies() {
             <section className="cb-section cb-on-paper" id="workflow">
                 <div className="cb-shell">
                     <SectionHead
+                        eyebrow="One five-stage operating record"
+                        title="From expected package to Ghana handover."
+                        lead="Each stage carries forward the same package identity, evidence and history, so handoffs do not depend on reconstructing a message thread."
+                        center
+                    />
+                    <ol className="cb-workflow-stage-grid">
+                        {workflowStages.map(({ number, title, body }) => (
+                            <li key={number}>
+                                <span>{number}</span>
+                                <h3>{title}</h3>
+                                <p>{body}</p>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            </section>
+
+            <section className="cb-section cb-on-white">
+                <div className="cb-shell">
+                    <SectionHead
                         eyebrow="Role-based workflow"
                         title="Each team sees the work in front of them."
                         lead="Permissions are designed around the real handoff from customer administration to China receiving and Ghana release."
@@ -191,21 +228,36 @@ export default function Companies() {
                 </div>
             </section>
 
-            <section className="cb-section cb-on-white">
-                <div className="cb-shell cb-split cb-split-balanced">
+            <section className="cb-section cb-on-paper">
+                <div className="cb-shell cb-prearrival-grid">
                     <div>
                         <SectionHead
-                            eyebrow="Transparent rollout"
-                            title="Know what is available now—and what stays gated."
-                            lead="Spanhaul keeps external payment and messaging integrations disabled until configuration and acceptance checks are complete."
+                            eyebrow="Pre-arrival controls"
+                            title="Give Ghana operations a complete handoff before cargo lands."
+                            lead="A practical review surface makes missing ownership, evidence, assignment or billing information visible while the team can still act."
                         />
-                        <Link className="cb-link" href={publicRoute('marketing.contact')}>Discuss your launch plan <ArrowRight size={16} /></Link>
+                        <CheckList items={preArrivalChecks} />
                     </div>
-                    <div className="cb-readiness-card">
-                        <div><CheckCircle2 size={19} /><span><strong>Available</strong> Freight records, teams, importer portal, bills, reports and problem handling</span></div>
-                        <div><CheckCircle2 size={19} /><span><strong>Available</strong> Personalized shipping marks and copy-ready China warehouse addresses</span></div>
-                        <div className="soon"><FileText size={19} /><span><strong>Controlled activation</strong> Online payments after provider configuration</span></div>
-                        <div className="soon"><FileText size={19} /><span><strong>Coming soon</strong> Automatic WhatsApp updates after provider approval and live testing</span></div>
+                    <aside className="cb-prearrival-card">
+                        <span>Shipment readiness</span>
+                        <strong>Five checks on one operating record</strong>
+                        <p>Teams still make the freight decisions. Spanhaul makes the evidence, ownership and next action easier to verify.</p>
+                        <Link className="cb-link" href={workflowReviewHref('pre-arrival-checklist')}>Map this to your process <ArrowRight size={16} /></Link>
+                    </aside>
+                </div>
+            </section>
+
+            <section className="cb-section cb-on-white">
+                <div className="cb-shell">
+                    <SectionHead
+                        eyebrow="Transparent rollout"
+                        title="Know what is available now—and what stays gated."
+                        lead="Payments and automatic messaging are presented separately from the core product, with no live claim before provider setup and end-to-end acceptance."
+                        center
+                    />
+                    <RolloutGrid />
+                    <div className="cb-section-action">
+                        <Link className="cb-link" href={workflowReviewHref('rollout-plan')}>Discuss your rollout plan <ArrowRight size={16} /></Link>
                     </div>
                 </div>
             </section>

@@ -50,6 +50,9 @@ class MarketingController extends Controller
             'utm_source' => ['nullable', 'string', 'max:100'],
             'utm_medium' => ['nullable', 'string', 'max:100'],
             'utm_campaign' => ['nullable', 'string', 'max:100'],
+            'utm_content' => ['nullable', 'string', 'max:100'],
+            'landing_page' => ['nullable', 'string', 'max:500', 'regex:/^\/(?!\/)/'],
+            'referrer' => ['nullable', 'url:http,https', 'max:500'],
         ], [
             'consent.accepted' => 'Please confirm that we may contact you about this request.',
         ]);

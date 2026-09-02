@@ -44,7 +44,7 @@ export default function Privacy() {
                 <ul>
                     <li>Your company and contact name, work email, phone number and role</li>
                     <li>Your approximate monthly package volume, current process and any message you submit</li>
-                    <li>The time you consented to sales contact and limited campaign-attribution fields, where present</li>
+                    <li>The time you consented to sales contact plus first-touch campaign tags, landing page and external referring page, where present</li>
                     <li>A one-way hash of the submitting IP address for abuse prevention; the raw address is not stored in the sales enquiry record</li>
                     <li>Follow-up notes and the status of the sales conversation</li>
                 </ul>
@@ -78,6 +78,11 @@ export default function Privacy() {
                     <li>To review and respond to a demo or quote request you have explicitly submitted</li>
                     <li>To prevent basic form abuse and maintain a useful record of that sales conversation</li>
                 </ul>
+                <p>
+                    First-touch sales attribution is held in browser session storage for the current tab and
+                    is submitted only when you choose to send the sales form. This does not activate an
+                    advertising pixel, cross-site retargeting or third-party analytics service.
+                </p>
             </LegalSection>
 
             <LegalSection heading="4. Updates and optional WhatsApp messages">

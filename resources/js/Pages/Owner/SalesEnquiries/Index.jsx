@@ -29,6 +29,15 @@ const PROCESS_LABELS = {
     starting_out: 'Starting out',
 };
 
+function referrerLabel(value) {
+    if (!value) return 'No external referrer recorded';
+    try {
+        return new URL(value).hostname;
+    } catch {
+        return value;
+    }
+}
+
 function EnquiryEditor({ enquiry, statuses, onClose }) {
     const form = useForm({
         status: enquiry.status,
@@ -66,6 +75,18 @@ function EnquiryEditor({ enquiry, statuses, onClose }) {
                     <p>{enquiry.message}</p>
                 </div>
             )}
+
+            <div className="sales-enquiry-attribution">
+                <span className="detail-label">First-touch attribution</span>
+                <dl>
+                    <div><dt>Source</dt><dd>{enquiry.utm_source || enquiry.source || 'website'}</dd></div>
+                    <div><dt>Medium</dt><dd>{enquiry.utm_medium || 'Not tagged'}</dd></div>
+                    <div><dt>Campaign</dt><dd>{enquiry.utm_campaign || 'Not tagged'}</dd></div>
+                    <div><dt>CTA / content</dt><dd>{enquiry.utm_content || 'Not tagged'}</dd></div>
+                    <div><dt>Landing page</dt><dd>{enquiry.landing_page || 'Not recorded'}</dd></div>
+                    <div><dt>Referrer</dt><dd title={enquiry.referrer || undefined}>{referrerLabel(enquiry.referrer)}</dd></div>
+                </dl>
+            </div>
 
             <div className="sales-enquiry-followup">
                 <label>
@@ -147,7 +168,7 @@ export default function Index({ enquiries, filters, counts, statuses }) {
                             {enquiries.data.map(enquiry => (
                                 <Fragment key={enquiry.id}>
                                     <tr>
-                                        <td><div className="owner-table-company"><span className="sales-company-icon"><Building2 size={17} /></span><span><strong>{enquiry.company_name}</strong><small>{PROCESS_LABELS[enquiry.current_process] || 'Process not supplied'}</small></span></div></td>
+                                        <td><div className="owner-table-company"><span className="sales-company-icon"><Building2 size={17} /></span><span><strong>{enquiry.company_name}</strong><small>{PROCESS_LABELS[enquiry.current_process] || 'Process not supplied'} · {enquiry.utm_source || enquiry.source || 'website'}</small></span></div></td>
                                         <td><strong>{enquiry.contact_name}</strong><br /><small>{enquiry.work_email}</small></td>
                                         <td>{VOLUME_LABELS[enquiry.monthly_shipments] || enquiry.monthly_shipments}</td>
                                         <td>{new Date(enquiry.created_at).toLocaleDateString('en-GB')}</td>

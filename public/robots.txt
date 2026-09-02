@@ -1,3 +1,28 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /login
+Disallow: /verify
+Disallow: /join/
+Disallow: /set-pin
+Disallow: /dashboard
+Disallow: /payments
+Disallow: /track/
+Disallow: /companies
+Disallow: /customers
+Disallow: /staff
+Disallow: /shipments
+Disallow: /packages
+Disallow: /consolidations
+Disallow: /loading-schedules
+Disallow: /receive
+Disallow: /notifications
+Disallow: /company-settings
+Disallow: /team
+Disallow: /reports
+Disallow: /sales-enquiries
+Disallow: /search
+Disallow: /activity
+Disallow: /monitoring
+Disallow: /integrations
+
 Sitemap: https://track.techengysolutions.com/sitemap.xml

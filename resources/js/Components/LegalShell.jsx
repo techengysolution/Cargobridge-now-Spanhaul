@@ -14,11 +14,16 @@ export default function LegalShell({ title, updated, children }) {
         <div className="cb-site">
             <Head title={title}>
                 <meta head-key="description" name="description" content={description} />
+                <meta property="og:title" content={`${title} | Spanhaul`} />
+                <meta property="og:description" content={description} />
+                <meta property="og:type" content="website" />
+                <meta property="og:image" content="https://track.techengysolutions.com/images/spanhaul-og.png" />
+                <meta name="twitter:card" content="summary_large_image" />
                 <link head-key="canonical" rel="canonical" href={publicRoute(isPrivacy ? 'marketing.privacy' : 'marketing.terms')} />
             </Head>
             <PublicHeader showNav={false} />
 
-            <main className="cb-legal">
+            <main id="main-content" className="cb-legal">
                 <div className="cb-shell cb-legal-inner">
                     <Link className="cb-link cb-legal-back" href={publicRoute('tracking.home')}>
                         <ArrowLeft size={15} /> Back to tracking

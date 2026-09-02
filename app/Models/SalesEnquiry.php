@@ -18,7 +18,8 @@ class SalesEnquiry extends Model
         'company_name', 'contact_name', 'work_email', 'phone', 'role',
         'monthly_shipments', 'current_process', 'message', 'status',
         'owner_notes', 'source', 'utm_source', 'utm_medium', 'utm_campaign',
-        'ip_hash', 'consent_recorded_at', 'contacted_at', 'closed_at',
+        'utm_content', 'landing_page', 'referrer', 'ip_hash',
+        'consent_recorded_at', 'contacted_at', 'closed_at',
     ];
 
     protected function casts(): array

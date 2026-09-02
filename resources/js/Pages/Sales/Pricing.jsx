@@ -1,5 +1,5 @@
 import { CheckList, FaqList, MarketingPage, PageHero } from '@/Components/Marketing';
-import { SectionHead, SupportCta, publicRoute } from '@/Components/PublicSite';
+import { SectionHead, SupportCta, publicRoute, workflowReviewHref } from '@/Components/PublicSite';
 import { Link } from '@inertiajs/react';
 import { ArrowRight, Boxes, Building2, CheckCircle2, Compass, MessagesSquare, Users } from 'lucide-react';
 
@@ -75,7 +75,7 @@ export default function Pricing() {
                 lead="No invented tiers and no unapproved headline price. We first understand your package flow, staff roles and rollout needs, then define the commercial scope clearly."
                 actions={(
                     <>
-                        <Link className="cb-btn cb-btn-gold" href={publicRoute('marketing.contact')}>Request a tailored quote <ArrowRight size={17} /></Link>
+                        <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('pricing-hero')}>Request a tailored quote <ArrowRight size={17} /></Link>
                         <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('marketing.companies')}>Explore the platform</Link>
                     </>
                 )}

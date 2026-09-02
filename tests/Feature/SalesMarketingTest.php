@@ -24,7 +24,12 @@ class SalesMarketingTest extends TestCase
             'current_process' => 'mixed',
             'message' => 'We need one view across Guangzhou and Accra.',
             'consent' => '1',
-            'utm_source' => 'industry-event',
+            'utm_source' => 'linkedin',
+            'utm_medium' => 'paid-social',
+            'utm_campaign' => 'ghana-forwarders',
+            'utm_content' => 'workflow-banner',
+            'landing_page' => '/for-shipping-companies',
+            'referrer' => 'https://www.linkedin.com/feed/',
         ], $overrides);
     }
 
@@ -72,11 +77,28 @@ class SalesMarketingTest extends TestCase
         $enquiry = SalesEnquiry::sole();
         $this->assertSame('ama@akwaaba.test', $enquiry->work_email);
         $this->assertSame('new', $enquiry->status);
-        $this->assertSame('industry-event', $enquiry->utm_source);
+        $this->assertSame('linkedin', $enquiry->utm_source);
+        $this->assertSame('paid-social', $enquiry->utm_medium);
+        $this->assertSame('ghana-forwarders', $enquiry->utm_campaign);
+        $this->assertSame('workflow-banner', $enquiry->utm_content);
+        $this->assertSame('/for-shipping-companies', $enquiry->landing_page);
+        $this->assertSame('https://www.linkedin.com/feed/', $enquiry->referrer);
         $this->assertNotNull($enquiry->consent_recorded_at);
         $this->assertNotNull($enquiry->ip_hash);
         $this->assertSame(64, strlen($enquiry->ip_hash));
         $this->assertStringNotContainsString('127.0.0.1', $enquiry->ip_hash);
+    }
+
+    public function test_sales_attribution_rejects_a_non_http_referrer(): void
+    {
+        $this->from(route('marketing.contact'))
+            ->post(route('marketing.contact.store'), $this->validEnquiry([
+                'referrer' => 'javascript:alert(1)',
+            ]))
+            ->assertRedirect(route('marketing.contact'))
+            ->assertSessionHasErrors(['referrer']);
+
+        $this->assertDatabaseCount('sales_enquiries', 0);
     }
 
     public function test_honeypot_submission_is_silently_discarded(): void
@@ -121,7 +143,7 @@ class SalesMarketingTest extends TestCase
         ]));
 
         $this->actingAs($this->owner())
-            ->get(route('owner.sales-enquiries.index', ['q' => 'Akwaaba', 'status' => 'qualified']))
+            ->get(route('owner.sales-enquiries.index', ['q' => 'ghana-forwarders', 'status' => 'qualified']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Owner/SalesEnquiries/Index')
@@ -187,6 +209,23 @@ class SalesMarketingTest extends TestCase
 
         $this->assertTrue($stale->prunable()->whereKey($stale)->exists());
         $this->assertFalse($fresh->prunable()->whereKey($fresh)->exists());
+    }
+
+    public function test_public_shell_exposes_brand_icons_and_keeps_private_portals_out_of_search(): void
+    {
+        $this->get(route('marketing.about'))
+            ->assertOk()
+            ->assertSee('<link rel="icon" href="/favicon.ico" sizes="any">', false)
+            ->assertDontSee('<meta name="robots" content="noindex, nofollow">', false);
+
+        $this->get(route('customer.login'))
+            ->assertOk()
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+
+        $robots = file_get_contents(public_path('robots.txt'));
+        $this->assertStringContainsString('Disallow: /track/', $robots);
+        $this->assertStringContainsString('Disallow: /login', $robots);
+        $this->assertStringContainsString('Sitemap: https://track.techengysolutions.com/sitemap.xml', $robots);
     }
 
     public function test_public_sitemap_lists_sales_and_trust_pages(): void

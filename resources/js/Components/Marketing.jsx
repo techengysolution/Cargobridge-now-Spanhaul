@@ -1,6 +1,6 @@
-import { PublicFooter, PublicHeader, publicRoute } from '@/Components/PublicSite';
-import { Head } from '@inertiajs/react';
-import { Check, ChevronDown } from 'lucide-react';
+import { PublicFooter, PublicHeader, publicRoute, workflowReviewHref } from '@/Components/PublicSite';
+import { Head, Link } from '@inertiajs/react';
+import { Check, CheckCircle2, ChevronDown, LockKeyhole, MessageCircle } from 'lucide-react';
 
 export function MarketingPage({ children, active, title, description, routeName, schema = null }) {
     const canonical = publicRoute(routeName);
@@ -32,13 +32,23 @@ export function MarketingPage({ children, active, title, description, routeName,
                 <meta property="og:description" content={description} />
                 <meta property="og:type" content="website" />
                 <meta property="og:url" content={canonical} />
-                <meta name="twitter:card" content="summary" />
+                <meta property="og:image" content="https://track.techengysolutions.com/images/spanhaul-og.png" />
+                <meta property="og:image:width" content="1200" />
+                <meta property="og:image:height" content="630" />
+                <meta property="og:image:alt" content="Spanhaul — China to Ghana shipment visibility" />
+                <meta name="twitter:card" content="summary_large_image" />
+                <meta name="twitter:image" content="https://track.techengysolutions.com/images/spanhaul-og.png" />
                 <link head-key="canonical" rel="canonical" href={canonical} />
                 <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
             </Head>
             <PublicHeader active={active} showStaffLink marketing />
-            <main>{children}</main>
+            <main id="main-content">{children}</main>
             <PublicFooter showStaffLink marketing />
+            {routeName !== 'marketing.contact' && (
+                <Link className="cb-mobile-sales-cta" href={workflowReviewHref('mobile-sticky-cta')}>
+                    Book a 30-minute workflow review
+                </Link>
+            )}
         </div>
     );
 }
@@ -50,6 +60,59 @@ export function CheckList({ items, dark = false }) {
                 <li key={item}><Check size={17} aria-hidden="true" /><span>{item}</span></li>
             ))}
         </ul>
+    );
+}
+
+const ROLLOUT_GROUPS = [
+    {
+        tone: 'available',
+        icon: CheckCircle2,
+        label: 'Available now',
+        title: 'Core operations',
+        items: [
+            'Expected-package registration and warehouse receiving',
+            'China–Ghana shipment stages and importer tracking',
+            'Company-isolated roles, records and exports',
+            'Confirmed importer bills and shared payment status',
+        ],
+    },
+    {
+        tone: 'controlled',
+        icon: LockKeyhole,
+        label: 'Controlled activation',
+        title: 'Paystack checkout',
+        items: [
+            'Enabled only after the shipping company subaccount is configured',
+            'Payments settle to the named shipping company',
+            'No Spanhaul platform fee is deducted at launch',
+        ],
+    },
+    {
+        tone: 'soon',
+        icon: MessageCircle,
+        label: 'Coming soon',
+        title: 'Automatic WhatsApp updates',
+        items: [
+            'Held in safe simulation while Meta templates are reviewed',
+            'Activated only after an end-to-end production test succeeds',
+            'Portal history remains the dependable source of updates meanwhile',
+        ],
+    },
+];
+
+export function RolloutGrid({ compact = false }) {
+    return (
+        <div className={`cb-rollout-grid ${compact ? 'compact' : ''}`} aria-label="Spanhaul product rollout status">
+            {ROLLOUT_GROUPS.map(({ tone, icon: Icon, label, title, items }) => (
+                <article className={`cb-rollout-card ${tone}`} key={label}>
+                    <span className="cb-rollout-label"><Icon size={16} aria-hidden="true" />{label}</span>
+                    <h3>{title}</h3>
+                    <ul>
+                        {items.map(item => <li key={item}><Check size={15} aria-hidden="true" />{item}</li>)}
+                    </ul>
+                </article>
+            ))}
+        </div>
     );
 }
 

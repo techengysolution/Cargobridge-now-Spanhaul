@@ -17,7 +17,7 @@ import {
     Users,
     Warehouse,
 } from 'lucide-react';
-import { FaqList } from '@/Components/Marketing';
+import { FaqList, RolloutGrid } from '@/Components/Marketing';
 import {
     PublicFooter,
     PublicHeader,
@@ -25,6 +25,7 @@ import {
     SupportCta,
     TrustBar,
     publicRoute,
+    workflowReviewHref,
 } from '@/Components/PublicSite';
 
 /* ════════════════════════════════════════════════════════════════════
@@ -116,6 +117,14 @@ const FAQ = [
         question: 'How is Spanhaul priced?',
         answer: 'Pricing is tailored after reviewing package volume, staff workflow and rollout requirements. No unapproved public price or free-trial promise is implied.',
     },
+    {
+        question: 'Do we need Paystack or WhatsApp to start?',
+        answer: 'No. Core freight operations and importer portal updates work independently. Paystack checkout is enabled company by company after subaccount configuration, while automatic WhatsApp updates remain coming soon until Meta approval and end-to-end production testing are complete.',
+    },
+    {
+        question: 'Does Spanhaul replace every tool on day one?',
+        answer: 'Not necessarily. A workflow review identifies where Spanhaul becomes the operating record and which current practices should stay during a controlled rollout. No unsupported integration is promised.',
+    },
 ];
 
 /** Decorative great-circle arc used behind the hero card. */
@@ -201,7 +210,12 @@ export default function Welcome() {
                 <meta property="og:description" content="One operating record for China and Ghana freight teams, with a private shipment portal for every importer." />
                 <meta property="og:type" content="website" />
                 <meta property="og:url" content={publicRoute('marketing.about')} />
-                <meta name="twitter:card" content="summary" />
+                <meta property="og:image" content="https://track.techengysolutions.com/images/spanhaul-og.png" />
+                <meta property="og:image:width" content="1200" />
+                <meta property="og:image:height" content="630" />
+                <meta property="og:image:alt" content="Spanhaul — China to Ghana shipment visibility" />
+                <meta name="twitter:card" content="summary_large_image" />
+                <meta name="twitter:image" content="https://track.techengysolutions.com/images/spanhaul-og.png" />
                 <link head-key="canonical" rel="canonical" href={publicRoute('marketing.about')} />
                 <script type="application/ld+json">{JSON.stringify({
                     '@context': 'https://schema.org',
@@ -219,7 +233,7 @@ export default function Welcome() {
                 one public surface that signposts the staff portal. */}
             <PublicHeader active="marketing.about" showStaffLink marketing />
 
-            <main>
+            <main id="main-content">
             {/* ── Hero ─────────────────────────────────────────────── */}
             <section className="cb-hero" id="track">
                 <div className="cb-shell cb-hero-grid">
@@ -238,8 +252,8 @@ export default function Welcome() {
                         </p>
 
                         <div className="cb-hero-actions">
-                            <Link className="cb-btn cb-btn-gold cb-btn-lg" href={publicRoute('marketing.contact')}>
-                                Request a tailored demo <ArrowRight size={17} />
+                            <Link className="cb-btn cb-btn-gold cb-btn-lg" href={workflowReviewHref('about-hero')}>
+                                Book a workflow review <ArrowRight size={17} />
                             </Link>
                             <Link className="cb-btn cb-btn-ghost-dark cb-btn-lg" href={publicRoute('marketing.companies')}>
                                 See it for shipping companies
@@ -382,6 +396,46 @@ export default function Welcome() {
                 </div>
             </section>
 
+            <section className="cb-section cb-on-paper">
+                <div className="cb-shell">
+                    <SectionHead
+                        eyebrow="Built-in separation"
+                        title="Public visibility stays useful. Private operations stay private."
+                        lead="The product exposes only what each audience needs, with company boundaries and role permissions applied throughout the operating workflow."
+                        center
+                    />
+                    <div className="cb-privacy-layer-grid">
+                        <article>
+                            <span>Public layer</span>
+                            <h3>Package journey only</h3>
+                            <p>A holder of a package ID can see limited shipment stages—not customer contact details, bills or internal evidence.</p>
+                        </article>
+                        <article>
+                            <span>Importer layer</span>
+                            <h3>That importer’s own records</h3>
+                            <p>Phone or special ID plus a private PIN opens linked packages, warehouse details, bills and problem reporting.</p>
+                        </article>
+                        <article>
+                            <span>Company layer</span>
+                            <h3>Role-scoped operations</h3>
+                            <p>Administrators, China receiving and Ghana operations work inside their own shipping company’s records and permissions.</p>
+                        </article>
+                    </div>
+                </div>
+            </section>
+
+            <section className="cb-section cb-on-white">
+                <div className="cb-shell">
+                    <SectionHead
+                        eyebrow="Transparent rollout"
+                        title="Available now, controlled activation, and coming soon."
+                        lead="Core operations are kept distinct from payment and messaging integrations so the website never presents an approval or production test that has not happened."
+                        center
+                    />
+                    <RolloutGrid compact />
+                </div>
+            </section>
+
             <section className="cb-section cb-on-paper" id="faq">
                 <div className="cb-shell cb-narrow">
                     <SectionHead
@@ -397,6 +451,7 @@ export default function Welcome() {
             <SupportCta marketing />
             </main>
             <PublicFooter showStaffLink marketing />
+            <Link className="cb-mobile-sales-cta" href={workflowReviewHref('mobile-sticky-cta')}>Book a 30-minute workflow review</Link>
         </div>
     );
 }

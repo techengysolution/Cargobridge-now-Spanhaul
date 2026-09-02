@@ -624,3 +624,46 @@ Validation for this release: production build passed with 2,830 modules; compone
 passed 167/167 with 152 links and 0 dead; backend suite passed 205 tests with 1,389 assertions; and a
 real Chromium audit passed all 50 combinations of ten key page states at 320, 360, 390, 768 and 1,280
 pixel widths.
+
+## 28. Design takeover, day one (2 Sep 2026)
+
+A new developer session took over ownership of the public website design from the Drive
+handover folder. Everything in that folder opened and downloaded cleanly (playbook, brand
+sheet, brand preview, design brief, tech-provider requirements, handover zips, the workspace
+snapshot and the Git bundle). Nothing was unreadable.
+
+**Connections restored and verified:**
+- GitHub deploy key `.ssh/spanhaul_release_20260831` authenticates as the repo; remote
+  re-added; `origin/main` = local HEAD = `8ba90b1` (in sync).
+- Server SSH works with the same key: `techengy@209.159.152.235` (home listing verified).
+- Environment rebuilt per §5: PHP 8.4.24, Composer 2.10.3, `composer install`, `npm ci`,
+  `npm run build`; `php artisan test` → **260 passed (1960 assertions)**;
+  `node preview/render-check.mjs` → **222/222 checks, 290 links, 0 dead**.
+
+**Visual audit (headless Chromium, live site, 320–1280 px):** home/tracking, about, pricing,
+contact, for-shipping-companies, privacy all render correctly on a fresh fetch.
+
+**Owner's phone screenshot** (`docs/owner-phone-screenshot-2026-09-02.jpg`, taken 01:04 on
+2 Sep) shows the sales-contact heading dark-on-dark. Fresh renders at 320/360/390/412/480/760/1280
+do **not** reproduce it: the phone was showing a cached copy of the pre-31-Aug layout. HTML is
+served `cache-control: no-cache` and assets are hashed with long max-age, so a normal reload
+picks up the current build. No code change was needed for that symptom; if it ever reappears,
+reload once or clear site data on the phone.
+
+**Real defect found and fixed (`resources/css/public-site.css`):** the gold brush stroke behind
+`.cb-mark` headlines was an absolutely-positioned `::after`; whenever the highlighted phrase
+wrapped onto two lines (pricing + contact heroes at phone/tablet widths) it collapsed into a
+stray tick after the last word. Replaced with a per-line background using
+`box-decoration-break: clone`, which paints the stroke under every wrapped line and is identical
+on one line. Verified visually at 390/760/1280. The same pass gave `.cb-quote-card h2` the display
+face and a 1.18 line-height (it had inherited body leading, leaving an airy gap on phones).
+After the change: `php artisan test` 260 passed; render-check 222/222.
+
+**Security repeat (unresolved since §0):** the shared Drive folder still publicly exposes the
+private SSH key and the production `.env`. Make the folder private and rotate that deploy key and
+the `.env` secrets. This session used the key only to verify access, as the owner directed.
+
+**Storage:** the Drive staging archives (≈45 MB) were deleted after extraction; unique items were
+kept as `docs/Spanhaul_Digital_Marketing_and_Sales_Playbook.docx` and the owner screenshot.
+`vendor/` is removed at session end and restored with `composer install` (see §5) to keep the
+persisted workspace small.

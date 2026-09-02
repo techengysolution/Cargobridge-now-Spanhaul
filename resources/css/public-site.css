@@ -148,22 +148,19 @@
 }
 
 .cb-mark {
-  position: relative;
   white-space: nowrap;
   color: var(--cb-text);
-}
-
-/* Gold brush stroke sitting behind the highlighted word */
-.cb-mark::after {
-  content: '';
-  position: absolute;
-  left: -2px;
-  right: -2px;
-  bottom: .08em;
-  height: .34em;
-  border-radius: 4px;
-  background: linear-gradient(90deg, rgba(242, 179, 61, .5), rgba(242, 179, 61, .22));
-  z-index: -1;
+  /* Gold brush stroke behind the highlighted words. Drawn as a per-line
+     background (box-decoration-break: clone) so it survives wrapping on
+     narrow screens — the old absolutely-positioned ::after collapsed into
+     a stray tick whenever the mark spanned two lines. */
+  --cb-mark-brush: linear-gradient(90deg, rgba(242, 179, 61, .5), rgba(242, 179, 61, .22));
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background-image: var(--cb-mark-brush);
+  background-repeat: no-repeat;
+  background-position: 0 calc(100% - .08em);
+  background-size: 100% .34em;
 }
 
 .cb-section { padding-block: clamp(64px, 8vw, 112px); }
@@ -471,7 +468,7 @@
 
 .cb-hero .cb-h1 { color: #fff; }
 .cb-hero .cb-mark { color: var(--cb-gold-bright); }
-.cb-hero .cb-mark::after { background: rgba(242, 179, 61, .18); }
+.cb-hero .cb-mark { --cb-mark-brush: linear-gradient(90deg, rgba(242, 179, 61, .18), rgba(242, 179, 61, .18)); }
 
 .cb-hero .cb-lead { color: var(--cb-on-dark-2); max-width: 54ch; }
 
@@ -1913,8 +1910,8 @@
 .cb-contact-hero .cb-h1 { color: #fff; font-size: clamp(42px, 5.7vw, 72px); }
 .cb-sales-hero .cb-mark,
 .cb-contact-hero .cb-mark { color: var(--cb-gold-bright); }
-.cb-sales-hero .cb-mark::after,
-.cb-contact-hero .cb-mark::after { background: rgba(242, 179, 61, .17); }
+.cb-sales-hero .cb-mark,
+.cb-contact-hero .cb-mark { --cb-mark-brush: linear-gradient(90deg, rgba(242, 179, 61, .17), rgba(242, 179, 61, .17)); }
 .cb-sales-hero .cb-lead,
 .cb-contact-hero .cb-lead { color: var(--cb-on-dark-2); }
 
@@ -2016,7 +2013,7 @@
 
 .cb-quote-card { padding: 34px; }
 .cb-quote-kicker { display: inline-flex; padding: 6px 10px; border-radius: 999px; background: rgba(242,179,61,.12); color: var(--cb-gold); text-transform: uppercase; letter-spacing: .1em; font-size: 10px; font-weight: 800; }
-.cb-quote-card h2 { margin: 20px 0 10px; font-size: 29px; color: #fff; }
+.cb-quote-card h2 { margin: 20px 0 10px; font-size: 29px; line-height: 1.18; font-family: var(--cb-display); letter-spacing: -.02em; color: #fff; }
 .cb-quote-card > p { margin: 0 0 25px; color: var(--cb-on-dark-2); line-height: 1.6; font-size: 14px; }
 .cb-pricing-included { display: grid; grid-template-columns: minmax(0,.8fr) minmax(420px,1fr); align-items: center; gap: clamp(44px,8vw,100px); }
 .cb-pricing-included .cb-section-head { margin-bottom: 25px; }

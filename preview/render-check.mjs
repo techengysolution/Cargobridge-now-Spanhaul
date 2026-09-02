@@ -893,6 +893,18 @@ assert('mobile contact layout removes the overlapping negative margin',
     loadedCss.includes('.cb-contact-grid { margin-top: 0; }')
     && loadedCss.includes('.cb-contact-aside { padding-top: 0; }'));
 
+/* The gold brush stroke behind .cb-mark headlines must survive wrapping.
+   The old absolutely-positioned ::after collapsed into a stray tick whenever
+   the highlighted phrase spanned two lines (seen on the pricing and contact
+   heroes at phone/tablet widths on 2 Sep 2026). The stroke is now a per-line
+   background, so require the clone decoration and forbid the old ::after. */
+assert('cb-mark brush stroke is wrap-safe (box-decoration-break: clone)',
+    /--cb-mark-brush/.test(loadedCss) && loadedCss.includes('box-decoration-break: clone'));
+assert('cb-mark no longer uses the collapsing ::after stroke',
+    !loadedCss.includes('.cb-mark::after'));
+assert('quote card heading keeps tight display leading',
+    /\.cb-quote-card h2 \{[^}]*line-height: 1\.18/.test(loadedCss));
+
 /* ── 10. Dead-link audit across every public page ──────────────────────
    A link that goes nowhere is a bug. For each public page we collect
    every rendered href and require that in-page anchors point at an

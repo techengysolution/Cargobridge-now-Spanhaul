@@ -43,7 +43,7 @@ The handoff was reconciled against the current React/Inertia/Laravel application
 - Retained labelled form controls and added invalid-state cues, first-error focus, success focus, and a status announcement.
 - Increased resilience of the shared mobile header breakpoint and maintained large CTA targets.
 - Added a branded 1200×630 Open Graph image, favicon, 32px icon, and Apple touch icon.
-- Added large-image social metadata and canonical coverage to public marketing, tracking, and legal pages.
+- Added route-aware, server-rendered titles, descriptions, canonical URLs, large-image social metadata and structured data so crawlers do not depend on client-side JavaScript.
 - Added `noindex` treatment to non-public portal pages and expanded `robots.txt` exclusions for private paths.
 
 ## Already present and retained
@@ -66,6 +66,6 @@ The handoff was reconciled against the current React/Inertia/Laravel application
 
 - Production frontend build: passed.
 - Public/interface render audit: **220/220 checks passed; 290 links audited; 0 dead**.
-- PHP application suite: **259 tests passed; 1,946 assertions**.
+- PHP application suite: **259 tests passed; 1,949 assertions**.
 - Pint on all changed PHP files: passed.
 - Final deployment and production verification are recorded in the release history/commit associated with this document.

@@ -4,17 +4,86 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <title inertia>Spanhaul</title>
+        @php
+            $seoPages = [
+                'tracking.home' => [
+                    'title' => 'Track your package | Spanhaul',
+                    'description' => 'Track a shipment from the China warehouse to final collection in Ghana. Enter your package ID to see every recorded stage.',
+                ],
+                'marketing.about' => [
+                    'title' => 'China–Ghana freight operations software | Spanhaul',
+                    'description' => 'Spanhaul gives China–Ghana shipping companies one operating record for warehouse receiving, consolidations, importer tracking, bills and updates.',
+                ],
+                'marketing.companies' => [
+                    'title' => 'Freight software for China–Ghana shipping companies | Spanhaul',
+                    'description' => 'Spanhaul gives China and Ghana freight teams one operating record, role-based workspaces and a private shipment portal for every importer.',
+                ],
+                'marketing.pricing' => [
+                    'title' => 'Tailored pricing for shipping companies | Spanhaul',
+                    'description' => 'Request a tailored Spanhaul proposal based on your China–Ghana freight volume, team workflow and rollout requirements.',
+                ],
+                'marketing.contact' => [
+                    'title' => 'Book a China–Ghana freight workflow review | Spanhaul',
+                    'description' => 'Book a 30-minute Spanhaul workflow review for China receiving, Ghana operations, importer updates and rollout requirements.',
+                ],
+                'marketing.privacy' => [
+                    'title' => 'Privacy notice | Spanhaul',
+                    'description' => 'How Spanhaul and Techengy Solutions collect, use, protect and retain account, shipment and sales enquiry information.',
+                ],
+                'marketing.terms' => [
+                    'title' => 'Terms of service | Spanhaul',
+                    'description' => 'Terms governing access to the Spanhaul freight operations platform and public shipment tracking service.',
+                ],
+            ];
+            $routeName = request()->route()?->getName();
+            $seo = $seoPages[$routeName] ?? null;
+            $canonical = $seo ? route($routeName) : null;
+            $socialImage = 'https://track.techengysolutions.com/images/spanhaul-og.png';
+        @endphp
+        <title inertia>{{ $seo['title'] ?? 'Spanhaul' }}</title>
 
         <meta name="application-name" content="Spanhaul">
         <meta name="theme-color" content="#0B1728">
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" type="image/png" href="/favicon-32x32.png" sizes="32x32">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-        @if (! request()->routeIs('tracking.home', 'marketing.about', 'marketing.companies', 'marketing.pricing', 'marketing.contact', 'marketing.privacy', 'marketing.terms'))
+
+        @if ($seo)
+            <meta inertia="description" name="description" content="{{ $seo['description'] }}">
+            <meta inertia="robots" name="robots" content="index, follow">
+            <meta inertia="og:title" property="og:title" content="{{ $seo['title'] }}">
+            <meta inertia="og:description" property="og:description" content="{{ $seo['description'] }}">
+            <meta inertia="og:type" property="og:type" content="website">
+            <meta inertia="og:url" property="og:url" content="{{ $canonical }}">
+            <meta inertia="og:image" property="og:image" content="{{ $socialImage }}">
+            <meta inertia="og:image:width" property="og:image:width" content="1200">
+            <meta inertia="og:image:height" property="og:image:height" content="630">
+            <meta inertia="og:image:alt" property="og:image:alt" content="Spanhaul — China to Ghana shipment visibility">
+            <meta inertia="twitter:card" name="twitter:card" content="summary_large_image">
+            <meta inertia="twitter:image" name="twitter:image" content="{{ $socialImage }}">
+            <link inertia="canonical" rel="canonical" href="{{ $canonical }}">
+            <script type="application/ld+json">{!! json_encode([
+                '@context' => 'https://schema.org',
+                '@type' => 'SoftwareApplication',
+                'name' => 'Spanhaul',
+                'applicationCategory' => 'BusinessApplication',
+                'operatingSystem' => 'Web',
+                'url' => $canonical,
+                'description' => $seo['description'],
+                'provider' => [
+                    '@type' => 'Organization',
+                    'name' => 'Techengy Solutions',
+                    'address' => [
+                        '@type' => 'PostalAddress',
+                        'addressLocality' => 'Accra',
+                        'addressRegion' => 'Greater Accra',
+                        'addressCountry' => 'GH',
+                    ],
+                ],
+            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+        @else
             <meta name="robots" content="noindex, nofollow">
         @endif
-        <meta inertia="description" name="description" content="Spanhaul keeps China–Ghana cargo visible from expected package to final handover.">
 
         {{-- One compact brand-font request. Both families are open licensed (SIL OFL 1.1). --}}
         <link rel="preconnect" href="https://fonts.googleapis.com">

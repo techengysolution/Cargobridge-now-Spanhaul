@@ -9,9 +9,10 @@ mkdirSync(OUT, { recursive: true });
 
 function jarCookies(file) {
     return readFileSync(file, 'utf8').split('\n')
+        .map(l => l.replace(/^#HttpOnly_/, ''))
         .filter(l => l && !l.startsWith('#'))
         .map(l => l.split('\t'))
-        .map(c => ({ name: c[5], value: c[6], domain: 'localhost', path: '/' }));
+        .map(c => ({ name: c[5], value: decodeURIComponent(c[6]), domain: 'localhost', path: '/' }));
 }
 
 const SHOTS = [

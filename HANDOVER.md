@@ -245,11 +245,13 @@ Full requirements, including the Ghana-specific blockers, are in
 
 - [x] Apply the complete 31 Aug release (public redesign, PIN flow, staff export and mobile fixes).
 - [x] Portal-domain setup verified; the obsolete `set-domains.php` step is no longer required.
-- [ ] **Scheduler (cron) is NOT configured.** DirectAdmin → Cronjobs → every minute:
-      `<PHP_PATH> /home/techengy/domains/cargo.techengysolutions.com/app/artisan schedule:run`
-      It drains queued notification jobs each minute and sends loading-cutoff reminders hourly.
-- [ ] **Backups are NOT automated.** DirectAdmin → Backup Manager should cover the `techengy_cargo`
-      database, `app/storage/app` (photos/attachments) and `app/.env`. Daily DB, weekly files.
+- [x] **Scheduler (cron) repaired 2 Sep 2026 (§29).** It existed but pointed at
+      `/usr/local/php83/bin/php` while Composer requires ≥ 8.4.1, so every tick
+      fataled. Now `/usr/local/php84/bin/php … artisan schedule:run`; verified
+      running from `storage/logs/scheduler.log`.
+- [x] **Backups automated 2 Sep 2026 (§29).** `~/scripts/spanhaul-backup.sh`:
+      daily 02:25 DB dump (14 kept), weekly Mon 03:40 `storage/app` + `.env`
+      (8 kept) into `~/backups/spanhaul/` (mode 700).
 - [ ] Turn off `CUSTOMER_OTP_PREVIEW` when WhatsApp goes live.
 
 ## 11. Control portal: what was added on 29 Aug 2026
@@ -667,3 +669,42 @@ the `.env` secrets. This session used the key only to verify access, as the owne
 kept as `docs/Spanhaul_Digital_Marketing_and_Sales_Playbook.docx` and the owner screenshot.
 `vendor/` is removed at session end and restored with `composer install` (see §5) to keep the
 persisted workspace small.
+
+## 29. Server operations pass (2 Sep 2026)
+
+Done over SSH with the deploy key, in the same session as §28.
+
+**Scheduler was broken in production.** The crontab line existed but called
+`/usr/local/php83/bin/php`; the app's Composer platform check requires ≥ 8.4.1, so
+every minute's tick died with a fatal error (a 4 MB `storage/logs/scheduler.log` of
+stack traces). Queued notifications, loading reminders, self-applying updates,
+pruning and the health monitor were all dead. Fixed by switching the cron line to
+`/usr/local/php84/bin/php`; the next automatic tick logged DONE for apply-update,
+queue drain and monitor.
+
+**Backups automated.** New `~/scripts/spanhaul-backup.sh` (mode 700): reads DB
+credentials from the app `.env` on the server only, `mysqldump --single-transaction
+--quick --no-tablespaces` piped through gzip to `~/backups/spanhaul/db/` (14 daily
+kept), and a weekly tar of `storage/app` + `.env` to `~/backups/spanhaul/files/`
+(8 kept). Cron: `25 2 * * *` db, `40 3 * * 1` files, logged to
+`~/backups/backup.log`. First run verified: 31 tables, gzip integrity OK. The
+pre-existing `backup-enquiries.sh` (sales enquiries, 18:30 daily) was left in place.
+
+**Spanhaul service host repaired.** `spanhaul.techengysolutions.com/public_html`
+had no `.htaccess`, so the Laravel front controller never ran for any path: Meta's
+webhook callback URL 404'd at LiteSpeed, and `/` served DirectAdmin's placeholder
+page. Copied the standard front-controller `.htaccess` from the track portal and
+retired the placeholder to `index.html.placeholder-bak`. Now `/` 302s to the
+tracking portal, `/webhooks/whatsapp` answers Meta's verify handshake (challenge
+echoed for the right token, 403 for a wrong one), and `check.php` + `build/`
+assets still serve.
+
+**WhatsApp go-live: server side is ready; the remaining steps are owner actions in
+the Meta console** (the developer must not hold Meta credentials): in the Meta app
+(still named CargoBridge, §7) — set the webhook callback
+`https://spanhaul.techengysolutions.com/webhooks/whatsapp` with the verify token
+from the server `.env` and subscribe `messages`; add the payment method; send the
+test message; switch the app to Live; submit the `cargobridge_login_code` and
+`shipment_update` templates for approval; create a permanent system-user token;
+then turn simulation off from the owner WhatsApp page and, once live, also switch
+`CUSTOMER_OTP_PREVIEW=false` (§10).

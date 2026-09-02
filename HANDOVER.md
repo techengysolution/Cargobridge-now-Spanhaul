@@ -779,3 +779,17 @@ Maildir. Sender name was corrected from "TechEngy Cargo" to "Techengy Solutions"
 (server `.env` + `.env.production.example`); sender address remains
 notifications@techengysolutions.com and replies go straight to the prospect
 (Reply-To). Four test messages dated 2 Sep sit unread in the info@ inbox.
+
+## 32. Tracking copy correction (2 Sep 2026)
+
+Owner correction: the public tracking page implied the shipping company hands the
+importer a "package ID". In reality the number an importer already holds is the
+**courier tracking number from the supplier or platform they bought from**; the
+package ID is Spanhaul's own reference. The backend already accepted
+`courier_tracking_number`, so only copy changed: tracking lead, not-found text,
+sr-only label, SEO/OG descriptions and the blade fallback now say the tracking
+number comes from the supplier or platform (package ID from the shipping company
+still works), and the search placeholder example is `YT7939342259138`. Matching
+one-liners updated on Welcome and Privacy. Render-check guards the placeholder
+attribute and the lead sentence. Deployed 2 Sep: new build on all five portals +
+`resources/views/app.blade.php` synced and `view:clear` run.

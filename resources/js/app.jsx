@@ -7,7 +7,8 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 
 const configuredName = import.meta.env.VITE_APP_NAME?.trim();
-const appName = !configuredName || configuredName.toLowerCase() === 'laravel'
+const legacyNames = ['laravel', 'cargobridge', 'cargo bridge'];
+const appName = !configuredName || legacyNames.includes(configuredName.toLowerCase())
     ? 'Spanhaul'
     : configuredName;
 

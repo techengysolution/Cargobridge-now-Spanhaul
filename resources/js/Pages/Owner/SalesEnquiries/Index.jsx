@@ -66,6 +66,9 @@ function EnquiryEditor({ enquiry, statuses, onClose }) {
                     <strong>{VOLUME_LABELS[enquiry.monthly_shipments] || enquiry.monthly_shipments}</strong>
                     <span>{PROCESS_LABELS[enquiry.current_process] || enquiry.current_process || 'Current process not supplied'}</span>
                     <small>Consent recorded {new Date(enquiry.consent_recorded_at).toLocaleString()}</small>
+                    {enquiry.notification_sent_at && <small className="sales-email-status sent">Sales email sent {new Date(enquiry.notification_sent_at).toLocaleString()}</small>}
+                    {enquiry.notification_failed_at && !enquiry.notification_sent_at && <small className="sales-email-status failed">Sales email delivery failed — follow up from this inbox</small>}
+                    {!enquiry.notification_sent_at && !enquiry.notification_failed_at && <small className="sales-email-status">Email status was not recorded for this earlier enquiry</small>}
                 </div>
             </div>
 

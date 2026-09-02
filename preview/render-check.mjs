@@ -685,7 +685,8 @@ const OWNER_PAGES = [
                 source: 'website', utm_source: 'linkedin', utm_medium: 'paid-social',
                 utm_campaign: 'ghana-forwarders', utm_content: 'hero-review',
                 landing_page: '/for-shipping-companies', referrer: 'https://www.linkedin.com/feed/',
-                consent_recorded_at: '2026-09-01T08:00:00Z', created_at: '2026-09-01T08:00:00Z',
+                consent_recorded_at: '2026-09-01T08:00:00Z', notification_sent_at: '2026-09-01T08:00:01Z',
+                notification_failed_at: null, created_at: '2026-09-01T08:00:00Z',
             }]),
             filters: { q: '', status: '' },
             counts: { new: 1, contacted: 0, qualified: 0, won: 0, not_a_fit: 0 },
@@ -884,10 +885,13 @@ const loadedCss = ['resources/css/app.css', 'resources/css/public-site.css']
    the shell is styled through .app-shell. */
 for (const cls of ['.health-check', '.company-logo', '.filter-bar', '.status-pill',
                    '.activity-row', '.billing-summary', '.report-table',
-                   '.platform-health-checks', '.checkbox-line']) {
+                   '.platform-health-checks', '.checkbox-line', '.sales-email-status']) {
     assert(`loaded stylesheets define ${cls}`, loadedCss.includes(cls),
         'style is probably in an orphan css file');
 }
+assert('mobile contact layout removes the overlapping negative margin',
+    loadedCss.includes('.cb-contact-grid { margin-top: 0; }')
+    && loadedCss.includes('.cb-contact-aside { padding-top: 0; }'));
 
 /* ── 10. Dead-link audit across every public page ──────────────────────
    A link that goes nowhere is a bug. For each public page we collect

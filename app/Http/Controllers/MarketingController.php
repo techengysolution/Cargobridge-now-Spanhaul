@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\SalesEnquiryReceived;
 use App\Models\SalesEnquiry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
+use Throwable;
 
 class MarketingController extends Controller
 {
@@ -68,7 +72,27 @@ class MarketingController extends Controller
             ? hash_hmac('sha256', $request->ip(), (string) config('app.key'))
             : null;
 
-        SalesEnquiry::create($clean);
+        $enquiry = SalesEnquiry::create($clean);
+        $deliveryStatus = [];
+
+        try {
+            $recipient = (string) config('marketing.sales_enquiry_recipient');
+            if (! filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+                throw new RuntimeException('The sales-enquiry recipient is not configured with a valid email address.');
+            }
+
+            Mail::to($recipient)->send(new SalesEnquiryReceived($enquiry));
+            $deliveryStatus['notification_sent_at'] = now();
+        } catch (Throwable $exception) {
+            report($exception);
+            $deliveryStatus['notification_failed_at'] = now();
+        }
+
+        try {
+            $enquiry->forceFill($deliveryStatus)->saveQuietly();
+        } catch (Throwable $exception) {
+            report($exception);
+        }
 
         return to_route('marketing.contact')
             ->with('sales_enquiry_received', true);

@@ -2,15 +2,25 @@
 
 namespace Tests\Feature;
 
+use App\Mail\SalesEnquiryReceived;
 use App\Models\SalesEnquiry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class SalesMarketingTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Mail::fake();
+        config(['marketing.sales_enquiry_recipient' => 'info@techengysolutions.com']);
+    }
 
     private function validEnquiry(array $overrides = []): array
     {
@@ -84,9 +94,30 @@ class SalesMarketingTest extends TestCase
         $this->assertSame('/for-shipping-companies', $enquiry->landing_page);
         $this->assertSame('https://www.linkedin.com/feed/', $enquiry->referrer);
         $this->assertNotNull($enquiry->consent_recorded_at);
+        $this->assertNotNull($enquiry->notification_sent_at);
+        $this->assertNull($enquiry->notification_failed_at);
         $this->assertNotNull($enquiry->ip_hash);
         $this->assertSame(64, strlen($enquiry->ip_hash));
         $this->assertStringNotContainsString('127.0.0.1', $enquiry->ip_hash);
+        Mail::assertSent(SalesEnquiryReceived::class, function (SalesEnquiryReceived $mail): bool {
+            return $mail->hasTo('info@techengysolutions.com')
+                && $mail->hasReplyTo('ama@akwaaba.test', 'Ama Mensah')
+                && str_contains($mail->render(), 'Akwaaba Freight Limited');
+        });
+    }
+
+    public function test_mail_configuration_failure_keeps_the_enquiry_in_the_sales_inbox(): void
+    {
+        config(['marketing.sales_enquiry_recipient' => 'not-an-email']);
+
+        $this->post(route('marketing.contact.store'), $this->validEnquiry())
+            ->assertRedirect(route('marketing.contact'))
+            ->assertSessionHas('sales_enquiry_received', true);
+
+        $enquiry = SalesEnquiry::sole();
+        $this->assertNull($enquiry->notification_sent_at);
+        $this->assertNotNull($enquiry->notification_failed_at);
+        Mail::assertNothingSent();
     }
 
     public function test_sales_attribution_rejects_a_non_http_referrer(): void
@@ -108,6 +139,7 @@ class SalesMarketingTest extends TestCase
             ->assertSessionHas('sales_enquiry_received', true);
 
         $this->assertDatabaseCount('sales_enquiries', 0);
+        Mail::assertNothingSent();
     }
 
     public function test_demo_requests_are_rate_limited(): void
@@ -123,6 +155,7 @@ class SalesMarketingTest extends TestCase
         ]))->assertTooManyRequests();
 
         $this->assertDatabaseCount('sales_enquiries', 5);
+        Mail::assertSentCount(5);
     }
 
     public function test_contact_page_confirms_a_successful_request(): void

@@ -2331,7 +2331,15 @@
 
 .cb-mobile-sales-cta { display: none; }
 
+/* Keep the explanatory column below the hero edge while the form card
+   retains its deliberate desktop overlap. */
+.cb-contact-aside { padding-top: 124px; }
+
 @media (max-width: 980px) {
+  .cb-contact-intro { padding-bottom: 60px; }
+  .cb-contact-section { padding-top: 54px; }
+  .cb-contact-grid { margin-top: 0; }
+  .cb-contact-aside { padding-top: 0; }
   .cb-workflow-stage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cb-workflow-stage-grid::before { display: none; }
   .cb-workflow-stage-grid li { min-height: 190px; }

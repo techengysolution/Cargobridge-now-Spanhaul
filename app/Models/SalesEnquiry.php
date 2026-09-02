@@ -26,6 +26,8 @@ class SalesEnquiry extends Model
     {
         return [
             'consent_recorded_at' => 'datetime',
+            'notification_sent_at' => 'datetime',
+            'notification_failed_at' => 'datetime',
             'contacted_at' => 'datetime',
             'closed_at' => 'datetime',
         ];

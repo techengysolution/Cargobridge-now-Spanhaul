@@ -48,4 +48,15 @@ fi
 "$PHP" artisan config:cache >>"$LOG" 2>&1 || log "config:cache failed (non-fatal)"
 "$PHP" artisan view:clear >>"$LOG" 2>&1
 
+# DirectAdmin split webroots: every portal host serves its own public_html copy
+# of the compiled frontend. Sync statics to each of them.
+for D in "$HOME"/domains/*/public_html; do
+    [ -f "$D/index.php" ] || continue
+    cp -rf public/build public/fonts public/images "$D/" >>"$LOG" 2>&1 \
+        || log "static sync failed for $D"
+done
+
+# Self-update so the next cron run uses the newest poller.
+cp "$APP/deploy/auto-deploy.sh" "$HOME/deploy/auto-deploy.sh" 2>/dev/null
+
 log "deploy done $(git rev-parse --short HEAD)"

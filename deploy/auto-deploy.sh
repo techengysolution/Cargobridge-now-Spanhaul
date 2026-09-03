@@ -38,9 +38,11 @@ if [ -f composer.json ]; then
         || { log "composer failed"; exit 1; }
 fi
 
-if [ -f package.json ]; then
+# Frontend assets ship pre-built in the repo (server has no node).
+# Build locally before pushing; rebuild here only if node ever gets installed.
+if command -v npm >/dev/null 2>&1 && [ -f package.json ]; then
     npm ci --silent >>"$LOG" 2>&1 && npm run build >>"$LOG" 2>&1 \
-        || { log "frontend build failed"; exit 1; }
+        || log "npm build skipped/failed (assets already in repo)"
 fi
 
 "$PHP" artisan config:cache >>"$LOG" 2>&1 || log "config:cache failed (non-fatal)"

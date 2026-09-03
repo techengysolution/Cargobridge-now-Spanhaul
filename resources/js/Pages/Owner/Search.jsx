@@ -31,8 +31,8 @@ export default function Search({ term, results, total }) {
             rows: results.packages,
             render: (item) => (
                 <div className="primary-cell">
-                    <strong>{item.internal_package_id}</strong>
-                    <span>{item.courier_tracking_number}{item.shipping_mark ? ` · mark ${item.shipping_mark}` : ''}</span>
+                    <strong>{item.courier_tracking_number || item.internal_package_id}</strong>
+                    <span>{item.courier_tracking_number ? item.internal_package_id : 'No tracking number yet'}{item.shipping_mark ? ` · mark ${item.shipping_mark}` : ''}</span>
                 </div>
             ),
             meta: (item) => item.customer?.name || 'Unidentified',

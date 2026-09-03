@@ -194,7 +194,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                             {packages.data.map((pkg, i) => (
                                 <tr key={pkg.id} onContextMenu={event => openMenu(event, pkg.id)} className={selected.includes(pkg.id) ? 'row-selected' : ''}>
                                     {canManage && <td className="sel-col"><input type="checkbox" aria-label={`Select ${pkg.internal_package_id}`} checked={allMatching || selected.includes(pkg.id)} onChange={event => toggle(pkg.id, i, event.nativeEvent.shiftKey)} /></td>}
-                                    <td><div className="primary-cell"><strong>{pkg.internal_package_id}</strong><span>{pkg.courier_tracking_number}</span></div></td>
+                                    <td><div className="primary-cell"><strong>{pkg.courier_tracking_number || pkg.internal_package_id}</strong><span>{pkg.courier_tracking_number ? pkg.internal_package_id : 'No tracking number yet'}</span></div></td>
                                     <td>
                                         <div className="person-cell">
                                             <Avatar name={pkg.customer?.name || pkg.shipping_mark || 'Unidentified'} tone={i % 2 ? 'blue' : 'violet'} size="sm" />

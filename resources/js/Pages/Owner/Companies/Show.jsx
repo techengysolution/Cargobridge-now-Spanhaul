@@ -168,8 +168,8 @@ export default function Show({ company, staff, customers, recentPackages, packag
                     {recentPackages.map((pkg) => (
                         <div key={pkg.id}>
                             <span>
-                                <strong>{pkg.internal_package_id}</strong>
-                                <small>{pkg.customer?.name || 'Unidentified'} · {pkg.description}</small>
+                                <strong>{pkg.courier_tracking_number || pkg.internal_package_id}</strong>
+                                <small>{pkg.courier_tracking_number ? `${pkg.internal_package_id} · ` : ''}{pkg.customer?.name || 'Unidentified'} · {pkg.description}</small>
                             </span>
                             <StatusBadge status={pkg.current_status} />
                         </div>

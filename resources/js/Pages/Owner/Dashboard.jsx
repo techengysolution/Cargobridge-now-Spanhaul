@@ -134,8 +134,8 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
                                     <td><strong>{pkg.company?.name}</strong></td>
                                     <td>
                                         <div className="primary-cell">
-                                            <strong>{pkg.internal_package_id}</strong>
-                                            <span>{pkg.courier_tracking_number}</span>
+                                            <strong>{pkg.courier_tracking_number || pkg.internal_package_id}</strong>
+                                            <span>{pkg.courier_tracking_number ? pkg.internal_package_id : 'No tracking number yet'}</span>
                                         </div>
                                     </td>
                                     <td>{pkg.customer?.name || 'Unidentified'}</td>

@@ -52,9 +52,17 @@ fi
 # of the compiled frontend. Sync statics to each of them.
 for D in "$HOME"/domains/*/public_html; do
     [ -f "$D/index.php" ] || continue
-    rm -rf "$D/build" "$D/fonts" "$D/images"
-    cp -r public/build public/fonts public/images "$D/" >>"$LOG" 2>&1 \
+    TMP="$D/.build-new"
+    rm -rf "$TMP" "$D/fonts" "$D/images"
+    cp -r public/build "$TMP" && cp -r public/fonts public/images "$D/" >>"$LOG" 2>&1 \
         || log "static sync failed for $D"
+    # Atomic swap + integrity guard: never leave a webroot without a manifest.
+    if [ -f "$TMP/manifest.json" ]; then
+        rm -rf "$D/build" && mv "$TMP" "$D/build"
+    else
+        rm -rf "$TMP"
+        log "manifest missing after copy for $D - kept previous build"
+    fi
 done
 
 # Self-update so the next cron run uses the newest poller.

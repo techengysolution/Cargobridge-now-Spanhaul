@@ -9,12 +9,13 @@
 # Safety: flock prevents overlapping runs; every step logs; a failed step
 # leaves the previous release running (we never delete the old build first).
 
+PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/php84/bin:$PATH
 LOCK="$HOME/deploy/.lock"
 LOG="$HOME/deploy/auto-deploy.log"
 APP="$HOME/domains/spanhaul.techengysolutions.com/app"
 PHP="/usr/local/php84/bin/php"
 [ -x "$PHP" ] || PHP="$(command -v php)"
-COMPOSER="$(command -v composer || echo /usr/local/bin/composer)"
+COMPOSER="$(command -v composer || ls /usr/local/bin/composer /usr/bin/composer "$HOME"/composer 2>/dev/null | head -1)"
 
 exec 9>"$LOCK" || exit 1
 flock -n 9 || exit 0          # another deploy is already running
@@ -33,9 +34,9 @@ log "deploy start ${LOCAL:0:7} -> ${REMOTE:0:7}"
 
 git reset --hard origin/main -q >>"$LOG" 2>&1 || { log "pull failed"; exit 1; }
 
-if [ -f composer.json ]; then
+if [ -f composer.json ] && [ -n "$COMPOSER" ]; then
     "$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction -q >>"$LOG" 2>&1 \
-        || { log "composer failed"; exit 1; }
+        || { if [ -f vendor/autoload.php ]; then log "composer failed but vendor present - continuing"; else log "composer failed"; exit 1; fi; }
 fi
 
 # Frontend assets ship pre-built in the repo (server has no node).

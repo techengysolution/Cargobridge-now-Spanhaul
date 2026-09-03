@@ -90,6 +90,7 @@ export default function Show({ query, searched, package: pkg }) {
 
     const submit = event => {
         event.preventDefault();
+        window.spanhaulTrack && window.spanhaulTrack('track_search');
         router.get(publicRoute('tracking.home'), { q: value }, { preserveState: false, replace: true });
     };
 

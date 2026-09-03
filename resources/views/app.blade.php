@@ -17,10 +17,12 @@
                 'marketing.companies' => [
                     'title' => 'Freight software for China–Ghana shipping companies | Spanhaul',
                     'description' => 'Spanhaul gives China and Ghana freight teams one operating record, role-based workspaces and a private shipment portal for every importer.',
+                    'image' => 'og-companies.png',
                 ],
                 'marketing.pricing' => [
                     'title' => 'Tailored pricing for shipping companies | Spanhaul',
                     'description' => 'Request a tailored Spanhaul proposal based on your China–Ghana freight volume, team workflow and rollout requirements.',
+                    'image' => 'og-pricing.png',
                 ],
                 'marketing.contact' => [
                     'title' => 'Book a China–Ghana freight workflow review | Spanhaul',
@@ -38,12 +40,19 @@
             $routeName = request()->route()?->getName();
             $seo = $seoPages[$routeName] ?? null;
             $canonical = $seo ? route($routeName) : null;
-            $socialImage = 'https://track.techengysolutions.com/images/spanhaul-og.png';
+            $ogBase = 'https://'.config('portals.customer_domain').'/images/';
+            $socialImage = $ogBase.($seo['image'] ?? 'spanhaul-og.png');
         @endphp
         <title inertia>{{ $seo['title'] ?? 'Spanhaul' }}</title>
 
         <meta name="application-name" content="Spanhaul">
         <meta name="theme-color" content="#0B1728">
+        @if (config('marketing.ga_id'))
+            <script async src="https://www.googletagmanager.com/gtag/js?id={{ config('marketing.ga_id') }}"></script>
+            <script>window.dataLayer=window.dataLayer||[];window.spanhaulTrack=function(n,d){window.dataLayer.push(Object.assign({event:n},d||{}))};function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','{{ config('marketing.ga_id') }}');</script>
+        @else
+            <script>window.dataLayer=window.dataLayer||[];window.spanhaulTrack=function(n,d){window.dataLayer.push(Object.assign({event:n},d||{}))};</script>
+        @endif
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" type="image/png" href="/favicon-32x32.png" sizes="32x32">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">

@@ -16,9 +16,11 @@ Method: 21 headless probes (7 public URLs × 1920/768/390) against live `track.t
 5. **Reduced motion.** `prefers-reduced-motion: reduce` now disables animations/transitions on public site and portals.
 6. **Mobile tap targets.** Inline text links in public copy get ≥44px touch height ≤680px (negative-margin trick, no layout shift); skip link ≥44px on focus.
 7. **Dead CSS deleted.** `portals.css`, `product.css`, `production.css` were imported nowhere (all their selectors duplicated in `app.css`); removed to prevent future "fixes" to dead files.
+8. **GA4-ready analytics (dormant).** `GA_MEASUREMENT_ID` env now switches on gtag.js; `window.dataLayer` + `spanhaulTrack()` always exist and four events are pushed from real handlers: `track_search`, `contact_enquiry_submitted`, `register_expected_package`, `bill_pay_clicked`. Nothing loads third-party code until the owner supplies an ID.
+9. **Per-page OG images.** `/pricing` and `/for-shipping-companies` now ship dedicated 1200×630 brand cards (`og-pricing.png`, `og-companies.png`); OG base URL is config-driven instead of hardcoded.
 
 ## RECOMMEND (needs owner decision / external input)
-1. **Analytics.** No GA4/GTM anywhere. Add GA4 + `dataLayer` push on: track searches, register-package, contact submit, bill pay. Needs a Measurement ID from owner.
+1. **Analytics.** Scaffolding is in (see FIXED #8) — activating only needs `GA_MEASUREMENT_ID=G-xxxx` in `.env` + `config:cache`. No code change left.
 2. **cargo → spanhaul → track double hop.** `cargo.` 301s to `spanhaul.` which 302s public paths to `track.`. Point the cargo 301 straight at `track.` (DirectAdmin or redirect map) to drop one hop.
 3. **Testimonials / social proof.** No customer quotes, logos or case numbers on marketing pages. B2B buyers expect proof; collect 2–3 shipping-company quotes at onboarding.
 4. **Blog / SEO articles.** None. Designer's planned SEO articles need a `/insights` route + sitemap entries + article JSON-LD.

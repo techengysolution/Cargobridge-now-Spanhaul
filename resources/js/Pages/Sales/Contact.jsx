@@ -68,6 +68,7 @@ export default function Contact({ submitted = false }) {
 
     const submit = event => {
         event.preventDefault();
+        window.spanhaulTrack && window.spanhaulTrack('contact_enquiry_submitted');
         form.post(publicRoute('marketing.contact.store'), { preserveScroll: true });
     };
 

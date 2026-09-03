@@ -52,7 +52,8 @@ fi
 # of the compiled frontend. Sync statics to each of them.
 for D in "$HOME"/domains/*/public_html; do
     [ -f "$D/index.php" ] || continue
-    cp -rf public/build public/fonts public/images "$D/" >>"$LOG" 2>&1 \
+    rm -rf "$D/build" "$D/fonts" "$D/images"
+    cp -r public/build public/fonts public/images "$D/" >>"$LOG" 2>&1 \
         || log "static sync failed for $D"
 done
 

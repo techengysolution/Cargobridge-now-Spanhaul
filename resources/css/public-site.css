@@ -1,3 +1,19 @@
+
+/* --- Audit 2026-09-03: self-hosted brand fonts (SIL OFL 1.1) --- */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/Inter-var.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url('/fonts/SpaceGrotesk-var.woff2') format('woff2');
+}
 /* ═══════════════════════════════════════════════════════════════════
    Spanhaul — Public Website Design System  (v3)
    ─────────────────────────────────────────────────────────────────
@@ -2383,4 +2399,31 @@
   .cb-track-b2b-banner { padding: 14px; }
   .cb-track-b2b-icon { display: none; }
   .cb-contact-next-steps span { min-height: 52px; }
+}
+
+/* --- Audit 2026-09-03: accessibility & touch-target improvements --- */
+.cb-skip-link:focus {
+  transform: translateY(0);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+/* Comfortable touch targets for inline text links on phones. */
+@media (max-width: 680px) {
+  .cb-site p a:not(.cb-btn),
+  .cb-site small a,
+  .cb-site li a:not(.cb-btn) {
+    padding: 10px 2px;
+    margin: -10px -2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cb-site *,
+  .cb-site *::before,
+  .cb-site *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

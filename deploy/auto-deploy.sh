@@ -1,0 +1,49 @@
+#!/bin/bash
+# Spanhaul auto-deploy poller — runs from cron every few minutes on the server.
+# Pulls + rebuilds whenever origin/main moves ahead of the deployed HEAD.
+#
+# Install (once SSH works), as the techengy user:
+#   mkdir -p ~/deploy && cp deploy/auto-deploy.sh ~/deploy/ && chmod +x ~/deploy/auto-deploy.sh
+#   ( crontab -l 2>/dev/null | grep -v auto-deploy ; echo "*/3 * * * * /home/techengy/deploy/auto-deploy.sh" ) | crontab -
+#
+# Safety: flock prevents overlapping runs; every step logs; a failed step
+# leaves the previous release running (we never delete the old build first).
+
+LOCK="$HOME/deploy/.lock"
+LOG="$HOME/deploy/auto-deploy.log"
+APP="$HOME/domains/spanhaul.techengysolutions.com/app"
+PHP="/usr/local/php84/bin/php"
+[ -x "$PHP" ] || PHP="$(command -v php)"
+COMPOSER="$(command -v composer || echo /usr/local/bin/composer)"
+
+exec 9>"$LOCK" || exit 1
+flock -n 9 || exit 0          # another deploy is already running
+
+log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
+tail -200 "$LOG" 2>/dev/null | tail -c 0   # touch
+
+cd "$APP" || { log "app dir missing"; exit 1; }
+
+git fetch origin main -q 2>>"$LOG" || { log "fetch failed"; exit 1; }
+LOCAL=$(git rev-parse HEAD)
+REMOTE=$(git rev-parse origin/main)
+[ "$LOCAL" = "$REMOTE" ] && exit 0
+
+log "deploy start ${LOCAL:0:7} -> ${REMOTE:0:7}"
+
+git reset --hard origin/main -q >>"$LOG" 2>&1 || { log "pull failed"; exit 1; }
+
+if [ -f composer.json ]; then
+    "$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction -q >>"$LOG" 2>&1 \
+        || { log "composer failed"; exit 1; }
+fi
+
+if [ -f package.json ]; then
+    npm ci --silent >>"$LOG" 2>&1 && npm run build >>"$LOG" 2>&1 \
+        || { log "frontend build failed"; exit 1; }
+fi
+
+"$PHP" artisan config:cache >>"$LOG" 2>&1 || log "config:cache failed (non-fatal)"
+"$PHP" artisan view:clear >>"$LOG" 2>&1
+
+log "deploy done $(git rev-parse --short HEAD)"

@@ -540,6 +540,21 @@ const ownerPaginator = (data, extra = {}) => ({
     ...extra,
 });
 
+const usageFixture = {
+    pricing: { currency: 'GHS', units: { shipment: 1, sms: 0.1, whatsapp: 0.2 },
+               rebates: { 2000: 0.75, 5000: 0.5 }, topup_bonus: 0.1 },
+    current: { currency: 'GHS', period_start: '2026-09-01', period_end: '2026-09-30',
+               shipments: 12, sms_count: 80, whatsapp_count: 0, shipment_rate: 1,
+               sms_rate: 0.1, whatsapp_rate: 0.2, rebate_percent: 0,
+               shipments_amount: 12, sms_amount: 8, whatsapp_amount: 0, total: 20 },
+    creditBalance: 55,
+    statements: [{ id: 1, period_start: '2026-08-01T00:00:00.000000Z', period_end: '2026-08-31T00:00:00.000000Z',
+                   shipments: 9, sms_count: 60, whatsapp_count: 0, total: '15.00',
+                   credits_applied: '15.00', status: 'paid' }],
+    topups: [{ id: 1, amount: '50.00', bonus: '5.00', reference: 'bank-1',
+               created_at: '2026-08-02T00:00:00.000000Z' }],
+};
+
 const ownerCompany = {
     id: 1,
     name: 'GoldCoast Cargo',
@@ -656,6 +671,7 @@ const OWNER_PAGES = [
         component: '/resources/js/Pages/Owner/Companies/Billing.jsx',
         label: 'company billing',
         props: { company: ownerCompany, subscription: ownerCompany.subscription, billingStatus: 'due_soon',
+                 usage: usageFixture,
                  payments: ownerPaginator([{ id: 4, amount: '950.00', currency: 'GHS',
                                              paid_on: '2026-08-01T00:00:00.000000Z', method: 'mobile_money',
                                              reference: 'MTN-771', period_start: '2026-08-01T00:00:00.000000Z',
@@ -666,8 +682,10 @@ const OWNER_PAGES = [
             ['states the billing state in words', () => text().includes('Due soon')],
             ['offers a way to record a payment', () => text().includes('Record payment')],
             ['can void a recorded payment', () => text().includes('Void')],
+            ['meters usage at the published unit prices', () => text().includes('Usage-based billing')],
         ],
     },
+
     {
         component: '/resources/js/Pages/Owner/Staff/Index.jsx',
         label: 'all staff',
@@ -863,6 +881,19 @@ assert('consolidation detail lists every member tracking number', text().include
 assert('consolidation detail prices the group, not the cartons', text().includes('Rate per CBM') || text().includes('rate'));
 assert('consolidation detail can confirm and ungroup', text().includes('Confirm for billing') && text().includes('Ungroup'));
 assert('consolidation detail has no dead links', ownerNoDeadHref());
+
+console.log('\nStaff portal — usage & billing (company view)');
+
+await renderPage('/resources/js/Pages/Usage/Index.jsx', {
+    company: { id: 1, name: 'GoldCoast Cargo' },
+    usage: usageFixture,
+});
+assert('usage page renders in the staff shell', q('.app-shell').length === 1);
+assert('usage page shows the running total for the month', text().includes('Running total this month'));
+assert('usage page shows the credit balance', text().includes('Credit balance'));
+assert('usage page lists statements with status', text().includes('Statements'));
+assert('usage page publishes the unit prices', text().includes('per SMS'));
+assert('usage page has no dead links', ownerNoDeadHref());
 
 pageAuth.current = null;
 

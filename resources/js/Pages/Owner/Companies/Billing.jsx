@@ -31,7 +31,13 @@ const STATUS_LABEL = {
  * whoever receives it records it here. Payments are voided rather than deleted
  * so the ledger always explains itself.
  */
-export default function Billing({ company, subscription, billingStatus, payments, summary, usage }) {
+const emptyUsage = {
+    pricing: { units: {}, rebates: {}, topup_bonus: 0.1 },
+    current: { currency: 'GHS', shipments: 0, sms_count: 0, whatsapp_count: 0, shipment_rate: 0, sms_amount: 0, whatsapp_amount: 0, total: 0 },
+    creditBalance: 0, statements: [], topups: [],
+};
+
+export default function Billing({ company, subscription, billingStatus, payments, summary, usage = emptyUsage }) {
     const [showPayment, setShowPayment] = useState(false);
     const [showTopup, setShowTopup] = useState(false);
     const ghs = v => `${usage?.current?.currency || 'GHS'} ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

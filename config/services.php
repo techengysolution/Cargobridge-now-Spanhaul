@@ -37,6 +37,16 @@ return [
 
     'notifications' => [
         'simulate' => env('NOTIFICATION_SIMULATION', true),
+        // Channels used when a customer has not chosen their own. SMS first:
+        // it reaches any handset with zero airtime and needs no Meta approval.
+        'default_channels' => array_values(array_filter(array_map('trim', explode(',', env('NOTIFICATION_DEFAULT_CHANNELS', 'sms'))))),
+    ],
+
+    'sms' => [
+        'provider' => env('SMS_PROVIDER', 'arkesel'),
+        'api_key' => env('ARKESEL_API_KEY'),
+        'sender_id' => env('SMS_SENDER_ID', 'TECHENGY'),
+        'base_url' => env('ARKESEL_BASE_URL', 'https://sms.arkesel.com/sms/api'),
     ],
 
     'customer_portal' => [

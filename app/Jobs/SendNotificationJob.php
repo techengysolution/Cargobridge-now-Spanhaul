@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Notification;
+use App\Services\SmsGatewayService;
 use App\Services\WhatsAppCloudService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -17,18 +18,20 @@ class SendNotificationJob implements ShouldQueue
 
     public function __construct(public int $notificationId) {}
 
-    public function handle(WhatsAppCloudService $whatsApp): void
+    public function handle(WhatsAppCloudService $whatsApp, SmsGatewayService $sms): void
     {
         $notification = Notification::withoutGlobalScopes()->find($this->notificationId);
         if (! $notification || in_array($notification->delivery_status, ['sent', 'delivered', 'read'], true)) {
             return;
         }
-        if ($notification->channel !== 'whatsapp') {
+        if (! in_array($notification->channel, ['whatsapp', 'sms'], true)) {
             return;
         }
 
         $notification->increment('attempt_count');
-        $messageId = $whatsApp->sendNotification($notification->fresh());
+        $messageId = $notification->channel === 'sms'
+            ? $sms->sendNotification($notification->fresh())
+            : $whatsApp->sendNotification($notification->fresh());
         $notification->update([
             'provider_reference' => $messageId,
             'delivery_status' => 'sent',

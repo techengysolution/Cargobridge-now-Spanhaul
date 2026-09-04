@@ -33,9 +33,14 @@ class CustomerNotificationService
                 ? "Good news {$customer->name}: shipment {$batch->reference} has arrived and your goods are READY FOR COLLECTION. Your tracking numbers: {$numbers}. Please contact {$batch->destination} to arrange pickup."
                 : "Hello {$customer->name}, shipment {$batch->reference} is now {$status}. Your affected tracking numbers: {$numbers}. Route: {$batch->origin} to {$batch->destination}.";
 
+            $sms = $batch->status === 'released'
+                ? "READY FOR COLLECTION: shipment {$batch->reference} arrived. Contact {$batch->destination} to pick up your {$items->count()} pkg(s). ".self::trackLink()
+                : "Shipment {$batch->reference} is now {$status}. {$items->count()} of your pkg(s) affected. ".self::trackLink();
+
             $sent += $this->createNotifications($customer, $message, 'batch_status_update', [
                 'shipment_batch_id' => $batch->id,
                 'idempotency_scope' => "batch:{$batch->id}:{$batch->status}",
+                'sms_message' => $sms,
             ]);
         });
 
@@ -70,17 +75,23 @@ class CustomerNotificationService
                     $method = strtoupper($schedule->shipping_method);
                     $cutoff = $schedule->cargo_cutoff_at->timezone('Africa/Accra')->format('d M Y, H:i');
                     $loading = $schedule->loading_at->timezone('Africa/Accra')->format('d M Y, H:i');
+                    $cutoffShort = $schedule->cargo_cutoff_at->timezone('Africa/Accra')->format('d M, H:i');
+                    $loadingShort = $schedule->loading_at->timezone('Africa/Accra')->format('d M, H:i');
                     $message = $reminder
                         ? "Reminder: {$method} cargo cutoff for {$schedule->reference} is {$cutoff}. Loading is scheduled for {$loading}. Please ensure your goods arrive before the cutoff. Route: {$schedule->origin} to {$schedule->destination}."
                         : "New {$method} loading schedule: {$schedule->reference}. Cargo cutoff: {$cutoff}. Loading date: {$loading}. Route: {$schedule->origin} to {$schedule->destination}. Please prepare and register your goods before the cutoff.";
                     if ($schedule->customer_note) {
                         $message .= ' '.$schedule->customer_note;
                     }
+                    $sms = $reminder
+                        ? "REMINDER: {$method} cutoff for {$schedule->reference} is {$cutoffShort}. Loading {$loadingShort}. ".self::trackLink()
+                        : "{$method} schedule {$schedule->reference}: cutoff {$cutoffShort}, loading {$loadingShort}. ".self::trackLink();
                     $event = $reminder ? 'loading_schedule_reminder' : 'loading_schedule_published';
                     $scope = $reminder ? "schedule:{$schedule->id}:reminder:{$schedule->notification_version}" : "schedule:{$schedule->id}:published:{$schedule->notification_version}";
                     $sent += $this->createNotifications($customer, $message, $event, [
                         'loading_schedule_id' => $schedule->id,
                         'idempotency_scope' => $scope,
+                        'sms_message' => $sms,
                     ]);
                 }
             });
@@ -112,9 +123,11 @@ class CustomerNotificationService
                     $method = strtoupper($schedule->shipping_method);
                     $loading = $schedule->loading_at->timezone('Africa/Accra')->format('d M Y, H:i');
                     $message = "Important: the {$method} loading schedule {$schedule->reference}, planned for {$loading}, has been cancelled. Do not rely on the previous dates. We will notify you when a replacement schedule is confirmed.";
+                    $sms = "CANCELLED: {$method} schedule {$schedule->reference}. Do not rely on the old dates - new dates soon. ".self::trackLink();
                     $sent += $this->createNotifications($customer, $message, 'loading_schedule_cancelled', [
                         'loading_schedule_id' => $schedule->id,
                         'idempotency_scope' => "schedule:{$schedule->id}:cancelled",
+                        'sms_message' => $sms,
                     ]);
                 }
             });
@@ -152,12 +165,17 @@ class CustomerNotificationService
                 ? "Hello {$customer->name}, your package {$numbers} was received at {$where} on {$when}. We will notify you when it is loaded for shipment."
                 : "Hello {$customer->name}, we received {$count} of your packages at {$where} on {$when}. Tracking numbers: {$numbers}. We will notify you when they are loaded for shipment.";
 
+            $sms = $count === 1
+                ? "Pkg {$numbers} received at our China warehouse {$when}. We will alert you when it is loaded. ".self::trackLink()
+                : "{$count} of your packages received at our China warehouse {$when}. ".self::trackLink();
+
             // Scoped to exactly this set of packages, so pasting the same list
             // twice never sends a duplicate, but a later paste does notify.
             $scope = 'bulk_receipt:'.$items->pluck('id')->sort()->values()->implode('-');
 
             $sent += $this->createNotifications($customer, $message, 'warehouse_receipt', [
                 'idempotency_scope' => $scope,
+                'sms_message' => $sms,
             ]);
         });
 
@@ -185,12 +203,17 @@ class CustomerNotificationService
             ? "Payment reminder from {$consolidation->company->name}: {$consolidation->currency} {$outstanding} remains outstanding on bill {$consolidation->reference}.".($due ? " Due date: {$due}. " : ' ').$paymentAction
             : "New shipping bill from {$consolidation->company->name}: {$consolidation->reference} for {$consolidation->currency} {$charge}.".($due ? " Due date: {$due}. " : ' ').$paymentAction;
 
+        $sms = $reminder
+            ? "REMINDER: {$consolidation->currency} {$outstanding} outstanding on bill {$consolidation->reference}.".($due ? " Due {$due}." : '').' '.self::trackLink()
+            : "Bill {$consolidation->reference}: {$consolidation->currency} {$charge}.".($due ? " Due {$due}." : '').' Review & pay: '.self::trackLink();
+
         return $this->createNotifications($customer, $message, $reminder ? 'payment_reminder' : 'payment_bill', [
             'consolidation_id' => $consolidation->id,
             'template_name' => config('services.whatsapp.templates.payment_update', 'payment_update'),
             'idempotency_scope' => $reminder
                 ? "bill:{$consolidation->id}:reminder:".now()->toDateString()
                 : "bill:{$consolidation->id}:sent:".now()->toDateString(),
+            'sms_message' => $sms,
         ]);
     }
 
@@ -202,6 +225,7 @@ class CustomerNotificationService
             'consolidation_id' => $payment->consolidation_id,
             'template_name' => config('services.whatsapp.templates.payment_update', 'payment_update'),
             'idempotency_scope' => "payment:{$payment->id}:received",
+            'sms_message' => "Payment received: {$payment->currency} ".number_format((float) $payment->amount, 2)." for bill {$payment->consolidation->reference}. Balance {$payment->currency} ".number_format((float) $payment->consolidation->outstandingAmount(), 2).'. '.self::trackLink(),
         ]);
     }
 
@@ -213,14 +237,25 @@ class CustomerNotificationService
             'consolidation_id' => $payment->consolidation_id,
             'template_name' => config('services.whatsapp.templates.payment_update', 'payment_update'),
             'idempotency_scope' => "payment:{$payment->id}:refund-total:".number_format((float) $payment->refunded_amount, 2, '.', ''),
+            'sms_message' => "Refund {$payment->currency} ".number_format($amount, 2)." processed for bill {$payment->consolidation->reference}. Balance {$payment->currency} ".number_format((float) $payment->consolidation->outstandingAmount(), 2).'. '.self::trackLink(),
         ]);
+    }
+
+    /** Short public link included in SMS texts so importers can check details with zero airtime. */
+    private static function trackLink(): string
+    {
+        return 'https://'.config('portals.customer_domain');
     }
 
     private function createNotifications(Customer $customer, string $message, string $event, array $context): int
     {
         $created = 0;
-        foreach ($customer->preferred_channels ?: ['whatsapp'] as $channel) {
-            $recipient = $channel === 'email' ? $customer->email : ($customer->whatsapp_number ?: $customer->phone);
+        foreach ($customer->preferred_channels ?: config('services.notifications.default_channels', ['sms']) as $channel) {
+            $recipient = match ($channel) {
+                'email' => $customer->email,
+                'sms' => $customer->phone ?: $customer->whatsapp_number,
+                default => $customer->whatsapp_number ?: $customer->phone,
+            };
             if (! $recipient) {
                 continue;
             }
@@ -236,7 +271,7 @@ class CustomerNotificationService
                     'event_type' => $event,
                     'channel' => $channel,
                     'recipient' => $recipient,
-                    'rendered_message' => $message,
+                    'rendered_message' => $channel === 'sms' ? ($context['sms_message'] ?? $message) : $message,
                     'template_name' => $channel === 'whatsapp' ? ($context['template_name'] ?? config('services.whatsapp.templates.shipment_update', 'shipment_update')) : null,
                     'template_data' => $channel === 'whatsapp' ? ['parameters' => [$message]] : null,
                     'delivery_status' => $simulation ? 'delivered' : 'queued',
@@ -247,7 +282,7 @@ class CustomerNotificationService
             );
             if ($notification->wasRecentlyCreated) {
                 $created++;
-                if (! $simulation && $channel === 'whatsapp') {
+                if (! $simulation && in_array($channel, ['whatsapp', 'sms'], true)) {
                     SendNotificationJob::dispatch($notification->id);
                 }
             }

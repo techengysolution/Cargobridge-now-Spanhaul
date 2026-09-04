@@ -63,7 +63,7 @@ class CustomerLoginChannelTest extends TestCase
         $customer = Customer::firstOrFail();
 
         $response = $this->post(route('customer.request-code'), ['phone' => $customer->phone]);
-        $response->assertSessionHas('status', 'Your six-digit code is on the next screen — WhatsApp is not linked yet.');
+        $response->assertSessionHas('status', 'Your six-digit code is on the next screen — SMS is not linked yet.');
     }
 
     public function test_once_whatsapp_is_live_the_code_moves_to_whatsapp(): void

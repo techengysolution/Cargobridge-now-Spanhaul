@@ -1,11 +1,11 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Check, KeyRound, Mail, MessageCircle, Pencil, Plus, Power, Search, X } from 'lucide-react';
+import { Check, KeyRound, Mail, MessageCircle, Pencil, Plus, Power, Search, Smartphone, X } from 'lucide-react';
 import { Avatar, PageHeading, PrimaryButton, SecondaryButton } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
 
-const blank = { name: '', location: '', phone: '', whatsapp_number: '', email: '', preferred_channels: ['whatsapp'], communication_consent: true };
+const blank = { name: '', location: '', phone: '', whatsapp_number: '', email: '', preferred_channels: ['sms'], communication_consent: true };
 
 export default function Index({ customers, filters }) {
     const [createOpen, setCreateOpen] = useState(false);
@@ -25,7 +25,7 @@ export default function Index({ customers, filters }) {
             phone: customer.phone || '',
             whatsapp_number: customer.whatsapp_number || '',
             email: customer.email || '',
-            preferred_channels: customer.preferred_channels?.length ? customer.preferred_channels : ['whatsapp'],
+            preferred_channels: customer.preferred_channels?.length ? customer.preferred_channels : ['sms'],
             communication_consent: Boolean(customer.communication_consent),
         });
     };
@@ -66,6 +66,14 @@ export default function Index({ customers, filters }) {
             </div>
 
             <div className="channel-checkboxes">
+                <label>
+                    <input
+                        type="checkbox"
+                        checked={data.preferred_channels.includes('sms')}
+                        onChange={event => toggleChannel(setData, data.preferred_channels, 'sms', event.target.checked)}
+                    />
+                    <Smartphone size={16} />SMS
+                </label>
                 <label>
                     <input
                         type="checkbox"
@@ -111,6 +119,7 @@ export default function Index({ customers, filters }) {
             <div className="customer-stats">
                 <div><strong>{customers.total}</strong><span>Total customers</span></div>
                 <div><strong>{customers.data.filter(customer => customer.is_active).length}</strong><span>Active on this page</span></div>
+                <div><strong>{customers.data.filter(customer => customer.preferred_channels?.includes('sms')).length}</strong><span>SMS enabled</span></div>
                 <div><strong>{customers.data.filter(customer => customer.preferred_channels?.includes('whatsapp')).length}</strong><span>WhatsApp enabled</span></div>
                 <div><strong>{customers.data.reduce((total, customer) => total + customer.packages_count, 0)}</strong><span>Recorded packages</span></div>
             </div>
@@ -143,6 +152,7 @@ export default function Index({ customers, filters }) {
                                     <td><div className="primary-cell"><strong>{customer.phone}</strong><span>{customer.location || 'Location not recorded'} · {customer.email || 'No email'}</span></div></td>
                                     <td>
                                         <span className="channel-cell">
+                                            {customer.preferred_channels?.includes('sms') && <Smartphone size={15} />}
                                             {customer.preferred_channels?.includes('whatsapp') && <MessageCircle size={15} />}
                                             {customer.preferred_channels?.includes('email') && <Mail size={15} />}
                                             {customer.preferred_channels?.join(' + ')}

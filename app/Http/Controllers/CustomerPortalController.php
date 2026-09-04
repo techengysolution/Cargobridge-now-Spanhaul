@@ -13,6 +13,7 @@ use App\Models\Notification;
 use App\Models\Package;
 use App\Services\PackageWorkflowService;
 use App\Services\PaystackService;
+use App\Services\SmsGatewayService;
 use App\Services\WhatsAppCloudService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -137,6 +138,7 @@ class CustomerPortalController extends Controller
         return Inertia::render('Customer/Auth/Login', [
             'status' => session('status'),
             'whatsappLive' => $this->whatsappIsLive(),
+            'otpLive' => $this->smsIsLive() || $this->whatsappIsLive(),
         ]);
     }
 
@@ -153,10 +155,12 @@ class CustomerPortalController extends Controller
         // no code is issued. Codes remain for first-time setup and for the
         // WhatsApp era.
         $whatsappLive = $this->whatsappIsLive();
+        $smsLive = $this->smsIsLive();
+        $otpLive = $smsLive || $whatsappLive;
         $hasPin = $this->customersForPhone($digits)->get()->contains(fn ($customer) => filled($customer->pin_hash));
 
         // Always show the same response to avoid revealing whether a phone is registered.
-        if ($customer && (! $hasPin || $whatsappLive)) {
+        if ($customer && (! $hasPin || $otpLive)) {
             CustomerAccessCode::where('phone', $digits)->whereNull('used_at')->delete();
             $code = (string) random_int(100000, 999999);
             CustomerAccessCode::create([
@@ -168,33 +172,36 @@ class CustomerPortalController extends Controller
                 'ip_address' => $request->ip(),
                 'created_at' => now(),
             ]);
+            $channel = $smsLive ? 'sms' : ($whatsappLive ? 'whatsapp' : 'app');
             $notification = Notification::create([
                 'company_id' => $customer->company_id,
                 'customer_id' => $customer->id,
                 'event_type' => 'customer_login_code',
-                'channel' => $whatsappLive ? 'whatsapp' : 'app',
-                'recipient' => $customer->whatsapp_number ?: $customer->phone,
+                'channel' => $channel,
+                'recipient' => $channel === 'sms' ? ($customer->phone ?: $customer->whatsapp_number) : ($customer->whatsapp_number ?: $customer->phone),
                 'rendered_message' => "Your Spanhaul login code is {$code}. It expires in 10 minutes.",
-                'template_name' => config('services.whatsapp.templates.login_code', 'cargobridge_login_code'),
-                'template_data' => ['code' => $code],
+                'template_name' => $channel === 'whatsapp' ? config('services.whatsapp.templates.login_code', 'cargobridge_login_code') : null,
+                'template_data' => $channel === 'whatsapp' ? ['code' => $code] : null,
                 'idempotency_key' => hash('sha256', "customer-login:{$customer->id}:".Str::uuid()),
-                'delivery_status' => $whatsappLive ? 'queued' : 'delivered',
+                'delivery_status' => $otpLive ? 'queued' : 'delivered',
             ]);
-            if ($whatsappLive) {
+            if ($channel !== 'app') {
                 SendNotificationJob::dispatch($notification->id);
             }
-            if (! $whatsappLive || config('services.customer_portal.preview_code')) {
+            if ($channel === 'app' || config('services.customer_portal.preview_code')) {
                 $request->session()->flash('otp_preview', $code);
             }
         }
         $request->session()->put('otp_phone', $digits);
         $request->session()->forget('pin_attempts');
 
-        return redirect()->route('customer.verify')->with('status', $hasPin && ! $whatsappLive
+        return redirect()->route('customer.verify')->with('status', $hasPin && ! $otpLive
             ? 'Enter your PIN on the next screen. Forgot it? Your shipping company can reset it.'
-            : ($whatsappLive
-                ? 'If this phone is registered, a six-digit code has been sent by WhatsApp.'
-                : 'Your six-digit code is on the next screen — WhatsApp is not linked yet.'));
+            : ($smsLive
+                ? 'If this phone is registered, a six-digit code has been sent by SMS.'
+                : ($whatsappLive
+                    ? 'If this phone is registered, a six-digit code has been sent by WhatsApp.'
+                    : 'Your six-digit code is on the next screen — SMS is not linked yet.')));
     }
 
     public function verify(): Response
@@ -497,6 +504,13 @@ class CustomerPortalController extends Controller
     {
         return ! config('services.notifications.simulate', true)
             && app(WhatsAppCloudService::class)->configured();
+    }
+
+    /** SMS is the primary live OTP channel: it reaches any handset, no Meta approval needed. */
+    private function smsIsLive(): bool
+    {
+        return ! config('services.notifications.simulate', true)
+            && app(SmsGatewayService::class)->configured();
     }
 
     public function registerPackage(Request $request, PackageWorkflowService $workflow): RedirectResponse

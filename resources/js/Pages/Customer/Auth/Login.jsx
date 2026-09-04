@@ -17,7 +17,7 @@ import { SpanhaulLogo, publicRoute } from '@/Components/PublicSite';
      status, whatsappLive
    ════════════════════════════════════════════════════════════════════ */
 
-export default function Login({ status, whatsappLive = false }) {
+export default function Login({ status, whatsappLive = false, otpLive = false }) {
     const POINTS = [
         { icon: ShieldCheck, text: 'Only your own packages are ever visible to you.' },
         { icon: Smartphone, text: 'Sign in with your phone number and your personal PIN — knowing the number alone opens nothing.' },
@@ -58,12 +58,12 @@ export default function Login({ status, whatsappLive = false }) {
 
                 <div className="cb-wa-mock" aria-hidden="true">
                     <div className="cb-wa-mock-head">
-                        <span className="dot">{whatsappLive ? <MessageCircle size={14} /> : <KeyRound size={14} />}</span>
+                        <span className="dot">{otpLive ? <Smartphone size={14} /> : <KeyRound size={14} />}</span>
                         <strong>Spanhaul secure access</strong>
                     </div>
-                    <p>{whatsappLive ? 'Your one-time sign-in code' : 'Your account is protected by your personal PIN'}</p>
-                    <span className="cb-wa-code">{whatsappLive ? '482916' : '••••'}</span>
-                    <time>{whatsappLive ? 'Private · single use' : 'Phone or special ID + PIN'}</time>
+                    <p>{otpLive ? 'Your one-time sign-in code' : 'Your account is protected by your personal PIN'}</p>
+                    <span className="cb-wa-code">{otpLive ? '482916' : '••••'}</span>
+                    <time>{otpLive ? 'Private · single use' : 'Phone or special ID + PIN'}</time>
                 </div>
 
                 <div className="cb-auth-brand-foot">
@@ -133,9 +133,9 @@ export default function Login({ status, whatsappLive = false }) {
                     </form>
 
                     <p className="cb-form-note">
-                        {whatsappLive
-                            ? 'If your account needs a code, Spanhaul sends one authentication message to your registered WhatsApp number. We never use it for marketing.'
-                            : 'Next, enter your personal PIN. Automatic WhatsApp shipment, bill and payment updates are coming soon; until Meta approval is complete, every update remains available securely inside the app.'}
+                        {otpLive
+                            ? 'If your account needs a code, Spanhaul sends one authentication SMS to your registered phone number. We never use it for marketing.'
+                            : 'Next, enter your personal PIN. Automatic SMS shipment, bill and payment updates are being switched on company by company; until yours is live, every update remains available securely inside the app.'}
                     </p>
 
                     <div className="cb-auth-alt">

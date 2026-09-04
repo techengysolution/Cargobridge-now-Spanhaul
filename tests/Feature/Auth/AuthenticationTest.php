@@ -51,4 +51,34 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
         $response->assertRedirect('/');
     }
+
+    public function test_stale_login_form_redirects_to_a_fresh_form_instead_of_419(): void
+    {
+        // CSRF is bypassed while unit-testing, so exercise the renderer that
+        // turns a TokenMismatchException on a login POST into a soft redirect.
+        $request = \Illuminate\Http\Request::create('/login', 'POST');
+
+        $response = new \Illuminate\Testing\TestResponse(
+            app(\Illuminate\Contracts\Debug\ExceptionHandler::class)
+                ->render($request, new \Illuminate\Session\TokenMismatchException)
+        );
+
+        $response->assertRedirect('/login');
+        $response->assertSessionHas('status');
+    }
+
+    public function test_authenticated_user_with_stale_login_form_goes_to_dashboard(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $request = \Illuminate\Http\Request::create('/login', 'POST');
+
+        $response = new \Illuminate\Testing\TestResponse(
+            app(\Illuminate\Contracts\Debug\ExceptionHandler::class)
+                ->render($request, new \Illuminate\Session\TokenMismatchException)
+        );
+
+        $response->assertRedirect(route('dashboard', absolute: false));
+    }
 }

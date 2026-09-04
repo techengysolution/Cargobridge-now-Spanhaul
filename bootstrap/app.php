@@ -12,6 +12,9 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -48,7 +51,25 @@ $app = Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // A 419 on a login POST is almost always a stale form - a cached or
+        // restored login page resubmitted after the token rotated (often by
+        // the login that already succeeded). Never show the bare 419 page:
+        // authenticated users go to their dashboard, everyone else gets a
+        // fresh form with a hint instead of an error wall.
+        // The framework maps TokenMismatchException to a 419 HttpException
+        // before custom renderers run, so accept both shapes here.
+        $exceptions->render(function (\Throwable $exception, Request $request) {
+            $isCsrf = $exception instanceof TokenMismatchException
+                || ($exception instanceof HttpException && $exception->getStatusCode() === 419);
+
+            if ($isCsrf && $request->is('login') && $request->isMethod('post')) {
+                if (Auth::guard('web')->check()) {
+                    return redirect()->intended(route('dashboard', absolute: false));
+                }
+
+                return redirect('/login')->with('status', 'Your session expired while the form was open. Please sign in again.');
+            }
+        });
     })
     ->create();
 

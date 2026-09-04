@@ -98,7 +98,7 @@ Route::domain($customerDomain)->group(function () {
 // The platform owner has a dedicated control-panel host.
 Route::domain($ownerDomain)->group(function () {
     Route::get('/health', SystemHealthController::class)->name('owner.health');
-    Route::middleware('guest')->get('/login', [AuthenticatedSessionController::class, 'create'])->name('owner.login');
+    Route::middleware('guest')->get('/login', [AuthenticatedSessionController::class, 'create'])->middleware('cache.headers:no_store')->name('owner.login');
     Route::get('/', [PortalRedirectController::class, 'ownerHome']);
 
     Route::middleware(['auth', 'verified', 'platform.owner'])->group(function () {
@@ -145,7 +145,7 @@ Route::domain($ownerDomain)->group(function () {
 // middleware decides whether they see administration, China or Ghana tools.
 Route::domain($staffDomain)->group(function () {
     Route::get('/health', SystemHealthController::class)->name('staff.health');
-    Route::middleware('guest')->get('/login', [AuthenticatedSessionController::class, 'create'])->name('staff.login');
+    Route::middleware('guest')->get('/login', [AuthenticatedSessionController::class, 'create'])->middleware('cache.headers:no_store')->name('staff.login');
     Route::get('/', [PortalRedirectController::class, 'staffHome']);
 
     Route::middleware(['auth', 'verified'])->group(function () {

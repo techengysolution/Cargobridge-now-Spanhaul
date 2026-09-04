@@ -47,6 +47,7 @@ if command -v npm >/dev/null 2>&1 && [ -f package.json ]; then
 fi
 
 "$PHP" artisan config:cache >>"$LOG" 2>&1 || log "config:cache failed (non-fatal)"
+"$PHP" artisan migrate --force >>"$LOG" 2>&1 || log "migrate failed (non-fatal)"
 "$PHP" artisan view:clear >>"$LOG" 2>&1
 
 # DirectAdmin split webroots: every portal host serves its own public_html copy

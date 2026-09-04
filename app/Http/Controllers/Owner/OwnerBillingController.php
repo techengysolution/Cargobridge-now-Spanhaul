@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Payment;
 use App\Services\ActivityLogger;
+use App\Services\UsageBillingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,7 +23,10 @@ use Inertia\Response;
  */
 class OwnerBillingController extends Controller
 {
-    public function __construct(private readonly ActivityLogger $activity) {}
+    public function __construct(
+        private readonly ActivityLogger $activity,
+        private readonly UsageBillingService $billing,
+    ) {}
 
     public function show(Request $request, Company $company): Response
     {
@@ -50,7 +55,42 @@ class OwnerBillingController extends Controller
                 'voided_count' => $company->payments()->where('is_void', true)->count(),
                 'payment_count' => (clone $validPayments)->count(),
             ],
+            'usage' => $this->billing->portalPayload($company),
         ]);
+    }
+
+    /** Issue the usage statement for one monthly period (idempotent per period). */
+    public function closeStatement(Request $request, Company $company): RedirectResponse
+    {
+        $data = $request->validate(['period_start' => ['required', 'date']]);
+
+        $statement = $this->billing->closePeriod($company, Carbon::parse($data['period_start']), $request->user()->id);
+
+        $this->activity->record('billing.usage_statement_issued', $statement,
+            "Issued usage statement for {$company->name} ({$statement->period_start->format('M Y')}): "
+            .number_format((float) $statement->total, 2).' '.$this->billing->currency()
+            .', credits applied '.number_format((float) $statement->credits_applied, 2).'.',
+            companyId: $company->id);
+
+        return back()->with('success', 'Usage statement issued.');
+    }
+
+    /** Record prepaid usage credit; the +10% bonus is added automatically. */
+    public function storeTopup(Request $request, Company $company): RedirectResponse
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:1', 'max:9999999'],
+            'reference' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $topup = $this->billing->recordTopup($company, (float) $data['amount'], $data['reference'] ?? null, $request->user()->id);
+
+        $this->activity->record('billing.topup_recorded', $topup,
+            'Recorded usage credit top-up of '.number_format((float) $topup->amount, 2).' '
+            .$this->billing->currency()." (+".number_format((float) $topup->bonus, 2).' bonus) for '.$company->name.'.',
+            companyId: $company->id);
+
+        return back()->with('success', 'Credit top-up recorded.');
     }
 
     public function saveSubscription(Request $request, Company $company): RedirectResponse

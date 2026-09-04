@@ -31,8 +31,12 @@ const STATUS_LABEL = {
  * whoever receives it records it here. Payments are voided rather than deleted
  * so the ledger always explains itself.
  */
-export default function Billing({ company, subscription, billingStatus, payments, summary }) {
+export default function Billing({ company, subscription, billingStatus, payments, summary, usage }) {
     const [showPayment, setShowPayment] = useState(false);
+    const [showTopup, setShowTopup] = useState(false);
+    const ghs = v => `${usage?.current?.currency || 'GHS'} ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const prevMonth = (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 7); })();
+    const [closeMonth, setCloseMonth] = useState(prevMonth);
     const money = (amount, currency = subscription?.currency || 'USD') =>
         `${currency} ${Number(amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -58,6 +62,12 @@ export default function Billing({ company, subscription, billingStatus, payments
         period_end: '',
         notes: '',
     });
+
+    const closeForm = useForm({ period_start: `${prevMonth}-01` });
+    const submitClose = () => closeForm.post(route('owner.billing.close', company.id), {
+        data: { period_start: `${closeMonth}-01` },
+    });
+    const topupForm = useForm({ amount: '', reference: '' });
 
     return (
         <OwnerLayout>
@@ -94,6 +104,30 @@ export default function Billing({ company, subscription, billingStatus, payments
                     <strong>{summary.payment_count}{summary.voided_count ? ` (+${summary.voided_count} voided)` : ''}</strong>
                 </div>
             </div>
+
+            <section className="panel">
+                <div className="panel-head border-head">
+                    <div><h2>Usage-based billing</h2><p>Live metering at the published unit prices — the company sees the same figures in its own portal.</p></div>
+                    <div className="simple-tools"><button className="btn btn-secondary btn-tiny" type="button" onClick={() => setShowTopup(true)}><Plus size={14} />Record top-up</button></div>
+                </div>
+                <div className="usage-stat-grid">
+                    <div className="usage-stat"><strong>{usage.current.shipments}</strong><p>Shipments this month</p><small>{ghs(usage.current.shipments_amount)} at {ghs(usage.current.shipment_rate)}/unit</small></div>
+                    <div className="usage-stat"><strong>{usage.current.sms_count}</strong><p>SMS this month</p><small>{ghs(usage.current.sms_amount)}</small></div>
+                    <div className="usage-stat"><strong>{usage.current.whatsapp_count}</strong><p>WhatsApp this month</p><small>{ghs(usage.current.whatsapp_amount)}</small></div>
+                    <div className="usage-stat total"><strong>{ghs(usage.current.total)}</strong><p>Running total</p><small>Credit balance: {ghs(usage.creditBalance)}</small></div>
+                </div>
+                <div className="usage-owner-actions">
+                    <label>Issue statement for <input type="month" value={closeMonth} onChange={event => setCloseMonth(event.target.value)} /></label>
+                    <button className="btn btn-primary btn-tiny" type="button" onClick={submitClose}>Issue statement</button>
+                </div>
+                <div className="table-wrap">
+                    <table className="data-table">
+                        <thead><tr><th>Period</th><th>Shipments</th><th>SMS</th><th>WhatsApp</th><th>Total</th><th>Credits</th><th>Status</th></tr></thead>
+                        <tbody>{(usage.statements || []).map(s => <tr key={s.id}><td><strong>{new Date(s.period_start).toLocaleString(undefined, { month: 'short', year: 'numeric' })}</strong></td><td>{s.shipments}</td><td>{s.sms_count}</td><td>{s.whatsapp_count}</td><td>{ghs(s.total)}</td><td>{ghs(s.credits_applied)}</td><td><StatusBadge status={s.status} /></td></tr>)}</tbody>
+                    </table>
+                    {!usage.statements?.length && <div className="empty-state"><p>No statements issued yet.</p></div>}
+                </div>
+            </section>
 
             <div className="owner-detail-grid">
                 <section className="panel">
@@ -222,6 +256,41 @@ export default function Billing({ company, subscription, billingStatus, payments
                     <Pagination paginator={payments} />
                 </section>
             </div>
+
+            {showTopup && (
+                <div className="modal-layer">
+                    <div className="modal-scrim" onClick={() => setShowTopup(false)} />
+                    <form className="modal" onSubmit={event => {
+                        event.preventDefault();
+                        topupForm.post(route('owner.billing.topups.store', company.id), {
+                            onSuccess: () => { setShowTopup(false); topupForm.reset(); },
+                        });
+                    }}>
+                        <div className="modal-head">
+                            <div>
+                                <span className="eyebrow">{company.name}</span>
+                                <h2>Record credit top-up</h2>
+                                <p>A +{Math.round((usage.pricing?.topup_bonus || 0.1) * 100)}% bonus is added automatically.</p>
+                            </div>
+                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setShowTopup(false)}><X size={20} /></button>
+                        </div>
+                        <div className="modal-body">
+                            <div className="form-grid">
+                                <FormField label={`Amount (${usage.current.currency})`} required error={topupForm.errors.amount}>
+                                    <input type="number" min="1" step="0.01" value={topupForm.data.amount} onChange={event => topupForm.setData('amount', event.target.value)} />
+                                </FormField>
+                                <FormField label="Reference" error={topupForm.errors.reference}>
+                                    <input value={topupForm.data.reference} onChange={event => topupForm.setData('reference', event.target.value)} placeholder="MoMo / bank ref" />
+                                </FormField>
+                            </div>
+                        </div>
+                        <div className="modal-footer">
+                            <SecondaryButton onClick={() => setShowTopup(false)}>Cancel</SecondaryButton>
+                            <PrimaryButton type="submit">Record top-up</PrimaryButton>
+                        </div>
+                    </form>
+                </div>
+            )}
 
             {showPayment && (
                 <div className="modal-layer">

@@ -128,6 +128,16 @@ class Company extends Model
         return $this->hasMany(ImporterPayment::class);
     }
 
+    public function usageStatements(): HasMany
+    {
+        return $this->hasMany(UsageStatement::class);
+    }
+
+    public function creditTopups(): HasMany
+    {
+        return $this->hasMany(CreditTopup::class);
+    }
+
     public function activity(): HasMany
     {
         return $this->hasMany(ActivityLog::class);

@@ -30,6 +30,7 @@ use App\Http\Controllers\PaystackWebhookController;
 use App\Http\Controllers\PortalRedirectController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ShipmentBatchController;
+use App\Http\Controllers\UsageBillingController;
 use App\Http\Controllers\SystemHealthController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TrackingController;
@@ -127,7 +128,9 @@ Route::domain($ownerDomain)->group(function () {
         Route::get('/companies/{company}/billing', [OwnerBillingController::class, 'show'])->name('owner.billing.show');
         Route::post('/companies/{company}/billing/subscription', [OwnerBillingController::class, 'saveSubscription'])->name('owner.billing.subscription');
         Route::post('/companies/{company}/billing/payments', [OwnerBillingController::class, 'storePayment'])->name('owner.billing.payments.store');
-        Route::post('/billing/payments/{payment}/toggle', [OwnerBillingController::class, 'togglePayment'])->name('owner.billing.payments.toggle');
+                Route::post('/billing/payments/{payment}/toggle', [OwnerBillingController::class, 'togglePayment'])->name('owner.billing.payments.toggle');
+                Route::post('/companies/{company}/billing/close', [OwnerBillingController::class, 'closeStatement'])->name('owner.billing.close');
+                Route::post('/companies/{company}/billing/topups', [OwnerBillingController::class, 'storeTopup'])->name('owner.billing.topups.store');
         Route::get('/integrations/whatsapp', [OwnerWhatsAppController::class, 'index'])->name('owner.integrations.whatsapp');
         Route::post('/integrations/whatsapp', [OwnerWhatsAppController::class, 'update'])->name('owner.integrations.whatsapp.update');
         Route::post('/integrations/whatsapp/test', [OwnerWhatsAppController::class, 'test'])->name('owner.integrations.whatsapp.test');
@@ -168,6 +171,7 @@ Route::domain($staffDomain)->group(function () {
                 Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
                 Route::post('/customers/{customer}/toggle', [CustomerController::class, 'toggle'])->name('customers.toggle');
                 Route::post('/customers/{customer}/pin', [CustomerController::class, 'resetPin'])->name('customers.pin.reset');
+                Route::get('/usage-billing', [UsageBillingController::class, 'index'])->name('usage.index');
                 Route::get('/company-settings', [CompanySettingsController::class, 'edit'])->name('company.settings.edit');
                 Route::put('/company-settings', [CompanySettingsController::class, 'update'])->name('company.settings.update');
                 Route::post('/company-settings/paystack', [CompanyPaystackController::class, 'connect'])->name('company.paystack.connect');

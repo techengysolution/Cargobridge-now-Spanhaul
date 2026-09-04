@@ -27,7 +27,7 @@ export default function OperationsLayout({ children }) {
             { route: 'batches.index', label: 'Shipments', icon: Plane },
             { route: 'consolidations.index', label: 'Bills & consolidations', icon: Boxes },
         ];
-        const manage = isAdmin ? [{ route: 'customers.index', label: 'Customers', icon: Users }, { route: 'team.index', label: 'Team & staff', icon: UsersRound }, { route: 'notifications.index', label: 'Notifications', icon: Bell }, { route: 'company.settings.edit', label: 'Company settings', icon: Building2 }] : [];
+        const manage = isAdmin ? [{ route: 'customers.index', label: 'Customers', icon: Users }, { route: 'team.index', label: 'Team & staff', icon: UsersRound }, { route: 'notifications.index', label: 'Notifications', icon: Bell }, { route: 'usage.index', label: 'Usage & billing', icon: WalletCards }, { route: 'company.settings.edit', label: 'Company settings', icon: Building2 }] : [];
         return [{ label: 'WORKSPACE', items: workspace }, ...(manage.length ? [{ label: 'MANAGE', items: manage }] : [])];
     }, [role]);
 

@@ -38,3 +38,11 @@ php artisan config:cache
    - `NOTIFICATION_SIMULATION=false`
    then `php artisan config:cache`.
 3. Until the key exists the system stays in simulation/app mode automatically; WhatsApp remains available per customer as a second channel.
+
+## Deploy safety (poller v4)
+Every cycle now proves the release before the live site can feel it:
+1. known-bad skip: a commit that already failed is never retried (fix = new commit);
+2. pre-flight after pull: manifest present, `config:cache`, `migrate --force`, app boot (`artisan about`), private HTTP smoke on 127.0.0.1:8199 `/up`;
+3. webroot swap stays atomic and keeps `.build-prev` per host;
+4. post-swap live `/health` on every portal host; any failure rolls the code back to the last good commit and restores `.build-prev` builds;
+5. rollback writes `.last-bad-commit` so cron does not hammer the broken release.

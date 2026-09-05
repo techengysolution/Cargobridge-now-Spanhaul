@@ -55,6 +55,7 @@ SERVE_PID=""
 rollback() {
     log "DEPLOY FAILED ($1) - rolling back to ${LAST_GOOD:0:7}"
     [ -n "$SERVE_PID" ] && kill "$SERVE_PID" 2>/dev/null
+    pkill -f "127.0.0.1:$SMOKE_PORT" 2>/dev/null
     git reset --hard "$LAST_GOOD" -q >>"$LOG" 2>&1
     "$PHP" artisan config:cache >>"$LOG" 2>&1
     for D in "$HOME"/domains/*/public_html; do
@@ -96,11 +97,12 @@ fi
 "$PHP" artisan about -q >>"$LOG" 2>&1 || rollback "app boot"
 
 # Private HTTP smoke test on a loopback port; the live site is untouched here.
-"$PHP" artisan serve --host=127.0.0.1 --port=$SMOKE_PORT >>"$LOG" 2>&1 &
+# 9>&- : the php -S child must NOT inherit the lock fd, or it holds the lock forever.
+"$PHP" artisan serve --host=127.0.0.1 --port=$SMOKE_PORT 9>&- >>"$LOG" 2>&1 &
 SERVE_PID=$!
 sleep 3
 SMOKE=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$SMOKE_PORT/up" 2>/dev/null)
-kill "$SERVE_PID" 2>/dev/null; SERVE_PID=""
+kill "$SERVE_PID" 2>/dev/null; pkill -f "127.0.0.1:$SMOKE_PORT" 2>/dev/null; SERVE_PID=""
 [ "$SMOKE" = "200" ] || rollback "HTTP smoke (got $SMOKE on /up)"
 
 "$PHP" artisan view:clear >>"$LOG" 2>&1

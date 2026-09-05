@@ -1,3 +1,8 @@
+> ⚠️ **SUPERSEDED — 5 September 2026.** The current, complete takeover document is
+> `TAKEOVER.md` at the repo root (access & key rotation, deploy automation, SMS/WhatsApp
+> channels, env switches, owner rules). Keep this file as historical background only;
+> where the two disagree, trust `TAKEOVER.md`.
+
 # Spanhaul — Project Handover
 
 **Owner / operator:** Techengy Solutions (the user is **non-technical** — write for a lay reader)

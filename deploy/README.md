@@ -46,3 +46,8 @@ Every cycle now proves the release before the live site can feel it:
 3. webroot swap stays atomic and keeps `.build-prev` per host;
 4. post-swap live `/health` on every portal host; any failure rolls the code back to the last good commit and restores `.build-prev` builds;
 5. rollback writes `.last-bad-commit` so cron does not hammer the broken release.
+
+Known past incidents (fixed in v4): the loopback smoke server inherited the
+flock fd and, orphaned, blocked every later cycle (`9>&-` + reap loop now);
+the post-swap health probe treated the legacy host's 302 redirect as failure
+(`curl -sL` now follows it).

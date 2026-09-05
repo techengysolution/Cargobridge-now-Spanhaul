@@ -102,7 +102,14 @@ fi
 SERVE_PID=$!
 sleep 3
 SMOKE=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$SMOKE_PORT/up" 2>/dev/null)
-kill "$SERVE_PID" 2>/dev/null; pkill -f "127.0.0.1:$SMOKE_PORT" 2>/dev/null; SERVE_PID=""
+kill "$SERVE_PID" 2>/dev/null
+for I in 1 2 3 4 5; do
+    pgrep -f "127.0.0.1:$SMOKE_PORT" >/dev/null 2>&1 || break
+    pkill -f "127.0.0.1:$SMOKE_PORT" 2>/dev/null
+    sleep 1
+done
+wait "$SERVE_PID" 2>/dev/null
+SERVE_PID=""
 [ "$SMOKE" = "200" ] || rollback "HTTP smoke (got $SMOKE on /up)"
 
 "$PHP" artisan view:clear >>"$LOG" 2>&1

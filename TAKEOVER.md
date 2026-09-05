@@ -47,6 +47,19 @@ The server only **fetches** (read is enough). Developers **push** (write needed)
 `spanhaul_push_20260905`. All earlier keys and the legacy HTTPS token were
 retired the same day.
 
+**Onboarding a second developer (collaboration model):**
+1. The owner adds their **GitHub username** as a *Collaborator* (repo
+   Settings → Collaborators). They get push access through their own GitHub
+   account — no shared passwords, and the owner can revoke it in one click.
+2. They work on **branches** and open **pull requests**; the resident
+   developer (agent or human) reviews and merges to `main`. Only `main` is
+   auto-deployed, so an unreviewed change can never reach the live site.
+3. Server SSH is granted only if truly needed: the owner pastes their public
+   key in DirectAdmin (like the existing dev key). Otherwise the server stays
+   operated by the resident developer.
+4. They read this file before touching anything; if they work through an AI
+   session, hand them `NEW-SESSION-PROMPT.md` to paste first.
+
 ## 4. The deploy automation (how a push goes live)
 
 `deploy/auto-deploy.sh` (poller v4) runs every 3 minutes under `flock`:

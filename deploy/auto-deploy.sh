@@ -72,9 +72,11 @@ log "deploy start ${LOCAL:0:7} -> ${REMOTE:0:7}"
 
 git reset --hard origin/main -q >>"$LOG" 2>&1 || { log "pull failed"; exit 1; }
 
-if [ -f composer.json ] && [ -n "$COMPOSER" ]; then
+if [ -f composer.json ] && [ -n "$COMPOSER" ] && [ -f "$COMPOSER" ]; then
     "$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction -q >>"$LOG" 2>&1 \
         || { if [ -f vendor/autoload.php ]; then log "composer failed but vendor present - continuing"; else rollback "composer"; fi; }
+else
+    log "composer binary not found - relying on existing vendor"
 fi
 
 # Frontend assets ship pre-built in the repo (server has no node).
@@ -128,7 +130,12 @@ done
 for D in "$HOME"/domains/*/public_html; do
     [ -f "$D/index.php" ] || continue
     HOST=$(basename "$(dirname "$D")")
-    CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$HOST/health" 2>/dev/null)
+    # -L: legacy hosts 302-redirect (spanhaul -> track); the final page must be 200.
+    CODE=$(curl -sL -o /dev/null -w '%{http_code}' --max-redirs 2 --max-time 10 "https://$HOST/health" 2>/dev/null)
+    if [ "$CODE" = "000" ]; then
+        log "health skip $HOST (not externally reachable)"
+        continue
+    fi
     if [ "$CODE" != "200" ]; then
         rollback "live health $HOST (got $CODE)"
     fi

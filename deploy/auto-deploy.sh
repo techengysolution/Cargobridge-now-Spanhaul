@@ -100,6 +100,7 @@ fi
 # 9>&- : the php -S child must NOT inherit the lock fd, or it holds the lock forever.
 "$PHP" artisan serve --host=127.0.0.1 --port=$SMOKE_PORT 9>&- >>"$LOG" 2>&1 &
 SERVE_PID=$!
+disown "$SERVE_PID" 2>/dev/null   # no "Terminated" job noise in cron mail
 sleep 3
 SMOKE=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$SMOKE_PORT/up" 2>/dev/null)
 kill "$SERVE_PID" 2>/dev/null

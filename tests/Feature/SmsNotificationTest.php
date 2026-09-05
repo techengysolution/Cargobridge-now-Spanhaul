@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Notification;
 use App\Models\Package;
 use App\Services\CustomerNotificationService;
+use App\Services\PackageWorkflowService;
 use App\Services\SmsGatewayService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -64,6 +65,39 @@ class SmsNotificationTest extends TestCase
         $this->assertSame('sent', $notification->fresh()->delivery_status);
         $this->assertStringContainsString('login code', $notification->rendered_message);
         $this->assertNull($notification->template_name, 'SMS must not depend on Meta templates');
+    }
+
+    public function test_whatsapp_preferring_customers_fall_back_to_sms_when_meta_is_not_connected(): void
+    {
+        Http::fake(['sms.arkesel.com/*' => Http::response(['code' => 'success', 'message_id' => 'ark-fb'], 200)]);
+
+        $customer = Customer::firstOrFail();
+        $customer->update(['preferred_channels' => ['whatsapp'], 'phone' => '0240000006', 'whatsapp_number' => null, 'communication_consent' => true]);
+        $package = Package::where('customer_id', $customer->id)->firstOrFail();
+
+        $sent = app(CustomerNotificationService::class)->sendBulkReceipt(collect([$package]));
+
+        $this->assertSame(1, $sent);
+        $notification = Notification::where('customer_id', $customer->id)->where('event_type', 'warehouse_receipt')->firstOrFail();
+        $this->assertSame('sms', $notification->channel);
+        $this->assertSame('sent', $notification->fresh()->delivery_status);
+    }
+
+    public function test_package_status_updates_fall_back_to_single_segment_sms_for_whatsapp_preferring_customers(): void
+    {
+        Http::fake(['sms.arkesel.com/*' => Http::response(['code' => 'success', 'message_id' => 'ark-pw'], 200)]);
+
+        $customer = Customer::firstOrFail();
+        $customer->update(['preferred_channels' => ['whatsapp'], 'phone' => '0240000007', 'whatsapp_number' => null, 'communication_consent' => true]);
+        $package = Package::where('customer_id', $customer->id)->firstOrFail();
+
+        app(PackageWorkflowService::class)->transition($package, 'in_transit', 'Accra');
+
+        $notification = Notification::where('package_id', $package->id)->where('event_type', 'status_update')->firstOrFail();
+        $this->assertSame('sms', $notification->channel);
+        $this->assertSame('sent', $notification->fresh()->delivery_status);
+        $this->assertLessThanOrEqual(160, strlen($notification->rendered_message), 'SMS text must fit one segment where possible');
+        $this->assertStringContainsString('https://'.config('portals.customer_domain'), $notification->rendered_message);
     }
 
     public function test_gateway_rejection_throws_so_the_job_records_a_failure(): void

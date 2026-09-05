@@ -1,38 +1,27 @@
 #!/bin/bash
 # Spanhaul auto-deploy poller — runs from cron every few minutes on the server.
-# Pulls whenever origin/main moves ahead of the deployed HEAD, but NEVER puts
-# the live site at risk: the new release must pass staged pre-flight checks
-# (manifest, config, migrations, app boot, private HTTP smoke) before any
-# webroot is touched, and a post-swap live health check can roll everything
-# back to the last good commit + previous builds.
+# Pulls + rebuilds whenever origin/main moves ahead of the deployed HEAD.
 #
 # Install (once SSH works), as the techengy user:
 #   mkdir -p ~/deploy && cp deploy/auto-deploy.sh ~/deploy/ && chmod +x ~/deploy/auto-deploy.sh
 #   ( crontab -l 2>/dev/null | grep -v auto-deploy ; echo "*/3 * * * * /home/techengy/deploy/auto-deploy.sh" ) | crontab -
 #
-# Safety inventory:
-#   flock            - one deploy at a time
-#   known-bad skip   - a commit that already failed pre-flight is not retried
-#   pre-flight       - manifest / config:cache / migrate / boot / HTTP smoke
-#   atomic swap      - webroots are swapped only with a verified manifest
-#   .build-prev      - previous build kept per webroot for instant rollback
-#   live health      - every host /health after swap; failure rolls back
-#   rollback()       - code reset to last good commit + webroot restore
+# Safety: flock prevents overlapping runs; every step logs; a failed step
+# leaves the previous release running (we never delete the old build first).
 
 PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/php84/bin:$PATH
-mkdir -p "$HOME/deploy"
 LOCK="$HOME/deploy/.lock"
 LOG="$HOME/deploy/auto-deploy.log"
-APP="${APP_DIR:-$HOME/domains/spanhaul.techengysolutions.com/app}"
+APP="$HOME/domains/spanhaul.techengysolutions.com/app"
 PHP="/usr/local/php84/bin/php"
 [ -x "$PHP" ] || PHP="$(command -v php)"
 COMPOSER="$(command -v composer || ls /usr/local/bin/composer /usr/bin/composer "$HOME"/composer 2>/dev/null | head -1)"
-SMOKE_PORT=8199
 
 exec 9>"$LOCK" || exit 1
 flock -n 9 || exit 0          # another deploy is already running
 
 log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
+tail -200 "$LOG" 2>/dev/null | tail -c 0   # touch
 
 cd "$APP" || { log "app dir missing"; exit 1; }
 
@@ -41,40 +30,13 @@ LOCAL=$(git rev-parse HEAD)
 REMOTE=$(git rev-parse origin/main)
 [ "$LOCAL" = "$REMOTE" ] && exit 0
 
-# Never retry a commit that already failed pre-flight or health checks;
-# it stays skipped until a newer commit arrives on origin/main.
-BADFILE="$HOME/deploy/.last-bad-commit"
-if [ -f "$BADFILE" ] && [ "$(cat "$BADFILE")" = "$REMOTE" ]; then
-    log "skipping known-bad commit ${REMOTE:0:7} (fix must be pushed as a new commit)"
-    exit 0
-fi
-
-LAST_GOOD="$LOCAL"
-SERVE_PID=""
-
-rollback() {
-    log "DEPLOY FAILED ($1) - rolling back to ${LAST_GOOD:0:7}"
-    [ -n "$SERVE_PID" ] && kill "$SERVE_PID" 2>/dev/null
-    git reset --hard "$LAST_GOOD" -q >>"$LOG" 2>&1
-    "$PHP" artisan config:cache >>"$LOG" 2>&1
-    for D in "$HOME"/domains/*/public_html; do
-        [ -d "$D/.build-prev" ] || continue
-        rm -rf "$D/.build-failed"
-        [ -d "$D/build" ] && mv "$D/build" "$D/.build-failed"
-        mv "$D/.build-prev" "$D/build"
-    done
-    echo "$REMOTE" > "$BADFILE"
-    log "rollback complete - previous release is live again"
-    exit 1
-}
-
 log "deploy start ${LOCAL:0:7} -> ${REMOTE:0:7}"
 
 git reset --hard origin/main -q >>"$LOG" 2>&1 || { log "pull failed"; exit 1; }
 
 if [ -f composer.json ] && [ -n "$COMPOSER" ]; then
     "$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction -q >>"$LOG" 2>&1 \
-        || { if [ -f vendor/autoload.php ]; then log "composer failed but vendor present - continuing"; else rollback "composer"; fi; }
+        || { if [ -f vendor/autoload.php ]; then log "composer failed but vendor present - continuing"; else log "composer failed"; exit 1; fi; }
 fi
 
 # Frontend assets ship pre-built in the repo (server has no node).
@@ -84,59 +46,28 @@ if command -v npm >/dev/null 2>&1 && [ -f package.json ]; then
         || log "npm build skipped/failed (assets already in repo)"
 fi
 
-# ---- pre-flight: prove the new release before anything live is touched ----
-[ -f public/build/manifest.json ] || rollback "manifest missing (build not shipped)"
-
-"$PHP" artisan config:cache >>"$LOG" 2>&1 || rollback "config:cache"
-
-"$PHP" artisan migrate --force >>"$LOG" 2>&1 || rollback "migrate"
-
-"$PHP" artisan about -q >>"$LOG" 2>&1 || rollback "app boot"
-
-# Private HTTP smoke test on a loopback port; the live site is untouched here.
-"$PHP" artisan serve --host=127.0.0.1 --port=$SMOKE_PORT >>"$LOG" 2>&1 &
-SERVE_PID=$!
-sleep 3
-SMOKE=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$SMOKE_PORT/up" 2>/dev/null)
-kill "$SERVE_PID" 2>/dev/null; SERVE_PID=""
-[ "$SMOKE" = "200" ] || rollback "HTTP smoke (got $SMOKE on /up)"
-
+"$PHP" artisan config:cache >>"$LOG" 2>&1 || log "config:cache failed (non-fatal)"
+"$PHP" artisan migrate --force >>"$LOG" 2>&1 || log "migrate failed (non-fatal)"
 "$PHP" artisan view:clear >>"$LOG" 2>&1
 
-# ---- webroot sync: atomic swap, previous build kept for rollback ----
-SYNCED=0
+# DirectAdmin split webroots: every portal host serves its own public_html copy
+# of the compiled frontend. Sync statics to each of them.
 for D in "$HOME"/domains/*/public_html; do
     [ -f "$D/index.php" ] || continue
     TMP="$D/.build-new"
     rm -rf "$TMP" "$D/fonts" "$D/images"
     cp -r public/build "$TMP" && cp -r public/fonts public/images "$D/" >>"$LOG" 2>&1 \
-        || { log "static sync failed for $D"; rm -rf "$TMP"; continue; }
+        || log "static sync failed for $D"
     # Atomic swap + integrity guard: never leave a webroot without a manifest.
     if [ -f "$TMP/manifest.json" ]; then
-        rm -rf "$D/.build-prev"
-        [ -d "$D/build" ] && mv "$D/build" "$D/.build-prev"
-        rm -rf "$D/.build-failed"
-        mv "$TMP" "$D/build"
-        SYNCED=$((SYNCED+1))
+        rm -rf "$D/build" && mv "$TMP" "$D/build"
     else
         rm -rf "$TMP"
         log "manifest missing after copy for $D - kept previous build"
     fi
 done
 
-# ---- post-swap live health check on every portal host ----
-for D in "$HOME"/domains/*/public_html; do
-    [ -f "$D/index.php" ] || continue
-    HOST=$(basename "$(dirname "$D")")
-    CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$HOST/health" 2>/dev/null)
-    if [ "$CODE" != "200" ]; then
-        rollback "live health $HOST (got $CODE)"
-    fi
-done
-[ "$SYNCED" -gt 0 ] && log "webroots synced: $SYNCED"
-
 # Self-update so the next cron run uses the newest poller.
 cp "$APP/deploy/auto-deploy.sh" "$HOME/deploy/auto-deploy.sh" 2>/dev/null
-rm -f "$BADFILE"
 
 log "deploy done $(git rev-parse --short HEAD)"

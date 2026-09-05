@@ -251,6 +251,11 @@ class CustomerNotificationService
     {
         $created = 0;
         foreach ($customer->preferred_channels ?: config('services.notifications.default_channels', ['sms']) as $channel) {
+            if ($channel === 'whatsapp'
+                && ! app(WhatsAppCloudService::class)->configured()
+                && app(SmsGatewayService::class)->configured()) {
+                $channel = 'sms'; // Owner policy: SMS takes priority over WhatsApp while Meta is not connected.
+            }
             $recipient = match ($channel) {
                 'email' => $customer->email,
                 'sms' => $customer->phone ?: $customer->whatsapp_number,

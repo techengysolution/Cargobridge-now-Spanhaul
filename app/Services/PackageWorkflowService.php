@@ -238,12 +238,21 @@ class PackageWorkflowService
 
         $channels = $customer->preferred_channels ?: ['whatsapp'];
         foreach ($channels as $channel) {
-            $recipient = $channel === 'email' ? $customer->email : ($customer->whatsapp_number ?: $customer->phone);
+            if ($channel === 'whatsapp'
+                && ! app(WhatsAppCloudService::class)->configured()
+                && app(SmsGatewayService::class)->configured()) {
+                $channel = 'sms'; // Owner policy: SMS takes priority over WhatsApp while Meta is not connected.
+            }
+            $recipient = match ($channel) {
+                'email' => $customer->email,
+                'sms' => $customer->phone ?: $customer->whatsapp_number,
+                default => $customer->whatsapp_number ?: $customer->phone,
+            };
             if (! $recipient) {
                 continue;
             }
 
-            $message = $this->renderMessage($package, $eventType);
+            $message = $channel === 'sms' ? $this->renderSmsMessage($package, $eventType) : $this->renderMessage($package, $eventType);
             $key = implode(':', [$package->company_id, $package->id, $eventType, $channel, $package->current_status]);
             $simulation = config('services.notifications.simulate', true);
             $notification = Notification::firstOrCreate(
@@ -264,7 +273,7 @@ class PackageWorkflowService
                     'delivered_at' => $simulation ? now() : null,
                 ]
             );
-            if ($notification->wasRecentlyCreated && ! $simulation && $channel === 'whatsapp') {
+            if ($notification->wasRecentlyCreated && ! $simulation && in_array($channel, ['whatsapp', 'sms'], true)) {
                 SendNotificationJob::dispatch($notification->id);
             }
         }
@@ -279,6 +288,20 @@ class PackageWorkflowService
             'package_registered' => "Hello {$name}, your expected package {$tracking} has been registered successfully. We will notify you after physical verification at our China warehouse.",
             'warehouse_receipt' => "Hello {$name}, your package {$tracking} was received and verified at our China warehouse on ".now()->format('d M Y').". Recorded weight: {$package->actual_weight} kg. Shipping method: ".strtoupper((string) $package->shipping_method).'.',
             default => "Hello {$name}, your package {$tracking} status is now ".str_replace('_', ' ', $package->current_status).'.',
+        };
+    }
+
+    /** Single-segment SMS variant of the package messages (owner policy: SMS-first). */
+    private function renderSmsMessage(Package $package, string $eventType): string
+    {
+        $name = $package->customer?->name ?? 'Customer';
+        $tracking = $package->courier_tracking_number;
+        $link = 'https://'.config('portals.customer_domain');
+
+        return match ($eventType) {
+            'package_registered' => "Hello {$name}, package {$tracking} registered. We'll update you after China checks. {$link}",
+            'warehouse_receipt' => "Hello {$name}, package {$tracking} received at our China warehouse, {$package->actual_weight} kg. {$link}",
+            default => "Hello {$name}, package {$tracking} is now ".str_replace('_', ' ', $package->current_status).". {$link}",
         };
     }
 }

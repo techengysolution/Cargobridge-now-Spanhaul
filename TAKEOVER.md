@@ -42,6 +42,11 @@ The server only **fetches** (read is enough). Developers **push** (write needed)
 5. **Remove the old key** from GitHub once both your machine and the server verify. Also honour the standing rotation flagged in `HANDOVER.md` §0 (old Drive ZIP leaked a key path + `.env`; anything in it is untrusted).
 6. DirectAdmin SSH: the dev key is registered in the panel; if port 22 does not answer, the owner raises the hosting ticket (standing optional action).
 
+**Key rotation 5 Sep 2026 (completed):** the server now fetches with read-only
+`spanhaul_server_20260905`; releases are pushed with write key
+`spanhaul_push_20260905`. All earlier keys and the legacy HTTPS token were
+retired the same day.
+
 ## 4. The deploy automation (how a push goes live)
 
 `deploy/auto-deploy.sh` (poller v4) runs every 3 minutes under `flock`:

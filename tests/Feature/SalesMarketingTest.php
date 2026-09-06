@@ -249,7 +249,7 @@ class SalesMarketingTest extends TestCase
         $this->get(route('marketing.about'))
             ->assertOk()
             ->assertSee('<title inertia>China–Ghana freight operations software | Spanhaul</title>', false)
-            ->assertSee('<link rel="icon" href="/favicon.ico" sizes="any">', false)
+            ->assertSee('<link rel="icon" href="/images/favicon.ico" sizes="any">', false)
             ->assertSee('<meta inertia="og:image" property="og:image" content="https://track.techengysolutions.com/images/spanhaul-og.png">', false)
             ->assertSee('<link inertia="canonical" rel="canonical" href="'.route('marketing.about').'">', false)
             ->assertDontSee('<meta name="robots" content="noindex, nofollow">', false);

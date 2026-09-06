@@ -227,7 +227,12 @@ class CompanySelfServiceTest extends TestCase
         $this->withSession(['customer_phone_digits' => preg_replace('/\D+/', '', $customer->phone)])
             ->get('http://'.config('portals.customer_domain').'/dashboard')
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('packages.0.batch.reference', 'AIR-2609-77'));
+            // The dashboard lists the importer's packages newest-first; the seeded
+            // packages share a timestamp, so their order is not guaranteed. Assert the
+            // batch shows up somewhere in the list rather than assuming position 0.
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('packages', fn ($packages) => collect($packages)
+                    ->contains(fn ($p) => data_get($p, 'batch.reference') === 'AIR-2609-77')));
     }
 
     public function test_company_admin_creates_staff_with_their_own_login(): void

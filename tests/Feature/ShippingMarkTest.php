@@ -261,8 +261,11 @@ class ShippingMarkTest extends TestCase
 
         $package = Package::where('customer_id', $customer->id)->firstOrFail();
         $package->update(['shipping_mark' => $originalStoredMark]);
+        // The staff list is paginated (20/page) and the seeded packages share a
+        // timestamp, so an old package can land on page 2. Narrow the list to this
+        // package's unique courier number so the current mark is always visible.
         $this->actingAs($admin)
-            ->get(route('packages.index'))
+            ->get(route('packages.index', ['search' => $package->courier_tracking_number]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('packages.data', fn ($packages) => collect($packages)

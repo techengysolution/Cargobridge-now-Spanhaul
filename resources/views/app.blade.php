@@ -119,5 +119,39 @@
                 });
             }
         </script>
+        {{-- Discreet "Install the app" prompt: shown only when the browser offers a
+             home-screen install, hidden once installed or dismissed. Brand-matched. --}}
+        <div id="pwa-install" style="position:fixed;right:16px;bottom:16px;z-index:2147483647;display:none;align-items:center;gap:12px;padding:12px 16px;background:#0B1728;color:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.35;">
+            <span>Install the Spanhaul app for quick access.</span>
+            <button id="pwa-install-btn" style="border:0;border-radius:8px;padding:9px 14px;background:#F2B33D;color:#0B1728;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;">Install</button>
+            <button id="pwa-install-dismiss" aria-label="Dismiss" style="border:0;background:transparent;color:#9aa4b2;font-size:20px;line-height:1;cursor:pointer;padding:0 2px;">&times;</button>
+        </div>
+        <script>
+            (function () {
+                var box = document.getElementById('pwa-install');
+                var btn = document.getElementById('pwa-install-btn');
+                var dismiss = document.getElementById('pwa-install-dismiss');
+                var deferred = null;
+                function show() { if (box) { box.style.display = 'flex'; } }
+                function hide() { if (box) { box.style.display = 'none'; } }
+                if (box && btn && dismiss) {
+                    window.addEventListener('beforeinstallprompt', function (e) {
+                        e.preventDefault();
+                        deferred = e;
+                        show();
+                    });
+                    btn.addEventListener('click', function () {
+                        if (!deferred) { hide(); return; }
+                        deferred.prompt();
+                        deferred.userChoice.then(function (choice) {
+                            if (choice.outcome === 'accepted') { hide(); }
+                            deferred = null;
+                        });
+                    });
+                    dismiss.addEventListener('click', hide);
+                    window.addEventListener('appinstalled', hide);
+                }
+            })();
+        </script>
     </body>
 </html>

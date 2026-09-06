@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\CustomerInvite;
 use App\Models\Package;
 use App\Models\ShipmentBatch;
 use App\Models\User;
@@ -47,10 +48,19 @@ class CompanySelfServiceTest extends TestCase
         ]);
     }
 
+    /** Issue a fresh per-share 24-hour invite for the acting company. */
+    private function inviteFor(Company $company): CustomerInvite
+    {
+        return CustomerInvite::issue($company, $this->admin);
+    }
+
     /* ── Company settings ───────────────────────────────────────────── */
 
     public function test_company_admin_can_open_their_own_settings(): void
     {
+        $invite = $this->inviteFor($this->company);
+        $this->assertSame(config('portals.customer_domain'), parse_url(route('customer.join', $invite), PHP_URL_HOST));
+
         $this->actingAs($this->admin)
             ->get(route('company.settings.edit'))
             ->assertOk()
@@ -58,7 +68,7 @@ class CompanySelfServiceTest extends TestCase
                 ->component('Settings/Company')
                 ->has('company')
                 ->has('warehouses')
-                ->where('inviteUrl', fn (string $url) => parse_url($url, PHP_URL_HOST) === config('portals.customer_domain')));
+                ->where('inviteUrl', fn (string $url) => $url === route('customer.join', $invite)));
     }
 
     public function test_company_admin_saves_the_address_their_importers_are_shown(): void
@@ -336,10 +346,11 @@ class CompanySelfServiceTest extends TestCase
     public function test_an_importer_self_onboards_via_a_company_invite_link(): void
     {
         $company = $this->admin->company;
+        $invite = $this->inviteFor($company);
 
-        $this->get('http://'.config('portals.customer_domain').'/join/'.$company->id)->assertOk();
+        $this->get('http://'.config('portals.customer_domain').'/join/'.$invite->token)->assertOk();
 
-        $this->post('http://'.config('portals.customer_domain').'/join/'.$company->id, [
+        $this->post('http://'.config('portals.customer_domain').'/join/'.$invite->token, [
             'name' => 'Hazel Importer', 'location' => 'Accra', 'phone' => '+233 24 777 0001',
             'pin' => '4821', 'pin_confirmation' => '4821',
         ])->assertRedirect();

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\CustomerInvite;
 use App\Models\Package;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,9 +36,15 @@ class CustomerAccessModelsTest extends TestCase
         ]);
     }
 
+    /** A per-share 24-hour invite for a company (join routes are token-based). */
+    private function inviteFor(Company $company): CustomerInvite
+    {
+        return CustomerInvite::issue($company);
+    }
+
     private function joinAs(string $name, string $phone, Company $company): Customer
     {
-        $this->post(route('customer.join.store', $company), [
+        $this->post(route('customer.join.store', $this->inviteFor($company)), [
             'name' => $name, 'location' => 'Accra', 'phone' => $phone, 'pin' => '4821', 'pin_confirmation' => '4821',
         ])->assertSessionHasNoErrors();
 
@@ -70,7 +77,7 @@ class CustomerAccessModelsTest extends TestCase
         $this->joinAs('Ama Linked', '+233 24 000 8002', $first);
 
         // She opens the second company's invite link while already "having the app".
-        $this->post(route('customer.join.store', $second), [
+        $this->post(route('customer.join.store', $this->inviteFor($second)), [
             'location' => 'Tema', 'phone' => '+233 24 000 8002', 'pin' => '4821',
         ])->assertRedirect(route('customer.dashboard'));
 
@@ -97,7 +104,7 @@ class CustomerAccessModelsTest extends TestCase
         $second = $this->secondCompany();
         $this->joinAs('Ama Safe', '+233 24 000 8003', $first);
 
-        $this->post(route('customer.join.store', $second), [
+        $this->post(route('customer.join.store', $this->inviteFor($second)), [
             'location' => 'Tema', 'phone' => '+233 24 000 8003', 'pin' => '0000',
         ])->assertSessionHasErrors('pin');
 
@@ -114,7 +121,7 @@ class CustomerAccessModelsTest extends TestCase
             'communication_consent' => true, 'consent_recorded_at' => now(), 'is_active' => true,
         ]);
 
-        $this->post(route('customer.join.store', $second), [
+        $this->post(route('customer.join.store', $this->inviteFor($second)), [
             'name' => 'Attacker Name', 'location' => 'Tema', 'phone' => '+233 24 000 8099',
             'pin' => '4821', 'pin_confirmation' => '4821',
         ])->assertSessionHasErrors('phone');

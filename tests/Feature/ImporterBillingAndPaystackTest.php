@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Company;
 use App\Models\Consolidation;
 use App\Models\Customer;
+use App\Models\CustomerInvite;
 use App\Models\ImporterPayment;
 use App\Models\Notification;
 use App\Models\User;
@@ -79,14 +80,17 @@ class ImporterBillingAndPaystackTest extends TestCase
 
     public function test_company_settings_provide_the_real_customer_host_invite_link(): void
     {
+        // A fresh per-share 24-hour invite becomes the link surfaced in Settings.
+        $invite = CustomerInvite::issue($this->company);
+
         $this->actingAs($this->admin)->get(route('company.settings.edit'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Settings/Company')
-                ->where('inviteUrl', route('customer.join', $this->company))
+                ->where('inviteUrl', route('customer.join', $invite))
                 ->where('paystack.enabled', false));
 
-        $this->assertSame(config('portals.customer_domain'), parse_url(route('customer.join', $this->company), PHP_URL_HOST));
+        $this->assertSame(config('portals.customer_domain'), parse_url(route('customer.join', $invite), PHP_URL_HOST));
     }
 
     public function test_admin_and_ghana_can_send_bills_and_reminders_but_china_is_read_only(): void

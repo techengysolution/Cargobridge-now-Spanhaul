@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\CustomerInvite;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,9 +27,15 @@ class CustomerProtectionTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
+    /** Issue a fresh 24-hour invite for a company (per-share link contract). */
+    private function inviteFor(Company $company): CustomerInvite
+    {
+        return CustomerInvite::issue($company);
+    }
+
     private function joinAs(string $name, string $phone, Company $company, string $pin = '4821'): void
     {
-        $this->post(route('customer.join.store', $company), [
+        $this->post(route('customer.join.store', $this->inviteFor($company)), [
             'name' => $name, 'location' => 'Accra', 'phone' => $phone, 'pin' => $pin, 'pin_confirmation' => $pin,
         ])->assertSessionHasNoErrors();
     }
@@ -37,7 +44,7 @@ class CustomerProtectionTest extends TestCase
     {
         $company = Company::firstOrFail();
 
-        $this->post(route('customer.join.store', $company), [
+        $this->post(route('customer.join.store', $this->inviteFor($company)), [
             'name' => 'No Pin Person', 'location' => 'Accra', 'phone' => '+233 24 000 7001',
         ])->assertSessionHasErrors('pin');
     }
@@ -46,7 +53,7 @@ class CustomerProtectionTest extends TestCase
     {
         $company = Company::firstOrFail();
 
-        $this->post(route('customer.join.store', $company), [
+        $this->post(route('customer.join.store', $this->inviteFor($company)), [
             'name' => 'No Location Person', 'phone' => '+233 24 000 7010',
             'pin' => '4821', 'pin_confirmation' => '4821',
         ])->assertSessionHasErrors('location');

@@ -56,6 +56,14 @@
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" type="image/png" href="/favicon-32x32.png" sizes="32x32">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <!-- PWA: installable on the home screen (manifest served on every portal host) -->
+        <link rel="manifest" href="{{ route('pwa.manifest') }}">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="apple-mobile-web-app-title" content="Spanhaul">
+        <link rel="icon" type="image/png" sizes="192x192" href="/images/pwa-192.png">
+        <link rel="icon" type="image/png" sizes="512x512" href="/images/pwa-512.png">
 
         @if ($seo)
             <meta inertia="description" name="description" content="{{ $seo['description'] }}">
@@ -103,5 +111,13 @@
     <body class="font-sans antialiased">
         <noscript><div style="padding:24px;font-family:Arial,sans-serif">Spanhaul needs JavaScript enabled to run. Please turn on JavaScript or update your browser.</div></noscript>
         @inertia
+        {{-- Register the PWA service worker for offline + installable-app behaviour. --}}
+        <script>
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function () {
+                    navigator.serviceWorker.register('{{ route('pwa.serviceworker') }}').catch(function () {});
+                });
+            }
+        </script>
     </body>
 </html>

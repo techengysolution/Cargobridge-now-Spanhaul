@@ -45,6 +45,19 @@ $customerDomain = config('portals.customer_domain');
 $legacyDomain = config('portals.legacy_domain');
 $oldDomain = config('portals.old_domain');
 
+// PWA: the manifest and service worker must be served on ANY portal host (the
+// poller only copies public/build, public/fonts and public/images into each
+// webroot, so these cannot live as plain public/ files). They are domain-scoped
+// by the browser to whichever origin the manifest was fetched from.
+Route::get('/manifest.webmanifest', [App\Http\Controllers\PwaController::class, 'manifest'])
+    ->name('pwa.manifest');
+Route::get('/sw.js', [App\Http\Controllers\PwaController::class, 'serviceWorker'])
+    ->middleware('cache.headers:no_cache')
+    ->name('pwa.serviceworker');
+// Graceful offline screen used as a service-worker cache fallback.
+Route::get('/offline', [App\Http\Controllers\PwaController::class, 'offline'])
+    ->name('pwa.offline');
+
 // Customer tracking and passwordless portal live on their own simple subdomain.
 Route::domain($customerDomain)->group(function () {
     Route::get('/health', SystemHealthController::class)->name('tracking.health');

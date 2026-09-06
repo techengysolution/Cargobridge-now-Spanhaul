@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/react';
 import {
     ArrowRight,
     Building2,
+    Download,
     Globe2,
     Headphones,
     Lock,
@@ -217,6 +218,10 @@ export function PublicFooter({ showStaffLink = false, marketing = false }) {
                     <strong>A product of Techengy Solutions, Accra, Ghana</strong>
                     <span className="sep">·</span>
                     <span>China–Ghana shipment visibility</span>
+                    <span className="sep">·</span>
+                    <button type="button" className="cb-footer-get-app" onClick={() => window.spanhaulInstall && window.spanhaulInstall()}>
+                        <Download size={14} /> Get the app
+                    </button>
                     <span className="sep">·</span>
                     <Link href={publicRoute('marketing.privacy')}>Privacy</Link>
                     <span className="sep">·</span>

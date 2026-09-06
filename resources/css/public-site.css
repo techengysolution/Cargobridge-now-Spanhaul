@@ -1869,6 +1869,22 @@
 
 .cb-footer-bottom a:hover { color: var(--cb-gold); }
 
+/* "Get the app" discovery link in the footer bottom bar. */
+.cb-footer-get-app {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: var(--cb-on-dark-2);
+  cursor: pointer;
+  transition: color .18s var(--cb-ease);
+}
+.cb-footer-get-app:hover { color: var(--cb-gold); }
+
 @media (max-width: 620px) {
   .cb-legal-body { padding: 22px 18px; }
 }

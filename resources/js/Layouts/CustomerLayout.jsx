@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { CircleHelp, LayoutDashboard, LogOut, Menu, PackagePlus, X } from 'lucide-react';
+import { CircleHelp, Download, LayoutDashboard, LogOut, Menu, PackagePlus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { FlashToast, Logo } from '@/Components/ProductUI';
 import useModalAccessibility from '@/Hooks/useModalAccessibility';
@@ -68,6 +68,9 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
             <footer className="customer-footer">
                 <span>© 2026 Spanhaul</span>
                 <span>Simple, secure shipment visibility</span>
+                <button type="button" className="customer-get-app" onClick={() => window.spanhaulInstall && window.spanhaulInstall()}>
+                    <Download size={13} /> Get the app
+                </button>
             </footer>
             <FlashToast message={toast} onClose={() => setToast('')} />
         </div>

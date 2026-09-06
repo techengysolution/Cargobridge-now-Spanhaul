@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CustomerInvite;
 use App\Models\Warehouse;
 use App\Services\PaystackService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
@@ -23,6 +25,10 @@ class CompanySettingsController extends Controller
     public function edit(Request $request, PaystackService $paystack): Response
     {
         $company = $request->user()->company;
+        $latestInvite = $company->customerInvites()
+            ->where('expires_at', '>', now())
+            ->orderByDesc('id')
+            ->first();
         $banks = [];
         $paystackError = null;
         if ($paystack->configured()) {
@@ -57,7 +63,22 @@ class CompanySettingsController extends Controller
                 'paystack_mode' => $company->paystack_mode,
                 'paystack_connected_at' => $company->paystack_connected_at,
             ],
-            'inviteUrl' => route('customer.join', $company),
+            'invites' => $company->customerInvites()
+                ->with('creator:id,name')
+                ->where('expires_at', '>', now())
+                ->orderByDesc('id')
+                ->limit(20)
+                ->get()
+                ->map(fn (CustomerInvite $invite) => [
+                    'token' => $invite->token,
+                    'url' => route('customer.join', $invite),
+                    'expires_at' => $invite->expires_at->toIso8601String(),
+                    'expired' => $invite->isExpired(),
+                    'remaining' => $invite->remainingLabel(),
+                    'uses' => $invite->uses_count,
+                    'created_by' => $invite->creator?->name,
+                ]),
+            'inviteUrl' => $latestInvite ? route('customer.join', $latestInvite) : null,
             'paystack' => [
                 'enabled' => $paystack->configured(),
                 'mode' => $paystack->mode(),
@@ -67,6 +88,20 @@ class CompanySettingsController extends Controller
             ],
             'warehouses' => $company->warehouses()->orderBy('name')->get(['id', 'name', 'code', 'city', 'address', 'is_active']),
         ]);
+    }
+
+    /**
+     * Generate a fresh, unguessable 24-hour invite link for this company.
+     * Every call produces a new link (one per share), so the company controls
+     * exactly which customer or group receives which link and when it expires.
+     */
+    public function storeInvite(Request $request): RedirectResponse
+    {
+        $company = $request->user()->company;
+
+        $invite = DB::transaction(fn () => CustomerInvite::issue($company, $request->user()));
+
+        return back()->with('success', 'New invite link created. It expires 24 hours from now.');
     }
 
     public function update(Request $request): RedirectResponse

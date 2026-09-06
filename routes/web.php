@@ -84,8 +84,13 @@ Route::domain($customerDomain)->group(function () {
             'Content-Type' => 'application/xml; charset=UTF-8',
         ]);
     })->name('marketing.sitemap');
-    Route::get('/join/{company}', [CustomerPortalController::class, 'joinForm'])->name('customer.join');
-    Route::post('/join/{company}', [CustomerPortalController::class, 'join'])->middleware('throttle:10,1')->name('customer.join.store');
+    // Importer self-onboarding via a per-share invite link. The link carries an
+    // unguessable token (not the company id), is bound to one company, and expires
+    // after 24 hours — so a link posted into a group only works for that window,
+    // and the company regenerates a fresh one to invite again. The POST re-validates
+    // the same token so an expired invite can't be used to sign up.
+    Route::get('/join/{invite:token}', [CustomerPortalController::class, 'joinForm'])->name('customer.join');
+    Route::post('/join/{invite:token}', [CustomerPortalController::class, 'join'])->middleware('throttle:10,1')->name('customer.join.store');
     Route::get('/login', [CustomerPortalController::class, 'login'])->name('customer.login');
     Route::post('/request-code', [CustomerPortalController::class, 'requestCode'])->middleware('throttle:5,1')->name('customer.request-code');
     Route::get('/verify', [CustomerPortalController::class, 'verify'])->name('customer.verify');
@@ -187,6 +192,7 @@ Route::domain($staffDomain)->group(function () {
                 Route::get('/usage-billing', [UsageBillingController::class, 'index'])->name('usage.index');
                 Route::get('/company-settings', [CompanySettingsController::class, 'edit'])->name('company.settings.edit');
                 Route::put('/company-settings', [CompanySettingsController::class, 'update'])->name('company.settings.update');
+                Route::post('/company-settings/invites', [CompanySettingsController::class, 'storeInvite'])->name('company.invites.store');
                 Route::post('/company-settings/paystack', [CompanyPaystackController::class, 'connect'])->name('company.paystack.connect');
                 Route::post('/company-settings/warehouses', [CompanySettingsController::class, 'storeWarehouse'])->name('company.warehouses.store');
                 Route::post('/company-settings/warehouses/{warehouse}', [CompanySettingsController::class, 'toggleWarehouse'])->name('company.warehouses.toggle');

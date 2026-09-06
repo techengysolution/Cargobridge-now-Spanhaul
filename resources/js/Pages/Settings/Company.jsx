@@ -63,7 +63,7 @@ function optimiseLogo(file) {
     });
 }
 
-export default function Company({ company, warehouses = [], inviteUrl, paystack = { enabled: false, mode: 'disabled', banks: [] } }) {
+export default function Company({ company, warehouses = [], invites = [], inviteUrl = null, paystack = { enabled: false, mode: 'disabled', banks: [] } }) {
     const [addingWarehouse, setAddingWarehouse] = useState(false);
 
     // Each panel submits only the fields it owns. In particular, saving an
@@ -88,8 +88,11 @@ export default function Company({ company, warehouses = [], inviteUrl, paystack 
     const [logoProcessing, setLogoProcessing] = useState(false);
 
     const [copied, setCopied] = useState(false);
-    const importerInviteUrl = inviteUrl || route('customer.join', company.id);
-    const inviteMessage = `Join ${company.name} on Spanhaul. Create your secure importer account here: ${importerInviteUrl}`;
+    const imInvites = invites.filter(invite => !invite.expired && invite.url);
+    const importerInviteUrl = imInvites[0]?.url || null;
+    const inviteMessage = importerInviteUrl
+        ? `Join ${company.name} on Spanhaul. Create your secure importer account here: ${importerInviteUrl}`
+        : `Join ${company.name} on Spanhaul.`;
     const whatsappInviteUrl = `https://wa.me/?text=${encodeURIComponent(inviteMessage)}`;
     const sampleMark = `${(addressForm.data.warehouse_receiver_prefix || 'WH').toUpperCase()}(AMA-ACCRA-001)`;
     const sampleAddressBlock = [
@@ -268,12 +271,33 @@ export default function Company({ company, warehouses = [], inviteUrl, paystack 
                         <strong style={{ color: brandingForm.data.brand_color }}>{company.name}</strong>
                     </div>
                     <FormField label="Importer invite link" className="span-2">
-                        <div className="invite-link-control">
-                            <input readOnly value={importerInviteUrl} onFocus={e => e.target.select()} />
-                            <button type="button" className="btn btn-secondary" onClick={copyInvite}>{copied ? 'Copied' : 'Copy link'}</button>
-                            <a className="btn btn-whatsapp" href={whatsappInviteUrl} target="_blank" rel="noreferrer"><MessageCircle size={16} />Share on WhatsApp</a>
+                        {importerInviteUrl ? (
+                            <div className="invite-link-control">
+                                <input readOnly value={importerInviteUrl} onFocus={e => e.target.select()} />
+                                <button type="button" className="btn btn-secondary" onClick={copyInvite}>{copied ? 'Copied' : 'Copy link'}</button>
+                                <a className="btn btn-whatsapp" href={whatsappInviteUrl} target="_blank" rel="noreferrer"><MessageCircle size={16} />Share on WhatsApp</a>
+                            </div>
+                        ) : (
+                            <p className="invite-empty">No active invite link. Generate one below — it stays valid for 24 hours.</p>
+                        )}
+                        <div className="invite-actions">
+                            <button type="button" className="btn btn-primary" onClick={() => router.post(route('company.invites.store'), {}, { preserveScroll: true }) }>
+                                <Plus size={16} /> Generate new 24-hour link
+                            </button>
+                            <small>{importerInviteUrl ? `This link expires ${imInvites[0].remaining} and can be shared with several people.` : 'Each generated link is unique and expires 24 hours after you create it.'}</small>
                         </div>
-                        <small>Share this public customer-portal link in WhatsApp chats or channels, by SMS, or by email. An importer securely registers their name, phone number, city/location and personal PIN.</small>
+                        {imInvites.length > 1 && (
+                            <div className="invite-list">
+                                <strong>Other active links</strong>
+                                {imInvites.slice(1).map(invite => (
+                                    <div className="invite-row" key={invite.token}>
+                                        <span title={invite.url} className="invite-row-url">{invite.url}</span>
+                                        <span className="invite-row-meta">{invite.remaining} · used {invite.uses}×</span>
+                                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(invite.url)}>Copy</button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </FormField>
                 </div>
                 <div className="form-actions">

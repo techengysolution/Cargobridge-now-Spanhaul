@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Consolidation;
 use App\Models\Customer;
 use App\Models\CustomerAccessCode;
+use App\Models\CustomerInvite;
 use App\Models\CustomerProblemReport;
 use App\Models\LoadingSchedule;
 use App\Models\Notification;
@@ -26,26 +27,48 @@ use Inertia\Response;
 class CustomerPortalController extends Controller
 {
     /**
-     * Hassle-free onboarding: a shipping company shares one invite link; an
+     * Hassle-free onboarding: a shipping company shares a per-invite link; an
      * importer opens it, enters name + phone, and is created under THAT
-     * company — no manual matching, no wrong company.
+     * company — no manual matching, no wrong company. The link is a single,
+     * unguessable token bound to one company and valid for 24 hours, so the
+     * company controls exactly which share goes to whom and when it stops.
      */
-    public function joinForm(Company $company): Response
+    public function joinForm(CustomerInvite $invite): Response
     {
-        abort_unless($company->status === 'active', 404);
+        if ($invite->isExpired() || $invite->company?->status !== 'active') {
+            return Inertia::render('Customer/Auth/Join', [
+                'expired' => true,
+                'company' => [
+                    'id' => $invite->company_id,
+                    'name' => $invite->company?->name ?? 'this company',
+                    'brand_color' => $invite->company?->brand_color ?? '#2563eb',
+                    'logo_data' => $invite->company?->logo_data,
+                ],
+            ]);
+        }
 
         return Inertia::render('Customer/Auth/Join', [
+            'expired' => false,
+            'token' => $invite->token,
             'company' => [
-                'id' => $company->id,
-                'name' => $company->name,
-                'brand_color' => $company->brand_color,
-                'logo_data' => $company->logo_data,
+                'id' => $invite->company->id,
+                'name' => $invite->company->name,
+                'brand_color' => $invite->company->brand_color,
+                'logo_data' => $invite->company->logo_data,
             ],
         ]);
     }
 
-    public function join(Request $request, Company $company): RedirectResponse
+    public function join(Request $request, CustomerInvite $invite): RedirectResponse
     {
+        // Re-check the invite on every submission so a link that expired while
+        // the form was open can never be used to create an account.
+        if ($invite->isExpired()) {
+            return redirect()->route('customer.join', $invite->token)
+                ->with('invite_expired', true);
+        }
+
+        $company = $invite->company;
         abort_unless($company->status === 'active', 404);
 
         $data = $request->validate([
@@ -82,6 +105,8 @@ class CustomerPortalController extends Controller
                     'is_active' => true,
                     'pin_hash' => $pinOwner->pin_hash,
                 ]);
+
+                $invite->touchLastUsed();
             }
 
             $this->customersForPhone($digits)
@@ -128,6 +153,8 @@ class CustomerPortalController extends Controller
                 'is_active' => true,
                 'pin_hash' => Hash::make($request->input('pin')),
             ]);
+
+            $invite->touchLastUsed();
         }
 
         return redirect()->route('customer.login')->with('status', "Welcome! You're linked to {$company->name}. Sign in with your phone number and your PIN.");

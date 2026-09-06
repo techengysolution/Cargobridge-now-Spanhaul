@@ -142,4 +142,10 @@ class Company extends Model
     {
         return $this->hasMany(ActivityLog::class);
     }
+
+    /** Per-share, 24-hour importer invite links this company has generated. */
+    public function customerInvites(): HasMany
+    {
+        return $this->hasMany(CustomerInvite::class);
+    }
 }

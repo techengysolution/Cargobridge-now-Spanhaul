@@ -1,15 +1,45 @@
 import { Head, useForm } from '@inertiajs/react';
-import { ArrowRight, KeyRound, ShieldCheck, Smartphone } from 'lucide-react';
+import { ArrowRight, Clock, KeyRound, ShieldCheck, Smartphone } from 'lucide-react';
 import FormField from '@/Components/FormField';
 
-/* Importer self-onboarding via a company's invite link. The importer is
-   created under THIS company, so there is never a wrong-company match.
-   They choose a personal PIN here; it is what signs them in, so knowing
-   their phone number alone is never enough. */
-export default function Join({ company }) {
+/* Importer self-onboarding via a per-share, 24-hour invite link. The importer
+   is created under the invite's company — never a wrong-company match. They
+   choose a personal PIN here; it is what signs them in, so knowing their phone
+   number alone is never enough. If the link has expired, show a friendly note
+   rather than an error wall. */
+export default function Join({ company, expired = false, token = null }) {
     const form = useForm({ name: '', phone: '', location: '', pin: '', pin_confirmation: '' });
-    const submit = event => { event.preventDefault(); form.post(route('customer.join.store', company.id)); };
     const brand = company.brand_color || '#2563eb';
+
+    const submit = event => {
+        event.preventDefault();
+        if (token) form.post(route('customer.join.store', token));
+    };
+
+    if (expired) {
+        return (
+            <div className="cb-site join-page">
+                <Head title={`Invite expired — ${company.name}`} />
+                <main className="join-main">
+                    <div className="join-card">
+                        <div className="join-brand">
+                            <span className="join-logo-fallback" style={{ background: brand }}>{company.name.split(' ').map(w => w[0]).slice(0, 2).join('')}</span>
+                            <div>
+                                <small>Invite from</small>
+                                <strong style={{ color: brand }}>{company.name}</strong>
+                            </div>
+                        </div>
+                        <h1>This invite link has expired</h1>
+                        <p>
+                            For security, each invite link is only valid for 24 hours. Ask{' '}
+                            {company.name} for a fresh link and try again.
+                        </p>
+                        <span className="join-expired-hint"><Clock size={15} /> Invites expire 24 hours after they're created.</span>
+                    </div>
+                </main>
+            </div>
+        );
+    }
 
     return (
         <div className="cb-site join-page">

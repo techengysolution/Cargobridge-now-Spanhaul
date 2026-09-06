@@ -17,8 +17,12 @@ class TrackingController extends Controller
         if ($query) {
             $package = Package::withoutGlobalScopes()
                 ->with(['company:id,name,support_email,support_phone,brand_color,logo_data', 'histories' => fn ($q) => $q->latest('created_at'), 'batch:id,reference,estimated_arrival_at'])
+                // Public tracking accepts only the unguessable secure link token
+                // or the courier's tracking number. It must NOT resolve by the
+                // sequential, predictable internal_package_id (CGH-YYMMDD-NNN),
+                // which is scoped per company and would let anyone enumerate
+                // other importers' shipments.
                 ->where('secure_token', $query)
-                ->orWhere('internal_package_id', $query)
                 ->orWhere('courier_tracking_number', $query)
                 ->first();
         }

@@ -343,11 +343,10 @@ class CustomerPortalController extends Controller
                 ->latest()
                 ->limit(15)
                 ->get(['id', 'package_id', 'rendered_message', 'created_at']),
-            'metrics' => [
-                'active' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->whereNotIn('current_status', ['delivered', 'collected', 'cancelled'])->count(),
-                'ready' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->where('current_status', 'ready_for_collection')->count(),
-                'completed' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->whereIn('current_status', ['delivered', 'collected'])->count(),
-            ],
+            // One aggregate query for the metric tiles instead of three separate
+            // COUNTs, so the dashboard no longer touches the package table 3x just
+            // to show four numbers.
+            'metrics' => $this->packageMetrics($ids->all()),
         ]);
     }
 
@@ -565,6 +564,29 @@ class CustomerPortalController extends Controller
         $phone = (string) $request->session()->get('customer_phone_digits');
 
         return $this->customersForPhone($phone)->get();
+    }
+
+    /**
+     * Metric tiles in a single aggregate query (see dashboard()).
+     */
+    private function packageMetrics(array $customerIds): array
+    {
+        if ($customerIds === []) {
+            return ['active' => 0, 'ready' => 0, 'completed' => 0];
+        }
+
+        $row = Package::withoutGlobalScopes()->whereIn('customer_id', $customerIds)
+            ->selectRaw(
+                "SUM(CASE WHEN current_status NOT IN ('delivered','collected','cancelled') THEN 1 ELSE 0 END) AS active, "
+                ."SUM(CASE WHEN current_status = 'ready_for_collection' THEN 1 ELSE 0 END) AS ready, "
+                ."SUM(CASE WHEN current_status IN ('delivered','collected') THEN 1 ELSE 0 END) AS completed"
+            )->first();
+
+        return [
+            'active' => (int) ($row->active ?? 0),
+            'ready' => (int) ($row->ready ?? 0),
+            'completed' => (int) ($row->completed ?? 0),
+        ];
     }
 
     private function customersForPhone(string $digits)

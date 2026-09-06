@@ -296,7 +296,11 @@ class PackageWorkflowService
     {
         $name = $package->customer?->name ?? 'Customer';
         $tracking = $package->courier_tracking_number;
-        $link = 'https://'.config('portals.customer_domain');
+        // Owner rule: shared links prefill the tracking number, so a tap lands the
+        // importer straight on their package instead of an empty search box.
+        $link = $tracking
+            ? 'https://'.config('portals.customer_domain').'/?q='.urlencode($tracking)
+            : 'https://'.config('portals.customer_domain');
 
         return match ($eventType) {
             'package_registered' => "Hello {$name}, package {$tracking} registered. We'll update you after China checks. {$link}",

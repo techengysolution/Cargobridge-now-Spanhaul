@@ -166,7 +166,7 @@ class CustomerNotificationService
                 : "Hello {$customer->name}, we received {$count} of your packages at {$where} on {$when}. Tracking numbers: {$numbers}. We will notify you when they are loaded for shipment.";
 
             $sms = $count === 1
-                ? "Pkg {$numbers} received at our China warehouse {$when}. We will alert you when it is loaded. ".self::trackLink()
+                ? "Pkg {$numbers} received at our China warehouse {$when}. We will alert you when it is loaded. ".self::trackLink($numbers)
                 : "{$count} of your packages received at our China warehouse {$when}. ".self::trackLink();
 
             // Scoped to exactly this set of packages, so pasting the same list
@@ -242,9 +242,12 @@ class CustomerNotificationService
     }
 
     /** Short public link included in SMS texts so importers can check details with zero airtime. */
-    private static function trackLink(): string
+    private static function trackLink(?string $tracking = null): string
     {
-        return 'https://'.config('portals.customer_domain');
+        $base = 'https://'.config('portals.customer_domain');
+        // Owner rule: shared links prefill the tracking number so a single-package
+        // text lands the importer straight on their shipment.
+        return $tracking ? $base.'/?q='.urlencode($tracking) : $base;
     }
 
     private function createNotifications(Customer $customer, string $message, string $event, array $context): int

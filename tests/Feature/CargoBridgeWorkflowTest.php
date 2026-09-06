@@ -154,4 +154,19 @@ class CargoBridgeWorkflowTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('package.internal_id', $package->internal_package_id));
     }
+
+    public function test_public_tracking_does_not_resolve_by_internal_package_id(): void
+    {
+        $package = Package::whereNotNull('internal_package_id')->firstOrFail();
+
+        // The sequential internal_package_id (CGH-YYMMDD-NNN) is scoped per company
+        // and predictable, so it must never be a public search key. Searching by it
+        // has to return "not found", not another importer's package.
+        $this->get('http://'.config('portals.customer_domain').'/?q='.urlencode($package->internal_package_id))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Tracking/Show')
+                ->where('searched', true)
+                ->where('package', null));
+    }
 }

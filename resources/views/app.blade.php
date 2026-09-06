@@ -53,9 +53,13 @@
         @else
             <script>window.dataLayer=window.dataLayer||[];window.spanhaulTrack=function(n,d){window.dataLayer.push(Object.assign({event:n},d||{}))};</script>
         @endif
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" type="image/png" href="/favicon-32x32.png" sizes="32x32">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <!-- Favicons + iOS home-screen icon. These live under /images/ because the
+             deploy poller only syncs public/build, public/fonts and public/images
+             into each webroot; the legacy root-level files are kept as fallbacks. -->
+        <link rel="icon" href="/images/favicon.ico" sizes="any">
+        <link rel="icon" type="image/png" href="/images/favicon-48x48.png" sizes="48x48">
+        <link rel="icon" type="image/png" href="/images/favicon-32x32.png" sizes="32x32">
+        <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" sizes="180x180">
         <!-- PWA: installable on the home screen (manifest served on every portal host) -->
         <link rel="manifest" href="{{ route('pwa.manifest') }}">
         <meta name="mobile-web-app-capable" content="yes">

@@ -366,6 +366,7 @@ await renderPage('/resources/js/Pages/Settings/Company.jsx', {
         china_warehouse_address: '', warehouse_receiver_prefix: 'GCC', china_warehouse_contact: '', ghana_office_address: '12 Airport City, Accra',
     },
     warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'GUA-01', city: 'Guangzhou', address: 'Baiyun District', is_active: true }],
+    invites: [{ id: 1, url: 'https://track.example.com/join/1', expired: false, remaining: '23 hours' }],
     inviteUrl: 'https://track.example.com/join/1',
     paystack: { enabled: false, mode: 'disabled', connected: false, subaccount_code: null, bank_name: null, account_name: null, account_last4: null, connected_at: null },
 });

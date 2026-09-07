@@ -322,7 +322,7 @@ class CustomerPortalController extends Controller
                 'logo_data' => $customer->company->logo_data,
             ]),
             'packages' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)
-                ->with(['company:id,name', 'batch:id,reference,status,shipping_method,estimated_arrival_at'])
+                ->with(['company:id,name,logo_data', 'batch:id,reference,status,shipping_method,estimated_arrival_at'])
                 ->latest()->limit(12)->get(),
             'loadingSchedules' => LoadingSchedule::withoutGlobalScopes()
                 ->whereIn('company_id', $customers->pluck('company_id'))->where('status', 'published')

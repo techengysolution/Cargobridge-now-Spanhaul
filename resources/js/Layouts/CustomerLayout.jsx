@@ -10,6 +10,14 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
     const [open, setOpen] = useState(false);
     const [toast, setToast] = useState(flash?.success || '');
 
+    // The shipping company this importer is signed in under. When it has
+    // branding, the portal header carries the company logo + name + colour so
+    // the importer recognises their company; otherwise Spanhaul branding stays.
+    const company = customer_portal?.company || null;
+    const brandColor = company?.brand_color || '#2563eb';
+    const companyInitials = company?.name
+        ?.split(' ').map((value) => value[0]).slice(0, 2).join('').toUpperCase() || '';
+
     useEffect(() => {
         if (flash?.success) {
             setToast(flash.success);
@@ -19,9 +27,16 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
     }, [flash?.success]);
 
     return (
-        <div className="customer-portal">
+        <div className="customer-portal" style={{ '--portal-accent': brandColor }}>
             <header className="customer-header">
-                <Logo dark={false} />
+                {company ? (
+                    <div className="customer-header-brand" title={company.name}>
+                        {company.logo_data
+                            ? <img className="customer-header-logo" src={company.logo_data} alt={`${company.name} logo`} />
+                            : <span className="customer-header-logo-fallback" style={{ background: brandColor }}>{companyInitials}</span>}
+                        <span className="customer-header-brand-name">{company.name}</span>
+                    </div>
+                ) : <Logo dark={false} />}
                 <button
                     type="button"
                     className="customer-menu-button"

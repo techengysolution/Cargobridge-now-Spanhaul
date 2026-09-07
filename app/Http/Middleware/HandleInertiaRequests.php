@@ -29,6 +29,13 @@ class HandleInertiaRequests extends Middleware
             'customer_portal' => fn () => $request->attributes->has('customer') ? [
                 'name' => $request->attributes->get('customer')->name,
                 'phone' => $request->attributes->get('customer')->phone,
+                // The company this importer is signed in under, so the portal
+                // can carry the shipping company's branding (logo + colour).
+                'company' => $request->attributes->get('customer')->company ? [
+                    'name' => $request->attributes->get('customer')->company->name,
+                    'brand_color' => $request->attributes->get('customer')->company->brand_color,
+                    'logo_data' => $request->attributes->get('customer')->company->logo_data,
+                ] : null,
             ] : null,
             'rollout' => [
                 'whatsapp_live' => ! config('services.notifications.simulate', true)

@@ -46,7 +46,7 @@ class PwaController extends Controller
 // Version-safe service worker. The page shell is network-first so a deploy never
 // serves stale HTML; only content-hashed assets are cached. Bump SW_VERSION to
 // force the update and clear the previous caches.
-const SW_VERSION = 'spanhaul-v1';
+const SW_VERSION = 'spanhaul-v2';
 const CACHE = SW_VERSION + '-cache';
 const PRECACHE = [ '/', '/offline' ];
 

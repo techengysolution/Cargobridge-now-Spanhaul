@@ -46,7 +46,7 @@ class PwaController extends Controller
 // Version-safe service worker. The page shell is network-first so a deploy never
 // serves stale HTML; only content-hashed assets are cached. Bump SW_VERSION to
 // force the update and clear the previous caches.
-const SW_VERSION = 'spanhaul-v2';
+const SW_VERSION = 'spanhaul-v3';
 const CACHE = SW_VERSION + '-cache';
 const PRECACHE = [ '/', '/offline' ];
 
@@ -60,8 +60,12 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
+    // Delete every versioned cache EXCEPT the one this build uses. Using
+    // `k !== CACHE` (not a "startsWith" test) guarantees the previous build's
+    // cache is purged, so an installed app never keeps serving an old asset
+    // (e.g. a stale app icon) after an update.
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith('spanhaul-v')).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

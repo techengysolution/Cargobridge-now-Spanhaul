@@ -18,7 +18,7 @@ use Illuminate\Console\Command;
  */
 class ApplyPendingUpdate extends Command
 {
-    protected $signature = 'cargobridge:apply-update';
+    protected $signature = 'spanhaul:apply-update';
 
     protected $description = 'Apply a pending website update that was uploaded and extracted but not yet installed.';
 

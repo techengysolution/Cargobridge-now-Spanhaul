@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 
 class SendLoadingScheduleReminders extends Command
 {
-    protected $signature = 'cargobridge:loading-reminders';
+    protected $signature = 'spanhaul:loading-reminders';
     protected $description = 'Send one reminder approximately 24 hours before each cargo cutoff';
 
     public function handle(CustomerNotificationService $notifications): int

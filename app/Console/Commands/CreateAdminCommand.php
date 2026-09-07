@@ -11,8 +11,8 @@ use Illuminate\Validation\Rules\Password;
 
 class CreateAdminCommand extends Command
 {
-    protected $signature = 'cargobridge:create-admin {--company=} {--name=} {--email=}';
-    protected $description = 'Create the first CargoBridge company administrator securely';
+    protected $signature = 'spanhaul:create-admin {--company=} {--name=} {--email=}';
+    protected $description = 'Create the first Spanhaul company administrator securely';
 
     public function handle(): int
     {

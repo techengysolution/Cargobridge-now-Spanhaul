@@ -12,7 +12,7 @@ Artisan::command('inspire', function () {
 //
 // Any uploaded-and-extracted update applies itself on the next tick, so once
 // this cron exists there is no need to open the installer link by hand.
-Schedule::command('cargobridge:apply-update')
+Schedule::command('spanhaul:apply-update')
     ->everyMinute()
     ->withoutOverlapping(5);
 
@@ -22,7 +22,7 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --timeout=30')
     ->everyMinute()
     ->withoutOverlapping(5);
 
-Schedule::command('cargobridge:loading-reminders')
+Schedule::command('spanhaul:loading-reminders')
     ->hourly()
     ->withoutOverlapping(10);
 

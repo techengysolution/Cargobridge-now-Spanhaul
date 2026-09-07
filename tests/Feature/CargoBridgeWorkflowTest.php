@@ -141,7 +141,7 @@ class CargoBridgeWorkflowTest extends TestCase
 
     public function test_apply_update_command_reports_nothing_when_no_update_pending(): void
     {
-        $this->artisan('cargobridge:apply-update')
+        $this->artisan('spanhaul:apply-update')
             ->expectsOutput('No pending update to apply.')
             ->assertExitCode(0);
     }

@@ -18,6 +18,7 @@ use App\Services\SmsGatewayService;
 use App\Services\WhatsAppCloudService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -26,6 +27,13 @@ use Inertia\Response;
 
 class CustomerPortalController extends Controller
 {
+    /**
+     * How long a device stays "trusted" after proving ownership once. Set long
+     * so a returning importer is not asked for an SMS again during normal use;
+     * signing out (or clearing the browser) removes it and re-triggers a code.
+     */
+    private const REMEMBER_MINUTES = 60 * 24 * 365;
+
     /**
      * Hassle-free onboarding: a shipping company shares a per-invite link; an
      * importer opens it, enters name + phone, and is created under THAT
@@ -118,7 +126,7 @@ class CustomerPortalController extends Controller
             $this->customersForPhone($digits)->each(fn ($customer) => $customer->update(['last_login_at' => now()]));
 
             return redirect()->route('customer.dashboard')
-                ->withCookie(cookie('importer_remember', $digits, 60 * 24 * 30))
+                ->withCookie(cookie('importer_remember', $digits, self::REMEMBER_MINUTES))
                 ->with('status', "{$company->name} linked to your account.");
         }
 
@@ -175,18 +183,28 @@ class CustomerPortalController extends Controller
         $digits = (string) ($this->resolveIdentifier($data['phone']) ?? '');
         $customer = $digits !== '' ? $this->customersForPhone($digits)->first() : null;
 
-        // While WhatsApp is not linked, the code is delivered on the next
-        // screen — the app is the channel, so sign-in never depends on Meta.
-        // BUT an on-screen code is visible to anyone who knows the number, so
-        // once the importer has chosen a PIN, the PIN is the only way in and
-        // no code is issued. Codes remain for first-time setup and for the
-        // WhatsApp era.
         $whatsappLive = $this->whatsappIsLive();
         $smsLive = $this->smsIsLive();
         $otpLive = $smsLive || $whatsappLive;
         $hasPin = $this->customersForPhone($digits)->get()->contains(fn ($customer) => filled($customer->pin_hash));
+        $trustedDevice = $digits !== '' && $this->deviceIsTrusted($request, $digits);
 
-        // Always show the same response to avoid revealing whether a phone is registered.
+        // A device that already proved ownership (this browser) never needs a
+        // code again: a returning importer signs in with just their PIN. The
+        // SMS is reserved for first-time setup and for a brand-new device.
+        $request->session()->put('otp_phone', $digits);
+        $request->session()->forget('pin_attempts');
+
+        if ($customer && $trustedDevice && $hasPin) {
+            $request->session()->put('otp_issued', false);
+
+            return redirect()->route('customer.verify')->with('status', 'Enter your PIN on the next screen. Forgot it? Your shipping company can reset it.');
+        }
+
+        // Code is needed: a first-time importer (no PIN yet), or a device that
+        // has not proved itself while a live SMS/WhatsApp channel exists. An
+        // on-screen code is only safe before a PIN exists, so once a PIN exists
+        // a code is issued only over a real channel.
         if ($customer && (! $hasPin || $otpLive)) {
             CustomerAccessCode::where('phone', $digits)->whereNull('used_at')->delete();
             $code = (string) random_int(100000, 999999);
@@ -218,22 +236,25 @@ class CustomerPortalController extends Controller
             if ($channel === 'app' || config('services.customer_portal.preview_code')) {
                 $request->session()->flash('otp_preview', $code);
             }
-        }
-        $request->session()->put('otp_phone', $digits);
-        $request->session()->forget('pin_attempts');
+            $request->session()->put('otp_issued', true);
 
-        return redirect()->route('customer.verify')->with('status', $hasPin && ! $otpLive
-            ? 'Enter your PIN on the next screen. Forgot it? Your shipping company can reset it.'
-            : ($smsLive
+            return redirect()->route('customer.verify')->with('status', $smsLive
                 ? 'If this phone is registered, a six-digit code has been sent by SMS.'
                 : ($whatsappLive
                     ? 'If this phone is registered, a six-digit code has been sent by WhatsApp.'
-                    : 'Your six-digit code is on the next screen — SMS is not linked yet.')));
+                    : 'Your six-digit code is on the next screen — SMS is not linked yet.'));
+        }
+
+        // No code issued: an existing PIN holder on a new device while no live
+        // SMS/WhatsApp channel is available (e.g. test mode). Sign in with PIN.
+        $request->session()->put('otp_issued', false);
+
+        return redirect()->route('customer.verify')->with('status', 'Enter your PIN on the next screen. Forgot it? Your shipping company can reset it.');
     }
 
-    public function verify(): Response
+    public function verify(Request $request): Response
     {
-        $phone = (string) session('otp_phone');
+        $phone = (string) $request->session()->get('otp_phone');
         $branding = null;
         if ($phone) {
             $customer = Customer::withoutGlobalScopes()->with('company')
@@ -251,12 +272,14 @@ class CustomerPortalController extends Controller
         }
 
         $hasPin = $phone ? $this->customersForPhone($phone)->get()->contains(fn ($customer) => filled($customer->pin_hash)) : false;
+        $codeSent = (bool) $request->session()->get('otp_issued', false);
 
         return Inertia::render('Customer/Auth/Verify', [
             'phone' => $phone,
             'status' => session('status'),
             'previewCode' => session('otp_preview'),
             'hasPin' => $hasPin,
+            'codeSent' => $codeSent,
             'branding' => $branding,
         ]);
     }
@@ -274,10 +297,6 @@ class CustomerPortalController extends Controller
             return back()->withErrors(['code' => 'The code is incorrect or expired. Request a new code.']);
         }
         $customers = $this->customersForPhone($phone)->get();
-
-        if ($customers->contains(fn ($customer) => filled($customer->pin_hash)) && ! $this->whatsappIsLive()) {
-            return back()->withErrors(['code' => 'This account signs in with a PIN now. Use your PIN, or ask your shipping company to reset it.']);
-        }
 
         $access->update(['used_at' => now()]);
         $request->session()->regenerate();
@@ -382,6 +401,15 @@ class CustomerPortalController extends Controller
         $data = $request->validate(['pin' => ['required', 'digits_between:4,8']]);
         $phone = (string) $request->session()->get('otp_phone');
 
+        // On a device that has never proven ownership, when a real SMS/WhatsApp
+        // channel is available, a PIN alone must not open the account — the
+        // code proves the device. (In test/simulation mode there is no live
+        // channel, so the PIN remains the way in.)
+        $trustedDevice = $phone !== '' && $this->deviceIsTrusted($request, $phone);
+        if (! $trustedDevice && ($this->smsIsLive() || $this->whatsappIsLive())) {
+            return back()->withErrors(['pin' => 'For your security, confirm a code we sent to your phone before signing in on this device.']);
+        }
+
         if ((int) $request->session()->get('pin_attempts', 0) >= 5) {
             return back()->withErrors(['pin' => 'Too many tries. Ask your shipping company to reset your PIN.']);
         }
@@ -446,9 +474,10 @@ class CustomerPortalController extends Controller
     }
 
     /**
-     * Common end of every successful customer login: remember this device
-     * for 30 days so a returning importer is not asked to sign in again, and
-     * route first-timers through PIN setup.
+     * Common end of every successful customer login: mark this device as
+     * trusted (persistent "remember" cookie) so a returning importer on the
+     * same device is never asked for an SMS again, and route first-timers
+     * through PIN setup. Signing out removes the cookie.
      */
     private function finishCustomerLogin(Request $request, bool $needsPin): RedirectResponse
     {
@@ -458,13 +487,53 @@ class CustomerPortalController extends Controller
             $request->session()->put('customer_needs_pin', true);
 
             return redirect()->route('customer.set-pin')->withCookie(
-                cookie('importer_remember', $phone, 60 * 24 * 30)
+                cookie('importer_remember', $phone, self::REMEMBER_MINUTES)
             );
         }
 
         return redirect()->route('customer.dashboard')->withCookie(
-            cookie('importer_remember', $phone, 60 * 24 * 30)
+            cookie('importer_remember', $phone, self::REMEMBER_MINUTES)
         );
+    }
+
+    /**
+     * Whether this browser has already proved ownership of the account whose
+     * phone digits are being entered. Returning importers on the same device
+     * skip the SMS; a fresh device (no matching cookie) must confirm once.
+     */
+    private function deviceIsTrusted(Request $request, string $digits): bool
+    {
+        if ($digits === '' || ! $request->hasCookie('importer_remember')) {
+            return false;
+        }
+
+        $remembered = $this->rememberPhone((string) $request->cookie('importer_remember'));
+
+        return $remembered !== '' && $remembered === $digits;
+    }
+
+    /**
+     * Pull the phone digits out of the "importer_remember" cookie, tolerating
+     * the raw encrypted value or the pipeline's wrapped form, matching the
+     * interpretation used by EnsureCustomerAuthenticated.
+     */
+    private function rememberPhone(string $value): string
+    {
+        if ($value === '') {
+            return '';
+        }
+
+        try {
+            $decrypted = (string) Crypt::decrypt($value, false);
+        } catch (\Throwable) {
+            $decrypted = $value;
+        }
+
+        if (str_contains($decrypted, '|')) {
+            $decrypted = substr($decrypted, strrpos($decrypted, '|') + 1);
+        }
+
+        return (string) (preg_replace('/\D+/', '', $decrypted) ?? '');
     }
 
     /**
@@ -580,7 +649,7 @@ class CustomerPortalController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
-        $request->session()->forget(['customer_phone_digits', 'customer_id', 'customer_needs_pin', 'otp_phone']);
+        $request->session()->forget(['customer_phone_digits', 'customer_id', 'customer_needs_pin', 'otp_phone', 'otp_issued', 'otp_preview']);
         $request->session()->regenerateToken();
 
         return redirect()->route('customer.login')->withoutCookie('importer_remember');

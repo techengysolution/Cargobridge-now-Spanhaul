@@ -13,18 +13,24 @@ import { useEffect, useRef, useState } from 'react';
 import { SpanhaulLogo, publicRoute } from '@/Components/PublicSite';
 
 /* ════════════════════════════════════════════════════════════════════
-   Customer OTP verification.
+   Customer verification.
+     codeSent  = a one-time code was issued (first-time setup, or a brand-new
+                 device). If true, the code entry is shown; otherwise a
+                 returning importer on a trusted device just enters their PIN.
    Props from App\Http\Controllers\CustomerPortalController@verify:
-     phone, status, previewCode   (previewCode only while the app runs
-     in test mode with CUSTOMER_OTP_PREVIEW=true)
+     phone, status, previewCode, hasPin, codeSent, branding
    ════════════════════════════════════════════════════════════════════ */
 
 const LENGTH = 6;
 const EMPTY = Array(LENGTH).fill('');
 
-export default function Verify({ phone, status, previewCode, hasPin = false, branding = null }) {
+export default function Verify({ phone, status, previewCode, hasPin = false, codeSent = false, branding = null }) {
     const { post, processing, errors, clearErrors, setData } = useForm({ code: '' });
     const pinForm = useForm({ pin: '' });
+
+    // Show the code form when a code is expected (new device / first setup).
+    // Otherwise a returning importer on a trusted device enters their PIN.
+    const showCode = codeSent || !hasPin;
 
     // Positional slots so a box in the middle can be edited without the
     // remaining digits shifting underneath the user.
@@ -69,7 +75,7 @@ export default function Verify({ phone, status, previewCode, hasPin = false, bra
     return (
         <div className="cb-site cb-auth">
             <Head>
-                <title>{hasPin ? 'Enter your PIN' : 'Verify your phone'}</title>
+                <title>{showCode ? 'Verify your phone' : 'Enter your PIN'}</title>
                 <meta name="robots" content="noindex" />
             </Head>
 
@@ -84,24 +90,24 @@ export default function Verify({ phone, status, previewCode, hasPin = false, bra
                             <strong style={{ color: branding.brand_color || '#fff' }}>{branding.name}</strong>
                         </div>
                     )}
-                    <span className="cb-eyebrow cb-eyebrow-on-dark">{hasPin ? 'PIN protected' : 'One-time verification'}</span>
-                    <h2 className="cb-h2">Enter your <span className="cb-mark">{hasPin ? 'PIN.' : 'code.'}</span></h2>
+                    <span className="cb-eyebrow cb-eyebrow-on-dark">{showCode ? 'One-time verification' : 'PIN protected'}</span>
+                    <h2 className="cb-h2">Enter your <span className="cb-mark">{showCode ? 'code.' : 'PIN.'}</span></h2>
                     <p>
-                        {hasPin
-                            ? <>Use the private PIN you chose for the account
-                               {lastFour ? <> ending in <strong style={{ color: '#fff' }}> {lastFour}</strong></> : ' on file'}.</>
-                            : <>{previewCode ? 'Your six-digit setup code is shown securely on this screen' : 'We sent a six-digit code to your registered WhatsApp number'}.
-                               {' '}It expires after ten minutes.</>}
+                        {showCode
+                            ? <>{previewCode ? 'Your six-digit code is shown securely on this screen' : 'We sent a six-digit code to your registered phone number'}.
+                               {' '}It expires after ten minutes.</>
+                            : <>Use the private PIN you chose for the account
+                               {lastFour ? <> ending in <strong style={{ color: '#fff' }}> {lastFour}</strong></> : ' on file'}.</>}
                     </p>
 
                     <ul className="cb-auth-points">
-                        <li><ShieldCheck size={17} /> {hasPin ? 'Your PIN is stored as a secure hash.' : 'Your code is single-use and stored hashed.'}</li>
+                        <li><ShieldCheck size={17} /> {showCode ? 'Your code is single-use and stored hashed.' : 'Your PIN is stored as a secure hash.'}</li>
                         <li><Clock3 size={17} /> Five wrong attempts restart the secure sign-in flow.</li>
                         <li><Check size={17} /> Nothing about your cargo is revealed by this page.</li>
                     </ul>
                 </div>
 
-                {!hasPin && (
+                {showCode && (
                     <div className="cb-wa-mock" aria-hidden="true">
                         <div className="cb-wa-mock-head">
                             <span className="dot"><MessageCircle size={14} /></span>
@@ -109,7 +115,7 @@ export default function Verify({ phone, status, previewCode, hasPin = false, bra
                         </div>
                         <p>Your one-time sign-in code</p>
                         <span className="cb-wa-code">{previewCode || '••••••'}</span>
-                        <time>{previewCode ? 'Securely shown in-app' : 'Sent privately on WhatsApp'}</time>
+                        <time>{previewCode ? 'Securely shown in-app' : 'Sent privately to your phone'}</time>
                     </div>
                 )}
 
@@ -131,13 +137,13 @@ export default function Verify({ phone, status, previewCode, hasPin = false, bra
                 <div className="cb-auth-panel-inner">
                     <div className="cb-auth-head">
                         <span className="cb-eyebrow"><KeyRound size={14} /> Secure sign-in</span>
-                        <h1 className="cb-h2">{hasPin ? 'Enter your PIN' : 'Verify your account'}</h1>
+                        <h1 className="cb-h2">{showCode ? 'Verify your account' : 'Enter your PIN'}</h1>
                         <p>
-                            {hasPin
-                                ? 'Enter your 4–8 digit personal PIN to open your shipments.'
-                                : previewCode
+                            {showCode
+                                ? previewCode
                                     ? 'Type the six-digit setup code shown below.'
-                                    : 'Type the six-digit code sent to your registered WhatsApp number.'}
+                                    : 'Type the six-digit code we sent to your registered phone number.'
+                                : 'Enter your 4–8 digit personal PIN to open your shipments.'}
                         </p>
                     </div>
 
@@ -151,13 +157,13 @@ export default function Verify({ phone, status, previewCode, hasPin = false, bra
                         <div className="cb-alert cb-alert-gold" role="status">
                             <Info size={17} />
                             <span>
-                                <strong>Test mode.</strong> WhatsApp sending is switched off, so your code is
+                                <strong>Test mode.</strong> SMS/WhatsApp sending is switched off, so your code is
                                 shown here instead: <strong>{previewCode}</strong>
                             </span>
                         </div>
                     )}
 
-                    {hasPin && (
+                    {!showCode && (
                         <form onSubmit={event => { event.preventDefault(); pinForm.post(publicRoute('customer.login-pin')); }} className="cb-col" style={{ gap: 18 }} noValidate>
                             <div className="cb-field">
                                 <label className="cb-field-label" htmlFor="customer-pin">Your PIN (4–8 digits)</label>
@@ -187,7 +193,7 @@ export default function Verify({ phone, status, previewCode, hasPin = false, bra
                         </form>
                     )}
 
-                    {!hasPin && (
+                    {showCode && (
                     <form onSubmit={submit} className="cb-col" style={{ gap: 18 }} noValidate>
                         <div className="cb-field">
                             <span className="cb-field-label" id="cb-otp-label">Six-digit code</span>
@@ -250,7 +256,7 @@ export default function Verify({ phone, status, previewCode, hasPin = false, bra
                     </form>
                     )}
 
-                    {!hasPin && (
+                    {showCode && (
                     <div className="cb-auth-alt">
                         <span>Didn’t get the code after a few minutes?</span>
                         <Link className="cb-link" href={publicRoute('customer.login')}>

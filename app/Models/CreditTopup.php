@@ -7,11 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CreditTopup extends Model
 {
-    protected $fillable = ['company_id', 'amount', 'bonus', 'reference', 'recorded_by'];
+    protected $fillable = ['company_id', 'amount', 'bonus', 'is_annual', 'reference', 'recorded_by'];
 
     protected function casts(): array
     {
-        return ['amount' => 'decimal:2', 'bonus' => 'decimal:2'];
+        return ['amount' => 'decimal:2', 'bonus' => 'decimal:2', 'is_annual' => 'boolean'];
     }
 
     public function company(): BelongsTo

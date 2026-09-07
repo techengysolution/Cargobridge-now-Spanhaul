@@ -40,9 +40,11 @@ class ShipmentBatchController extends Controller
             'destination' => ['required', 'string', 'max:255'],
             'estimated_loading_at' => ['nullable', 'date'],
             'estimated_departure_at' => ['nullable', 'date'],
+            'transit_days' => ['nullable', 'integer', 'min:1', 'max:365'],
             'estimated_arrival_at' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:3000'],
         ]);
+        $data = $this->applyTransitDays($data);
         $data += ['company_id' => $companyId, 'created_by' => $request->user()->id, 'status' => 'open_for_assignment'];
         ShipmentBatch::create($data);
 
@@ -95,6 +97,7 @@ class ShipmentBatchController extends Controller
             'destination' => ['required', 'string', 'max:255'],
             'estimated_loading_at' => ['nullable', 'date'],
             'estimated_departure_at' => ['nullable', 'date'],
+            'transit_days' => ['nullable', 'integer', 'min:1', 'max:365'],
             'estimated_arrival_at' => ['nullable', 'date'],
         ]);
 
@@ -114,6 +117,7 @@ class ShipmentBatchController extends Controller
             throw ValidationException::withMessages(['shipping_method' => 'Every selected package must use the shipment’s air or sea method.']);
         }
 
+        $data = $this->applyTransitDays($data);
         $batch = DB::transaction(function () use ($companyId, $data, $packages, $request): ShipmentBatch {
             $batch = ShipmentBatch::create([
                 'company_id' => $companyId,
@@ -124,6 +128,7 @@ class ShipmentBatchController extends Controller
                 'destination' => $data['destination'],
                 'estimated_loading_at' => $data['estimated_loading_at'] ?? null,
                 'estimated_departure_at' => $data['estimated_departure_at'] ?? null,
+                'transit_days' => $data['transit_days'] ?? null,
                 'estimated_arrival_at' => $data['estimated_arrival_at'] ?? null,
                 'status' => 'open_for_assignment',
             ]);
@@ -147,11 +152,12 @@ class ShipmentBatchController extends Controller
             'destination' => ['required', 'string', 'max:255'],
             'estimated_loading_at' => ['nullable', 'date'],
             'estimated_departure_at' => ['nullable', 'date'],
+            'transit_days' => ['nullable', 'integer', 'min:1', 'max:365'],
             'estimated_arrival_at' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:3000'],
         ]);
 
-        $shipmentBatch->update($data);
+        $shipmentBatch->update($this->applyTransitDays($data));
 
         return back()->with('success', 'Shipment updated.');
     }
@@ -250,6 +256,31 @@ class ShipmentBatchController extends Controller
     }
 
     private const BATCH_STATUSES = ShipmentBatch::STATUSES;
+
+    /**
+     * If the admin registered a transit duration (days) and a departure date,
+     * derive the estimated arrival automatically: departure + transit days.
+     * A manually entered arrival date still wins if no departure date is set.
+     */
+    private function applyTransitDays(array $data): array
+    {
+        $days = isset($data['transit_days']) && $data['transit_days'] !== '' && $data['transit_days'] !== null
+            ? (int) $data['transit_days']
+            : null;
+        $departure = isset($data['estimated_departure_at']) && $data['estimated_departure_at'] !== ''
+            ? $data['estimated_departure_at']
+            : null;
+
+        if ($days !== null && $days > 0 && $departure) {
+            try {
+                $data['estimated_arrival_at'] = \Illuminate\Support\Carbon::parse($departure)->addDays($days)->toDateTimeString();
+            } catch (\Throwable) {
+                // Leave whatever arrival was supplied if the departure is invalid.
+            }
+        }
+
+        return $data;
+    }
 
     private function applyBatchStatus(
         ShipmentBatch $shipmentBatch,

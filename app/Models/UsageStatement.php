@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class UsageStatement extends Model
 {
     protected $fillable = [
-        'company_id', 'period_start', 'period_end', 'shipments', 'sms_count', 'whatsapp_count',
+        'company_id', 'period_start', 'period_end', 'shipments', 'packages_count', 'consolidations_count',
+        'sms_count', 'whatsapp_count',
         'shipment_rate', 'sms_rate', 'whatsapp_rate', 'rebate_percent',
         'shipments_amount', 'sms_amount', 'whatsapp_amount', 'total', 'credits_applied',
         'status', 'issued_by',
@@ -19,6 +20,9 @@ class UsageStatement extends Model
         return [
             'period_start' => 'date',
             'period_end' => 'date',
+            'shipments' => 'integer',
+            'packages_count' => 'integer',
+            'consolidations_count' => 'integer',
             'shipment_rate' => 'decimal:2',
             'sms_rate' => 'decimal:2',
             'whatsapp_rate' => 'decimal:2',

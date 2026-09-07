@@ -35,14 +35,14 @@ export default function Index({ batches }) {
         return () => { window.removeEventListener('click', close); window.removeEventListener('keydown', key); };
     }, []);
 
-    const form = useForm({ reference: '', shipping_method: 'air', origin: '', destination: '', estimated_loading_at: '', estimated_departure_at: '', estimated_arrival_at: '', notes: '' });
+    const form = useForm({ reference: '', shipping_method: 'air', origin: '', destination: '', estimated_loading_at: '', estimated_departure_at: '', transit_days: '', estimated_arrival_at: '', notes: '' });
 
     const openEdit = batch => {
         setEditing(batch);
         form.setData({
             reference: batch.reference, shipping_method: batch.shipping_method, origin: batch.origin, destination: batch.destination,
             estimated_loading_at: batch.estimated_loading_at || '', estimated_departure_at: batch.estimated_departure_at || '',
-            estimated_arrival_at: batch.estimated_arrival_at || '', notes: batch.notes || '',
+            transit_days: batch.transit_days ?? '', estimated_arrival_at: batch.estimated_arrival_at || '', notes: batch.notes || '',
         });
         setMenuId(null);
     };
@@ -173,6 +173,13 @@ export default function Index({ batches }) {
 }
 
 function BatchModal({ title, form, onSubmit, onClose, submitLabel }) {
+    const dep = form.data.estimated_departure_at;
+    const days = parseInt(form.data.transit_days, 10);
+    const autoArrival = dep && days > 0 ? new Date(new Date(dep).getTime() + days * 86400000) : null;
+    const arrivalHint = autoArrival
+        ? autoArrival.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })
+        : null;
+
     return (
         <div className="modal-layer">
             <div className="modal-scrim" onClick={onClose} />
@@ -189,7 +196,10 @@ function BatchModal({ title, form, onSubmit, onClose, submitLabel }) {
                         <FormField label="Destination" required><input value={form.data.destination} onChange={e => form.setData('destination', e.target.value)} /></FormField>
                         <FormField label="Est. loading"><input type="datetime-local" value={form.data.estimated_loading_at} onChange={e => form.setData('estimated_loading_at', e.target.value)} /></FormField>
                         <FormField label="Est. departure"><input type="datetime-local" value={form.data.estimated_departure_at} onChange={e => form.setData('estimated_departure_at', e.target.value)} /></FormField>
-                        <FormField label="Est. arrival"><input type="datetime-local" value={form.data.estimated_arrival_at} onChange={e => form.setData('estimated_arrival_at', e.target.value)} /></FormField>
+                        <FormField label="Days in transit"><input type="number" min="1" max="365" inputMode="numeric" value={form.data.transit_days} onChange={e => form.setData('transit_days', e.target.value)} placeholder="e.g. 45" /></FormField>
+                        <FormField label="Est. arrival"><input type="datetime-local" value={form.data.estimated_arrival_at} onChange={e => form.setData('estimated_arrival_at', e.target.value)} />
+                            {arrivalHint && <span style={{ color: '#0b6b52', fontSize: '8.5px', fontWeight: 650, marginTop: 2 }}>Auto-calculated from departure + {days} day(s): {arrivalHint}</span>}
+                        </FormField>
                         <FormField label="Notes" className="span-2"><textarea value={form.data.notes} onChange={e => form.setData('notes', e.target.value)} /></FormField>
                     </div>
                 </div>

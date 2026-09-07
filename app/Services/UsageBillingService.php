@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use App\Models\Company;
+use App\Models\Consolidation;
 use App\Models\CreditTopup;
 use App\Models\Notification;
 use App\Models\UsageStatement;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Usage-based platform billing (v2 pricing): GHS per shipment, per SMS and per
@@ -21,11 +24,58 @@ class UsageBillingService
         return config('billing.currency', 'GHS');
     }
 
+    /**
+     * Billable shipment units inside a period.
+     *
+     * Each confirmed consolidation — several of one importer's packages shipped
+     * as a single chargeable CBM unit — counts as ONE shipment. Packages that
+     * have not joined a confirmed consolidation each count as one. This is the
+     * "consolidate and pay for one, not a hundred" discount on the per-unit
+     * platform fee. A policy on "reduces the usage cost" from Techengy: because
+     * a 100-package group becomes one full package, it is metered as one unit
+     * and sends the importer one update instead of a hundred.
+     */
+    public function billableUnits(Company $company, Carbon $start, Carbon $end): array
+    {
+        // One unit per confirmed consolidation, attributed to the period it was
+        // confirmed (or, failing that, created) within.
+        $consolidations = Consolidation::withoutGlobalScopes()
+            ->where('company_id', $company->id)
+            ->where('status', 'confirmed')
+            ->where(function ($q) use ($start, $end) {
+                $q->whereNotNull('confirmed_at')->whereBetween('confirmed_at', [$start, $end])
+                    ->orWhere(function ($q2) use ($start, $end) {
+                        $q2->whereNull('confirmed_at')->whereBetween('created_at', [$start, $end]);
+                    });
+            })
+            ->count();
+
+        // Individual packages stay billable unless a confirmed consolidation
+        // already accounts for them (that group is counted once above).
+        $packages = $company->packages()
+            ->where(function ($q) {
+                $q->whereNull('consolidation_id')
+                    ->orWhereHas('consolidation', fn ($c) => $c->where('status', '!=', 'confirmed'));
+            })
+            ->whereBetween('created_at', [$start, $end])
+            ->count();
+
+        return [
+            'packages' => $packages,
+            'consolidations' => $consolidations,
+            'total' => $packages + $consolidations,
+        ];
+    }
+
     /** Billable units for a company inside a period. */
     public function usage(Company $company, Carbon $start, Carbon $end): array
     {
+        $units = $this->billableUnits($company, $start, $end);
+
         return [
-            'shipments' => $company->packages()->whereBetween('created_at', [$start, $end])->count(),
+            'shipments' => $units['total'],
+            'packages' => $units['packages'],
+            'consolidations' => $units['consolidations'],
             'sms' => Notification::withoutGlobalScopes()
                 ->where('company_id', $company->id)
                 ->where('channel', 'sms')
@@ -69,6 +119,8 @@ class UsageBillingService
             'period_end' => $end->toDateString(),
             'currency' => $this->currency(),
             'shipments' => $usage['shipments'],
+            'packages_count' => $usage['packages'],
+            'consolidations_count' => $usage['consolidations'],
             'sms_count' => $usage['sms'],
             'whatsapp_count' => $usage['whatsapp'],
             'shipment_rate' => $pricing['rate'],
@@ -97,6 +149,7 @@ class UsageBillingService
             ],
             'current' => $this->estimate($company, $period, now()),
             'creditBalance' => $this->creditBalance($company),
+            'pilot' => app(SmsMessagingGate::class)->pilotInfo($company),
             'statements' => $company->usageStatements()->latest('period_start')->limit(12)->get(),
             'topups' => $company->creditTopups()->latest()->limit(12)->get(),
         ];
@@ -112,11 +165,19 @@ class UsageBillingService
         return round(max(0, $in - $out), 2);
     }
 
-    public function recordTopup(Company $company, float $amount, ?string $reference, ?int $userId): CreditTopup
+    /**
+     * Record prepaid usage credit.
+     *
+     * The "Prepay Bonus" applies only to a full-year prepay: choose the annual
+     * option and we add the configured +% extra credit for free. A regular
+     * one-off top-up earns no bonus.
+     */
+    public function recordTopup(Company $company, float $amount, ?string $reference, ?int $userId, bool $annual = false): CreditTopup
     {
         return $company->creditTopups()->create([
             'amount' => $amount,
-            'bonus' => round($amount * (float) config('billing.topup_bonus', 0.10), 2),
+            'bonus' => $annual ? round($amount * (float) config('billing.topup_bonus', 0.10), 2) : 0.0,
+            'is_annual' => $annual,
             'reference' => $reference,
             'recorded_by' => $userId,
         ]);
@@ -146,5 +207,46 @@ class UsageBillingService
             'status' => $credits >= $estimate['total'] ? 'paid' : 'issued',
             'issued_by' => $userId,
         ]);
+    }
+
+    /**
+     * Backfill the new billing columns on rows created before the feature.
+     *
+     * Idempotent and non-destructive: it never changes a statement's billable
+     * total, amounts, credits or status. Legacy statements were metered with
+     * every package counted individually (consolidation collapse had not been
+     * introduced), so their shipment count is the packages component and the
+     * consolidation component is zero — a truthful split of the same total.
+     * Top-ups predating the annual-only bonus are flagged annual whenever they
+     * carry a recorded bonus, keeping the bonus and the flag in step; the bonus
+     * figure itself is left untouched.
+     *
+     * Returns how many statements and top-ups were updated.
+     */
+    public function backfillLegacyHistory(): array
+    {
+        // Any statement whose breakdown is still 0/0 was created before the
+        // consolidation columns existed. Its shipment total is the legacy
+        // per-package count, so record that as the packages component.
+        $statements = 0;
+        if (Schema::hasColumn('usage_statements', 'packages_count')) {
+            $statements = UsageStatement::query()
+                ->where('packages_count', 0)
+                ->where('consolidations_count', 0)
+                ->update([
+                    'packages_count' => DB::raw('shipments'),
+                    'consolidations_count' => 0,
+                ]);
+        }
+
+        $topups = 0;
+        if (Schema::hasColumn('credit_topups', 'is_annual')) {
+            $topups = CreditTopup::query()
+                ->where('is_annual', false)
+                ->where('bonus', '>', 0)
+                ->update(['is_annual' => true]);
+        }
+
+        return ['statements' => $statements, 'topups' => $topups];
     }
 }

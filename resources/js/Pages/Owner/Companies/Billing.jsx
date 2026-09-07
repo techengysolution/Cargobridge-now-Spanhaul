@@ -73,7 +73,7 @@ export default function Billing({ company, subscription, billingStatus, payments
     const submitClose = () => closeForm.post(route('owner.billing.close', company.id), {
         data: { period_start: `${closeMonth}-01` },
     });
-    const topupForm = useForm({ amount: '', reference: '' });
+    const topupForm = useForm({ amount: '', reference: '', is_annual: false });
 
     return (
         <OwnerLayout>
@@ -117,7 +117,7 @@ export default function Billing({ company, subscription, billingStatus, payments
                     <div className="simple-tools"><button className="btn btn-secondary btn-tiny" type="button" onClick={() => setShowTopup(true)}><Plus size={14} />Record top-up</button></div>
                 </div>
                 <div className="usage-stat-grid">
-                    <div className="usage-stat"><strong>{usage.current.shipments}</strong><p>Shipments this month</p><small>{ghs(usage.current.shipments_amount)} at {ghs(usage.current.shipment_rate)}/unit</small></div>
+                    <div className="usage-stat"><strong>{usage.current.shipments}</strong><p>Billable shipments</p><small>{ghs(usage.current.shipments_amount)} at {ghs(usage.current.shipment_rate)}/unit · {usage.current.packages_count} pkg + {usage.current.consolidations_count} consol.</small></div>
                     <div className="usage-stat"><strong>{usage.current.sms_count}</strong><p>SMS this month</p><small>{ghs(usage.current.sms_amount)}</small></div>
                     <div className="usage-stat"><strong>{usage.current.whatsapp_count}</strong><p>WhatsApp this month</p><small>{ghs(usage.current.whatsapp_amount)}</small></div>
                     <div className="usage-stat total"><strong>{ghs(usage.current.total)}</strong><p>Running total</p><small>Credit balance: {ghs(usage.creditBalance)}</small></div>
@@ -276,7 +276,7 @@ export default function Billing({ company, subscription, billingStatus, payments
                             <div>
                                 <span className="eyebrow">{company.name}</span>
                                 <h2>Record credit top-up</h2>
-                                <p>A +{Math.round((usage.pricing?.topup_bonus || 0.1) * 100)}% bonus is added automatically.</p>
+                                <p>The +{Math.round((usage.pricing?.topup_bonus || 0.1) * 100)}% Prepay Bonus applies only to a full-year prepay.</p>
                             </div>
                             <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setShowTopup(false)}><X size={20} /></button>
                         </div>
@@ -287,6 +287,12 @@ export default function Billing({ company, subscription, billingStatus, payments
                                 </FormField>
                                 <FormField label="Reference" error={topupForm.errors.reference}>
                                     <input value={topupForm.data.reference} onChange={event => topupForm.setData('reference', event.target.value)} placeholder="MoMo / bank ref" />
+                                </FormField>
+                                <FormField label={null} className="span-2">
+                                    <label className="cb-check" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10, color: '#526075', cursor: 'pointer' }}>
+                                        <input type="checkbox" checked={topupForm.data.is_annual} onChange={event => topupForm.setData('is_annual', event.target.checked)} />
+                                        Annual prepay — add the +{Math.round((usage.pricing?.topup_bonus || 0.1) * 100)}% bonus (pay a full year up front)
+                                    </label>
                                 </FormField>
                             </div>
                         </div>

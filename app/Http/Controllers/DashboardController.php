@@ -12,6 +12,40 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
+    /**
+     * Shipments that have left China and are headed to the Ghana receiving
+     * warehouse, with their computed arrival date. Batches arriving within two
+     * days are flagged so the desk prepares to receive them.
+     */
+    private function expectedArrivals(): array
+    {
+        $now = now();
+
+        return ShipmentBatch::withCount('packages')
+            ->whereIn('status', ['departed_china', 'in_transit'])
+            ->whereNotNull('estimated_arrival_at')
+            ->orderBy('estimated_arrival_at')
+            ->get()
+            ->map(function (ShipmentBatch $batch) use ($now): array {
+                $arrival = $batch->estimated_arrival_at;
+                $hours = $arrival ? (int) floor(($arrival->getTimestamp() - $now->getTimestamp()) / 3600) : null;
+
+                return [
+                    'id' => $batch->id,
+                    'reference' => $batch->reference,
+                    'origin' => $batch->origin,
+                    'destination' => $batch->destination,
+                    'method' => $batch->shipping_method,
+                    'status' => $batch->status,
+                    'packages_count' => $batch->packages_count,
+                    'arrival_at' => $arrival?->toDateTimeString(),
+                    'arrival_date' => $arrival?->format('d M Y'),
+                    'days_until' => $hours !== null ? (int) ceil(max(0, $hours) / 24) : null,
+                    'arriving_soon' => $hours !== null && $hours >= 0 && $hours <= 48,
+                ];
+            })->all();
+    }
+
     public function __invoke(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
@@ -52,6 +86,7 @@ class DashboardController extends Controller
             return Inertia::render('Staff/ChinaDashboard', $common);
         }
         if ($user->isGhanaOperationsStaff()) {
+            $common['expectedArrivals'] = $this->expectedArrivals();
             return Inertia::render('Staff/GhanaDashboard', $common);
         }
         return Inertia::render('Dashboard', $common);

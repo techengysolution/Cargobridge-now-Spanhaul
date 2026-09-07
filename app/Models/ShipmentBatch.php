@@ -27,11 +27,11 @@ class ShipmentBatch extends Model
 
     use BelongsToCompany, HasFactory;
 
-    protected $fillable = ['company_id', 'reference', 'shipping_method', 'origin', 'destination', 'status', 'estimated_loading_at', 'actual_loading_at', 'estimated_departure_at', 'actual_departure_at', 'estimated_arrival_at', 'actual_arrival_at', 'flight_reference', 'vessel_reference', 'container_reference', 'notes', 'created_by'];
+    protected $fillable = ['company_id', 'reference', 'shipping_method', 'origin', 'destination', 'status', 'estimated_loading_at', 'actual_loading_at', 'estimated_departure_at', 'actual_departure_at', 'estimated_arrival_at', 'actual_arrival_at', 'transit_days', 'flight_reference', 'vessel_reference', 'container_reference', 'notes', 'created_by'];
 
     protected function casts(): array
     {
-        return ['estimated_loading_at' => 'datetime', 'actual_loading_at' => 'datetime', 'estimated_departure_at' => 'datetime', 'actual_departure_at' => 'datetime', 'estimated_arrival_at' => 'datetime', 'actual_arrival_at' => 'datetime'];
+        return ['estimated_loading_at' => 'datetime', 'actual_loading_at' => 'datetime', 'estimated_departure_at' => 'datetime', 'actual_departure_at' => 'datetime', 'estimated_arrival_at' => 'datetime', 'actual_arrival_at' => 'datetime', 'transit_days' => 'integer'];
     }
 
     public function company(): BelongsTo { return $this->belongsTo(Company::class); }

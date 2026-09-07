@@ -243,12 +243,23 @@ class PackageWorkflowService
                 && app(SmsGatewayService::class)->configured()) {
                 $channel = 'sms'; // Owner policy: SMS takes priority over WhatsApp while Meta is not connected.
             }
+
+            // Free-pilot SMS cap: once the allowance is used up and the company
+            // is not upgraded, the update is delivered in-app instead of sent.
+            if ($channel === 'sms' && $customer->company && ! app(SmsMessagingGate::class)->allowed($customer->company)) {
+                $channel = 'app';
+            }
+
             $recipient = match ($channel) {
                 'email' => $customer->email,
                 'sms' => $customer->phone ?: $customer->whatsapp_number,
+                // In-app messages are delivered to the customer's own account, so
+                // they still need a stable non-null recipient even though no
+                // external handset/email is addressed.
+                'app' => $customer->email ?: ('customer:'.$customer->id),
                 default => $customer->whatsapp_number ?: $customer->phone,
             };
-            if (! $recipient) {
+            if ($channel !== 'app' && ! $recipient) {
                 continue;
             }
 
@@ -267,10 +278,10 @@ class PackageWorkflowService
                     'rendered_message' => $message,
                     'template_name' => $channel === 'whatsapp' ? config('services.whatsapp.templates.shipment_update', 'shipment_update') : null,
                     'template_data' => $channel === 'whatsapp' ? ['parameters' => [$message]] : null,
-                    'delivery_status' => $simulation ? 'delivered' : 'queued',
-                    'attempt_count' => $simulation ? 1 : 0,
-                    'sent_at' => $simulation ? now() : null,
-                    'delivered_at' => $simulation ? now() : null,
+                    'delivery_status' => ($simulation || $channel === 'app') ? 'delivered' : 'queued',
+                    'attempt_count' => ($simulation && $channel !== 'app') ? 1 : 0,
+                    'sent_at' => ($simulation || $channel === 'app') ? now() : null,
+                    'delivered_at' => ($simulation || $channel === 'app') ? now() : null,
                 ]
             );
             if ($notification->wasRecentlyCreated && ! $simulation && in_array($channel, ['whatsapp', 'sms'], true)) {

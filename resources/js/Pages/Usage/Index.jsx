@@ -9,7 +9,7 @@ import { PageHeading, StatusBadge } from '@/Components/ProductUI';
  * statements and prepaid credit. Issuing and top-ups happen in the control portal.
  */
 export default function Index({ company, usage }) {
-    const { pricing, current, creditBalance, statements, topups } = usage;
+    const { pricing, current, creditBalance, statements, topups, pilot } = usage;
     const money = v => `${current.currency} ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const tiers = Object.entries(pricing.rebates || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
     const nextTier = tiers.find(([threshold]) => Number(threshold) > current.shipments);
@@ -19,15 +19,36 @@ export default function Index({ company, usage }) {
         <PageHeading eyebrow="Platform billing" title="Usage & billing"
             description={`Live platform usage for ${company.name} — the same counts and unit prices Techengy bills on. Nothing here is estimated by hand.`} />
 
+        {pilot && (
+            pilot.upgraded
+                ? <div className="usage-note green"><strong>Paid plan.</strong> SMS messaging is active and uncapped.</div>
+                : pilot.app_only
+                    ? <div className="usage-note amber"><strong>Free pilot used up.</strong> Updates are now delivered inside the app only. SMS resumes automatically once this account is upgraded to a paid plan.</div>
+                    : <div className="usage-note"><strong>Free pilot.</strong> {pilot.used} of {pilot.free_limit} free SMS used. After {pilot.remaining} more (or when your pilot ends on {pilot.window_ends}), updates switch to the app only — until you upgrade to a paid plan.</div>
+        )}
+
         <div className="usage-stat-grid">
-            <div className="usage-stat"><span className="usage-icon"><Package size={19} /></span><strong>{current.shipments}</strong><p>Shipments this month</p><small>{money(current.shipments_amount)} at {money(current.shipment_rate)}/shipment</small></div>
+            <div className="usage-stat"><span className="usage-icon"><Package size={19} /></span><strong>{current.shipments}</strong><p>Billable shipments</p><small>{money(current.shipments_amount)} at {money(current.shipment_rate)}/unit</small></div>
             <div className="usage-stat"><span className="usage-icon"><Smartphone size={19} /></span><strong>{current.sms_count}</strong><p>SMS sent</p><small>{money(current.sms_amount)} at {money(current.sms_rate)}/SMS</small></div>
             <div className="usage-stat"><span className="usage-icon"><MessageCircle size={19} /></span><strong>{current.whatsapp_count}</strong><p>WhatsApp sent</p><small>{money(current.whatsapp_amount)} at {money(current.whatsapp_rate)}/message</small></div>
             <div className="usage-stat total"><span className="usage-icon"><WalletCards size={19} /></span><strong>{money(current.total)}</strong><p>Running total this month</p><small>Credit balance: {money(creditBalance)}</small></div>
         </div>
 
+        <div className="usage-note">
+            Billable shipments this month: {current.packages_count} package(s) + {current.consolidations_count} consolidation(s) = <strong>{current.shipments}</strong>. A consolidation groups several packages of one importer into a single unit, so it is metered and reported as one — not a hundred.
+        </div>
         {current.rebate_percent > 0 && <p className="usage-note green">Volume rebate active this month: −{current.rebate_percent}% on the shipment unit.</p>}
         {nextTier && <p className="usage-note">Next rebate at {Number(nextTier[0]).toLocaleString()} shipments/month — {Number(nextTier[0]) - current.shipments} to go.</p>}
+
+        <section className="panel">
+            <div className="panel-head border-head"><div><h2>How they stack</h2><p>The volume rebate and the prepay bonus combine — there is no hidden catch.</p></div></div>
+            <div className="usage-price-list">
+                <div><strong>{money(current.shipment_rate)}</strong><span>per shipment at {current.shipments.toLocaleString()}/month</span></div>
+                <div><strong>+{Math.round((pricing.topup_bonus || 0) * 100)}%</strong><span>extra credit on an annual prepay</span></div>
+                <div><strong>Both</strong><span>apply together — a big volume tier lowers every unit, then an annual prepay adds +{Math.round((pricing.topup_bonus || 0) * 100)}% credit for the whole year. No hidden catches.</span></div>
+            </div>
+            {tiers.map(([threshold, rate]) => <p key={threshold} className="usage-note">Move {Number(threshold).toLocaleString()}+ shipments/month and the unit drops to {money(rate)}.</p>)}
+        </section>
 
         <section className="panel">
             <div className="panel-head border-head"><div><h2>Statements</h2><p>Issued monthly by the platform operator; credits are applied automatically at issue time.</p></div></div>
@@ -48,14 +69,17 @@ export default function Index({ company, usage }) {
         </section>
 
         <section className="panel">
-            <div className="panel-head border-head"><div><h2>Credit top-ups</h2><p>Prepaid usage credit, with the +{Math.round((pricing.topup_bonus || 0) * 100)}% bonus added on recording.</p></div></div>
+            <div className="panel-head border-head"><div><h2>Credit top-ups</h2><p>Prepaid usage credit. The +{Math.round((pricing.topup_bonus || 0) * 100)}% Prepay Bonus is added only when you record a full-year prepay.</p></div></div>
             <div className="table-wrap">
                 <table className="data-table">
-                    <thead><tr><th>Date</th><th>Amount</th><th>Bonus</th><th>Reference</th></tr></thead>
+                    <thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Bonus</th><th>Reference</th></tr></thead>
                     <tbody>
                         {topups.map(t => <tr key={t.id}>
                             <td>{new Date(t.created_at).toLocaleDateString()}</td>
-                            <td>{money(t.amount)}</td><td>{money(t.bonus)}</td><td>{t.reference || '—'}</td>
+                            <td>{t.is_annual ? <strong>Annual prepay</strong> : 'Top-up'}</td>
+                            <td>{money(t.amount)}</td>
+                            <td>{t.bonus > 0 ? money(t.bonus) : '—'}</td>
+                            <td>{t.reference || '—'}</td>
                         </tr>)}
                     </tbody>
                 </table>
@@ -66,7 +90,7 @@ export default function Index({ company, usage }) {
         <section className="panel">
             <div className="panel-head border-head"><div><h2>Published unit prices</h2><p>What each billable unit costs; rebates apply automatically by monthly shipment volume.</p></div></div>
             <div className="usage-price-list">
-                <div><strong>{money(pricing.units.shipment)}</strong><span>per shipment (any size)</span></div>
+                <div><strong>{money(pricing.units.shipment)}</strong><span>per billable shipment (a consolidation counts as one unit)</span></div>
                 <div><strong>{money(pricing.units.sms)}</strong><span>per SMS (updates + OTP)</span></div>
                 <div><strong>{money(pricing.units.whatsapp)}</strong><span>per WhatsApp message</span></div>
                 {tiers.map(([threshold, rate]) => <div key={threshold}><strong>{money(rate)}</strong><span>per shipment at {Number(threshold).toLocaleString()}/month</span></div>)}

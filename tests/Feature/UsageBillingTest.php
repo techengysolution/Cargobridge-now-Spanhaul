@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Company;
+use App\Models\Consolidation;
+use App\Models\CreditTopup;
 use App\Models\Customer;
 use App\Models\Notification;
 use App\Models\Package;
+use App\Models\UsageStatement;
 use App\Models\User;
 use App\Services\UsageBillingService;
 use Database\Seeders\DatabaseSeeder;
@@ -104,8 +107,8 @@ class UsageBillingTest extends TestCase
         $this->makeUsage($company);
         $service = app(UsageBillingService::class);
 
-        $service->recordTopup($company, 100, 'momo-ref-1', $this->owner->id);
-        $this->assertSame(110.0, $service->creditBalance($company), 'top-up must carry the +10% bonus');
+        $service->recordTopup($company, 100, 'momo-ref-1', $this->owner->id, true);
+        $this->assertSame(110.0, $service->creditBalance($company), 'an annual prepay must carry the +10% bonus');
 
         $statement = $service->closePeriod($company, now()->startOfMonth(), $this->owner->id);
         $this->assertSame(3.4, (float) $statement->total);
@@ -153,7 +156,7 @@ class UsageBillingTest extends TestCase
         $this->makeUsage($company);
 
         $this->actingAs($this->owner)
-            ->post(route('owner.billing.topups.store', $company), ['amount' => 50, 'reference' => 'bank-1'])
+            ->post(route('owner.billing.topups.store', $company), ['amount' => 50, 'reference' => 'bank-1', 'is_annual' => true])
             ->assertSessionHas('success');
         $this->assertSame(55.0, app(UsageBillingService::class)->creditBalance($company));
 
@@ -166,5 +169,177 @@ class UsageBillingTest extends TestCase
         $this->actingAs($this->admin)
             ->post(route('owner.billing.close', $company), ['period_start' => now()->startOfMonth()->toDateString()])
             ->assertForbidden();
+    }
+
+    public function test_annual_prepay_earns_the_bonus_but_a_one_off_does_not(): void
+    {
+        $company = $this->admin->company;
+        $service = app(UsageBillingService::class);
+
+        $service->recordTopup($company, 100, 'annual-1', $this->owner->id, true);
+        $this->assertSame(110.0, $service->creditBalance($company), 'annual prepay must carry +10%');
+
+        $service->recordTopup($company, 100, 'onoff-1', $this->owner->id, false);
+        $this->assertSame(210.0, $service->creditBalance($company), 'a one-off top-up must earn no bonus');
+
+        $oneOff = $company->creditTopups()->where('reference', 'onoff-1')->firstOrFail();
+        $this->assertFalse($oneOff->is_annual);
+        $this->assertSame(0.0, (float) $oneOff->bonus);
+
+        $annual = $company->creditTopups()->where('reference', 'annual-1')->firstOrFail();
+        $this->assertTrue($annual->is_annual);
+        $this->assertSame(10.0, (float) $annual->bonus);
+    }
+
+    private function makePackages(Company $company, Customer $customer, int $n): array
+    {
+        $packages = [];
+        for ($i = 1; $i <= $n; $i++) {
+            $packages[] = Package::create([
+                'company_id' => $company->id,
+                'customer_id' => $customer->id,
+                'internal_package_id' => "CGH-CON-{$customer->id}-{$i}",
+                'courier_tracking_number' => "CON{$customer->id}-{$i}CN",
+                'secure_token' => Str::random(24),
+                'shipping_method' => 'air',
+                'current_status' => 'received_verified_china',
+            ]);
+        }
+
+        return $packages;
+    }
+
+    private function makeConsolidation(Company $company, Customer $customer, array $packages, string $status): Consolidation
+    {
+        $consolidation = Consolidation::create([
+            'company_id' => $company->id,
+            'customer_id' => $customer->id,
+            'reference' => 'CONS-'.Str::random(5),
+            'total_cbm' => 0,
+            'status' => $status,
+            'confirmed_at' => $status === 'confirmed' ? now() : null,
+            'created_by' => $this->admin->id,
+        ]);
+
+        Package::whereIn('id', collect($packages)->pluck('id'))
+            ->update(['consolidation_id' => $consolidation->id]);
+
+        return $consolidation;
+    }
+
+    public function test_billable_units_count_each_confirmed_consolidation_as_one(): void
+    {
+        $company = $this->admin->company;
+        $customer = Customer::withoutGlobalScopes()->where('company_id', $company->id)->firstOrFail();
+        $service = app(UsageBillingService::class);
+        Package::where('company_id', $company->id)->delete();
+        Consolidation::where('company_id', $company->id)->delete();
+
+        // 100 packages of one importer confirmed into a single consolidation.
+        $this->makeConsolidation($company, $customer, $this->makePackages($company, $customer, 100), 'confirmed');
+
+        $units = $service->billableUnits($company, now()->startOfMonth(), now());
+        $this->assertSame(0, $units['packages'], 'all 100 packages are inside a confirmed group');
+        $this->assertSame(1, $units['consolidations']);
+        $this->assertSame(1, $units['total'], 'one confirmed consolidation must meter as ONE unit');
+        $this->assertSame(1, $service->estimate($company, now()->startOfMonth(), now())['shipments']);
+    }
+
+    public function test_a_draft_consolidation_still_counts_its_packages_individually(): void
+    {
+        $company = $this->admin->company;
+        $customer = Customer::withoutGlobalScopes()->where('company_id', $company->id)->firstOrFail();
+        $service = app(UsageBillingService::class);
+        Package::where('company_id', $company->id)->delete();
+        Consolidation::where('company_id', $company->id)->delete();
+
+        $this->makeConsolidation($company, $customer, $this->makePackages($company, $customer, 5), 'draft');
+
+        $units = $service->billableUnits($company, now()->startOfMonth(), now());
+        $this->assertSame(5, $units['packages'], 'a draft group is not yet a single billable unit');
+        $this->assertSame(0, $units['consolidations']);
+    }
+
+    public function test_the_rebate_applies_to_billable_units_after_consolidation(): void
+    {
+        $company = $this->admin->company;
+        $customer = Customer::withoutGlobalScopes()->where('company_id', $company->id)->firstOrFail();
+        $service = app(UsageBillingService::class);
+        Package::where('company_id', $company->id)->delete();
+        Consolidation::where('company_id', $company->id)->delete();
+
+        // 2,000 packages confirmed into one group meter as a SINGLE unit, so
+        // they do not reach the 2,000-tier rebate. The unit count drives the
+        // tier, and mixing in many packages keeps the bill to one unit.
+        $this->makeConsolidation($company, $customer, $this->makePackages($company, $customer, 2000), 'confirmed');
+
+        $units = $service->billableUnits($company, now()->startOfMonth(), now());
+        $this->assertSame(1, $units['total'], '2,000 packages collapsed to one confirmed consolidation');
+        $this->assertSame(1.0, $service->shipmentPricing($units['total'])['rate'],
+            'one unit does not reach the 2,000 tier even though 2,000 packages moved');
+
+        // The tier itself still exists — it is just reached in units, not packages.
+        $this->assertSame(0.75, $service->shipmentPricing(2000)['rate']);
+    }
+
+    public function test_backfill_legacy_breakdown_is_non_destructive_and_idempotent(): void
+    {
+        $company = $this->admin->company;
+        $service = app(UsageBillingService::class);
+
+        // A statement issued before the feature: shipment count is the raw
+        // per-package total, and the new breakdown columns are still 0/0.
+        $statement = UsageStatement::create([
+            'company_id' => $company->id,
+            'period_start' => now()->startOfMonth()->subMonths(2)->toDateString(),
+            'period_end' => now()->startOfMonth()->subMonths(2)->endOfMonth()->toDateString(),
+            'shipments' => 120,
+            'packages_count' => 0,
+            'consolidations_count' => 0,
+            'sms_count' => 30,
+            'whatsapp_count' => 10,
+            'shipment_rate' => 1.00,
+            'sms_rate' => 0.10,
+            'whatsapp_rate' => 0.20,
+            'shipments_amount' => 120.00,
+            'sms_amount' => 3.00,
+            'whatsapp_amount' => 2.00,
+            'total' => 125.00,
+            'credits_applied' => 125.00,
+            'status' => 'paid',
+            'issued_by' => $this->owner->id,
+        ]);
+
+        // A top-up that earned a bonus under the old "every top-up" rule, and a
+        // plain one that earned nothing.
+        $bonused = CreditTopup::create([
+            'company_id' => $company->id, 'amount' => 100, 'bonus' => 10, 'is_annual' => false, 'reference' => 'legacy-annual',
+        ]);
+        $plain = CreditTopup::create([
+            'company_id' => $company->id, 'amount' => 100, 'bonus' => 0, 'is_annual' => false, 'reference' => 'legacy-plain',
+        ]);
+
+        $result = $service->backfillLegacyHistory();
+
+        $this->assertSame(1, $result['statements']);
+        $this->assertSame(1, $result['topups'], 'only the bonused top-up is flagged annual; the plain one is untouched');
+
+        // The breakdown now splits the untouched total truthfully.
+        $fresh = $statement->fresh();
+        $this->assertSame(120, $fresh->packages_count, 'legacy shipment total becomes the packages component');
+        $this->assertSame(0, $fresh->consolidations_count);
+        $this->assertSame((float) 120, (float) $fresh->shipments, 'the billable total is never changed');
+        $this->assertSame((float) 125.00, (float) $fresh->total, 'the total is never changed');
+        $this->assertSame((float) 125.00, (float) $fresh->credits_applied, 'credits applied is never changed');
+        $this->assertSame('paid', $fresh->status, 'the status is never changed');
+
+        // The bonus figure is left intact; only the annual flag is inferred.
+        $this->assertSame((float) 10.00, (float) $bonused->fresh()->bonus);
+        $this->assertTrue($bonused->fresh()->is_annual, 'a bonused top-up is flagged as the annual prepay it represents');
+        $this->assertFalse($plain->fresh()->is_annual, 'an unbonsued top-up is not flagged annual');
+
+        // Running it again changes nothing (idempotent).
+        $second = $service->backfillLegacyHistory();
+        $this->assertSame(0, $second['statements'] + $second['topups']);
     }
 }

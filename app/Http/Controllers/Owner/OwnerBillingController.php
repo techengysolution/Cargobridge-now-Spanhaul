@@ -81,16 +81,19 @@ class OwnerBillingController extends Controller
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:1', 'max:9999999'],
             'reference' => ['nullable', 'string', 'max:100'],
+            'is_annual' => ['nullable', 'boolean'],
         ]);
 
-        $topup = $this->billing->recordTopup($company, (float) $data['amount'], $data['reference'] ?? null, $request->user()->id);
+        $annual = (bool) ($data['is_annual'] ?? false);
+        $topup = $this->billing->recordTopup($company, (float) $data['amount'], $data['reference'] ?? null, $request->user()->id, $annual);
 
+        $bonusNote = $topup->bonus > 0 ? ' (+'.number_format((float) $topup->bonus, 2).' bonus)' : '';
         $this->activity->record('billing.topup_recorded', $topup,
-            'Recorded usage credit top-up of '.number_format((float) $topup->amount, 2).' '
-            .$this->billing->currency()." (+".number_format((float) $topup->bonus, 2).' bonus) for '.$company->name.'.',
+            'Recorded usage credit '.($annual ? 'annual prepay' : 'top-up').' of '.number_format((float) $topup->amount, 2).' '
+            .$this->billing->currency().$bonusNote.' for '.$company->name.'.',
             companyId: $company->id);
 
-        return back()->with('success', 'Credit top-up recorded.');
+        return back()->with('success', $annual ? 'Annual prepay recorded with the bonus applied.' : 'Credit top-up recorded.');
     }
 
     public function saveSubscription(Request $request, Company $company): RedirectResponse

@@ -14,6 +14,22 @@ class PwaController extends Controller
      */
     public function manifest(): JsonResponse
     {
+        // The owner/control portal gets its own icon set (the Spanhaul "S"
+        // monogram) so its installed app is distinguishable from the customer
+        // tracking portal (which keeps the arrow mark). Everything else — the
+        // public/customer portal and the staff portal — keeps the brand arrow.
+        $icons = $this->isOwnerHost()
+            ? [
+                ['src' => '/images/control-pwa-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/images/control-pwa-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/images/control-pwa-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+            ]
+            : [
+                ['src' => '/images/pwa-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/images/pwa-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/images/pwa-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+            ];
+
         return response()->json([
             'id' => '/',
             'name' => 'Spanhaul',
@@ -27,12 +43,22 @@ class PwaController extends Controller
             'theme_color' => '#0B1728',
             'lang' => 'en',
             'categories' => ['business', 'shopping'],
-            'icons' => [
-                ['src' => '/images/pwa-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => '/images/pwa-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => '/images/pwa-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
-            ],
+            'icons' => $icons,
         ], 200, ['Content-Type' => 'application/manifest+json']);
+    }
+
+    /**
+     * Whether the current request is for the platform-owner (control) portal.
+     * Used to switch the PWA icon set per portal host.
+     */
+    protected function isOwnerHost(): bool
+    {
+        $owner = strtolower((string) config('portals.owner_domain'));
+        if ($owner === '') {
+            return false;
+        }
+
+        return strtolower((string) request()->getHost()) === $owner;
     }
 
     /**

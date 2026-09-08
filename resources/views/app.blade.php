@@ -42,6 +42,12 @@
             $canonical = $seo ? route($routeName) : null;
             $ogBase = 'https://'.config('portals.customer_domain').'/images/';
             $socialImage = $ogBase.($seo['image'] ?? 'spanhaul-og.png');
+
+            // The platform-owner (control) portal uses its own icon set — the
+            // Spanhaul "S" monogram — so its installed app is distinguishable
+            // from the customer tracking portal, which keeps the brand arrow.
+            $ownerHost = strtolower(request()->getHost() ?? '') === strtolower(config('portals.owner_domain') ?? '');
+            $icon = $ownerHost ? 'control-' : '';
         @endphp
         <title inertia>{{ $seo['title'] ?? 'Spanhaul' }}</title>
 
@@ -56,18 +62,18 @@
         <!-- Favicons + iOS home-screen icon. These live under /images/ because the
              deploy poller only syncs public/build, public/fonts and public/images
              into each webroot; the legacy root-level files are kept as fallbacks. -->
-        <link rel="icon" href="/images/favicon.ico" sizes="any">
-        <link rel="icon" type="image/png" href="/images/favicon-48x48.png" sizes="48x48">
-        <link rel="icon" type="image/png" href="/images/favicon-32x32.png" sizes="32x32">
-        <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" sizes="180x180">
+        <link rel="icon" href="/images/{{ $icon }}favicon.ico" sizes="any">
+        <link rel="icon" type="image/png" href="/images/{{ $icon }}favicon-48x48.png" sizes="48x48">
+        <link rel="icon" type="image/png" href="/images/{{ $icon }}favicon-32x32.png" sizes="32x32">
+        <link rel="apple-touch-icon" href="/images/{{ $icon }}apple-touch-icon.png" sizes="180x180">
         <!-- PWA: installable on the home screen (manifest served on every portal host) -->
         <link rel="manifest" href="{{ route('pwa.manifest') }}">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
         <meta name="apple-mobile-web-app-title" content="Spanhaul">
-        <link rel="icon" type="image/png" sizes="192x192" href="/images/pwa-192.png">
-        <link rel="icon" type="image/png" sizes="512x512" href="/images/pwa-512.png">
+        <link rel="icon" type="image/png" sizes="192x192" href="/images/{{ $icon }}pwa-192.png">
+        <link rel="icon" type="image/png" sizes="512x512" href="/images/{{ $icon }}pwa-512.png">
 
         @if ($seo)
             <meta inertia="description" name="description" content="{{ $seo['description'] }}">

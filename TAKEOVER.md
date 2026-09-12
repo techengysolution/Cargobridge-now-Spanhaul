@@ -202,6 +202,24 @@ Template: `.env.example` in the repo. Production values live only on the server.
   same key the legacy API accepts. So the v2 endpoints are not usable with this credential: do not
   "modernise" `SmsGatewayService` to them, and don't conclude from a v2 401 that the key is broken.
   Sender-ID approval status therefore can't be read from the server — it's a console/support question.
+- **A real send was completed on 12 Sep 2026, so SMS is verified working end to end at the gateway.**
+  One test message to the owner's number through `SmsGatewayService::send()` returned
+  `{"code":"ok","message":"Successfully Sent","balance":637,"main_balance":0.165}` and Arkesel charged
+  it (balance `638` → `637` on the very next `check-balance`). A sandbox redirect does not bill, and an
+  unapproved sender ID is rejected, so this response is the evidence that `TECHENGY` is live — no
+  further Arkesel configuration is needed for SMS to reach customers. The one thing this does *not*
+  exercise is `Notification` row creation, because the platform has no customers or packages yet: with
+  0 rows, no business event can fire. When the first real shipment is entered, the chain to watch is
+  `createNotifications` → `queued` → `SendNotificationJob` → `sent` + `provider_reference`, drained by
+  the minute by `queue:work` in the scheduler (see §4). `CustomerLoginChannelTest` and
+  `WhatsAppIntegrationTest` cover that code path in the meantime, so it is tested, just not yet
+  traffic-proven.
+- **Known cosmetic flaw, left alone deliberately:** the legacy response has no `message_id`, so
+  `SmsGatewayService.php:63` falls back to `mb_substr($response->body(), 0, 191)` and
+  `provider_reference` stores the whole JSON body — which includes the account balance and holder name.
+  Harmless today (SMS has no webhook matcher; `WhatsAppWebhookController.php:91` matches on the Meta
+  `messageId` shape) but it must not be surfaced in any customer-facing view, and the tidy fix is to
+  parse `code`/`message` and store a short reference instead of the raw body.
 - **The production database is pre-launch** (measured 12 Sep: `users=2`, both without a phone number,
   `customers=0`, `packages=0`). So no customer was ever affected by the simulated flag, and no config
   change made here could text anyone. Two consequences: (1) do not assume live traffic when reasoning

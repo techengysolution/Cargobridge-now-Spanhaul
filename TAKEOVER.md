@@ -47,6 +47,55 @@ The server only **fetches** (read is enough). Developers **push** (write needed)
 `spanhaul_push_20260905`. All earlier keys and the legacy HTTPS token were
 retired the same day.
 
+**Key + credential audit 10 Sep 2026 (verified, supersedes parts of the above):**
+
+- The poller's read-only setup is confirmed from the server's own worktree config:
+  `sshCommand = ssh -i ~/.ssh/spanhaul_server_20260905 -o IdentitiesOnly=yes`. No server-side
+  change was needed; the 5 Sep rotation genuinely landed.
+- **"the legacy HTTPS token was retired" was not true.** As of 10 Sep the app worktree still
+  carried `[credential] helper = store`, and `~/.git-credentials` on the server was non-empty — a
+  plaintext GitHub credential, readable by anything running as `techengy`. Treat that token as
+  live-until-revoked: revoke it in GitHub (avatar → Settings → Developer settings → Personal
+  access tokens, check Fine-grained *and* classic), delete `~/.git-credentials`, and delete the
+  `helper = store` line from `domains/spanhaul.techengysolutions.com/app/.git/config`. Nothing here
+  needs it: the remote is SSH.
+- Two **write** private keys had accumulated on the web server (`spanhaul_push_20260906`,
+  `spanhaul_push_20260907`), created after the 5 Sep rotation. A repo-wide grep for `git push`,
+  `GIT_SSH_COMMAND`, `IdentityFile` and `spanhaul_push` found no code referencing them — they were
+  reachable only by a shell on the box, which is exactly the risk this section is meant to prevent.
+  Both removed from `~/.ssh/`; their GitHub entries deleted.
+- The GitHub **account** `techengysolution` holds no SSH keys and no GPG keys (checked 10 Sep), so
+  repo access is granted only by deploy keys — no hidden account-level path around them.
+- Standing layout after this audit: read-only `spanhaul-server-20260905` (server, poller) and
+  read-write `spanhaul-push-20260910` (resident developer). Generate nothing new without a reason;
+  the 10 Sep decision was to **reuse** the working read-only key rather than hand-carry a fresh
+  private key through DirectAdmin's file manager.
+- Gates at this commit: `php artisan test` → **293 passed (2133 assertions)**; `node
+  preview/render-check.mjs` → **234/234, 290 links, 0 dead**.
+- **`npm run build` is environment-sensitive, and this is the single biggest trap in the
+  build-and-commit-assets rule.** `tailwind.config.js` scans `./vendor/laravel/framework/src/…
+  /pagination/*.blade.php` and `./storage/framework/views/*.php`, and `.env` feeds
+  `VITE_APP_NAME` into the JS. So the bundle depends on things that are *not* source changes.
+  Measured on 12 Sep, same commit, same Vite:
+  | local state | result |
+  | --- | --- |
+  | no `.env`, no `vendor/`, views cleared | **reproduces the shipped bundle exactly** (`app-afcc4klE.js`, `app-oLURuj5G.css`; 119 stale tracked files deleted, 0 new files, manifest untouched) |
+  | + `vendor/` present | CSS grows 205.91 → 209.08 kB |
+  | + stale compiled views (after `artisan test`) | CSS grows to 221.93 kB |
+  | + a local `.env` | every JS chunk rehashes → the whole asset tree renames (120 new files) |
+  Consequences, in order: build **before** `composer install` and **before** `php artisan test`, or
+  move `vendor/` + `.env` aside and run `php artisan view:clear` first; a rebuild that is not meant
+  to change anything must leave `git status --porcelain public/build` showing **only** `D` lines for
+  the stale extras. Never `git add -A`. The repo intentionally tracks ~239 files under
+  `public/build/assets` while a fresh build emits ~120 — the 119 extras are leftovers from earlier
+  builds, and committing their deletion is the exact accident behind the 2026-09-03 asset outage
+  (the local pre-commit hook blocks it).
+- Sandbox note for anyone working from a restored workspace snapshot: the snapshot drops
+  `public/build` (dir named `build`), `node_modules`, `vendor` state, and **resets file modes** — so
+  `chmod 600` on a moved SSH key and `chmod +x` on a downloaded `composer` phar both need redoing,
+  and `git restore public/build` + `composer reinstall tightenco/ziggy` are the two fixes for the
+  `D public/build…` noise and the resulting 500 in `AuthenticationTest::test_login_screen_can_be_rendered`.
+
 **Onboarding a second developer (collaboration model):**
 1. The owner adds their **GitHub username** as a *Collaborator* (repo
    Settings → Collaborators). They get push access through their own GitHub

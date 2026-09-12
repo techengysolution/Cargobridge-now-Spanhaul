@@ -28,7 +28,19 @@ Stack: **Laravel (PHP 8.4) + Inertia/React + Vite + Tailwind**, queue on the dat
 - **Webroots:** `~/domains/<host>/public_html/` per host; the compiled frontend lives in `public_html/build/` and is swapped atomically by the poller (previous build kept at `public_html/.build-prev`).
 - **Deploy automation:** `~/deploy/auto-deploy.sh`, cron `*/3 * * * *`, log `~/deploy/auto-deploy.log`, state files `~/deploy/.lock`, `~/deploy/.last-bad-commit`.
 - **Server `.env`:** inside the app worktree (`~/domains/spanhaul.techengysolutions.com/app/.env`). Never in git.
-- **SSH keys (this workspace / prior dev):** `~/.ssh/spanhaul_release_20260831` (push key, write) and `~/.ssh/spanhaul_dev_20260902` (dev key installed in DirectAdmin — **do not delete**, owner instruction 3 Sep).
+- **Key inventory is CLOSED (12 Sep 2026). Do not mint new keys.** There are exactly three, and a
+  fourth the owner must never see the private half of:
+  | Key | Where | Access | Purpose |
+  | --- | --- | --- | --- |
+  | `~/.ssh/spanhaul_server_20260905` | server only | repo read-only | what `auto-deploy.sh` fetches with (`app/.git/config`: `core.sshCommand`) |
+  | `spanhaul-push-20260910` | resident developer | repo read/write | the only push path |
+  | `~/.ssh/spanhaul_dev_20260902` | DirectAdmin panel | server login | owner's dev key — **do not delete** |
+  | `spanhaul-ops-20260912` | registered in `~/.ssh/authorized_keys` | server login | the developer's own shell, so the owner is never asked to run commands |
+  GitHub holds exactly two deploy keys: `spanhaul-server-20260905` (read-only) and
+  `spanhaul-push-20260910` (read/write). `spanhaul_push_20260906` and `spanhaul_push_20260907` were
+  found on the server on 12 Sep, referenced by no code, and removed; their GitHub entries
+  (`spanhaul-push-20260905`, `spanhaul-deploy-20260906`) were deleted the same day. Rotate only on
+  compromise or offboarding — never "to be safe" at the start of a session.
 
 ## 3. Access & rotating to a NEW git deploy key
 
@@ -131,7 +143,22 @@ Template: `.env.example` in the repo. Production values live only on the server.
 
 - `SESSION_DOMAIN=.techengysolutions.com` (shared auth cookies across portals).
 - `PORTAL_*_DOMAIN` — the five hosts.
-- `NOTIFICATION_SIMULATION` — **the live switch.** `true` = notifications recorded as simulated; `false` = real delivery. Currently `false` (SMS live since 5 Sep 2026).
+- `NOTIFICATION_SIMULATION` — **the live switch**, read at `config/services.php:39`
+  (`env('NOTIFICATION_SIMULATION', true)` — *absent means simulated*). `true` writes every
+  notification straight to `delivery_status='delivered'` with `sent_at`/`delivered_at` filled in and
+  **never dispatches `SendNotificationJob`** (`CustomerNotificationService.php:297-305`), so the
+  dashboards look healthy while nothing is sent. `false` = real delivery; `provider_reference` is
+  written only by a genuine gateway acceptance (`SendNotificationJob.php:36`), which is the one
+  honest way to tell a real send from a simulated one.
+  **Correction:** this file claimed "currently `false`, SMS live since 5 Sep". Measured on 12 Sep the
+  server had `NOTIFICATION_SIMULATION="true"`, so that claim was wrong; verify with
+  `php84 artisan tinker --execute="echo config('services.notifications.simulate') ? 'SIMULATING' : 'LIVE';"`
+  rather than trusting a doc, and never trust `.env` alone — the cached `bootstrap/cache/config.php`
+  is what the running app uses.
+- `NOTIFICATION_DEFAULT_CHANNELS` — comma list used when a customer has no personal preference
+  (`config/services.php:41`, default `sms`). **Setting it to `sms,app` is what makes in-app
+  notifications appear**; with the default, a customer who never picked channels gets an SMS row only.
+  In-app rows are created and marked delivered regardless of the simulation flag.
 - `SMS_PROVIDER=arkesel`, `ARKESEL_API_KEY` (server-only secret), `SMS_SENDER_ID=TECHENGY`, `CUSTOMER_OTP_PREVIEW=false`.
 - `WHATSAPP_*` — Meta Cloud API creds; **currently empty/unconfigured**; the owner portal has a gated setup page (template approvals + signed webhook + rotation date) before its own go-live.
 - `PAYSTACK_ENABLED=false`, `PAYSTACK_LIVE_APPROVED=false` — importer self-pay stays off until the Paystack account/webhook is verified end-to-end.
@@ -144,6 +171,30 @@ Template: `.env.example` in the repo. Production values live only on the server.
 - **Importer login codes:** `CustomerPortalController@requestCode` — SMS when live, on-screen preview only in app mode, PIN takes over once set. Throttled 5/min.
 - **WhatsApp:** not connected; when the owner completes the Meta setup, customers who prefer WhatsApp get it again (the fallback then stops applying). Template names `cargobridge_login_code`, `shipment_update`, `payment_update` — **never rename** the `cargobridge_*` identifiers (Meta-side dependency).
 - **Email:** rows are created for `email` preference but no mailer is wired — known, deliberate gap.
+- **Free-pilot SMS cap** (`app/Services/SmsMessagingGate.php`): each company gets
+  `billing.pilot.free_sms` (default 50) messages in a one-month window; past that, or past the window,
+  an un-upgraded company's business SMS is **silently re-routed to the `app` channel** rather than
+  failing. Login/OTP codes are exempt from the cap, so sign-in keeps working. When someone reports
+  "no texts", check the pilot allowance before the gateway.
+- **Target state while Arkesel/Meta business verification is pending (owner, 12 Sep: documents still
+  to be presented).** Deliberately *not* "wait for approval, then configure": set
+  `NOTIFICATION_DEFAULT_CHANNELS=sms,app` and `CUSTOMER_OTP_PREVIEW=false` now, and treat the
+  **provider's own sandbox as the gate instead of in-app simulation**. `NOTIFICATION_SIMULATION=false`
+  then exercises the whole pipeline — job dispatch, gateway response, `provider_reference`, status —
+  while Arkesel's test mode keeps the messages off customers' handsets and lands them on the owner's
+  number. When the account leaves sandbox, live delivery starts with **no code or config change at
+  all**. Keep `WHATSAPP_*` empty until Meta approves: the SMS-first fallback at
+  `CustomerNotificationService.php:257-260` already rewrites a `whatsapp` preference to `sms`
+  (`PackageWorkflowService` does the same), so WhatsApp-preferring customers are covered in the
+  meantime. Never rename `cargobridge_login_code` / `shipment_update` / `payment_update`.
+- **Owner-portal go-live switches:** `OwnerWhatsAppController::activate` writes
+  `NOTIFICATION_SIMULATION=false` + `CUSTOMER_OTP_PREVIEW=false` and `::pause` writes `true`, via
+  `EnvironmentSettings::update()`, which rewrites `.env`, chmods it `0600`, deletes
+  `bootstrap/cache/config.php` and calls `config:clear` — so it *clears* rather than re-caches; the
+  poller's next cycle re-caches. `activate` is gated on Meta being configured and
+  `WhatsAppReadiness::launchReady()`, which means **there is no UI path to go live on SMS alone** —
+  that is why the flag was left `true`. Flipping it by hand (or adding an SMS-only toggle) is the
+  fix; do not "solve" it by completing the Meta form with placeholders.
 - Ops one-liners (server, app dir): pause live delivery — `sed -i 's/^NOTIFICATION_SIMULATION=.*/NOTIFICATION_SIMULATION=true/' .env && php84 artisan config:cache`; go live — same with `false`; retry failed sends — `php84 artisan tinker --execute="App\Models\Notification::withoutGlobalScopes()->where('delivery_status','failed')->get()->each(fn(\$n) => App\Jobs\SendNotificationJob::dispatch(\$n->id));"`.
 
 ## 7. Feature map (what exists, where)
@@ -168,7 +219,19 @@ Local toolchain recipe (bare sandbox): PHP 8.4 CLI + `php-mbstring php-xml php-s
 
 Rules: tracking number over system IDs in lists; SMS preferred over WhatsApp; enquiries to `info@techengysolutions.com`; keep the dev SSH key; the site must never go down on a push (hence §4); owner gets one-line-at-a-time instructions.
 
-Open owner actions (5 Sep 2026): Arkesel top-up + confirm with support that test-mode redirect (all SMS landing on the owner's phone) is lifted; cargo `.htaccess` 301 rule; GA4 ID + real testimonials; `/insights` articles; optional port-22 hosting ticket.
+Open owner actions (revised 12 Sep 2026 — these are *owner-console* jobs, not terminal jobs: the
+developer has shell access and should not delegate commands):
+1. Arkesel: business documents, then confirm the sender ID is approved and ask support to lift the
+   test-mode redirect; top up credit (low balance = texts stop with no visible error).
+2. Meta/WhatsApp: business verification + the three template approvals; then complete the owner
+   portal's readiness page and press Activate, which flips the flags itself.
+3. `cargo.` needs nothing — no DNS record since it was retired; `HANDOVER.md` §30 already authorised
+   deleting the subdomain. Its row in §1 above is historical.
+4. Google Drive: make the shared ZIP folder private (it exposed a `.env`; open since 31 Aug). The
+   server still had `[credential] helper = store` + a populated `~/.git-credentials` on 12 Sep —
+   remove both, and only keep the plaintext-token worry bounded by revoking anything unused.
+5. GA4 ID, real testimonials, `/insights` articles — content, awaiting owner.
+6. Port-22 hosting ticket: not needed, port 22 answers and SSH works.
 
 ## 10. First-day checklist for the new developer
 
@@ -177,3 +240,31 @@ Open owner actions (5 Sep 2026): Arkesel top-up + confirm with support that test
 3. Read `deploy/auto-deploy.sh` end to end; on the server `tail` the log and confirm the cycle is green.
 4. Make a trivial commit through the full pipeline (build → push → poller → `/health`) and watch it land; that is the loop you will live in.
 5. Introduce yourself to the owner with one plain-language message; keep every future instruction one line at a time.
+
+---
+
+## 11. Autonomy (owner instruction, 12 Sep 2026)
+
+The owner is the client, not the operator. **Do not send them a list of commands.**
+
+1. Use the developer's own shell (`spanhaul-ops-20260912` in `~/.ssh/authorized_keys`) for `.env`
+   edits, `php84 artisan config:cache`, log reads, DB counts and deploys. `php84` is a login-shell alias;
+   in a non-login shell use `/usr/local/php84/bin/php`.
+2. If you cannot do something, you are missing an *access grant*, not a workflow. Request that grant
+   once, in one message, then do every future step yourself. Revocation is one deleted line in
+   `authorized_keys`.
+3. Secrets never transit chat, docs or git — not `.env` values, not Arkesel/Meta keys, not private
+   key halves. Report a *count* or a *boolean*, never a value. Public keys are fine.
+4. Anything only the owner can click (GitHub UI, Arkesel and Meta consoles, Drive permissions) gets
+   batched into a single numbered ask, one action per line, with expected output and the shape of a
+   common mistake.
+5. Before reporting any change: `npm ci && npm run build` (stage `git add -f public/build` **only** if
+   a real frontend change exists — see the build-reproducibility table in §3), `php artisan test`,
+   `node preview/render-check.mjs`. Stage explicit paths, never `git add -A`. Pushes to `main` go
+   live in about 25 seconds via the poller; watch `deploy start`/`deploy done` and `/up` on all four
+   hosts.
+6. Two workspace hazards that cost time on 12 Sep: a restored snapshot **resets file modes** (`chmod
+   600` any moved private key, `chmod +x` any downloaded `composer`, or ssh says `bad permissions`)
+   and it **strips `.git/config`** (re-run `git remote add origin …`). A stale `vendor/tightenco/ziggy`
+   surfaces as a 500 in `AuthenticationTest::test_login_screen_can_be_rendered` — `composer reinstall
+   tightenco/ziggy`.

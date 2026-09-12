@@ -137,6 +137,21 @@ retired the same day.
 
 **Verify a deploy:** `tail -f ~/deploy/auto-deploy.log` on the server; externally `curl -s https://spanhaul.techengysolutions.com/health` (and the three portals). **Manual fallback:** `cd ~/domains/spanhaul.techengysolutions.com/app && git pull origin main && composer install --no-dev -o && php84 artisan config:cache` (assets come from the repo).
 
+**Crontab is DirectAdmin-managed — never rewrite it from a script.** On 12 Sep an append of the form
+`( crontab -l | grep -v x ; echo "new line" ) | crontab -` **replaced the whole crontab with just the
+new line**, silently deleting `*/3 auto-deploy.sh`, the every-minute `schedule:run` and all three
+backup jobs — i.e. it stopped deploying, stopped queue draining (so no SMS would have gone out), and
+stopped backups, with the site still returning 200 the entire time. Restored from a verbatim capture
+taken minutes earlier. Rules, in order: (1) treat `crontab -l` output as the only safe source and copy
+it into a file by hand; (2) prefer adding scheduled work to `routes/console.php` so the existing
+`schedule:run` line picks it up, rather than a new crontab entry; (3) after any crontab change verify
+the line count, that both `auto-deploy.sh` and `schedule:run` are still present, and that both engines
+actually ticked; (4) the poller logs **nothing** when `origin/main` hasn't moved, so its proof of life
+is `stat -c %y .git/FETCH_HEAD` inside the app worktree, not a fresh log line — absence of a log entry
+is normal, and `~/deploy/.last-bad-commit` existing is not.
+`storage/logs/scheduler.log` timestamps are **UTC** while `ls` shows server-local (-0400): a 4-hour
+skew, so don't chase "future" log entries.
+
 ## 5. Server `.env` — the switches that matter
 
 Template: `.env.example` in the repo. Production values live only on the server. After every edit: `php84 artisan config:cache`.
@@ -174,7 +189,19 @@ Template: `.env.example` in the repo. Production values live only on the server.
   `git log --all -- GITHUB-DEPLOY-KEY.txt` and a scan of tracked `.env*.example` files found no key
   or secret ever committed; the `.gitignore` entry for that filename is preventive, not a record of a
   leak. `.gitignore` now also blocks `.env.bak*` / `.env.pre-*`, since repair scripts had left
-  plaintext `.env` copies inside the worktree (moved to `~/backups/env/`).
+  plaintext `.env` copies inside the worktree (moved to `~/backups/env/`).  Also on 12 Sep: `~/scripts/spanhaul-log-trim.sh` (0700) now exists — it gzips and truncates
+  `scheduler.log` and `auto-deploy.log` past 2 MB, keeping 3 generations, and is safe to run any time
+  (both writers append). It is deliberately **not** on a cron line, per §4 above; run it by hand when
+  the logs get big (they had reached 10.4 MB with 9,489 historical php83-era error lines, which made
+  triage slow but was not an active failure — the last 400 lines were clean and `queue:work` logged
+  `DONE`). Three stale `*.php.bak.<date>` copies of application code were also moved out of the
+  worktree to `~/backups/code-bak-20260912/`; `authorized_keys` was tightened to 0600 (backed up).
+- **Arkesel key is legacy-API only.** `action=check-balance` on `https://sms.arkesel.com/sms/api`
+  returns the credit balance, but every v2 REST call (`/api/v2/sms/balance`, `/api/v2/sms/senderid`)
+  returns `401 {"message":"Missing key"}` under both `apikey:` and `Authorization: Bearer`, with the
+  same key the legacy API accepts. So the v2 endpoints are not usable with this credential: do not
+  "modernise" `SmsGatewayService` to them, and don't conclude from a v2 401 that the key is broken.
+  Sender-ID approval status therefore can't be read from the server — it's a console/support question.
 - **The production database is pre-launch** (measured 12 Sep: `users=2`, both without a phone number,
   `customers=0`, `packages=0`). So no customer was ever affected by the simulated flag, and no config
   change made here could text anyone. Two consequences: (1) do not assume live traffic when reasoning

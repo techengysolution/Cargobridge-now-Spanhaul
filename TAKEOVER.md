@@ -175,6 +175,15 @@ Template: `.env.example` in the repo. Production values live only on the server.
   or secret ever committed; the `.gitignore` entry for that filename is preventive, not a record of a
   leak. `.gitignore` now also blocks `.env.bak*` / `.env.pre-*`, since repair scripts had left
   plaintext `.env` copies inside the worktree (moved to `~/backups/env/`).
+- **The production database is pre-launch** (measured 12 Sep: `users=2`, both without a phone number,
+  `customers=0`, `packages=0`). So no customer was ever affected by the simulated flag, and no config
+  change made here could text anyone. Two consequences: (1) do not assume live traffic when reasoning
+  about incidents — check row counts first; (2) an end-to-end SMS proof needs a number to send to, and
+  none exists in the database, so it is an owner-supplied test rather than something to guess at.
+  `SmsGatewayService::send()` is the single call to exercise (`php84 artisan tinker`), and the provider
+  reference it returns is what writes `delivery_status='sent'` + `provider_reference`. A rejected
+  sender ID or empty credit surfaces as `delivery_status='failed'` with Arkesel's own message in
+  `error_message` — visible in the owner portal, never silent.
 - `SMS_PROVIDER=arkesel`, `ARKESEL_API_KEY` (server-only secret), `SMS_SENDER_ID=TECHENGY`, `CUSTOMER_OTP_PREVIEW=false`.
 - `WHATSAPP_*` — Meta Cloud API creds; **currently empty/unconfigured**; the owner portal has a gated setup page (template approvals + signed webhook + rotation date) before its own go-live.
 - `PAYSTACK_ENABLED=false`, `PAYSTACK_LIVE_APPROVED=false` — importer self-pay stays off until the Paystack account/webhook is verified end-to-end.

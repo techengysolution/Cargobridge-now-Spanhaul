@@ -35,7 +35,7 @@ Stack: **Laravel (PHP 8.4) + Inertia/React + Vite + Tailwind**, queue on the dat
   | `~/.ssh/spanhaul_server_20260905` | server only | repo read-only | what `auto-deploy.sh` fetches with (`app/.git/config`: `core.sshCommand`) |
   | `spanhaul-push-20260910` | resident developer | repo read/write | the only push path |
   | `~/.ssh/spanhaul_dev_20260902` | DirectAdmin panel | server login | owner's dev key — **do not delete** |
-  | `spanhaul-ops-20260912` | registered in `~/.ssh/authorized_keys` | server login | the developer's own shell, so the owner is never asked to run commands |
+  | `spanhaul-ops-20260912` | installed in `~/.ssh/authorized_keys` 12 Sep | server login | the developer's own shell — **verified working**, so no command is ever delegated to the owner |
   GitHub holds exactly two deploy keys: `spanhaul-server-20260905` (read-only) and
   `spanhaul-push-20260910` (read/write). `spanhaul_push_20260906` and `spanhaul_push_20260907` were
   found on the server on 12 Sep, referenced by no code, and removed; their GitHub entries
@@ -159,6 +159,22 @@ Template: `.env.example` in the repo. Production values live only on the server.
   (`config/services.php:41`, default `sms`). **Setting it to `sms,app` is what makes in-app
   notifications appear**; with the default, a customer who never picked channels gets an SMS row only.
   In-app rows are created and marked delivered regardless of the simulation flag.
+- **Cutover executed 12 Sep 2026 by the developer, over SSH, without owner involvement.** `.env` now
+  has `NOTIFICATION_SIMULATION=false` and `NOTIFICATION_DEFAULT_CHANNELS=sms,app`; `config:cache` was
+  re-run and the *effective* values were read back through `artisan tinker` (`simulate=false`,
+  `default_channels=["sms","app"]`, `sms_configured=true`). Pre-change `.env` is preserved at
+  `~/backups/env/.env.pre-sms-cutover-20260912` (0600, outside the app tree) — reverting is one
+  `cp` plus `php84 artisan config:cache`, run by the developer.
+  Two facts measured at the same time, because they overturn what this file used to assert:
+  the `notifications` table held **0 rows**, so nothing was ever fabricated as delivered and no
+  customer missed a message — the "SMS live since 5 Sep" claim was simply never exercised; and the
+  Arkesel key in `.env` **authenticates** (`action=check-balance` → `balance: 638`, legacy endpoint),
+  even though the v2 REST endpoints answer `401 Missing key`, so the app's legacy GET integration is
+  the one that works — do not "modernise" it to v2 headers without testing a send.
+  `git log --all -- GITHUB-DEPLOY-KEY.txt` and a scan of tracked `.env*.example` files found no key
+  or secret ever committed; the `.gitignore` entry for that filename is preventive, not a record of a
+  leak. `.gitignore` now also blocks `.env.bak*` / `.env.pre-*`, since repair scripts had left
+  plaintext `.env` copies inside the worktree (moved to `~/backups/env/`).
 - `SMS_PROVIDER=arkesel`, `ARKESEL_API_KEY` (server-only secret), `SMS_SENDER_ID=TECHENGY`, `CUSTOMER_OTP_PREVIEW=false`.
 - `WHATSAPP_*` — Meta Cloud API creds; **currently empty/unconfigured**; the owner portal has a gated setup page (template approvals + signed webhook + rotation date) before its own go-live.
 - `PAYSTACK_ENABLED=false`, `PAYSTACK_LIVE_APPROVED=false` — importer self-pay stays off until the Paystack account/webhook is verified end-to-end.
@@ -221,8 +237,12 @@ Rules: tracking number over system IDs in lists; SMS preferred over WhatsApp; en
 
 Open owner actions (revised 12 Sep 2026 — these are *owner-console* jobs, not terminal jobs: the
 developer has shell access and should not delegate commands):
-1. Arkesel: business documents, then confirm the sender ID is approved and ask support to lift the
-   test-mode redirect; top up credit (low balance = texts stop with no visible error).
+1. Arkesel: business documents only. Credit is **not** the blocker — `check-balance` reports 638 on
+   12 Sep — and the API key authenticates. What is unverified is whether sender ID `TECHENGY` is
+   approved and whether the account still redirects test traffic to the owner's handset; the first
+   real send settles both, and a rejection lands as `delivery_status='failed'` with the provider
+   message in `error_message`, visible in the owner portal. Nothing needs reconfiguring once the
+   documents clear.
 2. Meta/WhatsApp: business verification + the three template approvals; then complete the owner
    portal's readiness page and press Activate, which flips the flags itself.
 3. `cargo.` needs nothing — no DNS record since it was retired; `HANDOVER.md` §30 already authorised
@@ -247,8 +267,9 @@ developer has shell access and should not delegate commands):
 
 The owner is the client, not the operator. **Do not send them a list of commands.**
 
-1. Use the developer's own shell (`spanhaul-ops-20260912` in `~/.ssh/authorized_keys`) for `.env`
-   edits, `php84 artisan config:cache`, log reads, DB counts and deploys. `php84` is a login-shell alias;
+1. Use the developer's own shell (`spanhaul-ops-20260912` in `~/.ssh/authorized_keys`, proven
+   working 12 Sep) for `.env` edits, `php84 artisan config:cache`, log reads, DB counts, provider
+   balance checks and deploys. The owner is not a terminal. `php84` is a login-shell alias;
    in a non-login shell use `/usr/local/php84/bin/php`.
 2. If you cannot do something, you are missing an *access grant*, not a workflow. Request that grant
    once, in one message, then do every future step yourself. Revocation is one deleted line in

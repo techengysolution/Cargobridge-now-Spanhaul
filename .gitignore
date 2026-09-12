@@ -32,3 +32,7 @@ Thumbs.db
 
 # Archived one-off deployment packages and session screenshots (not part of the app)
 /archive/
+# plaintext .env backups left behind by repair sessions - never commit these, they hold API keys
+.env.bak*
+.env.pre-*
+.env.*.bak

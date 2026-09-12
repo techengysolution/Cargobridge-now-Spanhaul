@@ -363,8 +363,21 @@ Every line below was produced by a command, not carried over from an earlier han
 | Tests | `php artisan test` 293 passed / 2133 assertions; `node preview/render-check.mjs` 234/234, 290 links, 0 dead |
 
 Open, owner-side only: (1) make the shared Google Drive folder private — outstanding since 31 Aug, and
-the only item in this audit that cannot be done from the server; (2) confirm the one test SMS arrived on
-`0549253380`; (3) when Meta approves WhatsApp, complete the readiness page and press Activate;
+the only item in this audit that cannot be done from the server; (2) **resolved 12 Sep — the owner
+confirmed the billed test SMS was physically received** on `0549253380`, so the SMS path is proven from
+config through Arkesel to a handset; (3) when Meta approves WhatsApp, complete the readiness page and
+press Activate;
 (4) the two retired read/write deploy keys (`spanhaul-push-20260905`, `spanhaul-deploy-20260906`)
 should be gone from the GitHub screen — their private halves were deleted from the server, so an
 oversight there is inert but should still be tidied; (5) content: GA4 ID, testimonials, `/insights`.
+
+**Onboarding note for whoever picks this up (owner decision, 12 Sep):** the owner will create real
+companies, customers and packages personally and test with live shipments. **Do not seed demo or
+placeholder data** into production — the board is verified clean (`users=2, companies=1, customers=0,
+packages=0, notifications=0, failed_jobs=0`). What to watch as the first real shipments flow:
+`notifications` rows should read `sent` with a `provider_reference` (not `failed`) — a `failed` row
+carries Arkesel's own reason in `error_message` and is shown in the owner portal; the free pilot cap is
+50 SMS per company per month, after which updates fall back to in-app automatically (`SmsMessagingGate`,
+login codes exempt); customer phone numbers must be Ghana-local (`0XXXXXXXXX`) or valid international,
+since `SmsGatewayService` rewrites a leading `0` to `233`; and after any `.env` edit, `php84 artisan
+config:cache` is what makes it real.

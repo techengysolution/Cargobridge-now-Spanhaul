@@ -343,3 +343,28 @@ The owner is the client, not the operator. **Do not send them a list of commands
    and it **strips `.git/config`** (re-run `git remote add origin …`). A stale `vendor/tightenco/ziggy`
    surfaces as a 500 in `AuthenticationTest::test_login_screen_can_be_rendered` — `composer reinstall
    tightenco/ziggy`.
+
+## 12. Current state at close (measured 12 Sep 2026, 14:03)
+
+Every line below was produced by a command, not carried over from an earlier handover.
+
+| Area | Verified state |
+| --- | --- |
+| Deployed code | app worktree HEAD `ef10dd4` = `origin/main`; last cycle `deploy done ef10dd4`, `webroots synced: 4`, no `.last-bad-commit`, poller `git fetch` fresh at 14:03:03 |
+| Worktree hygiene | 0 tracked files modified, 130 untracked leftovers (prior-session docs and `RELEASE`); stale `*.php.bak.*` copies already moved to `~/backups/code-bak-20260912/` |
+| Live config | `simulate=false`, `default_channels=["sms","app"]`, `sender_id=TECHENGY`, Arkesel key present, `CUSTOMER_OTP_PREVIEW=false`, Paystack `[false,false]`, `APP_ENV=production`, `APP_DEBUG=false`, `.env` at 600 |
+| SMS | Real send accepted and billed by Arkesel: `code: ok / Successfully Sent`, credits `638 → 637`. Sender ID works today; SMS does **not** depend on the owner's outstanding paperwork |
+| In-app | Enabled at config level; no rows can exist yet (0 customers, 0 packages), so it is config-proven and unit-tested, not traffic-proven |
+| WhatsApp | Intentionally unconfigured; SMS-first fallback active; go-live path is the owner portal readiness page + Activate |
+| Health | `/up` 200 on spanhaul, track, staff, control; `/health` 200 on track/staff/control and 302→track on the apex (by design, §1 and §4); `build/manifest.json` 200; TLS valid to 25 Nov 2026 |
+| Legacy host | `cargo.techengysolutions.com` has no DNS record — retired, nothing to fix |
+| Access | `~/.ssh` = `authorized_keys` (600, 3 lines, no duplicates), `known_hosts`, `spanhaul_server_20260905` — no write keys on the server. Crontab 8 lines, poller and scheduler both present |
+| Keys | Repo deploy keys: read-only `spanhaul-server-20260905` (server) and read-write `spanhaul-push-20260910` (resident developer, private half kept in this workspace at `keys/`, along with the `spanhaul-ops-20260912` server login key). Both persist across sessions: **reuse them, do not mint replacements** |
+| Tests | `php artisan test` 293 passed / 2133 assertions; `node preview/render-check.mjs` 234/234, 290 links, 0 dead |
+
+Open, owner-side only: (1) make the shared Google Drive folder private — outstanding since 31 Aug, and
+the only item in this audit that cannot be done from the server; (2) confirm the one test SMS arrived on
+`0549253380`; (3) when Meta approves WhatsApp, complete the readiness page and press Activate;
+(4) the two retired read/write deploy keys (`spanhaul-push-20260905`, `spanhaul-deploy-20260906`)
+should be gone from the GitHub screen — their private halves were deleted from the server, so an
+oversight there is inert but should still be tidied; (5) content: GA4 ID, testimonials, `/insights`.

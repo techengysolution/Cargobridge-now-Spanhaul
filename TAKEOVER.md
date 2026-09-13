@@ -409,3 +409,8 @@ config:cache` is what makes it real.
   impossible with the app's own grants — `ERROR 1044 ... to database 'techengy_cargo_sdrill'`, by
   design. **Part 2 (optional, owner-side):** create a throwaway `spanhaul_drill` database in
   DirectAdmin → MySQL Management; the import, timing and drop can then be done hands-free.
+- **Sales-lead audit item corrected (13 Sep):** the two `sales_enquiries` rows that the audit
+  called "unanswered for 10 days" are both prior-session test records (`"Test"`/Joshua Binka on the
+  owner's handset; `"Delivery test (Spanhaul)"`/`"Website Check"` at `+233000000000`). **Zero real
+  leads are waiting on anyone.** The SLA/auto-ack/alert work in the audit remains worth doing, but as
+  future-proofing, not triage; optionally mark both rows `closed` in the owner portal.

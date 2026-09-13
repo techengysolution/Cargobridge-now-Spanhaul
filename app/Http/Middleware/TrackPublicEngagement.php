@@ -87,8 +87,13 @@ class TrackPublicEngagement
             'utm_medium' => mb_substr((string) $request->query('utm_medium', ''), 0, 100),
             'utm_campaign' => mb_substr((string) $request->query('utm_campaign', ''), 0, 100),
         ];
+        $key['dedupe_hash'] = md5(implode('|', [
+            $key['path'], $key['referrer_host'],
+            $key['utm_source'], $key['utm_medium'], $key['utm_campaign'],
+        ]));
 
-        $row = PageView::where($key)->first();
+        $lookup = ['viewed_on' => $key['viewed_on'], 'dedupe_hash' => $key['dedupe_hash']];
+        $row = PageView::where($lookup)->first();
         if ($row) {
             $row->increment('views');
 
@@ -100,7 +105,7 @@ class TrackPublicEngagement
         } catch (\Illuminate\Database\UniqueConstraintViolationException) {
             // Two concurrent first views of the same key: fold into the row
             // that won the race instead of failing the visitor's request.
-            PageView::where($key)->increment('views');
+            PageView::where($lookup)->increment('views');
         }
     }
 

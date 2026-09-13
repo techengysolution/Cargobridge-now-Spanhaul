@@ -201,10 +201,20 @@ export function PublicFooter({ showStaffLink = false, marketing = false }) {
                     </div>
 
                     <div className="cb-footer-col">
+                        <h4>Resources</h4>
+                        <ul>
+                            <li><Link href={publicRoute('marketing.how-it-works')}>How it works</Link></li>
+                            <li><Link href={publicRoute('marketing.faq')}>Frequently asked questions</Link></li>
+                            <li><Link href={publicRoute('marketing.calculator')}>Shipment sizing &amp; transit estimator</Link></li>
+                            <li><Link href={publicRoute('marketing.schedule')}>Loading &amp; cutoff calendar</Link></li>
+                        </ul>
+                    </div>
+
+                    <div className="cb-footer-col">
                         <h4>Company &amp; trust</h4>
                         <ul>
                             <li><Link href={publicRoute('marketing.about')}>About Spanhaul</Link></li>
-                            <li><Link href={`${publicRoute('marketing.about')}#faq`}>Frequently asked questions</Link></li>
+                            <li><Link href={publicRoute('marketing.faq')}>Frequently asked questions</Link></li>
                             <li><Link href={workflowReviewHref('footer-company-trust')}>Contact sales</Link></li>
                             <li><Link href={publicRoute('marketing.privacy')}>Privacy notice</Link></li>
                             <li><Link href={publicRoute('marketing.terms')}>Terms of service</Link></li>

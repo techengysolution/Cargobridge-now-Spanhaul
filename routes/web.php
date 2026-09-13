@@ -85,12 +85,21 @@ Route::domain($customerDomain)->group(function () {
     Route::get('/pricing', [MarketingController::class, 'pricing'])->name('marketing.pricing');
     Route::get('/contact', [MarketingController::class, 'contact'])->name('marketing.contact');
     Route::post('/contact', [MarketingController::class, 'store'])->middleware('throttle:5,10')->name('marketing.contact.store');
+    // Answer pages, the landed-cost sizing tool and the public cut-off
+    // calendar (audit rows #13–15): server-routed, share the marketing
+    // chrome, and are deliberately content-complete for search intent
+    // ("how does X work", "faq", "china ghana shipping").
+    Route::get('/faq', [MarketingController::class, 'faq'])->name('marketing.faq');
+    Route::get('/how-it-works', [MarketingController::class, 'howItWorks'])->name('marketing.how-it-works');
+    Route::get('/calculator', [MarketingController::class, 'calculator'])->name('marketing.calculator');
+    Route::get('/schedule', [MarketingController::class, 'schedule'])->name('marketing.schedule');
     Route::get('/privacy', fn () => Inertia::render('Legal/Privacy'))->name('marketing.privacy');
     Route::get('/terms', fn () => Inertia::render('Legal/Terms'))->name('marketing.terms');
     Route::get('/sitemap.xml', function () {
         $urls = collect([
             'tracking.home', 'marketing.about', 'marketing.companies',
             'marketing.pricing', 'marketing.contact', 'marketing.privacy', 'marketing.terms',
+            'marketing.faq', 'marketing.how-it-works', 'marketing.calculator', 'marketing.schedule',
         ])->map(fn (string $name) => '  <url><loc>'.e(route($name)).'</loc></url>')->implode("\n");
 
         return response("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{$urls}\n</urlset>\n", 200, [

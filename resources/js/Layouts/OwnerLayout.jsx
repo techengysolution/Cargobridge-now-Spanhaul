@@ -104,7 +104,7 @@ export default function OwnerLayout({ children }) {
                             placeholder="Search companies, staff, customers or packages"
                             aria-label="Search the platform"
                         />
-                        <span className="search-shortcut">⌘ K</span>
+                        {/Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'}
                     </form>
                     <div className="topbar-actions">
                         <span className="owner-global-badge"><Globe2 size={15} />All companies</span>

@@ -67,7 +67,7 @@ const FEATURES = [
     },
     {
         icon: BellRing, tone: 'blue', title: 'One update per event',
-        body: 'Every importer sees a clean in-app update feed. Automatic WhatsApp updates are coming soon after provider approval and live testing.',
+        body: 'Every importer sees a clean in-app update feed and gets an SMS the moment their status changes — WhatsApp joins as a third channel once Meta approves the templates.',
     },
     {
         icon: Users, tone: 'ink', title: 'Personalized shipping identity',

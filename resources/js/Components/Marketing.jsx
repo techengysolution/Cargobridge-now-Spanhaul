@@ -88,14 +88,14 @@ const ROLLOUT_GROUPS = [
         ],
     },
     {
-        tone: 'soon',
+        tone: 'controlled',
         icon: MessageCircle,
-        label: 'Coming soon',
+        label: 'Gated launch',
         title: 'Automatic WhatsApp updates',
         items: [
-            'Held in safe simulation while Meta templates are reviewed',
+            'SMS and the portal already deliver every update to every importer',
+            'WhatsApp layers on top the moment Meta approves the templates',
             'Activated only after an end-to-end production test succeeds',
-            'Portal history remains the dependable source of updates meanwhile',
         ],
     },
 ];

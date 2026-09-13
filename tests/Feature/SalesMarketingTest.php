@@ -275,6 +275,8 @@ class SalesMarketingTest extends TestCase
             ->assertSee(route('marketing.companies'), false)
             ->assertSee(route('marketing.pricing'), false)
             ->assertSee(route('marketing.contact'), false)
-            ->assertSee(route('marketing.privacy'), false);
+            ->assertSee(route('marketing.privacy'), false)
+            ->assertSee(route('marketing.faq'), false)
+            ->assertSee(route('marketing.how-it-works'), false);
     }
 }

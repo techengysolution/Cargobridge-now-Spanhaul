@@ -27,6 +27,51 @@ class MarketingController extends Controller
         return Inertia::render('Sales/Pricing');
     }
 
+    public function faq(): Response
+    {
+        return Inertia::render('Sales/Faq', [
+            'groups' => config('marketing.faq_groups'),
+        ]);
+    }
+
+    public function howItWorks(): Response
+    {
+        return Inertia::render('Sales/HowItWorks');
+    }
+
+    public function calculator(): Response
+    {
+        return Inertia::render('Sales/CostEstimator', [
+            'lanes' => config('marketing.estimator'),
+        ]);
+    }
+
+    public function schedule(): Response
+    {
+        $rows = \App\Models\LoadingSchedule::query()
+            ->whereNotNull('published_at')
+            ->where('cargo_cutoff_at', '>=', now()->subDay())
+            ->orderBy('cargo_cutoff_at')
+            ->limit(12)
+            ->with('company:id,name,brand_color')
+            ->get()
+            ->map(fn ($s) => [
+                'id' => $s->id,
+                'reference' => $s->reference,
+                'method' => $s->shipping_method,
+                'origin' => $s->origin,
+                'destination' => $s->destination,
+                'cutoff_at' => (string) $s->cargo_cutoff_at,
+                'loading_at' => (string) $s->loading_at,
+                'eta' => (string) $s->estimated_arrival_at,
+                'status' => $s->status,
+                'company' => $s->company?->name,
+            ])
+            ->all();
+
+        return Inertia::render('Sales/Schedule', ['schedules' => $rows]);
+    }
+
     public function contact(Request $request): Response
     {
         return Inertia::render('Sales/Contact', [

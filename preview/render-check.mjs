@@ -143,7 +143,7 @@ assert('renders the buyer-specific value proposition', text().includes('spreadsh
 assert('shows all five freight workflow stages', q('.cb-workflow-stage-grid li').length === 5);
 assert('shows all four operating audiences', q('.cb-role-card').length === 4);
 assert('renders the pre-arrival operations checklist', q('.cb-prearrival-grid .cb-check-list li').length === 5);
-assert('separates available, controlled and coming-soon rollout capabilities', q('.cb-rollout-card').length === 3 && text().includes('Controlled activation') && text().includes('Coming soon'));
+assert('separates available and controlled rollout capabilities and never says "coming soon" (13 Sep copy rewrite)', q('.cb-rollout-card').length === 3 && text().includes('Controlled activation') && text().includes('Gated launch') && !text().includes('Coming soon') && !text().includes('Held in safe simulation'));
 assert('renders objection-handling FAQs', q('.cb-faq').length === 6);
 
 console.log('\nSales/Pricing.jsx — tailored pricing page');
@@ -376,7 +376,7 @@ assert('company can manage its own warehouses', q('.data-table').length >= 1 && 
 assert('company invite uses the customer tracking host', [...q('input')].some(input => input.value === 'https://track.example.com/join/1'));
 assert('company can share the public invite on WhatsApp', [...q('a')].some(link => link.textContent.includes('Share on WhatsApp') && link.href.startsWith('https://wa.me/')));
 assert('company settings preview the structured personalized address block', text().includes('Mark: GCC(AMA-ACCRA-001)') && q('.personalized-address-preview pre').length === 1);
-assert('company sees WhatsApp and importer-payment rollout notices', text().includes('Automatic WhatsApp updates are coming soon') && text().includes('send confirmed bills and receive importer payments directly'));
+assert('internal pages no longer pin a rollout banner (13 Sep: audit row 15)', q('.rollout-banner').length === 0 && !text().includes('Automatic WhatsApp updates are coming soon'));
 assert('disabled Paystack cannot expose settlement onboarding controls', text().includes('Paystack onboarding is coming soon') && !text().includes('Verify and connect settlement'));
 
 await renderPage('/resources/js/Pages/Customers/Index.jsx', {
@@ -495,6 +495,8 @@ await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', {
     metrics: { active: 3, ready: 1, completed: 12 },
 });
 assert('customer dashboard still renders', q('.customer-welcome').length === 1);
+assert('customer banner states what already works, not a roadmap (13 Sep copy rewrite)',
+    text().includes('Every update lands here and by SMS') && !text().includes('Automatic WhatsApp updates are coming soon'));
 assert('importer is shown the warehouse address to give their supplier',
     text().includes('Room 402, Baiyun District') && q('.customer-warehouse-row').length === 1);
 assert('importer is shown their complete personalized address and unique carton mark',

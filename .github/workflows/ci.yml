@@ -1,0 +1,50 @@
+name: CI
+
+# The poller on InterServer only deploys what reaches main; the same gates
+# the resident developer must run by hand (php artisan test, render-check,
+# asset build) run here first, so a broken push is loud BEFORE it can ship.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP 8.4 (matches production)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, curl, gd, intl, mbstring, pdo_sqlite, sqlite3, xml, zip
+          coverage: none
+
+      - name: Install PHP dependencies
+        uses: ramsey/composer-install@v3
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install JS dependencies and build assets
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Prepare Laravel
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan config:clear
+
+      - name: Test suite
+        run: php artisan test
+
+      - name: Render check (real page components, 0-dead-links gate)
+        run: node preview/render-check.mjs

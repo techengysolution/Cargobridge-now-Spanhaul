@@ -99,7 +99,9 @@ class SalesMarketingTest extends TestCase
         $this->assertNotNull($enquiry->ip_hash);
         $this->assertSame(64, strlen($enquiry->ip_hash));
         $this->assertStringNotContainsString('127.0.0.1', $enquiry->ip_hash);
-        Mail::assertSent(SalesEnquiryReceived::class, function (SalesEnquiryReceived $mail): bool {
+        // 13 Sep 2026: enquiry mail moved to the queue so the visitor's POST
+        // never waits on SMTP; the fake captures queue() as "queued".
+        Mail::assertQueued(SalesEnquiryReceived::class, function (SalesEnquiryReceived $mail): bool {
             return $mail->hasTo('info@techengysolutions.com')
                 && $mail->hasReplyTo('ama@akwaaba.test', 'Ama Mensah')
                 && str_contains($mail->render(), 'Akwaaba Freight Limited');
@@ -155,7 +157,8 @@ class SalesMarketingTest extends TestCase
         ]))->assertTooManyRequests();
 
         $this->assertDatabaseCount('sales_enquiries', 5);
-        Mail::assertSentCount(5);
+        Mail::assertQueuedCount(10); // five accepted posts x (owner note + lead receipt)
+        Mail::assertNothingSent();
     }
 
     public function test_contact_page_confirms_a_successful_request(): void

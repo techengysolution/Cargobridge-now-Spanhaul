@@ -11,4 +11,5 @@ return [
     'backup_max_age_hours' => (int) env('MONITOR_BACKUP_MAX_AGE_HOURS', 36),
     'certificate_warning_days' => (int) env('MONITOR_CERTIFICATE_WARNING_DAYS', 21),
     'check_certificates' => (bool) env('MONITOR_CHECK_CERTIFICATES', true),
+    'sales_sla_hours' => (int) env('MONITOR_SALES_SLA_HOURS', 2),
 ];

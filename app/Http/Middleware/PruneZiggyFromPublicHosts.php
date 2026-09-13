@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * The customer host doubles as the public marketing surface, and the legacy
+ * hosts mirror it. Those pages must never ship the internal route table to
+ * anonymous browsers: Ziggy's @routes embeds every named route (38 owner.*
+ * endpoints, the webhooks, storage PUTs) in the HTML head of a page that is
+ * public by design.
+ *
+ * Filtering is keyed to the HOST, not the auth state, on purpose: an Inertia
+ * session never re-renders the <head> after login, so a table that changes
+ * mid-session would break the next client-side navigation. On the customer
+ * host the highest-privileged user a request can carry is an authenticated
+ * importer (ConfineToInternalPortals 404s anything else), and importer
+ * screens only ever call customer.*, tracking.*, marketing.*, pwa.* and the
+ * shared auth routes — all of which stay. The staff and owner portals keep
+ * the full table because their post-login sessions legitimately need it.
+ *
+ * Ziggy 2 reads config('ziggy.except') at render time (vendor
+ * tightenco/ziggy/src/Ziggy.php::applyFilters), so setting it here — before
+ * the controller renders — filters every output path: @routes and the
+ * /csp-style route() helper alike, server-side route() calls included by
+ * design of the package.
+ */
+class PruneZiggyFromPublicHosts
+{
+    public const PRUNED_PATTERNS = [
+        'owner.*', 'staff.*', 'webhooks.*', 'storage.*', 'sanctum.*',
+        'company.*', 'team.*', 'consolidations.*', 'packages.*',
+        'schedules.*', 'batches.*', 'customers.*', 'notifications.*',
+        'support.*', 'receive.*', 'usage.*', 'dashboard',
+        'csp.report', 'queue-monitor.*', 'horizon.*',
+    ];
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        if (in_array($request->getHost(), $this->publicHosts(), true)) {
+            config(['ziggy.except' => self::PRUNED_PATTERNS]);
+        }
+
+        return $next($request);
+    }
+
+    /** @return list<string> */
+    private function publicHosts(): array
+    {
+        return array_values(array_filter([
+            config('portals.customer_domain'),
+            config('portals.legacy_domain'),
+            config('portals.old_domain'),
+        ]));
+    }
+}

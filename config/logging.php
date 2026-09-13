@@ -123,6 +123,13 @@ return [
             'handler' => NullHandler::class,
         ],
 
+        'csp' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/csp.log'),
+            'level' => 'info',
+            'days' => 21,
+        ],
+
         'emergency' => [
             'path' => storage_path('logs/laravel.log'),
         ],

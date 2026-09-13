@@ -27,6 +27,7 @@ class SystemMonitor
         $checks[] = $this->queueCheck();
         $checks[] = $this->notificationCheck();
         $checks[] = $this->backupCheck((string) $settings->backup_path);
+        $checks[] = $this->salesSlaCheck();
 
         if (config('monitoring.check_certificates', true)) {
             foreach ((array) config('monitoring.portal_urls') as $label => $url) {
@@ -146,6 +147,34 @@ class SystemMonitor
             return $this->check('Database/site backup', $ok, 'Newest archive is '.(int) floor($ageHours).' hour(s) old');
         } catch (Throwable $exception) {
             return $this->check('Database/site backup', false, $exception->getMessage());
+        }
+    }
+
+    /**
+     * Sales-enquiry SLA: a new enquiry with no first reply recorded for
+     * longer than the configured window is a money-leak, not a nicety, so it
+     * rides the same monitor (and the same alert email) as disk or queues.
+     */
+    private function salesSlaCheck(): array
+    {
+        try {
+            $hours = max(1, (int) config('monitoring.sales_sla_hours', 2));
+            $stale = \App\Models\SalesEnquiry::query()
+                ->where('status', 'new')
+                ->whereNull('contacted_at')
+                ->whereNull('closed_at')
+                ->where('created_at', '<', now()->subHours($hours))
+                ->count();
+
+            return $this->check(
+                'Sales enquiry first reply',
+                $stale === 0,
+                $stale === 0
+                    ? 'No new enquiry has waited longer than '.$hours.' hour(s).'
+                    : $stale.' new enquiry/ies has/have had no first reply for over '.$hours.' hour(s).'
+            );
+        } catch (Throwable $exception) {
+            return $this->check('Sales enquiry first reply', false, $exception->getMessage());
         }
     }
 

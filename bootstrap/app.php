@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AddContentSecurityPolicy;
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\ConfineToInternalPortals;
 use App\Http\Middleware\EnsureCompanyStaff;
@@ -7,6 +8,8 @@ use App\Http\Middleware\EnsureCustomerAuthenticated;
 use App\Http\Middleware\EnsurePlatformOwner;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\PruneZiggyFromPublicHosts;
+use App\Http\Middleware\TrackPublicEngagement;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -25,11 +28,19 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
         $middleware->append(AddSecurityHeaders::class);
+        // Anonymous browsers on the marketing/customer hosts must never see
+        // the internal route table (PruneZiggyFromPublicHosts); the CSP runs
+        // report-only until /csp-report logs prove the policy is right; and
+        // first-party page analytics need the same host list as the pruning,
+        // so all three share one gate by design.
+        $middleware->append(PruneZiggyFromPublicHosts::class);
+        $middleware->append(TrackPublicEngagement::class);
+        $middleware->append(AddContentSecurityPolicy::class);
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
-        $middleware->validateCsrfTokens(except: ['webhooks/whatsapp', 'webhooks/paystack']);
+        $middleware->validateCsrfTokens(except: ['webhooks/whatsapp', 'webhooks/paystack', 'csp-report']);
         // Authentication utility routes are shared by the owner and staff
         // hosts. Keep redirects on the host, scheme and port that initiated
         // the request instead of accidentally sending an owner to the staff

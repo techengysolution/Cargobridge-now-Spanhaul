@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\SalesEnquiryAutoAck;
 use App\Mail\SalesEnquiryReceived;
 use App\Models\SalesEnquiry;
 use Illuminate\Http\RedirectResponse;
@@ -72,6 +73,20 @@ class MarketingController extends Controller
             ? hash_hmac('sha256', $request->ip(), (string) config('app.key'))
             : null;
 
+        // First-touch attribution: when the visitor arrived with ?utm_* but
+        // the form did not carry the values (or not all of them), fall back
+        // to the 30-day readable cookie planted by TrackPublicEngagement.
+        $touch = json_decode((string) $request->cookie(\App\Http\Middleware\TrackPublicEngagement::COOKIE), true) ?: [];
+        foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'landing_page'] as $field) {
+            if (blank($clean[$field] ?? null) && filled($touch[$field] ?? null)) {
+                $value = mb_substr((string) $touch[$field], 0, 500);
+                if ($field === 'landing_page' && ! str_starts_with($value, '/')) {
+                    continue;
+                }
+                $clean[$field] = $value;
+            }
+        }
+
         $enquiry = SalesEnquiry::create($clean);
         $deliveryStatus = [];
 
@@ -81,7 +96,14 @@ class MarketingController extends Controller
                 throw new RuntimeException('The sales-enquiry recipient is not configured with a valid email address.');
             }
 
-            Mail::to($recipient)->send(new SalesEnquiryReceived($enquiry));
+            // Queued, not synchronous: a visitor's POST completes at the
+            // speed of the database, never at the speed of an SMTP
+            // handshake. The scheduler runs the queue worker every minute,
+            // so a mail hiccup retries instead of black-holing a lead.
+            // notification_sent_at records that the mail was accepted for
+            // delivery; hard failures still land in the sales inbox with a
+            // failed timestamp and in the monitor.
+            Mail::to($recipient)->queue(new SalesEnquiryReceived($enquiry));
             $deliveryStatus['notification_sent_at'] = now();
         } catch (Throwable $exception) {
             report($exception);
@@ -90,6 +112,14 @@ class MarketingController extends Controller
 
         try {
             $enquiry->forceFill($deliveryStatus)->saveQuietly();
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+
+        // Tell the person who submitted that a human has it. Queued too: a
+        // bad day for the mail transport must never bounce their form.
+        try {
+            Mail::to($enquiry->work_email)->queue(new SalesEnquiryAutoAck($enquiry));
         } catch (Throwable $exception) {
             report($exception);
         }

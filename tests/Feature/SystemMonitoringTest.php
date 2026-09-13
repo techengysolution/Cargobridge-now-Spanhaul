@@ -69,7 +69,7 @@ class SystemMonitoringTest extends TestCase
 
         $this->assertSame('healthy', $run->status, json_encode($run->checks, JSON_PRETTY_PRINT));
         $this->assertSame(0, $run->failure_count);
-        $this->assertCount(7, $run->checks);
+        $this->assertCount(8, $run->checks); // +1 sales-enquiry SLA check, 13 Sep 2026
         $this->assertTrue(collect($run->checks)->every(fn ($check) => $check['ok']));
     }
 

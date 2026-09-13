@@ -58,6 +58,19 @@ Route::get('/sw.js', [App\Http\Controllers\PwaController::class, 'serviceWorker'
 Route::get('/offline', [App\Http\Controllers\PwaController::class, 'offline'])
     ->name('pwa.offline');
 
+// Collects report-only Content-Security-Policy violations (config/security.php).
+// Reports can contain URLs from this site, so they get a dedicated, prunable
+// log channel instead of the application log, and the endpoint answers 204
+// without touching the session.
+Route::post('/csp-report', function (\Illuminate\Http\Request $request) {
+    \Illuminate\Support\Facades\Log::channel('csp')->info('violation-report', [
+        'host' => $request->getHost(),
+        'report' => mb_substr((string) $request->getContent(), 0, 4096),
+    ]);
+
+    return response()->noContent();
+})->middleware('throttle:120,1')->name('csp.report');
+
 // Customer tracking and passwordless portal live on their own simple subdomain.
 Route::domain($customerDomain)->group(function () {
     Route::get('/health', SystemHealthController::class)->name('tracking.health');

@@ -414,3 +414,43 @@ config:cache` is what makes it real.
   owner's handset; `"Delivery test (Spanhaul)"`/`"Website Check"` at `+233000000000`). **Zero real
   leads are waiting on anyone.** The SLA/auto-ack/alert work in the audit remains worth doing, but as
   future-proofing, not triage; optionally mark both rows `closed` in the owner portal.
+
+### 13 Sep 2026 (later) — hardening batches deployed; two audit claims retired, one incident absorbed
+
+- **Batch 1 (`38180e2`, PHP-only):** public hosts now serve **zero** internal
+  route names (Ziggy pruned by host, `PruneZiggyFromPublicHosts` — `/pricing`
+  shrank 74,999 B → 61,939 B); CSP ships report-only with a `/csp-report` sink
+  (log: `storage/logs/csp-*.log`, flip `CSP_REPORT_ONLY=false` only after the
+  logs stay quiet ~2 weeks); enquiry mail is **queued** (+`ShouldQueue`), every
+  lead gets an auto-ack, and the monitor now alarms when any `new` enquiry
+  waits > 2 h without a first reply; legacy hosts answer **301 with path+query**
+  (an SMS bookmark for `/track/<id>` no longer dumps you on the homepage);
+  first-party page analytics live (`page_views`, daily aggregates only, no IPs,
+  plus a 30-day encrypted first-touch UTM cookie that MarketingController
+  merges into every enquiry); CI workflow added at `.github/workflows/ci.yml`.
+- **Batch 2 (`cd3ad91` + fixes):** four server-routed public pages — `/faq`
+  (answers + JSON-LD generated from ONE config array), `/how-it-works`,
+  `/calculator` (chargeable-weight sizing, no invented prices), `/schedule`
+  (published loading schedules only; drafts and stale cutoffs verified
+  excluded) — wired into sitemap + footer; all "coming soon" roadmap copy
+  rewritten to benefit language on marketing tiles, staff layout (the pinned
+  rollout banner is gone) and the importer dashboard; search shortcut shows
+  `Ctrl K` on Windows/Android; render-check grew two new copy guards (235/235).
+- **Deploy incident (proves the guards work):** batches 1–2 failed the server's
+  `migrate` (composite unique index hit MySQL's 1000-byte key cap; the abort
+  left an orphan empty table). The poller rolled back automatically, the site
+  never blinked, and the fix (`f6dbff4`, `1233736`: md5 `dedupe_hash` char(32)
+  key + self-healing migration + fillable column) shipped green. Lesson kept:
+  on this host, **wide varchar composites must be hash-collated**, and a
+  `report()`-swallowing catch must never be the only witness of a broken write.
+- **Asset cache (server-side, outside git by design):** every webroot's
+  `.htaccess` now sends `immutable` for `/build/assets/` only — verified
+  header-by-header on all four hosts; stanza documented in `deploy/README.md`.
+- **Now green on production:** `/up` 200 ×4, pages 200, check.php still 404,
+  csp endpoint 204, page_views counting real visits, first-touch cookie set.
+- **Still open, and why:** offsite backup target + DKIM/DMARC + Paystack
+  account + Arkesel inbound + GA4-or-not are owner-side clicks (batched in §9);
+  OPcache needs InterServer root (no `sudo` on this account — verified
+  "command not found"); audit row 13 (batch documents/POD photos/printable
+  bills) is a multi-day feature, deliberately not squeezed into this turn;
+  CI's first run should be eyeballed once in GitHub → Actions.

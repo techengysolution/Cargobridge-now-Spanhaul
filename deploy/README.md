@@ -62,3 +62,23 @@ Known past incidents (fixed in v4): the loopback smoke server inherited the
 flock fd and, orphaned, blocked every later cycle (`9>&-` + reap loop now);
 the post-swap health probe treated the legacy host's 302 redirect as failure
 (`curl -sL` now follows it).
+
+
+## Webroot `.htaccess` asset cache stanza (applied to all 4 hosts 13 Sep 2026)
+The poller never touches `public_html/.htaccess` files, so this lives outside
+git on purpose — but any NEW webroot needs it re-applied verbatim:
+
+```
+    <IfModule mod_setenvif.c>
+        SetEnvIf Request_URI "^/build/assets/" SPANHAUL_IMMUT
+    </IfModule>
+    <IfModule mod_headers.c>
+        Header set Cache-Control "public, max-age=31536000, immutable" env=SPANHAUL_IMMUT
+    </IfModule>
+```
+
+Scoped to `/build/assets/` only: content-hashed filenames may cache forever;
+`/build/manifest.json` must NOT (it changes to point at new hashes each deploy).
+The `<IfModule>` wrappers make a mistake impossible to take the site down —
+unsupported modules ignore the block silently. Verify after applying:
+`curl -sI https://<host>/build/assets/<any>.js | grep -i immutable` → 1 line.

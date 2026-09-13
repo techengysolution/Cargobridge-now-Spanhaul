@@ -50,7 +50,12 @@ class TrackPublicEngagement
             try {
                 $this->record($request);
             } catch (Throwable $exception) {
-                report($exception); // ditto, including a not-yet-migrated table
+                // A broken counter must never break a page view — including
+                // the window between deploying this code and running its
+                // migration ("no such table: page_views"). Correctness of
+                // the counter itself is enforced by the feature tests, which
+                // migrate first and assert on the stored row.
+                report($exception);
             }
         }
 

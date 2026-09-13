@@ -13,7 +13,8 @@ class PageView extends Model
 {
     protected $fillable = [
         'viewed_on', 'path', 'referrer_host',
-        'utm_source', 'utm_medium', 'utm_campaign', 'views',
+        'utm_source', 'utm_medium', 'utm_campaign',
+        'dedupe_hash', 'views',
     ];
 
     // viewed_on stays a plain string on purpose: casting it to a date makes

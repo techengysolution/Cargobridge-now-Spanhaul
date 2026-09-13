@@ -4,15 +4,18 @@ declare(strict_types=1);
 /*
  * Spanhaul — deployment check (READ ONLY).
  *
- * Upload this single file to:
- *     domains > cargo.techengysolutions.com > public_html
- * then open:
- *     https://cargo.techengysolutions.com/check.php
- *
  * It changes nothing. It only reports what is currently on the server so
  * we can see whether the update actually landed.
  *
- * DELETE THIS FILE once the problem is found.
+ * UPLOAD-AND-DELETE, NON-NEGOTIABLE. While this file sits in ANY public_html,
+ * the paths and deployment state it prints are readable by anyone on the
+ * internet — there is no token and no auth, by design. A copy stayed at
+ * spanhaul.techengysolutions.com for eleven days (2 Sep → 13 Sep 2026) and
+ * was found by audit; it now lives in ~/backups/webroot-strays-20260913/.
+ * So: upload to the target host's public_html, open it, finish the check,
+ * delete it, and prove the delete —
+ *     curl -s -o /dev/null -w '%{http_code}\n' https://<host>/check.php
+ *     → 404 on every synced host before this task is called done.
  */
 
 header('X-Content-Type-Options: nosniff');

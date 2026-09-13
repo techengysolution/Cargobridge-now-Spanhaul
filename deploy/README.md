@@ -9,11 +9,22 @@ No inbound access, tokens or webhooks required — the server only needs the
 git credentials it already has. A failed step logs and leaves the previous
 release serving.
 
-Install once SSH answers (I do this automatically the first session SSH works):
+**Already installed since 5 Sep 2026** — the `*/3 * * * * /home/techengy/deploy/auto-deploy.sh`
+line is in the account crontab (verified 13 Sep). If the line is ever missing, restore it through
+DirectAdmin → Advanced Features → Cron Jobs.
+
+**Never pipe-rewrite that crontab** with an idiom like
+`( crontab -l | grep -v x ; echo "new line" ) | crontab -`. This account's crontab is
+DirectAdmin-managed (`#direct_crons enabled` header), and on 12 Sep 2026 exactly that pattern
+collapsed the file to a single line — poller, scheduler and all three backup jobs gone, silently,
+while every URL kept returning 200. Any new recurring work belongs in `routes/console.php`
+(the `*/1` `schedule:run` line is the app's scheduler entry point), not in a new cron line.
+
+Bootstrap on a brand-new account only (do NOT run when the crontab already has jobs):
 ```
 mkdir -p ~/deploy && cp deploy/auto-deploy.sh ~/deploy/ && chmod +x ~/deploy/auto-deploy.sh
-( crontab -l 2>/dev/null | grep -v auto-deploy ; echo "*/3 * * * * /home/techengy/deploy/auto-deploy.sh" ) | crontab -
 ```
+then add the `*/3` line via the DirectAdmin cron UI.
 
 ## Manual (fallback)
 ```

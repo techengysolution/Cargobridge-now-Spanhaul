@@ -381,3 +381,31 @@ carries Arkesel's own reason in `error_message` and is shown in the owner portal
 login codes exempt); customer phone numbers must be Ghana-local (`0XXXXXXXXX`) or valid international,
 since `SmsGatewayService` rewrites a leading `0` to `233`; and after any `.env` edit, `php84 artisan
 config:cache` is what makes it real.
+
+### 13 Sep 2026 — audit remediation, first items closed (every line measured, not carried over)
+
+- **P0 leak closed.** `check.php` (10,563 B — this file's own header was being used as an upload
+  recipe, with only the app path rewritten `cargo` → `spanhaul`) and `index.html.placeholder-bak` were
+  present in the `spanhaul.techengysolutions.com` webroot and in no other. Both moved to
+  `~/backups/webroot-strays-20260913/` (0600). Probed after: **404 on track/staff/control**; on the
+  legacy host every path 302s to the track homepage, so the diagnostic is unreachable from all four.
+  `/up` 200 ×4 and `/pricing` still the identical 74,999 B page. `deploy/README.md` now carries the
+  crontab rule from §4 next to the bootstrap snippet that used to teach the dangerous idiom.
+- **Backup audit corrected after reading the scripts the audit had not read:** retention is **built
+  in and working** — `~/scripts/spanhaul-backup.sh` keeps the newest 14 DB dumps and 8 weekly file
+  archives, `~/scripts/backup-enquiries.sh` prunes its own `site-*`/`enquiries-*` tars past
+  `KEEP_DAYS=30` (that is exactly why there are 31+31: the window, not an unbounded pile). The audit
+  finding "31+31 unpruned" is retracted. `SystemMonitor::backupCheck()` scans `backup_path`
+  (live row: enabled, `/home/techengy/backups`, alert `info@…`) **recursively** and compares newest
+  mtime against `MONITOR_BACKUP_MAX_AGE_HOURS` — default 36 h when unset — so the "path-only check,
+  set the key" item is also withdrawn. What genuinely remains: no offsite copy (the script prints its
+  own reminder) and ~200 MB of one-off pre-release dumps (`pre-<sha>-20260901*.sql.gz` ×7,
+  `backup-Aug-12-2026-1.tar.gz` 91 MB) sitting outside every retention policy — first candidates for
+  the offsite sync, nothing was deleted.
+- **Restore drill (part 1, static — passed):** newest dump `2026-09-13-0225.sql.gz` passes `gunzip
+  -t`, contains **34** `CREATE TABLE` incl. users/companies/customers/packages/notifications/
+  sales_enquiries/consolidations and a clean `-- Dump completed` footer; newest files tar
+  (7 Sep, 56 MB) opens with 2,890 `storage/app`+`.env` entries. A live replay into a scratch DB is
+  impossible with the app's own grants — `ERROR 1044 ... to database 'techengy_cargo_sdrill'`, by
+  design. **Part 2 (optional, owner-side):** create a throwaway `spanhaul_drill` database in
+  DirectAdmin → MySQL Management; the import, timing and drop can then be done hands-free.

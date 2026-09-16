@@ -13,8 +13,8 @@ export default function GhanaDashboard({ metrics, recentPackages, activeBatches,
 
     return <OperationsLayout>
         <Head title={tu("Ghana operations")} />
-        <PageHeading eyebrow="Ghana operations" title={tu("Arrival & fulfilment desk")}
-            description="Manage arrivals, customs, collection and final delivery."
+        <PageHeading eyebrow={tu("Ghana operations")} title={tu("Arrival & fulfilment desk")}
+            description={tu("Manage arrivals, customs, collection and final delivery.")}
             actions={<Link className="btn btn-primary" href={route('batches.index')}><Plane size={17} /> {tu("Incoming shipments")}</Link>} />
 
         <section className="metric-grid">

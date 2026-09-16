@@ -456,8 +456,8 @@ await renderPage('/resources/js/Pages/Batches/Index.jsx', {
     },
 });
 assert('shipments page renders', text().includes('AIR-2609-01'));
-assert('shipments expose the attach/edit/delete menu', [...q('button[aria-label^="Actions for "]')].length >= 1);
-await act(async () => q('button[aria-label^="Actions for "]')[0].dispatchEvent(new MouseEvent('click', { bubbles: true })));
+assert('shipments expose the attach/edit/delete menu', [...q('button[aria-label^="Actions: "]')].length >= 1);
+await act(async () => q('button[aria-label^="Actions: "]')[0].dispatchEvent(new MouseEvent('click', { bubbles: true })));
 const auditButton = [...q('button')].find(button => button.textContent.includes('audit trail'));
 await act(async () => auditButton?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
 assert('shipment audit trail identifies corrections, reason and operator',
@@ -1103,6 +1103,7 @@ const STAFF_UI_FILES = [
     'resources/js/Pages/Packages/Index.jsx',
     'resources/js/Pages/Auth/Login.jsx',
     'resources/js/Pages/Dashboard.jsx',
+    'resources/js/Pages/Batches/Index.jsx',
     'resources/js/Pages/Staff/GhanaDashboard.jsx',
 ];
 const uiSlug = text => (String(text).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 56) || 'x');

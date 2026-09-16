@@ -103,9 +103,9 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
         <OperationsLayout>
             <Head title={tu("Packages")} />
             <PageHeading
-                eyebrow="Inventory"
+                eyebrow={tu("Inventory")}
                 title={tu("Packages")}
-                description="Search, filter and manage every registered item."
+                description={tu("Search, filter and manage every registered item.")}
                 actions={<a className="btn btn-secondary package-export-desktop" href={exportUrl}><Download size={17} />{tu("Export CSV")}</a>}
             />
 
@@ -179,7 +179,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                         </select>
                         <button type="button" className="btn btn-secondary btn-tiny" disabled={!bulkCustomer} onClick={() => runBulk('assign_customer', { customer_id: bulkCustomer })}>{tu("Assign selected")}</button>
                         <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setNewShipment(true)}><Plane size={14} />{tu("New shipment from selected")}</button>
-                        <button type="button" className="btn btn-secondary btn-tiny" title="Group one importer's packages into a single CBM charge" onClick={() => router.post(route('consolidations.store'), { ids: selected })}><Boxes size={14} />{tu("Group as one")}</button>
+                        <button type="button" className="btn btn-secondary btn-tiny" title={tu("Group one importer’s packages into a single CBM charge")} onClick={() => router.post(route('consolidations.store'), { ids: selected })}><Boxes size={14} />{tu("Group as one")}</button>
                         <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setSelected([])}>{tu("Clear")}</button>
                     </div>
                 )}

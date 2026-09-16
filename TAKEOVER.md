@@ -102,6 +102,19 @@ retired the same day.
   `public/build/assets` while a fresh build emits ~120 — the 119 extras are leftovers from earlier
   builds, and committing their deletion is the exact accident behind the 2026-09-03 asset outage
   (the local pre-commit hook blocks it).
+
+  **Correction, measured 16 Sep 2026 at `d686bee` (new session):** the "no `.env`" row of that
+  table no longer reproduces the committed bundle. Mechanism: `resources/js/app.jsx:9` reads
+  `import.meta.env.VITE_APP_NAME`, which Vite inlines at build time — with no `.env` the inlined
+  value is `undefined`, so every chunk containing the expression rehashes even though the
+  app-name fallback would render the same string. The committed bundle at `d686bee` (617 tracked
+  build files; a clean build emits 128; 489 are stale extras) reproduces **byte-identically** —
+  0 new files, 0 modified, only the stale `D` lines — with: `.env` present carrying
+  `VITE_APP_NAME="Spanhaul"`, `vendor/` present (Tailwind's content scan), clean `npm ci`, Node 20.
+  Two traps around that: `.env.example`'s `VITE_APP_NAME="${APP_NAME}"` is **not** expanded by
+  Vite (a `.env` copied straight from the example bakes the literal `${APP_NAME}` into the JS),
+  and CI builds *before* it creates `.env`, so CI's build output legitimately differs from the
+  committed hashes — never commit CI's build output.
 - Sandbox note for anyone working from a restored workspace snapshot: the snapshot drops
   `public/build` (dir named `build`), `node_modules`, `vendor` state, and **resets file modes** — so
   `chmod 600` on a moved SSH key and `chmod +x` on a downloaded `composer` phar both need redoing,
@@ -546,3 +559,45 @@ top bar / sign-in screen (this browser) → `?lang=zh` in a link (that one page)
 → My account → Interface language (follows the account anywhere) →
 `Accept-Language` guess. `spanhaul_locale` cookie carries a guest's choice for
 365 days; the account column is what beats it.
+
+
+### 16 Sep 2026 (later) — takeover verification by the incoming developer (every line measured today)
+
+New session, working from the owner-supplied Drive handover ZIP (restored workspace snapshot).
+Access reused exactly as §11 requires — `spanhaul-push-20260910` for GitHub, `spanhaul-ops-20260912`
+for the server. Nothing minted, nothing delegated to the owner.
+
+| Area | Measured state |
+| --- | --- |
+| Code | deployed worktree HEAD `d686bee` = `origin/main` = local clone; 0 modified tracked files; `deploy done d686bee`, `webroots synced: 4` at 12:15 UTC today; no `.last-bad-commit`; poller `FETCH_HEAD` ticking |
+| Gates | `npm ci && npm run build` OK (bundle byte-reproducible — see the §3 correction); `php artisan test` **327 passed (3057 assertions)**; `node preview/render-check.mjs` **268/268, 352 links, 0 dead** |
+| Config | `simulate=false`, `default_channels=[sms,app]`, `sender=TECHENGY`, `otp_preview=false`, Paystack `[false,false]`, `APP_ENV=production`, `APP_DEBUG=false` — unchanged since the 12 Sep cutover |
+| SMS | Arkesel key authenticates: legacy `check-balance` returns **637 credits** (unchanged since the 12 Sep billed test send). The balance endpoint's parameter is **`api_key`** — `SmsGatewayService.php:47` already uses it; a request with `apikey=` gets `102 Authentication failed`, which is a wrong parameter name, not a broken key. Do not "fix" the app's parameter to match a curl habit |
+| Board | still pre-launch: `users=2, companies=1, customers=0, packages=0, notifications=0, failed_jobs=0`; `sales_enquiries=2` (the two 2 Sep test records) |
+| Health | `/up` 200 on spanhaul/track/staff/control; `cargo.techengysolutions.com` still has no DNS (retired, nothing to do); TLS and headers unchanged |
+| Disk | `/home` 97% (75 G free of 2.1 T) — a shared volume; the account's own footprint is ~1.3 GB. Watch, don't chase |
+| Backups | running: `db ok 2026-09-16-0225` (dumps in `~/backups/spanhaul/db/`, retention 14/8 as documented); site+enquiry dailies landing 18:30 |
+
+**New known issue (needs a decision, not a fix):** the 13 Sep "Sales enquiry first reply"
+monitor check has been red on **every** run since 13 Sep 08:25 UTC. It flags the two 2 Sep
+**test** enquiries (the known test records — zero real leads), and the 60-minute cooldown has
+been emailing `info@techengysolutions.com` roughly hourly since (10 alerts on 16 Sep alone).
+The owner dashboard reads "attention" for the same reason. The check is working exactly as
+designed; the data is stale. Resolution is two rows: mark both test enquiries `closed` — either
+in the owner portal or as a 2-row update run by the developer once the owner says yes.
+
+**Access inventory deltas since 12 Sep (owner to confirm both are meant to be there):**
+`~/.ssh/authorized_keys` now has 5 lines, not 3 — the documented three, plus one **duplicate**
+of the `spanhaul-dev-2026-09-02` line (harmless; deleting one copy is housekeeping) and one
+new key labelled `techengy-engineer-ops` (not created by any Spanhaul session; most likely the
+marketing-website agent). The server still holds no repo write key. GitHub's deploy-key list
+was not re-verified from this session (needs the GitHub UI or a token); the push key's access
+is proven by this session's push. `~/.git-credentials` + `[credential] helper = store` remain
+in place per the owner's 12 Sep decision (the token belongs to another agent) — unchanged.
+
+**Session hazards confirmed again (so the next restore is a checklist, not a mystery):** the
+snapshot wiped `public/build` (fix: `git restore public/build`), reset private-key modes to 644
+(fix: `chmod 600`), stripped the git remote (fix: re-`git remote add`), and the restored
+`vendor/` was missing `tightenco/ziggy/dist/route.umd.js` (fix: `composer reinstall
+tightenco/ziggy`). Local toolchain that passed all three gates: Debian 13, PHP 8.4.24 from apt
+(mbstring, xml, sqlite3, curl, zip, intl, bcmath, gd), Node 20.20.2, composer 2.10.3 (phar).

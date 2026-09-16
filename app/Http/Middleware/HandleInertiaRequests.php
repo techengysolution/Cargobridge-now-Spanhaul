@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\PaystackService;
+use Illuminate\Support\Facades\Schema;
 use App\Services\WhatsAppCloudService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -16,12 +17,86 @@ class HandleInertiaRequests extends Middleware
         return parent::version($request);
     }
 
+    /** @return list<array{code: string, name: string, native: string}> */
+    private function availableLocales(): array
+    {
+        return collect((array) config('localization.locales', []))
+            ->map(fn (array $meta, string $code): array => [
+                'code' => $code,
+                'name' => $meta['name'] ?? $code,
+                'native' => $meta['native'] ?? $code,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The active language's strings, read straight from the same
+     * lang/<locale>.json the server-side translation helper uses, so a copy
+     * change is one edit, not two.
+     */
+    private function dictionary(string $locale): array
+    {
+        $allowed = array_keys((array) config('localization.locales', ['en' => []]));
+        if (! in_array($locale, $allowed, true)) {
+            $locale = (string) config('app.fallback_locale', 'en');
+        }
+
+        $file = base_path('lang/'.$locale.'.json');
+        if (! is_readable($file)) {
+            return [];
+        }
+
+        $decoded = json_decode((string) file_get_contents($file), true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * "Translate it depending on what they speak" only works if the choice is
+     * remembered against the person. A stated preference — a ?lang= link or the
+     * header switcher (which also writes the session) — is saved to the signed-in
+     * importer or staff account once, then it follows them onto any device.
+     */
+    private function rememberStatedLanguage(Request $request): void
+    {
+        $locale = (string) $request->query('lang', '');
+        if ($locale === '' && $request->hasSession()) {
+            $locale = (string) $request->session()->get('locale', '');
+        }
+
+        $allowed = array_keys((array) config('localization.locales', []));
+        if (! in_array($locale, $allowed, true)) {
+            return;
+        }
+
+        $customer = $request->attributes->get('customer');
+        if ($customer !== null && Schema::hasColumn('customers', 'preferred_locale') && $customer->preferred_locale !== $locale) {
+            $customer->forceFill(['preferred_locale' => $locale])->saveQuietly();
+        }
+
+        $user = $request->user();
+        if ($user !== null && Schema::hasColumn('users', 'preferred_locale') && $user->preferred_locale !== $locale) {
+            $user->forceFill(['preferred_locale' => $locale])->saveQuietly();
+        }
+    }
+
     public function share(Request $request): array
     {
         $user = $request->user();
+        $this->rememberStatedLanguage($request);
 
         return [
             ...parent::share($request),
+            // Language for everything rendered in the browser. The dictionary is
+            // a closure so it is only serialised for full page loads (Inertia
+            // partial reloads skip it) and it never contains route names, which
+            // keeps PruneZiggyFromPublicHosts' guarantee on the public host.
+            'i18n' => [
+                'locale' => app()->getLocale(),
+                'available' => $this->availableLocales(),
+                'translations' => fn () => $this->dictionary(app()->getLocale()),
+            ],
             'auth' => [
                 'user' => $user,
                 'company' => $user?->company,
@@ -29,6 +104,7 @@ class HandleInertiaRequests extends Middleware
             'customer_portal' => fn () => $request->attributes->has('customer') ? [
                 'name' => $request->attributes->get('customer')->name,
                 'phone' => $request->attributes->get('customer')->phone,
+                'language' => $request->attributes->get('customer')->preferred_locale,
                 // The company this importer is signed in under, so the portal
                 // can carry the shipping company's branding (logo + colour).
                 'company' => $request->attributes->get('customer')->company ? [

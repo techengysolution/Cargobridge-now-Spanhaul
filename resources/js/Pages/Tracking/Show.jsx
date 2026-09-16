@@ -30,26 +30,37 @@ import {
     publicRoute,
     publicStatusLabel,
 } from '@/Components/PublicSite';
+import { availableLocales, i18nState, t } from '@/Hooks/useI18n';
+import LanguageToggle from '@/Components/LanguageToggle';
 
 /* ════════════════════════════════════════════════════════════════════
    Public tracking — track.techengysolutions.com/
    Props come from App\Http\Controllers\TrackingController@show:
      query, searched, package|null
+
+   Every label is resolved through t() against lang/<locale>.json, with the
+   English copy kept inline as the fallback. That means:
+     · a 中文 browser, a ?lang=zh link, or the switcher in the header all
+       render this page in Chinese, with no separate URL to cache;
+     · a missing or renamed key degrades to the English sentence rather than
+       printing a raw key on an importer's phone.
    ════════════════════════════════════════════════════════════════════ */
 
 /** The five-stage rail shown above a found package. */
-const STAGES = [
-    { match: ['package_expected', 'expected'], label: 'Expected', hint: 'Registered by importer' },
-    { match: ['received', 'verified'], label: 'China warehouse', hint: 'Physically verified' },
-    { match: ['assigned', 'batch', 'loading', 'loaded'], label: 'Ready to ship', hint: 'Batch & loading' },
-    { match: ['transit', 'departed'], label: 'In transit', hint: 'China → Ghana' },
-    { match: ['arrived', 'customs', 'ready', 'delivered', 'collected', 'released'], label: 'Ghana handover', hint: 'Arrival to collection' },
-];
+function stageDefinitions() {
+    return [
+        { match: ['package_expected', 'expected'], key: 'expected', label: t('stages.expected.label', null, 'Expected'), hint: t('stages.expected.hint', null, 'Registered by importer') },
+        { match: ['received', 'verified'], key: 'china', label: t('stages.china.label', null, 'China warehouse'), hint: t('stages.china.hint', null, 'Physically verified') },
+        { match: ['assigned', 'batch', 'loading', 'loaded'], key: 'ready', label: t('stages.ready.label', null, 'Ready to ship'), hint: t('stages.ready.hint', null, 'Batch & loading') },
+        { match: ['transit', 'departed'], key: 'transit', label: t('stages.transit.label', null, 'In transit'), hint: t('stages.transit.hint', null, 'China → Ghana') },
+        { match: ['arrived', 'customs', 'ready', 'delivered', 'collected', 'released'], key: 'handover', label: t('stages.handover.label', null, 'Ghana handover'), hint: t('stages.handover.hint', null, 'Arrival to collection') },
+    ];
+}
 
 function stageIndex(status = '') {
     const s = String(status).toLowerCase();
     let index = 0;
-    STAGES.forEach((stage, i) => {
+    stageDefinitions().forEach((stage, i) => {
         if (stage.match.some(token => s.includes(token))) index = Math.max(index, i);
     });
     return index;
@@ -59,10 +70,10 @@ function JourneyRail({ status }) {
     const current = stageIndex(status);
     return (
         <div className="cb-journey" style={{ marginTop: 4 }}>
-            {STAGES.map((stage, i) => (
+            {stageDefinitions().map((stage, i) => (
                 <div
                     className={`cb-journey-step ${i < current ? 'done' : i === current ? 'now' : ''}`}
-                    key={stage.label}
+                    key={stage.key}
                 >
                     <span className="cb-journey-node">
                         {i <= current ? <Check size={14} /> : <span style={{ fontSize: 11, fontWeight: 800 }}>{i + 1}</span>}
@@ -77,10 +88,11 @@ function JourneyRail({ status }) {
     );
 }
 
-
 export default function Show({ query, searched, package: pkg }) {
     const [value, setValue] = useState(query || '');
     const searchInputRef = useRef(null);
+    const { locale } = i18nState();
+    const showSwitcher = availableLocales().length > 1;
 
     useEffect(() => {
         if (!searched && window.matchMedia?.('(min-width: 681px)').matches) {
@@ -99,17 +111,17 @@ export default function Show({ query, searched, package: pkg }) {
     const TransitIcon = pkg?.shipping_method === 'sea' ? Ship : Plane;
 
     return (
-        <div className="cb-site">
+        <div className="cb-site" lang={locale === 'zh' ? 'zh-CN' : undefined}>
             <Head>
-                <title>{pkg ? `Tracking ${pkg.internal_id}` : 'Track your package · Spanhaul China–Ghana cargo view'}</title>
+                <title>{pkg ? t('tracking.title_found', { id: pkg.internal_id }, `Tracking ${pkg.internal_id}`) : t('tracking.title_default', null, 'Track your package · Spanhaul China–Ghana cargo view')}</title>
                 <meta
                     head-key="description"
                     name="description"
-                    content="Track a shipment from the China warehouse to final collection in Ghana. Enter the tracking number from your supplier or platform, or your package ID, to see every recorded stage."
+                    content={t('tracking.meta_description', null, 'Track a shipment from the China warehouse to final collection in Ghana. Enter the tracking number from your supplier or platform, or your package ID, to see every recorded stage.')}
                 />
                 <meta head-key="robots" name="robots" content={searched ? 'noindex, follow' : 'index, follow'} />
-                <meta property="og:title" content="Track your package · Spanhaul China–Ghana cargo view" />
-                <meta property="og:description" content="Enter the tracking number from your supplier or platform, or your package ID, to follow each recorded stage from the China warehouse to Ghana handover." />
+                <meta property="og:title" content={t('tracking.title_default', null, 'Track your package · Spanhaul China–Ghana cargo view')} />
+                <meta property="og:description" content={t('tracking.og_description', null, 'Enter the tracking number from your supplier or platform, or your package ID, to follow each recorded stage from the China warehouse to Ghana handover.')} />
                 <meta property="og:type" content="website" />
                 <meta property="og:url" content={publicRoute('tracking.home')} />
                 <meta property="og:image" content="https://track.techengysolutions.com/images/spanhaul-og.png" />
@@ -123,52 +135,55 @@ export default function Show({ query, searched, package: pkg }) {
             {/* ── Search hero ──────────────────────────────────────── */}
             <section className="cb-hero cb-track-hero" id="track">
                 <div className="cb-shell cb-track-hero-inner">
-                    <aside className="cb-track-b2b-banner" aria-label="Spanhaul for shipping companies">
+                    {showSwitcher && (
+                        <div className="cb-track-lang-row">
+                            <LanguageToggle className="lang-toggle-tracking" label={t('language.switch_to', null, 'Switch language')} />
+                        </div>
+                    )}
+                    <aside className="cb-track-b2b-banner" aria-label={t('tracking.b2b.title', null, 'Spanhaul for shipping companies')}>
                         <span className="cb-track-b2b-icon"><Building2 size={20} aria-hidden="true" /></span>
                         <div>
-                            <strong>Run a China–Ghana shipping company?</strong>
-                            <p>Manage receiving, batches, importer updates and handover in one company-isolated workspace.</p>
+                            <strong>{t('tracking.b2b.title', null, 'Run a China–Ghana shipping company?')}</strong>
+                            <p>{t('tracking.b2b.body', null, 'Manage receiving, batches, importer updates and handover in one company-isolated workspace.')}</p>
                         </div>
-                        <Link href={campaignHref('marketing.companies', 'tracking-b2b-banner', 'tracking-audience-split')}>See the operations platform <ArrowRight size={15} /></Link>
+                        <Link href={campaignHref('marketing.companies', 'tracking-b2b-banner', 'tracking-audience-split')}>{t('tracking.b2b.cta', null, 'See the operations platform')} <ArrowRight size={15} /></Link>
                     </aside>
-                    <span className="cb-eyebrow cb-eyebrow-on-dark">Shipment visibility</span>
+                    <span className="cb-eyebrow cb-eyebrow-on-dark">{t('tracking.eyebrow', null, 'Shipment visibility')}</span>
 
                     <h1 className="cb-h1">
-                        Track your <span className="cb-mark">package</span>
+                        {t('tracking.heading_a', null, 'Track your')} <span className="cb-mark">{t('tracking.heading_mark', null, 'package')}</span>
                     </h1>
 
                     <p className="cb-lead">
-                        Follow your shipment from the China warehouse to final collection in Ghana.
-                        Enter the tracking number from the supplier or platform you bought from —
-                        or the package ID your shipping company gave you.
+                        {t('tracking.lead', null, 'Follow your shipment from the China warehouse to final collection in Ghana. Enter the tracking number from the supplier or platform you bought from — or the package ID your shipping company gave you.')}
                     </p>
 
                     <form className="cb-track-search" onSubmit={submit} role="search">
                         <Search size={21} aria-hidden="true" />
                         <label htmlFor="cb-track-input" className="sr-only" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
-                            Tracking number or package ID
+                            {t('tracking.search_label', null, 'Tracking number or package ID')}
                         </label>
                         <input
                             ref={searchInputRef}
                             id="cb-track-input"
                             value={value}
                             onChange={event => setValue(event.target.value)}
-                            placeholder="e.g. YT7939342259138"
+                            placeholder={t('tracking.search_placeholder', null, 'e.g. YT7939342259138')}
                             autoComplete="off"
                             spellCheck="false"
                         />
                         <button className="cb-btn cb-btn-gold" type="submit" disabled={!value.trim()}>
-                            Track package <ArrowRight size={16} />
+                            {t('tracking.submit', null, 'Track package')} <ArrowRight size={16} />
                         </button>
                     </form>
 
                     <span className="cb-track-hint">
                         <ShieldCheck size={15} />
-                        Personal and internal details stay private — only shipment stages are shown.
+                        {t('tracking.privacy_note', null, 'Personal and internal details stay private — only shipment stages are shown.')}
                     </span>
                     <p className="cb-track-first-time">
-                        First time here? Your shipping company can send you a private invitation link so you can set a PIN.{' '}
-                        <Link href={publicRoute('customer.login')}>Already invited? Open importer sign in.</Link>
+                        {t('tracking.first_time', null, 'First time here? Your shipping company can send you a private invitation link so you can set a PIN.')}{' '}
+                        <Link href={publicRoute('customer.login')}>{t('tracking.first_time_link', null, 'Already invited? Open importer sign in.')}</Link>
                     </p>
                 </div>
             </section>
@@ -178,22 +193,20 @@ export default function Show({ query, searched, package: pkg }) {
                 <div className="cb-shell">
                     <div className="cb-notfound">
                         <span className="cb-notfound-icon"><SearchX size={28} /></span>
-                        <h2>We couldn’t find that package</h2>
+                        <h2>{t('tracking.notfound_title', null, 'We couldn’t find that package')}</h2>
                         <p>
-                            Nothing is recorded for <code>{query}</code>. Check the tracking number from your
-                            supplier or platform, or the package ID from your shipping company, and try
-                            again — or sign in with your phone number to see every shipment registered to you.
+                            {t('tracking.notfound_body', { query }, `Nothing is recorded for ${query}. Check the tracking number from your supplier or platform, or the package ID from your shipping company, and try again — or sign in with your phone number to see every shipment registered to you.`)}
                         </p>
                         <div className="cb-row" style={{ marginTop: 8 }}>
                             <Link className="cb-btn cb-btn-gold" href={publicRoute('customer.login')}>
-                                Sign in instead <ArrowRight size={16} />
+                                {t('tracking.notfound_signin', null, 'Sign in instead')} <ArrowRight size={16} />
                             </Link>
                             <button
                                 className="cb-btn cb-btn-ghost-light"
                                 type="button"
                                 onClick={() => document.getElementById('cb-track-input')?.focus()}
                             >
-                                Try another ID
+                                {t('tracking.notfound_retry', null, 'Try another ID')}
                             </button>
                         </div>
                     </div>
@@ -207,8 +220,8 @@ export default function Show({ query, searched, package: pkg }) {
                         <div className="cb-result-card">
                             <div className="cb-result-head">
                                 <div>
-                                    <span className="cb-eyebrow">Package {pkg.internal_id}</span>
-                                    <h2 className="cb-h2">{pkg.description || 'Your shipment'}</h2>
+                                    <span className="cb-eyebrow">{t('tracking.package_label', null, 'Package')} {pkg.internal_id}</span>
+                                    <h2 className="cb-h2">{pkg.description || t('tracking.default_description', null, 'Your shipment')}</h2>
                                     <div className="cb-result-badges">
                                         <PublicStatusBadge status={pkg.current_status} />
                                         <PublicMethodBadge method={pkg.shipping_method} />
@@ -216,20 +229,20 @@ export default function Show({ query, searched, package: pkg }) {
                                 </div>
 
                                 <div className="cb-result-eta">
-                                    <small>Current stage</small>
+                                    <small>{t('tracking.current_stage', null, 'Current stage')}</small>
                                     <strong>{publicStatusLabel(pkg.current_status)}</strong>
-                                    <span>{eta ? `Estimated arrival ${eta}` : 'Stage updates enabled'}</span>
+                                    <span>{eta ? `${t('tracking.eta_prefix', null, 'Estimated arrival')} ${eta}` : t('tracking.stage_updates_on', null, 'Stage updates enabled')}</span>
                                 </div>
                             </div>
 
                             <div className="cb-result-body">
                                 <div className="cb-result-timeline">
                                     <div className="cb-row" style={{ justifyContent: 'space-between', gap: 18 }}>
-                                        <h3><History size={16} /> Package journey</h3>
+                                        <h3><History size={16} /> {t('tracking.journey_title', null, 'Package journey')}</h3>
                                         <div className="cb-row" style={{ gap: 10 }}>
-                                            <span className="cb-method"><Warehouse size={14} /> China</span>
+                                            <span className="cb-method"><Warehouse size={14} /> {t('tracking.route_from', null, 'China')}</span>
                                             <TransitIcon size={16} style={{ color: 'var(--cb-gold-deep)' }} />
-                                            <span className="cb-method"><MapPin size={14} /> Ghana</span>
+                                            <span className="cb-method"><MapPin size={14} /> {t('tracking.route_to', null, 'Ghana')}</span>
                                         </div>
                                     </div>
 
@@ -248,11 +261,14 @@ export default function Show({ query, searched, package: pkg }) {
                                                     <div className="cb-timeline-body">
                                                         <strong>
                                                             {publicStatusLabel(item.status)}
-                                                            {index === 0 && <span className="cb-now-pill">Current</span>}
+                                                            {index === 0 && <span className="cb-now-pill">{t('tracking.current_pill', null, 'Current')}</span>}
                                                         </strong>
-                                                        <p>{item.note || item.location || 'Shipment update recorded'}</p>
+                                                        {/* The note is typed by staff, so it is shown as written —
+                                                            translating warehouse prose is not on offer; the status
+                                                            label above it is. */}
+                                                        <p>{item.note || item.location || t('tracking.timeline_note_fallback', null, 'Shipment update recorded')}</p>
                                                         <time dateTime={item.date || undefined}>
-                                                            {formatWhen(item.date, true) || 'Timestamp pending'}
+                                                            {formatWhen(item.date, true) || t('tracking.timestamp_pending', null, 'Timestamp pending')}
                                                         </time>
                                                     </div>
                                                 </div>
@@ -263,9 +279,9 @@ export default function Show({ query, searched, package: pkg }) {
                                             <div className="cb-timeline-item now">
                                                 <span className="cb-timeline-node"><Box size={16} /></span>
                                                 <div className="cb-timeline-body">
-                                                    <strong>Registered <span className="cb-now-pill">Current</span></strong>
-                                                    <p>This package is expected at the China warehouse. Further stages appear as soon as it is received and verified.</p>
-                                                    {pkg.received_at && <time dateTime={pkg.received_at}>Received {formatWhen(pkg.received_at, true)}</time>}
+                                                    <strong>{t('tracking.registered', null, 'Registered')} <span className="cb-now-pill">{t('tracking.current_pill', null, 'Current')}</span></strong>
+                                                    <p>{t('tracking.registered_body', null, 'This package is expected at the China warehouse. Further stages appear as soon as it is received and verified.')}</p>
+                                                    {pkg.received_at && <time dateTime={pkg.received_at}>{t('tracking.received_prefix', null, 'Received')} {formatWhen(pkg.received_at, true)}</time>}
                                                 </div>
                                             </div>
                                         </div>
@@ -280,27 +296,27 @@ export default function Show({ query, searched, package: pkg }) {
                                         </div>
                                     )}
                                     <div className="cb-facts">
-                                        <h3><PackageSearch size={16} /> Package details</h3>
+                                        <h3><PackageSearch size={16} /> {t('tracking.details_title', null, 'Package details')}</h3>
                                         <dl>
                                             <div>
-                                                <dt>Package ID</dt>
+                                                <dt>{t('tracking.details.package_id', null, 'Package ID')}</dt>
                                                 <dd>{pkg.internal_id}</dd>
                                             </div>
                                             <div>
-                                                <dt>Shipping method</dt>
-                                                <dd>{pkg.shipping_method ? `${publicStatusLabel(pkg.shipping_method)} freight` : 'Pending'}</dd>
+                                                <dt>{t('tracking.details.method', null, 'Shipping method')}</dt>
+                                                <dd>{pkg.shipping_method ? `${publicStatusLabel(pkg.shipping_method)} ${t('tracking.values.freight', null, 'freight')}` : t('tracking.values.pending', null, 'Pending')}</dd>
                                             </div>
                                             <div>
-                                                <dt>Recorded weight</dt>
-                                                <dd>{pkg.actual_weight ? `${pkg.actual_weight} kg` : 'Pending receipt'}</dd>
+                                                <dt>{t('tracking.details.weight', null, 'Recorded weight')}</dt>
+                                                <dd>{pkg.actual_weight ? `${pkg.actual_weight} kg` : t('tracking.values.pending_receipt', null, 'Pending receipt')}</dd>
                                             </div>
                                             <div>
-                                                <dt>Shipment batch</dt>
-                                                <dd>{pkg.batch?.reference || 'Not assigned'}</dd>
+                                                <dt>{t('tracking.details.batch', null, 'Shipment batch')}</dt>
+                                                <dd>{pkg.batch?.reference || t('tracking.values.not_assigned', null, 'Not assigned')}</dd>
                                             </div>
                                             <div>
-                                                <dt>Estimated arrival</dt>
-                                                <dd>{eta || 'To be published'}</dd>
+                                                <dt>{t('tracking.details.eta', null, 'Estimated arrival')}</dt>
+                                                <dd>{eta || t('tracking.values.to_be_published', null, 'To be published')}</dd>
                                             </div>
                                         </dl>
                                     </div>
@@ -309,11 +325,11 @@ export default function Show({ query, searched, package: pkg }) {
                                         <div>
                                             <CircleHelp size={18} />
                                             <div>
-                                                <strong>Need help with this shipment?</strong>
+                                                <strong>{t('tracking.help.title', null, 'Need help with this shipment?')}</strong>
                                                 <p>
                                                     {company?.name
-                                                        ? `Contact ${company.name} using the details below.`
-                                                        : 'Contact your shipping company using the details in your registration message.'}
+                                                        ? t('tracking.help.body_named', { company: company.name }, `Contact ${company.name} using the details below.`)
+                                                        : t('tracking.help.body_generic', null, 'Contact your shipping company using the details in your registration message.')}
                                                 </p>
                                             </div>
                                         </div>
@@ -330,7 +346,7 @@ export default function Show({ query, searched, package: pkg }) {
                                     </div>
 
                                     <Link className="cb-btn cb-btn-ghost-light cb-btn-block" href={publicRoute('customer.login')}>
-                                        Sign in for all my shipments <ArrowRight size={16} />
+                                        {t('tracking.signin_all', null, 'Sign in for all my shipments')} <ArrowRight size={16} />
                                     </Link>
                                 </aside>
                             </div>
@@ -346,16 +362,15 @@ export default function Show({ query, searched, package: pkg }) {
                     <section className="cb-section cb-on-paper">
                         <div className="cb-shell">
                             <div className="cb-section-head center">
-                                <span className="cb-eyebrow">What you can see</span>
-                                <h2 className="cb-h2">Every stage, recorded once and shown clearly</h2>
+                                <span className="cb-eyebrow">{t('tracking.explainer.eyebrow', null, 'What you can see')}</span>
+                                <h2 className="cb-h2">{t('tracking.explainer.title', null, 'Every stage, recorded once and shown clearly')}</h2>
                                 <p className="cb-lead">
-                                    Tracking is public so you never have to chase an update. Sign in with your
-                                    phone number for the full list of shipments registered to you.
+                                    {t('tracking.explainer.lead', null, 'Tracking is public so you never have to chase an update. Sign in with your phone number for the full list of shipments registered to you.')}
                                 </p>
                             </div>
                             <div className="cb-journey">
-                                {STAGES.map((stage, i) => (
-                                    <div className={`cb-journey-step ${i < 2 ? 'done' : i === 2 ? 'now' : ''}`} key={stage.label}>
+                                {stageDefinitions().map((stage, i) => (
+                                    <div className={`cb-journey-step ${i < 2 ? 'done' : i === 2 ? 'now' : ''}`} key={stage.key}>
                                         <span className="cb-journey-node">
                                             {i <= 2 ? <Check size={14} /> : <span style={{ fontSize: 11, fontWeight: 800 }}>{i + 1}</span>}
                                         </span>

@@ -454,3 +454,60 @@ config:cache` is what makes it real.
   "command not found"); audit row 13 (batch documents/POD photos/printable
   bills) is a multi-day feature, deliberately not squeezed into this turn;
   CI's first run should be eyeballed once in GitHub → Actions.
+
+### 15 Sep 2026 — bilingual interface (English ⇄ 中文), per person and per link
+
+The China leg and the Ghana leg of every tenant read the same screens in two
+languages. Owner asked for status/tracking to "translate depending on what they
+speak"; this is what shipped, and what deliberately did not.
+
+- **Resolution, in one place** (`app/Http/Middleware/ConfigurableLocale.php`,
+  appended last so the session and the customer guard have already run):
+  session → `?lang=xx` → account preference (`users.preferred_locale`,
+  `customers.preferred_locale`) → `spanhaul_locale` cookie → `Accept-Language`
+  → `APP_LOCALE`. `?lang=` is what makes a tracking link shareable *in a
+  language*; the account columns are what make it stick across devices.
+  A locale we do not ship is ignored at every step, never an error.
+- **One source of truth for copy:** flat `lang/en.json` + `lang/zh.json`
+  (295 keys each, asserted equal by test). FLAT dotted keys are mandatory —
+  Laravel's JSON translator resolves `trans('statuses.in_transit')` against a
+  literal flat key and silently returns the raw key from a nested file, which
+  would have shipped `statuses.in_transit` into customers' SMS. The parity +
+  flatness test is the tripwire.
+- **Payload discipline:** only English is bundled (`vite.config.js` alias
+  `@lang-en`); other languages arrive from the server through
+  `HandleInertiaRequests::share()['i18n']` and the Blade `window.i18n` seed, so
+  the useI18n chunk is 19.4 kB / 5.9 kB gz instead of 36.8 kB carrying 中文 for
+  readers who never ask for it.
+- **Covered screens:** public tracking (`Tracking/Show.jsx` + shared
+  `PublicSite.jsx` chrome, status/method labels, journey stages, dates),
+  customer sign-in, importer portal chrome (`CustomerLayout`), staff top bar +
+  sidebar (`OperationsLayout`) and the China receiving desk
+  (`Staff/ChinaDashboard`). Switcher: `LanguageToggle`, a literal
+  `/language/<code>` link — no route name, so `PruneZiggyFromPublicHosts` still
+  holds (asserted). Also in the Blade `<noscript>` so it works pre-hydration.
+- **Outbound messages are translated per recipient**, not per company: every
+  `CustomerNotificationService` string resolves against the importer's own
+  locale, and `notifications.rendered_locale` records which language was used.
+  WhatsApp would need `zh_CN` template language — the identifiers
+  (`cargobridge_login_code`, `shipment_update`, `payment_update`) are untouched.
+- **Deferred, stated:** the remaining staff pages (packages list, receive desk,
+  consolidations, owner portal) keep English chrome and translated status
+  badges. The pattern is one prop-free `t()` call per string; ~15 files of
+  mechanical work, not done mid-feature to keep the diff reviewable.
+- **Server-side, outside git:** `spanhaul_locale` is excluded from cookie
+  encryption (`bootstrap/app.php`) and the public hosts now send
+  `Vary: Accept-Language`, so LiteSpeed cannot hand a cached English page to a
+  中文 browser. Both need a `.env`-free deploy — they are in git.
+- **Gotchas learned the hard way:** (1) `bootstrap/app.php`'s `withMiddleware`
+  closure runs **before** the config repository exists — `config()` there is a
+  fatal, use a literal. (2) Multi-line expressions inside `@json([…])` break
+  the Blade compiler; compute in `@php` and pass one variable. (3) React's
+  concurrent root can flush after the harness reads the DOM, so the render check
+  asserts *copy* through the same `useI18n` module the components import and
+  *structure* through the DOM. (4) `import.meta.glob` with a path escaping
+  `resources/` needs the same root assumptions in `vite.preview.config.js` as in
+  `vite.config.js`. (5) The test client encrypts cookies it is given
+  (`disableCookieEncryption()` when simulating a plain-cookie return visit).
+- **Gates:** 327 tests / 3,057 assertions green; render-check 261/261,
+  352 links, 0 dead (was 235 checks / 326 links).

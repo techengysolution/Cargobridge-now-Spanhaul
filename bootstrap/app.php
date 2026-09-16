@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AddContentSecurityPolicy;
+use App\Http\Middleware\ConfigurableLocale;
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\ConfineToInternalPortals;
 use App\Http\Middleware\EnsureCompanyStaff;
@@ -36,11 +37,26 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->append(PruneZiggyFromPublicHosts::class);
         $middleware->append(TrackPublicEngagement::class);
         $middleware->append(AddContentSecurityPolicy::class);
+        // Last, so the customer guard and the session are already resolved and
+        // an account-level language preference (or a ?lang= link) can win over
+        // the browser default before any view, mail or JSON is rendered.
+        $middleware->append(ConfigurableLocale::class);
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
         $middleware->validateCsrfTokens(except: ['webhooks/whatsapp', 'webhooks/paystack', 'csp-report']);
+        // NOTE: this closure runs before the config repository exists, so the
+        // name is a literal rather than config('localization.cookie') — keep the
+        // two in step if the cookie is ever renamed.
+        //
+        // The language cookie holds a two-letter display preference and nothing
+        // else, so it stays readable outside the encryption envelope. That is not
+        // tidiness for its own sake: base64-of-encrypted JSON is exactly the shape
+        // that quietly breaks (a) a cookie read from a cache/CDN edge, (b) a
+        // hand-written ?lang= style link, and (c) any non-Laravel consumer of the
+        // same value. Everything sensitive still rides on the encrypted session.
+        $middleware->encryptCookies(except: ['spanhaul_locale']); // must equal config('localization.cookie')
         // Authentication utility routes are shared by the owner and staff
         // hosts. Keep redirects on the host, scheme and port that initiated
         // the request instead of accidentally sending an owner to the staff

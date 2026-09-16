@@ -5,6 +5,7 @@ import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 
 import { NAV, buildPage, installRouteMock } from './mock.js';
+import enDictionary from '../lang/en.json';
 
 /* ════════════════════════════════════════════════════════════════════
    Preview entry — renders the REAL shipped page components from
@@ -16,6 +17,18 @@ import { NAV, buildPage, installRouteMock } from './mock.js';
    ════════════════════════════════════════════════════════════════════ */
 
 installRouteMock();
+
+/* The real app gets its language from the Blade root (window.i18n) and from
+   HandleInertiaRequests' shared props. The preview has neither, so seed the
+   same shape: English, with both languages offered so the switcher renders. */
+window.i18n = {
+    locale: 'en',
+    translations: enDictionary,
+    available: [
+        { code: 'en', name: 'English', native: 'English' },
+        { code: 'zh', name: 'Chinese (simplified)', native: '中文' },
+    ],
+};
 
 const PAGE_LOADERS = {
     Welcome: () => import('../resources/js/Pages/Welcome.jsx'),

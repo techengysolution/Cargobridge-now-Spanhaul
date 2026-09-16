@@ -87,6 +87,13 @@ export function useForm(initial = {}) {
    user. It stays null for the public pages, exactly as in production. */
 export const pageAuth = { current: null };
 
+/**
+ * Mirrors the `i18n` prop HandleInertiaRequests shares in the real app, so the
+ * language checks below exercise the same lookup path components use
+ * (page props first, window fallback second) instead of a stub-only shortcut.
+ */
+export const pageI18n = { locale: 'en', available: [], translations: {} };
+
 export function usePage() {
     return {
         props: {
@@ -95,6 +102,7 @@ export function usePage() {
             support_preview: null,
             flash: { success: null, error: null },
             errors: {},
+            i18n: pageI18n,
         },
         url: '/',
         component: 'Stub',

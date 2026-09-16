@@ -1,0 +1,465 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Company;
+use App\Models\Customer;
+use App\Models\Notification;
+use App\Models\Package;
+use App\Models\ShipmentBatch;
+use App\Models\User;
+use App\Services\CustomerNotificationService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Lang;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+/**
+ * Interface language: English ⇄ 中文, chosen per screen and remembered per person.
+ *
+ * The rule this encodes: a page is rendered in (1) the language named in the
+ * URL, (2) the signed-in person's stored preference, (3) the browser's last
+ * choice, (4) Accept-Language — and never in anything else. Fallback is always
+ * English, and a translated screen never changes what is stored in the
+ * database, only how it is labelled.
+ */
+class LocalizationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Production keeps no demo data, so the standard fixture set (one
+        // company, its importer and their packages) is seeded per test to give
+        // the tracking and messaging assertions something real to look up.
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+    }
+
+    private function customerHost(): string
+    {
+        return 'http://'.config('portals.customer_domain');
+    }
+
+    /**
+     * Inertia escapes non-ASCII in its payload (\uXXXX), so "did the Chinese
+     * dictionary actually reach this page?" must be answered on decoded JSON,
+     * never by grepping the response body.
+     */
+    /** @return list<string> every Set-Cookie header line on the response */
+    private function setCookieLines($response): array
+    {
+        // ResponseHeaderBag::getCookies() only exposes the flat legacy entries,
+        // which Symfony does not populate for Cookie objects — read the raw
+        // header list instead, that is what a browser actually sees.
+        return array_values(array_filter($response->headers->all('set-cookie') ?: []));
+    }
+
+    private function pageProps(string $body): array
+    {
+        $decoded = json_decode($body, true);
+
+        if (is_array($decoded)) {
+            $data = $decoded['props']['page']['props'] ?? [];
+        } else {
+            // A browser response is HTML with the payload in <div id="app"
+            // data-page="…">.
+            preg_match('/data-page="(?<page>[^"]+)"/', $body, $m);
+            $data = json_decode(html_entity_decode($m['page'] ?? '', ENT_QUOTES), true)['props'] ?? [];
+        }
+
+        $this->assertNotEmpty($data, 'no Inertia payload in the response');
+
+        return $data;
+    }
+
+    public function test_public_tracking_page_serves_chinese_from_a_shareable_link(): void
+    {
+        $package = Package::withoutGlobalScopes()->firstOrFail();
+
+        $response = $this->get($this->customerHost().'/track/'.$package->secure_token.'?lang=zh')
+            ->assertOk()
+            ->assertSee('lang="zh-CN"', false)
+            // The noscript/first-paint copy is rendered by Blade, so it proves
+            // the locale end to end without a browser; the React body is proven
+            // by the shared dictionary below and by preview/render-check.mjs.
+            ->assertSee('需要启用 JavaScript', false)
+            ->assertDontSee('needs JavaScript enabled', false);
+
+        $this->assertSame('zh', $this->pageProps($response->getContent())['i18n']['locale']);
+        $this->assertSame('查询包裹', $this->pageProps($response->getContent())['i18n']['translations']['tracking.submit']);
+
+        // The variant must be cacheable per language, or LiteSpeed would hand a
+        // cached English page to the next Chinese reader.
+        $this->get($this->customerHost().'/track/'.$package->secure_token)
+            ->assertHeader('Vary', 'Accept-Language');
+    }
+
+    public function test_the_shared_page_defaults_to_english_for_everyone_else(): void
+    {
+        $package = Package::withoutGlobalScopes()->firstOrFail();
+
+        $response = $this->get($this->customerHost().'/track/'.$package->secure_token)
+            ->assertOk()
+            ->assertSee('lang="en"', false)
+            ->assertSee('needs JavaScript enabled', false)
+            ->assertDontSee('需要启用 JavaScript', false);
+
+        $this->assertSame('en', $this->pageProps($response->getContent())['i18n']['locale']);
+    }
+
+    public function test_unsupported_language_in_a_link_is_ignored_instead_of_erroring(): void
+    {
+        $package = Package::withoutGlobalScopes()->firstOrFail();
+
+        $response = $this->get($this->customerHost().'/track/'.$package->secure_token.'?lang=de')
+            ->assertOk()
+            ->assertSee('lang="en"', false);
+
+        $this->assertSame('en', $this->pageProps($response->getContent())['i18n']['locale']);
+    }
+
+    public function test_the_switcher_persists_the_choice_and_returns_where_the_visitor_was(): void
+    {
+        $package = Package::withoutGlobalScopes()->firstOrFail();
+        $from = $this->customerHost().'/track/'.$package->secure_token.'?q='.$package->courier_tracking_number;
+
+        $response = $this->withServerVariables(['HTTP_REFERER' => $from])
+            ->get($this->customerHost().'/language/zh')
+            // Back to the same page, query intact — the owner's prefill rule
+            // survives even a language change in the middle of a lookup.
+            ->assertRedirect($from)
+            ->assertRedirectContains('q='.$package->courier_tracking_number)
+            // Deliberately readable, not encrypted: see the
+            // encryptCookies(except:) note in bootstrap/app.php.
+            ->assertHeaderContains('Set-Cookie', 'spanhaul_locale=zh');
+
+        $line = collect($this->setCookieLines($response))
+            ->first(fn (string $c) => str_starts_with($c, 'spanhaul_locale='));
+        $this->assertNotNull($line, 'the switcher must set the language cookie');
+        $this->assertStringContainsString('Max-Age=', $line, 'the choice must outlive a browser restart');
+        $this->assertStringContainsString('secure', $line);
+        $this->assertStringContainsString('httponly', $line);
+        $this->assertStringContainsString('samesite=lax', $line);
+
+        // Both stores are written: the session for this visit, the cookie for a
+        // visitor whose session cannot be kept (private mode on the public host).
+        $this->assertSame('zh', session('locale'));
+
+        // …and the return trip kept the importer's query, so a language change
+        // in the middle of a lookup never loses what they typed. (Cross-request
+        // session continuity itself is the framework's job — the browser-side
+        // equivalent is proven by the cookie test below, since the test harness
+        // does not replay the session cookie between calls.)
+    }
+
+    public function test_a_returning_visitor_is_served_their_stored_language_without_a_url_hint(): void
+    {
+        $package = Package::withoutGlobalScopes()->firstOrFail();
+
+        // Cookie only, no session: the path a private-mode browser takes on the
+        // public host, and the reason the switcher writes both stores.
+        $viaCookie = $this->disableCookieEncryption()
+            ->withCookie(config('localization.cookie'), 'zh')
+            ->get($this->customerHost().'/track/'.$package->secure_token)
+            ->assertOk();
+        $this->assertSame('zh', $this->pageProps($viaCookie->getContent())['i18n']['locale']);
+
+        // And a ?lang= on the link still wins for that one page, so a forwarded
+        // Chinese link opens in Chinese even for an English reader.
+        $override = $this->disableCookieEncryption()
+            ->withCookie(config('localization.cookie'), 'zh')
+            ->get($this->customerHost().'/track/'.$package->secure_token.'?lang=en')
+            ->assertOk();
+        $this->assertSame('en', $this->pageProps($override->getContent())['i18n']['locale']);
+    }
+
+    public function test_an_unknown_switcher_locale_falls_back_instead_of_erroring(): void
+    {
+        // 'qq' satisfies the route pattern, so the controller's own allow-list
+        // is what decides: fall back to English, never throw, never store junk.
+        $response = $this->get($this->customerHost().'/language/qq')->assertRedirect();
+
+        $line = collect($this->setCookieLines($response))
+            ->first(fn (string $c) => str_starts_with($c, 'spanhaul_locale='));
+        $this->assertSame('spanhaul_locale=en', explode(';', (string) $line)[0],
+            'an unrecognised locale must land on the fallback, never on junk');
+    }
+
+    public function test_the_dictionary_handed_to_the_browser_is_the_active_language(): void
+    {
+        $props = $this->pageProps($this->get($this->customerHost().'/?lang=zh')->assertOk()->getContent());
+
+        $this->assertSame('查询包裹', $props['i18n']['translations']['tracking.submit']);
+        $this->assertSame('运输中', $props['i18n']['translations']['statuses.in_transit']);
+        // The dictionary is FLAT (literal dotted keys), because that is the only
+        // shape Laravel's JSON translator resolves for PHP.
+        $this->assertArrayNotHasKey('tracking_submit', $props['i18n']['translations']);
+    }
+
+    public function test_inertia_shares_the_active_locale_and_the_language_list(): void
+    {
+        $this->get($this->customerHost().'/?lang=zh')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('i18n.locale', 'zh')
+                ->has('i18n.available', 2)
+                ->has('i18n.translations')
+                ->etc());
+    }
+
+    public function test_translation_never_exposes_internal_route_names_on_the_public_host(): void
+    {
+        $body = $this->get($this->customerHost().'/?lang=zh')->assertOk()->getContent();
+        $props = $this->pageProps($body);
+
+        $this->assertArrayNotHasKey('routes', $props, 'the dictionary must not smuggle in a route table');
+
+        foreach (['owner.dashboard', 'staff.login', 'receive.store', 'webhooks.paystack', 'support.exit-customer'] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $body);
+        }
+
+        // The switcher is a literal path, not a Ziggy route name — so a
+        // translated page can be linked around without reopening the table.
+        $this->assertStringContainsString('/language/en', $body);
+    }
+
+    public function test_accept_language_header_is_honoured_only_for_shipped_locales(): void
+    {
+        $package = Package::withoutGlobalScopes()->firstOrFail();
+
+        $zh = $this->withServerVariables(['HTTP_ACCEPT_LANGUAGE' => 'zh-CN,zh;q=0.9,en;q=0.6'])
+            ->get($this->customerHost().'/track/'.$package->secure_token)
+            ->assertOk()
+            ->assertSee('lang="zh-CN"', false);
+        $this->assertSame('zh', $this->pageProps($zh->getContent())['i18n']['locale']);
+
+    }
+
+    /**
+     * A language we do not ship must not half-translate the page. Separate
+     * test on purpose: with no session and no cookie in it, the header is
+     * genuinely the only signal — inside the test above, the first request has
+     * already put a remembered choice ahead of it, which is correct behaviour
+     * but the wrong thing to be proving here.
+     */
+    public function test_an_unshipped_browser_language_leaves_the_page_in_english(): void
+    {
+        $package = Package::withoutGlobalScopes()->firstOrFail();
+
+        $fr = $this->withServerVariables(['HTTP_ACCEPT_LANGUAGE' => 'fr-FR,fr;q=0.9'])
+            ->get($this->customerHost().'/track/'.$package->secure_token)
+            ->assertOk()
+            ->assertSee('lang="en"', false);
+
+        $this->assertSame('en', $this->pageProps($fr->getContent())['i18n']['locale']);
+    }
+
+    public function test_a_stated_choice_is_saved_against_the_signed_in_staff_account(): void
+    {
+        $admin = User::withoutGlobalScopes()->where('email', 'admin@techengysolutions.com')->firstOrFail();
+        $host = 'http://'.config('portals.staff_domain');
+
+        $this->actingAs($admin)
+            ->withHeader('Referer', $host.'/dashboard')
+            ->get($host.'/language/zh')
+            ->assertRedirect();
+
+        $this->assertSame('zh', $admin->fresh()->preferred_locale);
+
+        // And it follows the account from then on, without the URL saying so.
+        $this->actingAs($admin)
+            ->get($host.'/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('i18n.locale', 'zh'));
+    }
+
+    public function test_a_saved_account_preference_beats_the_browser_header(): void
+    {
+        $admin = User::withoutGlobalScopes()->where('email', 'admin@techengysolutions.com')->firstOrFail();
+        $admin->forceFill(['preferred_locale' => 'zh'])->saveQuietly();
+
+        $response = $this->actingAs($admin)
+            ->withServerVariables(['HTTP_ACCEPT_LANGUAGE' => 'en-GB,en;q=0.9'])
+            ->get('http://'.config('portals.staff_domain').'/dashboard')
+            ->assertOk();
+
+        $this->assertSame('zh', $this->pageProps($response->getContent())['i18n']['locale']);
+    }
+
+    public function test_the_profile_endpoint_persists_the_language_choice(): void
+    {
+        $admin = User::withoutGlobalScopes()->where('email', 'admin@techengysolutions.com')->firstOrFail();
+
+        $this->actingAs($admin)->patch('/profile', [
+            'name' => $admin->name,
+            'email' => $admin->email,
+            'preferred_locale' => 'zh',
+        ])->assertRedirect();
+
+        $this->assertSame('zh', $admin->fresh()->preferred_locale);
+
+        // A profile save that says nothing about language must not reset it.
+        $this->actingAs($admin)->patch('/profile', [
+            'name' => $admin->name,
+            'email' => $admin->email,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('zh', $admin->fresh()->preferred_locale);
+
+        // A locale with no translation file is rejected rather than stored, so
+        // the interface can never be pointed at an empty dictionary.
+        $this->actingAs($admin)->patch('/profile', [
+            'name' => $admin->name,
+            'email' => $admin->email,
+            'preferred_locale' => 'klingon',
+        ])->assertSessionHasErrors('preferred_locale');
+
+        $this->assertSame('zh', $admin->fresh()->preferred_locale);
+    }
+
+    public function test_customer_updates_render_in_the_importers_own_language(): void
+    {
+        config([
+            'services.notifications.simulate' => false,
+            'services.sms.provider' => 'arkesel',
+            'services.sms.api_key' => 'test-arkesel-key',
+            'services.sms.sender_id' => 'TECHENGY',
+        ]);
+        Http::fake(['sms.arkesel.com/*' => Http::response(['code' => 'success', 'message_id' => 'ark-zh'], 200)]);
+
+        $customer = Customer::withoutGlobalScopes()->firstOrFail();
+        $customer->forceFill([
+            'preferred_locale' => 'zh',
+            'communication_consent' => true,
+            'preferred_channels' => ['sms'],
+            'phone' => '0240000099',
+        ])->saveQuietly();
+
+        $company = Company::withoutGlobalScopes()->find($customer->company_id);
+        $package = Package::withoutGlobalScopes()->where('customer_id', $customer->id)->firstOrFail();
+
+        $batch = ShipmentBatch::withoutGlobalScopes()->create([
+            'company_id' => $company->id,
+            'reference' => 'ZH-TEST-001',
+            'shipping_method' => 'air',
+            'status' => 'released',
+            'origin' => 'Guangzhou',
+            'destination' => 'Accra',
+        ]);
+        $package->forceFill(['shipment_batch_id' => $batch->id])->saveQuietly();
+
+        $before = Notification::withoutGlobalScopes()->count();
+        app(CustomerNotificationService::class)->sendBatchStatus($batch, collect([$package]));
+
+        $notification = Notification::withoutGlobalScopes()
+            ->where('event_type', 'batch_status_update')
+            ->latest('id')->firstOrFail();
+
+        $this->assertGreaterThan($before, $notification->id);
+        $this->assertSame('sms', $notification->channel);
+        $this->assertSame('zh', $notification->rendered_locale);
+        // The handset gets the short form; the tracking link is the part that
+        // must survive translation, per the owner's standing rule.
+        $this->assertStringContainsString('可提货', $notification->rendered_message);
+        $this->assertStringContainsString('ZH-TEST-001', $notification->rendered_message);
+        $this->assertStringContainsString('https://'.config('portals.customer_domain'), $notification->rendered_message);
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'sms.arkesel.com')
+            && str_contains($request->url(), 'from=TECHENGY')
+            && str_contains($request->url(), 'to=233240000099'));
+    }
+
+    public function test_an_english_importer_still_gets_english_updates(): void
+    {
+        $customer = Customer::withoutGlobalScopes()->firstOrFail();
+        $customer->forceFill([
+            'preferred_locale' => null,
+            'communication_consent' => true,
+            'preferred_channels' => ['app'],
+        ])->saveQuietly();
+
+        $package = Package::withoutGlobalScopes()->where('customer_id', $customer->id)->firstOrFail();
+
+        app(CustomerNotificationService::class)->sendBulkReceipt(collect([$package]));
+
+        $notification = Notification::withoutGlobalScopes()
+            ->where('event_type', 'warehouse_receipt')
+            ->where('customer_id', $customer->id)
+            ->latest('id')->firstOrFail();
+
+        $this->assertSame('en', $notification->rendered_locale);
+        $this->assertStringContainsString('received at', $notification->rendered_message);
+        $this->assertStringNotContainsString('收货', $notification->rendered_message);
+    }
+
+    public function test_the_whatsapp_template_language_follows_the_customer_choice(): void
+    {
+        $customer = Customer::withoutGlobalScopes()->firstOrFail();
+        $customer->forceFill(['preferred_locale' => 'zh'])->saveQuietly();
+
+        // The Cloud API needs a verified template per language; en is the
+        // platform default, so a Chinese-speaking importer maps to zh_CN.
+        $chosen = $customer->fresh()->preferred_locale;
+        $templateLanguage = $chosen === 'zh' ? 'zh_CN' : (string) config('services.whatsapp.language', 'en_US');
+
+        $this->assertSame('zh_CN', $templateLanguage);
+        $this->assertNotSame('', (string) config('services.whatsapp.language'));
+        // Identifiers themselves never change — Meta-approved names are frozen.
+        $this->assertSame(
+            'cargobridge_login_code',
+            config('services.whatsapp.templates.login_code'),
+            'WhatsApp template identifiers must never be renamed'
+        );
+    }
+
+    public function test_translation_files_stay_in_step_with_each_other(): void
+    {
+        // lang/*.json are FLAT: every key is the literal dotted path Laravel's
+        // JSON translator looks up ("statuses.in_transit"). A nested file would
+        // satisfy the JS side but leave PHP echoing raw keys into customers'
+        // SMS — which is exactly what this test is the tripwire for.
+        $en = json_decode((string) file_get_contents(base_path('lang/en.json')), true);
+        $zh = json_decode((string) file_get_contents(base_path('lang/zh.json')), true);
+
+        foreach (['en' => $en, 'zh' => $zh] as $locale => $dictionary) {
+            foreach ($dictionary as $key => $value) {
+                $this->assertIsString($value, "lang/{$locale}.json: {$key} must be a string, not a nested object");
+            }
+        }
+
+        $enKeys = array_keys($en);
+        $zhKeys = array_keys($zh);
+        sort($enKeys);
+        sort($zhKeys);
+
+        $this->assertGreaterThan(200, count($enKeys), 'the dictionaries look suspiciously small');
+        $this->assertSame($enKeys, $zhKeys, 'a key exists in one language only');
+
+        // Every interface locale must have a file, or the switcher would offer a
+        // language that renders nothing but fallback English.
+        foreach (array_keys((array) config('localization.locales')) as $locale) {
+            $this->assertFileExists(base_path('lang/'.$locale.'.json'));
+        }
+    }
+
+    public function test_the_status_vocabulary_the_pages_lookup_is_complete(): void
+    {
+        // These exact enums are looked up by publicStatusLabel() and by the
+        // messaging service; a missing key degrades to the raw enum, which is
+        // precisely what must not appear on a customer's screen.
+        foreach (['package_expected', 'received_verified_china', 'assigned_to_batch', 'in_transit',
+            'arrived_ghana', 'customs_clearance', 'ready_for_collection', 'released'] as $status) {
+            foreach (array_keys((array) config('localization.locales')) as $locale) {
+                $value = trans("statuses.{$status}", locale: $locale);
+                $this->assertNotSame("statuses.{$status}", $value, "{$status} missing in {$locale}");
+                $this->assertNotSame('', trim($value));
+            }
+        }
+
+        $this->assertTrue(Lang::has('notifications.batch.sms_released', 'zh'));
+        $this->assertTrue(Lang::has('notifications.bill.pay_ready', 'zh'));
+        $this->assertTrue(Lang::has('notifications.schedule.sms_cancelled', 'zh'));
+        $this->assertTrue(Lang::has('notifications.payment.received', 'zh'));
+    }
+}

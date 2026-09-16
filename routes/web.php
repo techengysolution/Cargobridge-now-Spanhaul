@@ -58,6 +58,16 @@ Route::get('/sw.js', [App\Http\Controllers\PwaController::class, 'serviceWorker'
 Route::get('/offline', [App\Http\Controllers\PwaController::class, 'offline'])
     ->name('pwa.offline');
 
+// Interface language switcher, available on every host (tracking, importer
+// portal, staff and owner portals). Deliberately a plain GET outside any
+// domain group: it only changes how this viewer's screens are labelled, and
+// the redirect goes back where they came from, so a shared ?lang=zh link and
+// a header switcher both work. Hosts never see a route name for it — the
+// switcher renders a literal path, and PruneZiggyFromPublicHosts stays intact.
+Route::get('/language/{locale}', [App\Http\Controllers\Portal\LanguageController::class, 'set'])
+    ->where('locale', '[A-Za-z]{2,5}')
+    ->name('language.set');
+
 // Collects report-only Content-Security-Policy violations (config/security.php).
 // Reports can contain URLs from this site, so they get a dedicated, prunable
 // log channel instead of the application log, and the endpoint answers 204

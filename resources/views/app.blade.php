@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) === 'zh' ? 'zh-CN' : str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -112,14 +112,45 @@
             <meta name="robots" content="noindex, nofollow">
         @endif
 
-        <!-- Scripts -->
+        {{-- Language for the browser side, written before any bundle runs. The
+             React app overwrites it with the same values from its page props;
+             this is the copy that exists pre-hydration, in the preview, and for
+             anything that reads the DOM before React mounts. It carries labels
+             only — never a route table — so PruneZiggyFromPublicHosts still
+             holds on the public host. --}}
+        @php
+            $i18nLocale = app()->getLocale();
+            $i18nFile = base_path('lang/'.$i18nLocale.'.json');
+            $i18nTranslations = is_readable($i18nFile)
+                ? (json_decode((string) file_get_contents($i18nFile), true) ?: [])
+                : [];
+            $i18nAvailable = collect(config('localization.locales', []))
+                ->map(fn (array $meta, string $code): array => [
+                    'code' => $code,
+                    'name' => $meta['name'] ?? $code,
+                    'native' => $meta['native'] ?? $code,
+                ])
+                ->values()
+                ->all();
+        @endphp
+        <script>
+            @php $i18nPayload = ['locale' => $i18nLocale, 'available' => $i18nAvailable, 'translations' => $i18nTranslations]; @endphp
+            window.i18n = @json($i18nPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        </script>
         @routes
         @viteReactRefresh
         @vite(['resources/js/app.jsx', "resources/js/Pages/{$page['component']}.jsx"])
         @inertiaHead
     </head>
     <body class="font-sans antialiased">
-        <noscript><div style="padding:24px;font-family:Arial,sans-serif">Spanhaul needs JavaScript enabled to run. Please turn on JavaScript or update your browser.</div></noscript>
+        <noscript><div style="padding:24px;font-family:Arial,sans-serif">
+            @php $noscriptZh = app()->getLocale() === 'zh'; @endphp
+            {{ $noscriptZh ? 'Spanhaul 需要启用 JavaScript 才能显示。请开启 JavaScript 或更新浏览器。' : 'Spanhaul needs JavaScript enabled to run. Please turn on JavaScript or update your browser.' }}
+            {{-- The switcher is a plain link, so it is still reachable when the
+                 React bundle cannot run — the one case a translated page must
+                 not depend on hydration for. --}}
+            <a href="/language/{{ $noscriptZh ? 'en' : 'zh' }}" style="color:#F2B33D;font-weight:700">{{ $noscriptZh ? 'Switch to English' : '切换为中文' }}</a>
+        </div></noscript>
         @inertia
         {{-- Register the PWA service worker for offline + installable-app behaviour. --}}
         <script>

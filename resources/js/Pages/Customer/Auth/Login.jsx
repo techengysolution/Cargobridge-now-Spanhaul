@@ -9,7 +9,9 @@ import {
     ShieldCheck,
     Smartphone,
 } from 'lucide-react';
+import LanguageToggle from '@/Components/LanguageToggle';
 import { SpanhaulLogo, publicRoute } from '@/Components/PublicSite';
+import { t } from '@/Hooks/useI18n';
 
 /* ════════════════════════════════════════════════════════════════════
    Customer sign-in — phone or special ID, followed by PIN or a
@@ -19,9 +21,9 @@ import { SpanhaulLogo, publicRoute } from '@/Components/PublicSite';
 
 export default function Login({ status, whatsappLive = false, otpLive = false }) {
     const POINTS = [
-        { icon: ShieldCheck, text: 'Only your own packages are ever visible to you.' },
-        { icon: Smartphone, text: 'Sign in with your phone number and your personal PIN — knowing the number alone opens nothing.' },
-        { icon: Clock3, text: 'First-time setup codes expire after ten minutes and work only once.' },
+        { icon: ShieldCheck, text: t('login.points.private', null, 'Only your own packages are ever visible to you.') },
+        { icon: Smartphone, text: t('login.points.pin', null, 'Sign in with your phone number and your personal PIN — knowing the number alone opens nothing.') },
+        { icon: Clock3, text: t('login.points.expiry', null, 'First-time setup codes expire after ten minutes and work only once.') },
     ];
     const { data, setData, post, processing, errors } = useForm({ phone: '' });
 
@@ -33,8 +35,8 @@ export default function Login({ status, whatsappLive = false, otpLive = false })
     return (
         <div className="cb-site cb-auth">
             <Head>
-                <title>Customer sign in</title>
-                <meta name="description" content="Sign in to your Spanhaul shipments with your phone number and personal PIN." />
+                <title>{t('login.title', null, 'Customer sign in')}</title>
+                <meta name="description" content={t('login.meta', null, 'Sign in to your Spanhaul shipments with your phone number and personal PIN.')} />
             </Head>
 
             {/* ── Brand panel ─────────────────────────────────────── */}
@@ -42,12 +44,9 @@ export default function Login({ status, whatsappLive = false, otpLive = false })
                 <SpanhaulLogo dark href={publicRoute('tracking.home')} />
 
                 <div className="cb-auth-brand-copy">
-                    <span className="cb-eyebrow cb-eyebrow-on-dark">Customer portal</span>
-                    <h2 className="cb-h2">All your shipments. <span className="cb-mark">One simple view.</span></h2>
-                    <p>
-                        Use the phone number your shipping company has on file, and the PIN you chose
-                        when joining. First time here? Your company’s invite link gets you set up.
-                    </p>
+                    <span className="cb-eyebrow cb-eyebrow-on-dark">{t('login.eyebrow', null, 'Customer portal')}</span>
+                    <h2 className="cb-h2">{t('login.headline_a', null, 'All your shipments.')} <span className="cb-mark">{t('login.headline_mark', null, 'One simple view.')}</span></h2>
+                    <p>{t('login.body', null, 'Use the phone number your shipping company has on file, and the PIN you chose when joining. First time here? Your company’s invite link gets you set up.')}</p>
 
                     <ul className="cb-auth-points">
                         {POINTS.map(({ icon: Icon, text }) => (
@@ -59,36 +58,38 @@ export default function Login({ status, whatsappLive = false, otpLive = false })
                 <div className="cb-wa-mock" aria-hidden="true">
                     <div className="cb-wa-mock-head">
                         <span className="dot">{otpLive ? <Smartphone size={14} /> : <KeyRound size={14} />}</span>
-                        <strong>Spanhaul secure access</strong>
+                        <strong>{t('login.mock.sender', null, 'Spanhaul secure access')}</strong>
                     </div>
-                    <p>{otpLive ? 'Your one-time sign-in code' : 'Your account is protected by your personal PIN'}</p>
+                    <p>{otpLive ? t('login.mock.otp', null, 'Your one-time sign-in code') : t('login.mock.pin', null, 'Your account is protected by your personal PIN')}</p>
                     <span className="cb-wa-code">{otpLive ? '482916' : '••••'}</span>
-                    <time>{otpLive ? 'Private · single use' : 'Phone or special ID + PIN'}</time>
+                    <time>{otpLive ? t('login.mock.otp_note', null, 'Private · single use') : t('login.mock.pin_note', null, 'Phone or special ID + PIN')}</time>
                 </div>
 
                 <div className="cb-auth-brand-foot">
                     <span>© {new Date().getFullYear()} Spanhaul</span>
                     <span>·</span>
-                    <span>China–Ghana shipment visibility</span>
+                    <span>{t('login.tagline', null, 'China–Ghana shipment visibility')}</span>
                 </div>
             </aside>
 
             {/* ── Form panel ──────────────────────────────────────── */}
             <main className="cb-auth-panel">
                 <div className="cb-auth-top">
-                    <Link className="cb-btn cb-btn-ghost-light cb-btn-sm" href={publicRoute('tracking.home')}>
-                        <Search size={15} /> Track one package instead
-                    </Link>
+                    <div className="cb-auth-top-actions">
+                        <LanguageToggle />
+                        <Link className="cb-btn cb-btn-ghost-light cb-btn-sm" href={publicRoute('tracking.home')}>
+                            <Search size={15} /> {t('login.track_instead', null, 'Track one package instead')}
+                        </Link>
+                    </div>
                 </div>
 
                 <div className="cb-auth-panel-inner">
                     <div className="cb-auth-head">
-                        <span className="cb-eyebrow">Sign in securely</span>
-                        <h1 className="cb-h2">Enter your phone number</h1>
-                        <p>Your phone number (or the special ID a company gave you) plus your PIN — that’s the whole sign-in.</p>
+                        <span className="cb-eyebrow">{t('login.secure', null, 'Sign in securely')}</span>
+                        <h1 className="cb-h2">{t('login.headline', null, 'Enter your phone number')}</h1>
+                        <p>{t('login.sub', null, 'Your phone number (or the special ID a company gave you) plus your PIN — that’s the whole sign-in.')}</p>
                         <p style={{ fontSize: 12.5, color: '#69768a', marginTop: 12 }}>
-                            First time here? Ask your shipping company for your invite link — you’ll
-                            link your phone number and choose your PIN.
+                            {t('login.invite_hint', null, 'First time here? Ask your shipping company for your invite link — you’ll link your phone number and choose your PIN.')}
                         </p>
                     </div>
 
@@ -100,9 +101,9 @@ export default function Login({ status, whatsappLive = false, otpLive = false })
 
                     <form onSubmit={submit} className="cb-col" style={{ gap: 18 }} noValidate>
                         <div className="cb-field">
-                            <label htmlFor="cb-phone">Phone number, or your ID with a company</label>
+                            <label htmlFor="cb-phone">{t('login.field_label', null, 'Phone number, or your ID with a company')}</label>
                             <div className="cb-phone cb-identifier">
-                                <span className="cb-phone-flag"><KeyRound size={16} /> Phone / ID</span>
+                                <span className="cb-phone-flag"><KeyRound size={16} /> {t('login.field_flag', null, 'Phone / ID')}</span>
                                 <input
                                     id="cb-phone"
                                     type="text"
@@ -111,14 +112,14 @@ export default function Login({ status, whatsappLive = false, otpLive = false })
                                     autoCapitalize="characters"
                                     value={data.phone}
                                     onChange={event => setData('phone', event.target.value)}
-                                    placeholder="024 000 0000 or DCL(AMA-ACCRA-021)"
+                                    placeholder={t('login.field_placeholder', null, '024 000 0000 or DCL(AMA-ACCRA-021)')}
                                     autoFocus
                                     aria-invalid={errors.phone ? 'true' : undefined}
                                     aria-describedby={errors.phone ? 'cb-phone-error' : 'cb-phone-help'}
                                 />
                             </div>
                             <span className="cb-otp-note" id="cb-phone-help">
-                                Ghana numbers can start with 0 or +233. Your special ID appears on your shipping-company invite.
+                                {t('login.field_help', null, 'Ghana numbers can start with 0 or +233. Your special ID appears on your shipping-company invite.')}
                             </span>
                             {errors.phone && (
                                 <span className="cb-alert cb-alert-error" id="cb-phone-error" role="alert">
@@ -128,20 +129,20 @@ export default function Login({ status, whatsappLive = false, otpLive = false })
                         </div>
 
                         <button className="cb-btn cb-btn-gold cb-btn-lg cb-btn-block" type="submit" disabled={processing || !data.phone.trim()}>
-                            {processing ? 'Checking your account…' : <>Continue securely <ArrowRight size={17} /></>}
+                            {processing ? t('login.submitting', null, 'Checking your account…') : <>{t('login.submit', null, 'Continue securely')} <ArrowRight size={17} /></>}
                         </button>
                     </form>
 
                     <p className="cb-form-note">
                         {otpLive
-                            ? 'If your account needs a code, Spanhaul sends one authentication SMS to your registered phone number. We never use it for marketing.'
-                            : 'Next, enter your personal PIN. Automatic SMS shipment, bill and payment updates are being switched on company by company; until yours is live, every update remains available securely inside the app.'}
+                            ? t('login.note_otp', null, 'If your account needs a code, Spanhaul sends one authentication SMS to your registered phone number. We never use it for marketing.')
+                            : t('login.note_pin', null, 'Next, enter your personal PIN. Automatic SMS shipment, bill and payment updates are being switched on company by company; until yours is live, every update remains available securely inside the app.')}
                     </p>
 
                     <div className="cb-auth-alt">
-                        <span>Only checking one package?</span>
+                        <span>{t('login.alt_question', null, 'Only checking one package?')}</span>
                         <Link className="cb-link" href={publicRoute('tracking.home')}>
-                            <Search size={15} /> Track it without signing in <ArrowRight size={15} />
+                            <Search size={15} /> {t('login.alt_link', null, 'Track it without signing in')} <ArrowRight size={15} />
                         </Link>
                     </div>
                 </div>

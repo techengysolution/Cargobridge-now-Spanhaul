@@ -3,6 +3,7 @@ import OwnerLayout from '@/Layouts/OwnerLayout';
 import { PageHeading } from '@/Components/ProductUI';
 import { Head, usePage } from '@inertiajs/react';
 import DeleteUserForm from './Partials/DeleteUserForm';
+import LanguageForm from './Partials/LanguageForm';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm';
 
@@ -29,6 +30,12 @@ export default function Edit({ mustVerifyEmail, status, canDeleteAccount = true 
 
                 <div className="panel profile-panel">
                     <UpdatePasswordForm />
+                </div>
+
+                {/* Language sits with the account, not with a single screen: the
+                    China and Ghana teams work in the same portal in two languages. */}
+                <div className="panel profile-panel">
+                    <LanguageForm />
                 </div>
 
                 {canDeleteAccount && (

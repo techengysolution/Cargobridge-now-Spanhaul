@@ -60,12 +60,16 @@ const PACKAGE = {
     },
 };
 
-const SHARED = {
+export const SHARED = {
     auth: { user: null, company: null },
     customer_portal: null,
     support_preview: null,
     flash: { success: null, error: null },
     errors: {},
+    // Mirrors HandleInertiaRequests::share(). The harness overwrites this from
+    // preview/render-check.mjs (setActiveLocale) so it can prove both
+    // languages, and preview/main.jsx can offer a live switcher.
+    i18n: { locale: 'en', available: [], translations: {} },
 };
 
 const COMPONENTS = {

@@ -11,7 +11,19 @@ use App\Models\Notification;
 use App\Models\Package;
 use App\Models\ShipmentBatch;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Lang;
 
+/**
+ * Every customer-facing sentence is looked up in lang/<locale>.json against the
+ * IMPORTER's own preferred language (customers.preferred_locale — set by the
+ * language switcher or by staff on the customer record), not the warehouse's
+ * and not the app default. That is what makes "updates in the language the
+ * importer speaks" true for SMS, WhatsApp, email and the in-app list at once.
+ *
+ * Nothing is machine-translated and nothing is stored translated: the database
+ * keeps its English enums, and the labels are resolved at send time, so a
+ * language choice can be changed at any moment without rewriting history.
+ */
 class CustomerNotificationService
 {
     public function sendBatchStatus(ShipmentBatch $batch, Collection $packages): int
@@ -22,22 +34,46 @@ class CustomerNotificationService
             if (! $customer?->communication_consent) {
                 return;
             }
+            $locale = $this->localeFor($customer);
             $tracking = $items->pluck('courier_tracking_number')->filter()->unique()->values();
             $numbers = $tracking->take(12)->implode(', ');
             if ($tracking->count() > 12) {
-                $numbers .= ' and '.($tracking->count() - 12).' more';
+                $numbers .= $this->trans($locale, 'notifications.batch.more_numbers', ['count' => $tracking->count() - 12]);
             }
-            $status = self::stageLabel($batch->status);
+            $status = $this->stageLabel($batch->status, $locale);
 
             $message = $batch->status === 'released'
-                ? "Good news {$customer->name}: shipment {$batch->reference} has arrived and your goods are READY FOR COLLECTION. Your tracking numbers: {$numbers}. Please contact {$batch->destination} to arrange pickup."
-                : "Hello {$customer->name}, shipment {$batch->reference} is now {$status}. Your affected tracking numbers: {$numbers}. Route: {$batch->origin} to {$batch->destination}.";
+                ? $this->trans($locale, 'notifications.batch.released', [
+                    'name' => $customer->name,
+                    'reference' => $batch->reference,
+                    'numbers' => $numbers,
+                    'destination' => $batch->destination,
+                ])
+                : $this->trans($locale, 'notifications.batch.update', [
+                    'name' => $customer->name,
+                    'reference' => $batch->reference,
+                    'status' => $status,
+                    'numbers' => $numbers,
+                    'origin' => $batch->origin,
+                    'destination' => $batch->destination,
+                ]);
 
             $sms = $batch->status === 'released'
-                ? "READY FOR COLLECTION: shipment {$batch->reference} arrived. Contact {$batch->destination} to pick up your {$items->count()} pkg(s). ".self::trackLink()
-                : "Shipment {$batch->reference} is now {$status}. {$items->count()} of your pkg(s) affected. ".self::trackLink();
+                ? $this->trans($locale, 'notifications.batch.sms_released', [
+                    'reference' => $batch->reference,
+                    'destination' => $batch->destination,
+                    'count' => $items->count(),
+                    'link' => self::trackLink(),
+                ])
+                : $this->trans($locale, 'notifications.batch.sms_update', [
+                    'reference' => $batch->reference,
+                    'status' => $status,
+                    'count' => $items->count(),
+                    'link' => self::trackLink(),
+                ]);
 
             $sent += $this->createNotifications($customer, $message, 'batch_status_update', [
+                'locale' => $locale,
                 'shipment_batch_id' => $batch->id,
                 'idempotency_scope' => "batch:{$batch->id}:{$batch->status}",
                 'sms_message' => $sms,
@@ -47,20 +83,30 @@ class CustomerNotificationService
         return $sent;
     }
 
-    /** Shipment stages in plain words, so messages never say "released". */
-    private static function stageLabel(string $status): string
+    /**
+     * Shipment stages in plain words, so messages never say "released".
+     * Same map the public tracking page uses, so a bill text and the track
+     * page can never disagree about what a stage is called.
+     */
+    private function stageLabel(string $status, ?string $locale = null): string
     {
+        $locale = $locale ?? app()->getLocale();
+
+        $direct = [
+            'open_for_assignment', 'scheduled', 'loading', 'loaded', 'departed_china',
+            'in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed',
+        ];
+
+        if (in_array($status, $direct, true)) {
+            $translated = Lang::has("statuses.{$status}", $locale);
+            if ($translated) {
+                return (string) trans("statuses.{$status}", locale: $locale);
+            }
+        }
+
         return match ($status) {
-            'open_for_assignment' => 'open for assignment',
-            'scheduled' => 'scheduled for loading',
-            'loading' => 'being loaded',
-            'loaded' => 'loaded for shipment',
-            'departed_china' => 'departed China',
-            'in_transit' => 'in transit to Ghana',
-            'arrived_ghana' => 'arrived in Ghana',
-            'customs_clearance' => 'in customs clearance',
-            'released' => 'ready for collection',
-            'closed' => 'completed',
+            'ready_for_collection' => (string) trans('statuses.ready_for_collection', locale: $locale),
+            'delivered' => (string) trans('statuses.delivered', locale: $locale),
             default => str_replace('_', ' ', $status),
         };
     }
@@ -72,23 +118,34 @@ class CustomerNotificationService
             ->where('is_active', true)->where('communication_consent', true)
             ->chunkById(200, function ($customers) use ($schedule, $reminder, &$sent): void {
                 foreach ($customers as $customer) {
-                    $method = strtoupper($schedule->shipping_method);
+                    $locale = $this->localeFor($customer);
+                    $methodLabel = (string) trans("methods.{$schedule->shipping_method}", locale: $locale);
                     $cutoff = $schedule->cargo_cutoff_at->timezone('Africa/Accra')->format('d M Y, H:i');
                     $loading = $schedule->loading_at->timezone('Africa/Accra')->format('d M Y, H:i');
                     $cutoffShort = $schedule->cargo_cutoff_at->timezone('Africa/Accra')->format('d M, H:i');
                     $loadingShort = $schedule->loading_at->timezone('Africa/Accra')->format('d M, H:i');
-                    $message = $reminder
-                        ? "Reminder: {$method} cargo cutoff for {$schedule->reference} is {$cutoff}. Loading is scheduled for {$loading}. Please ensure your goods arrive before the cutoff. Route: {$schedule->origin} to {$schedule->destination}."
-                        : "New {$method} loading schedule: {$schedule->reference}. Cargo cutoff: {$cutoff}. Loading date: {$loading}. Route: {$schedule->origin} to {$schedule->destination}. Please prepare and register your goods before the cutoff.";
+                    $message = $this->trans($locale, $reminder ? 'notifications.schedule.reminder' : 'notifications.schedule.published', [
+                        'method' => $methodLabel,
+                        'reference' => $schedule->reference,
+                        'cutoff' => $cutoff,
+                        'loading' => $loading,
+                        'origin' => $schedule->origin,
+                        'destination' => $schedule->destination,
+                    ]);
                     if ($schedule->customer_note) {
                         $message .= ' '.$schedule->customer_note;
                     }
-                    $sms = $reminder
-                        ? "REMINDER: {$method} cutoff for {$schedule->reference} is {$cutoffShort}. Loading {$loadingShort}. ".self::trackLink()
-                        : "{$method} schedule {$schedule->reference}: cutoff {$cutoffShort}, loading {$loadingShort}. ".self::trackLink();
+                    $sms = $this->trans($locale, $reminder ? 'notifications.schedule.sms_reminder' : 'notifications.schedule.sms_published', [
+                        'method' => $methodLabel,
+                        'reference' => $schedule->reference,
+                        'cutoff' => $cutoffShort,
+                        'loading' => $loadingShort,
+                        'link' => self::trackLink(),
+                    ]);
                     $event = $reminder ? 'loading_schedule_reminder' : 'loading_schedule_published';
                     $scope = $reminder ? "schedule:{$schedule->id}:reminder:{$schedule->notification_version}" : "schedule:{$schedule->id}:published:{$schedule->notification_version}";
                     $sent += $this->createNotifications($customer, $message, $event, [
+                'locale' => $locale,
                         'loading_schedule_id' => $schedule->id,
                         'idempotency_scope' => $scope,
                         'sms_message' => $sms,
@@ -120,11 +177,18 @@ class CustomerNotificationService
             ->where('communication_consent', true)
             ->chunkById(200, function ($customers) use ($schedule, &$sent): void {
                 foreach ($customers as $customer) {
-                    $method = strtoupper($schedule->shipping_method);
+                    $locale = $this->localeFor($customer);
                     $loading = $schedule->loading_at->timezone('Africa/Accra')->format('d M Y, H:i');
-                    $message = "Important: the {$method} loading schedule {$schedule->reference}, planned for {$loading}, has been cancelled. Do not rely on the previous dates. We will notify you when a replacement schedule is confirmed.";
-                    $sms = "CANCELLED: {$method} schedule {$schedule->reference}. Do not rely on the old dates - new dates soon. ".self::trackLink();
+                    $params = [
+                        'method' => (string) trans("methods.{$schedule->shipping_method}", locale: $locale),
+                        'reference' => $schedule->reference,
+                        'loading' => $loading,
+                        'link' => self::trackLink(),
+                    ];
+                    $message = $this->trans($locale, 'notifications.schedule.cancelled', $params);
+                    $sms = $this->trans($locale, 'notifications.schedule.sms_cancelled', $params);
                     $sent += $this->createNotifications($customer, $message, 'loading_schedule_cancelled', [
+                'locale' => $locale,
                         'loading_schedule_id' => $schedule->id,
                         'idempotency_scope' => "schedule:{$schedule->id}:cancelled",
                         'sms_message' => $sms,
@@ -151,29 +215,41 @@ class CustomerNotificationService
                 return;
             }
 
+            $locale = $this->localeFor($customer);
             $tracking = $items->pluck('courier_tracking_number')->filter()->unique()->values();
             $count = $tracking->count();
             $numbers = $tracking->take(12)->implode(', ');
             if ($count > 12) {
-                $numbers .= ' and '.($count - 12).' more';
+                $numbers .= $this->trans($locale, 'notifications.batch.more_numbers', ['count' => $count - 12]);
             }
 
-            $where = $warehouseName ? "our {$warehouseName}" : 'our China warehouse';
+            $where = $warehouseName
+                ? $warehouseName
+                : (string) trans('notifications.receipt.warehouse_default', locale: $locale);
             $when = now()->format('d M Y');
+            $link = self::trackLink($count === 1 ? $numbers : null);
 
-            $message = $count === 1
-                ? "Hello {$customer->name}, your package {$numbers} was received at {$where} on {$when}. We will notify you when it is loaded for shipment."
-                : "Hello {$customer->name}, we received {$count} of your packages at {$where} on {$when}. Tracking numbers: {$numbers}. We will notify you when they are loaded for shipment.";
-
-            $sms = $count === 1
-                ? "Pkg {$numbers} received at our China warehouse {$when}. We will alert you when it is loaded. ".self::trackLink($numbers)
-                : "{$count} of your packages received at our China warehouse {$when}. ".self::trackLink();
+            $message = $this->trans($locale, $count === 1 ? 'notifications.receipt.one' : 'notifications.receipt.many', [
+                'name' => $customer->name,
+                'numbers' => $numbers,
+                'count' => $count,
+                'where' => $where,
+                'when' => $when,
+            ]);
+            $sms = $this->trans($locale, $count === 1 ? 'notifications.receipt.sms_one' : 'notifications.receipt.sms_many', [
+                'numbers' => $numbers,
+                'count' => $count,
+                'where' => $where,
+                'when' => $when,
+                'link' => $link,
+            ]);
 
             // Scoped to exactly this set of packages, so pasting the same list
             // twice never sends a duplicate, but a later paste does notify.
             $scope = 'bulk_receipt:'.$items->pluck('id')->sort()->values()->implode('-');
 
             $sent += $this->createNotifications($customer, $message, 'warehouse_receipt', [
+                'locale' => $locale,
                 'idempotency_scope' => $scope,
                 'sms_message' => $sms,
             ]);
@@ -189,6 +265,7 @@ class CustomerNotificationService
             return 0;
         }
 
+        $locale = $this->localeFor($customer);
         $charge = number_format((float) $consolidation->finalCharge(), 2);
         $outstanding = number_format((float) $consolidation->outstandingAmount(), 2);
         $due = $consolidation->bill_due_at?->format('d M Y');
@@ -197,17 +274,34 @@ class CustomerNotificationService
             && $consolidation->company->paystack_connection_status === 'connected'
             && $consolidation->company->paystack_mode === $paystack->mode();
         $paymentAction = $onlinePaymentReady
-            ? 'Sign in to Spanhaul to review the bill and pay securely through Paystack.'
-            : 'Sign in to Spanhaul to review the bill. Secure Paystack payment is coming soon.';
-        $message = $reminder
-            ? "Payment reminder from {$consolidation->company->name}: {$consolidation->currency} {$outstanding} remains outstanding on bill {$consolidation->reference}.".($due ? " Due date: {$due}. " : ' ').$paymentAction
-            : "New shipping bill from {$consolidation->company->name}: {$consolidation->reference} for {$consolidation->currency} {$charge}.".($due ? " Due date: {$due}. " : ' ').$paymentAction;
+            ? (string) trans('notifications.bill.pay_ready', locale: $locale)
+            : (string) trans('notifications.bill.pay_soon', locale: $locale);
 
-        $sms = $reminder
-            ? "REMINDER: {$consolidation->currency} {$outstanding} outstanding on bill {$consolidation->reference}.".($due ? " Due {$due}." : '').' '.self::trackLink()
-            : "Bill {$consolidation->reference}: {$consolidation->currency} {$charge}.".($due ? " Due {$due}." : '').' Review & pay: '.self::trackLink();
+        $head = $this->trans($locale, $reminder ? 'notifications.bill.reminder' : 'notifications.bill.sent', [
+            'company' => $consolidation->company->name,
+            'reference' => $consolidation->reference,
+            'currency' => $consolidation->currency,
+            'charge' => $charge,
+            'outstanding' => $outstanding,
+        ]);
+        if ($due) {
+            $head .= $this->trans($locale, 'notifications.bill.due', ['due' => $due]);
+        }
+        $message = $head.' '.$paymentAction;
+
+        $sms = $this->trans($locale, $reminder
+            ? ($due ? 'notifications.bill.sms_reminder' : 'notifications.bill.sms_reminder_no_due')
+            : ($due ? 'notifications.bill.sms_sent' : 'notifications.bill.sms_sent_no_due'), [
+            'reference' => $consolidation->reference,
+            'currency' => $consolidation->currency,
+            'charge' => $charge,
+            'outstanding' => $outstanding,
+            'due' => $due,
+            'link' => self::trackLink(),
+        ]);
 
         return $this->createNotifications($customer, $message, $reminder ? 'payment_reminder' : 'payment_bill', [
+                'locale' => $locale,
             'consolidation_id' => $consolidation->id,
             'template_name' => config('services.whatsapp.templates.payment_update', 'payment_update'),
             'idempotency_scope' => $reminder
@@ -219,25 +313,41 @@ class CustomerNotificationService
 
     public function sendPaymentReceipt(ImporterPayment $payment): int
     {
-        $message = "Payment received: {$payment->currency} ".number_format((float) $payment->amount, 2)." for bill {$payment->consolidation->reference}. Outstanding balance: {$payment->currency} ".number_format((float) $payment->consolidation->outstandingAmount(), 2).'. Both your China and Ghana shipping teams can now see the updated status.';
+        $locale = $this->localeFor($payment->customer);
+        $params = [
+            'currency' => $payment->currency,
+            'amount' => number_format((float) $payment->amount, 2),
+            'reference' => $payment->consolidation->reference,
+            'balance' => number_format((float) $payment->consolidation->outstandingAmount(), 2),
+            'link' => self::trackLink(),
+        ];
 
-        return $this->createNotifications($payment->customer, $message, 'payment_received', [
+        return $this->createNotifications($payment->customer, $this->trans($locale, 'notifications.payment.received', $params), 'payment_received', [
+            'locale' => $locale,
             'consolidation_id' => $payment->consolidation_id,
             'template_name' => config('services.whatsapp.templates.payment_update', 'payment_update'),
             'idempotency_scope' => "payment:{$payment->id}:received",
-            'sms_message' => "Payment received: {$payment->currency} ".number_format((float) $payment->amount, 2)." for bill {$payment->consolidation->reference}. Balance {$payment->currency} ".number_format((float) $payment->consolidation->outstandingAmount(), 2).'. '.self::trackLink(),
+            'sms_message' => $this->trans($locale, 'notifications.payment.sms_received', $params),
         ]);
     }
 
     public function sendRefundReceipt(ImporterPayment $payment, float $amount): int
     {
-        $message = "Paystack refund processed: {$payment->currency} ".number_format($amount, 2)." from bill {$payment->consolidation->reference}. Updated outstanding balance: {$payment->currency} ".number_format((float) $payment->consolidation->outstandingAmount(), 2).'. Your shipping teams can see the same updated status.';
+        $locale = $this->localeFor($payment->customer);
+        $params = [
+            'currency' => $payment->currency,
+            'amount' => number_format($amount, 2),
+            'reference' => $payment->consolidation->reference,
+            'balance' => number_format((float) $payment->consolidation->outstandingAmount(), 2),
+            'link' => self::trackLink(),
+        ];
 
-        return $this->createNotifications($payment->customer, $message, 'payment_refunded', [
+        return $this->createNotifications($payment->customer, $this->trans($locale, 'notifications.payment.refunded', $params), 'payment_refunded', [
+            'locale' => $locale,
             'consolidation_id' => $payment->consolidation_id,
             'template_name' => config('services.whatsapp.templates.payment_update', 'payment_update'),
             'idempotency_scope' => "payment:{$payment->id}:refund-total:".number_format((float) $payment->refunded_amount, 2, '.', ''),
-            'sms_message' => "Refund {$payment->currency} ".number_format($amount, 2)." processed for bill {$payment->consolidation->reference}. Balance {$payment->currency} ".number_format((float) $payment->consolidation->outstandingAmount(), 2).'. '.self::trackLink(),
+            'sms_message' => $this->trans($locale, 'notifications.payment.sms_refunded', $params),
         ]);
     }
 
@@ -248,6 +358,32 @@ class CustomerNotificationService
         // Owner rule: shared links prefill the tracking number so a single-package
         // text lands the importer straight on their shipment.
         return $tracking ? $base.'/?q='.urlencode($tracking) : $base;
+    }
+
+    /** The importer's stated language, English for anyone who never chose. */
+    private function localeFor(?Customer $customer): string
+    {
+        $locale = (string) ($customer?->preferred_locale ?? '');
+        $allowed = array_keys((array) config('localization.locales', ['en' => []]));
+
+        return in_array($locale, $allowed, true) ? $locale : (string) config('app.fallback_locale', 'en');
+    }
+
+    /**
+     * trans() against an explicit locale, with the English string kept as the
+     * last resort. A missing key can therefore never send a raw "notifications.x"
+     * path to a customer's phone.
+     */
+    private function trans(string $locale, string $key, array $params = []): string
+    {
+        $value = Lang::has($key, $locale) ? trans($key, $params, $locale) : null;
+
+        if (! is_string($value) || $value === $key) {
+            $fallback = trans($key, $params, (string) config('app.fallback_locale', 'en'));
+            $value = is_string($fallback) && $fallback !== $key ? $fallback : $key;
+        }
+
+        return (string) $value;
     }
 
     private function createNotifications(Customer $customer, string $message, string $event, array $context): int
@@ -292,6 +428,9 @@ class CustomerNotificationService
                     'channel' => $channel,
                     'recipient' => $recipient,
                     'rendered_message' => $channel === 'sms' ? ($context['sms_message'] ?? $message) : $message,
+                    // Which language a message went out in has to be provable after
+                    // the fact, so the row records it next to the copy.
+                    'rendered_locale' => (string) ($context['locale'] ?? app()->getLocale()),
                     'template_name' => $channel === 'whatsapp' ? ($context['template_name'] ?? config('services.whatsapp.templates.shipment_update', 'shipment_update')) : null,
                     'template_data' => $channel === 'whatsapp' ? ['parameters' => [$message]] : null,
                     'delivery_status' => ($simulation || $channel === 'app') ? 'delivered' : 'queued',

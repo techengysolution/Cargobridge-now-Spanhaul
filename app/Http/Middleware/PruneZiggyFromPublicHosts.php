@@ -40,7 +40,7 @@ class PruneZiggyFromPublicHosts
 
     public function handle(Request $request, Closure $next): Response
     {
-        if (in_array($request->getHost(), $this->publicHosts(), true)) {
+        if (in_array($request->getHost(), self::publicHosts(), true)) {
             config(['ziggy.except' => self::PRUNED_PATTERNS]);
         }
 
@@ -48,7 +48,7 @@ class PruneZiggyFromPublicHosts
     }
 
     /** @return list<string> */
-    private function publicHosts(): array
+    public static function publicHosts(): array
     {
         return array_values(array_filter([
             config('portals.customer_domain'),

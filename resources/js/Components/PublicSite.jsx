@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { captureMarketingAttribution } from '@/lib/marketingAttribution';
+import LanguageToggle from '@/Components/LanguageToggle';
+import { t } from '@/Hooks/useI18n';
 
 /* ════════════════════════════════════════════════════════════════════
    Spanhaul — shared public-site chrome.
@@ -63,12 +65,17 @@ export function workflowReviewHref(content = 'website-cta') {
     return campaignHref('marketing.contact', content, 'workflow-review');
 }
 
-const NAV = [
-    { label: 'Track package', route: 'tracking.home' },
-    { label: 'For importers', route: 'customer.login' },
-    { label: 'Shipping companies', route: 'marketing.companies' },
-    { label: 'Pricing', route: 'marketing.pricing' },
-];
+// Labels resolve at RENDER time, not at module load: the visitor's language can
+// change between views (/language/zh writes the session), and a module-level
+// constant would stay frozen in whatever locale was active when the bundle booted.
+function navItems() {
+    return [
+        { label: t('site.nav.track_package', null, 'Track package'), route: 'tracking.home' },
+        { label: t('site.nav.for_importers', null, 'For importers'), route: 'customer.login' },
+        { label: t('site.nav.shipping_companies', null, 'Shipping companies'), route: 'marketing.companies' },
+        { label: t('site.nav.pricing', null, 'Pricing'), route: 'marketing.pricing' },
+    ];
+}
 
 function navHref(item, marketing) {
     return item.route ? publicRoute(item.route) : sectionHref(item.anchor, marketing);
@@ -100,13 +107,13 @@ export function PublicHeader({ active = null, showNav = true, showStaffLink = fa
 
     return (
         <header className="cb-header">
-            <a className="cb-skip-link" href="#main-content">Skip to main content</a>
+            <a className="cb-skip-link" href="#main-content">{t('site.skip', null, 'Skip to main content')}</a>
             <div className="cb-shell cb-header-inner">
                 <SpanhaulLogo dark href={publicRoute('tracking.home')} />
 
                 {showNav && (
                     <nav className="cb-nav" aria-label="Main">
-                        {NAV.map(item => (
+                        {navItems().map(item => (
                             <a
                                 key={item.route || item.anchor}
                                 href={navHref(item, marketing)}
@@ -119,13 +126,14 @@ export function PublicHeader({ active = null, showNav = true, showStaffLink = fa
                 )}
 
                 <div className="cb-header-cta">
+                    <LanguageToggle className="lang-toggle-header" />
                     {showStaffLink && (
                         <Link href={publicRoute('staff.login')} className="cb-btn cb-btn-ghost-dark cb-btn-sm">
-                            <Lock size={15} /> Staff portal
+                            <Lock size={15} /> {t('site.cta.staff', null, 'Staff portal')}
                         </Link>
                     )}
                     <Link href={marketing ? workflowReviewHref('global-header') : publicRoute('customer.login')} className="cb-btn cb-btn-gold cb-btn-sm">
-                        {marketing ? 'Book workflow review' : 'Customer portal'} <ArrowRight size={15} />
+                        {marketing ? t('site.cta.review', null, 'Book workflow review') : t('site.cta.portal', null, 'Customer portal')} <ArrowRight size={15} />
                     </Link>
                 </div>
 
@@ -134,7 +142,7 @@ export function PublicHeader({ active = null, showNav = true, showStaffLink = fa
                     className="cb-header-burger"
                     aria-expanded={open}
                     aria-controls="public-mobile-navigation"
-                    aria-label={open ? 'Close menu' : 'Open menu'}
+                    aria-label={open ? t('site.menu.close', null, 'Close menu') : t('site.menu.open', null, 'Open menu')}
                     onClick={() => setOpen(v => !v)}
                 >
                     {open ? <X size={20} /> : <Menu size={20} />}
@@ -142,22 +150,22 @@ export function PublicHeader({ active = null, showNav = true, showStaffLink = fa
             </div>
 
             <div id="public-mobile-navigation" className={`cb-mobile-nav ${open ? 'open' : ''}`}>
-                {showNav && NAV.map(item => (
+                {showNav && navItems().map(item => (
                     <a key={item.route || item.anchor} href={navHref(item, marketing)} onClick={() => setOpen(false)}>
                         {item.label}
                     </a>
                 ))}
                 <Link href={marketing ? workflowReviewHref('mobile-navigation') : publicRoute('customer.login')} className="cb-btn cb-btn-gold" onClick={() => setOpen(false)}>
-                    {marketing ? 'Book workflow review' : 'Customer portal'} <ArrowRight size={15} />
+                    {marketing ? t('site.cta.review', null, 'Book workflow review') : t('site.cta.portal', null, 'Customer portal')} <ArrowRight size={15} />
                 </Link>
                 {marketing && (
                     <Link href={publicRoute('customer.login')} className="cb-btn cb-btn-ghost-dark" onClick={() => setOpen(false)}>
-                        Importer sign in
+                        {t('site.cta.importer_signin', null, 'Importer sign in')}
                     </Link>
                 )}
                 {showStaffLink && (
                     <Link href={publicRoute('staff.login')} className="cb-btn cb-btn-ghost-dark" onClick={() => setOpen(false)}>
-                        <Lock size={15} /> Staff portal
+                        <Lock size={15} /> {t('site.cta.staff', null, 'Staff portal')}
                     </Link>
                 )}
             </div>
@@ -174,50 +182,47 @@ export function PublicFooter({ showStaffLink = false, marketing = false }) {
                 <div className="cb-footer-grid">
                     <div className="cb-footer-brand">
                         <SpanhaulLogo dark href={publicRoute('tracking.home')} />
-                        <p>
-                            One clear operating record for shipping companies and importers moving
-                            cargo from China to Ghana.
-                        </p>
+                        <p>{t('site.footer.tagline', null, 'One clear operating record for shipping companies and importers moving cargo from China to Ghana.')}</p>
                     </div>
 
                     <div className="cb-footer-col">
-                        <h4>Customers</h4>
+                        <h4>{t('site.footer.customers', null, 'Customers')}</h4>
                         <ul>
-                            <li><Link href={publicRoute('tracking.home')}>Track a package</Link></li>
-                            <li><Link href={publicRoute('customer.login')}>Sign in to my shipments</Link></li>
-                            <li><Link href={`${publicRoute('marketing.about')}#how`}>How tracking works</Link></li>
+                            <li><Link href={publicRoute('tracking.home')}>{t('site.footer.track', null, 'Track a package')}</Link></li>
+                            <li><Link href={publicRoute('customer.login')}>{t('site.footer.signin', null, 'Sign in to my shipments')}</Link></li>
+                            <li><Link href={`${publicRoute('marketing.about')}#how`}>{t('site.footer.how', null, 'How tracking works')}</Link></li>
                         </ul>
                     </div>
 
                     <div className="cb-footer-col">
-                        <h4>For shipping companies</h4>
+                        <h4>{t('site.footer.companies', null, 'For shipping companies')}</h4>
                         <ul>
-                            <li><Link href={publicRoute('marketing.companies')}>Operations platform</Link></li>
-                            <li><Link href={publicRoute('marketing.pricing')}>Tailored pricing</Link></li>
-                            <li><Link href={`${publicRoute('marketing.about')}#features`}>Product features</Link></li>
-                            <li><Link href={workflowReviewHref('footer-shipping-companies')}>Book a workflow review</Link></li>
-                            {showStaffLink && <li><Link href={publicRoute('staff.login')}>Staff sign in</Link></li>}
+                            <li><Link href={publicRoute('marketing.companies')}>{t('site.footer.operations', null, 'Operations platform')}</Link></li>
+                            <li><Link href={publicRoute('marketing.pricing')}>{t('site.footer.tailored', null, 'Tailored pricing')}</Link></li>
+                            <li><Link href={`${publicRoute('marketing.about')}#features`}>{t('site.footer.features', null, 'Product features')}</Link></li>
+                            <li><Link href={workflowReviewHref('footer-shipping-companies')}>{t('site.footer.review', null, 'Book a workflow review')}</Link></li>
+                            {showStaffLink && <li><Link href={publicRoute('staff.login')}>{t('site.footer.staff_signin', null, 'Staff sign in')}</Link></li>}
                         </ul>
                     </div>
 
                     <div className="cb-footer-col">
-                        <h4>Resources</h4>
+                        <h4>{t('site.footer.resources', null, 'Resources')}</h4>
                         <ul>
-                            <li><Link href={publicRoute('marketing.how-it-works')}>How it works</Link></li>
-                            <li><Link href={publicRoute('marketing.faq')}>Frequently asked questions</Link></li>
-                            <li><Link href={publicRoute('marketing.calculator')}>Shipment sizing &amp; transit estimator</Link></li>
-                            <li><Link href={publicRoute('marketing.schedule')}>Loading &amp; cutoff calendar</Link></li>
+                            <li><Link href={publicRoute('marketing.how-it-works')}>{t('site.footer.how_it_works', null, 'How it works')}</Link></li>
+                            <li><Link href={publicRoute('marketing.faq')}>{t('site.footer.faq', null, 'Frequently asked questions')}</Link></li>
+                            <li><Link href={publicRoute('marketing.calculator')}>{t('site.footer.estimator', null, 'Shipment sizing & transit estimator')}</Link></li>
+                            <li><Link href={publicRoute('marketing.schedule')}>{t('site.footer.calendar', null, 'Loading & cutoff calendar')}</Link></li>
                         </ul>
                     </div>
 
                     <div className="cb-footer-col">
-                        <h4>Company &amp; trust</h4>
+                        <h4>{t('site.footer.trust_col', null, 'Company & trust')}</h4>
                         <ul>
-                            <li><Link href={publicRoute('marketing.about')}>About Spanhaul</Link></li>
-                            <li><Link href={publicRoute('marketing.faq')}>Frequently asked questions</Link></li>
-                            <li><Link href={workflowReviewHref('footer-company-trust')}>Contact sales</Link></li>
-                            <li><Link href={publicRoute('marketing.privacy')}>Privacy notice</Link></li>
-                            <li><Link href={publicRoute('marketing.terms')}>Terms of service</Link></li>
+                            <li><Link href={publicRoute('marketing.about')}>{t('site.footer.about', null, 'About Spanhaul')}</Link></li>
+                            <li><Link href={publicRoute('marketing.faq')}>{t('site.footer.faq', null, 'Frequently asked questions')}</Link></li>
+                            <li><Link href={workflowReviewHref('footer-company-trust')}>{t('site.footer.contact_sales', null, 'Contact sales')}</Link></li>
+                            <li><Link href={publicRoute('marketing.privacy')}>{t('site.footer.privacy', null, 'Privacy notice')}</Link></li>
+                            <li><Link href={publicRoute('marketing.terms')}>{t('site.footer.terms', null, 'Terms of service')}</Link></li>
                         </ul>
                     </div>
                 </div>
@@ -225,36 +230,38 @@ export function PublicFooter({ showStaffLink = false, marketing = false }) {
                 <div className="cb-footer-bottom">
                     <span>© {year} Spanhaul</span>
                     <span className="sep">·</span>
-                    <strong>A product of Techengy Solutions, Accra, Ghana</strong>
+                    <strong>{t('site.footer.product_of', null, 'A product of Techengy Solutions, Accra, Ghana')}</strong>
                     <span className="sep">·</span>
-                    <span>China–Ghana shipment visibility</span>
+                    <span>{t('site.footer.tagline_short', null, 'China–Ghana shipment visibility')}</span>
                     <span className="sep">·</span>
                     <button type="button" className="cb-footer-get-app" onClick={() => window.spanhaulInstall && window.spanhaulInstall()}>
-                        <Download size={14} /> Get the app
+                        <Download size={14} /> {t('site.footer.get_app', null, 'Get the app')}
                     </button>
                     <span className="sep">·</span>
-                    <Link href={publicRoute('marketing.privacy')}>Privacy</Link>
+                    <Link href={publicRoute('marketing.privacy')}>{t('site.footer.privacy_short', null, 'Privacy')}</Link>
                     <span className="sep">·</span>
-                    <Link href={publicRoute('marketing.terms')}>Terms</Link>
+                    <Link href={publicRoute('marketing.terms')}>{t('site.footer.terms_short', null, 'Terms')}</Link>
                 </div>
             </div>
         </footer>
     );
 }
 
-const TRUST = [
-    { icon: ShieldCheck, title: 'Only your packages', body: 'Every importer sees their own cargo — never anyone else’s.' },
-    { icon: Lock, title: 'PIN protected', body: 'A phone number or special ID still needs the importer’s private PIN.' },
-    { icon: PackageCheck, title: 'Physically verified', body: 'China warehouse receipt stays separate from a courier’s delivery scan.' },
-    { icon: Globe2, title: 'Company separated', body: 'Each shipping company’s people and records stay fully isolated.' },
-];
+function trustItems() {
+    return [
+        { icon: ShieldCheck, key: 'private', title: t('site.trust.private_title', null, 'Only your packages'), body: t('site.trust.private_body', null, 'Every importer sees their own cargo — never anyone else’s.') },
+        { icon: Lock, key: 'pin', title: t('site.trust.pin_title', null, 'PIN protected'), body: t('site.trust.pin_body', null, 'A phone number or special ID still needs the importer’s private PIN.') },
+        { icon: PackageCheck, key: 'verified', title: t('site.trust.verified_title', null, 'Physically verified'), body: t('site.trust.verified_body', null, 'China warehouse receipt stays separate from a courier’s delivery scan.') },
+        { icon: Globe2, key: 'isolated', title: t('site.trust.isolated_title', null, 'Company separated'), body: t('site.trust.isolated_body', null, 'Each shipping company’s people and records stay fully isolated.') },
+    ];
+}
 
 export function TrustBar() {
     return (
-        <section className="cb-trust" aria-label="Why customers trust Spanhaul">
+        <section className="cb-trust" aria-label={t('site.trust.aria', null, 'Why customers trust Spanhaul')}>
             <div className="cb-trust-inner">
-                {TRUST.map(({ icon: Icon, title, body }) => (
-                    <div className="cb-trust-item" key={title}>
+                {trustItems().map(({ icon: Icon, key, title, body }) => (
+                    <div className="cb-trust-item" key={key}>
                         <Icon size={22} />
                         <div>
                             <strong>{title}</strong>
@@ -283,15 +290,15 @@ export function SupportCta({ id = 'support', marketing = false }) {
             <div className="cb-shell cb-cta-inner">
                 <div className="cb-col" style={{ gap: 16 }}>
                     <span className="cb-eyebrow cb-eyebrow-on-dark">
-                        {marketing ? <><Building2 size={14} /> Built around your operation</> : <><Headphones size={14} /> Need an update?</>}
+                        {marketing ? <><Building2 size={14} /> Built around your operation</> : <><Headphones size={14} /> {t('site.support.eyebrow_public', null, 'Need an update?')}</>}
                     </span>
                     <h2 className="cb-h2">
-                        {marketing ? 'See how your team would run freight in Spanhaul.' : 'Your shipment should not be a mystery.'}
+                        {marketing ? 'See how your team would run freight in Spanhaul.' : t('site.support.heading_public', null, 'Your shipment should not be a mystery.')}
                     </h2>
                     <p className="cb-lead">
                         {marketing
                             ? 'Tell us how your China and Ghana teams work today. We will shape the conversation around your volume, roles and customer journey.'
-                            : 'Track one package with its ID, or open your private account to see every shipment and update linked to you.'}
+                            : t('site.support.body_public', null, 'Track one package with its ID, or open your private account to see every shipment and update linked to you.')}
                     </p>
                 </div>
                 <div className="cb-cta-actions">
@@ -302,9 +309,9 @@ export function SupportCta({ id = 'support', marketing = false }) {
                         </>
                     ) : (
                         <>
-                            <Link className="cb-btn cb-btn-gold" href={publicRoute('tracking.home')}>Track a package</Link>
+                            <Link className="cb-btn cb-btn-gold" href={publicRoute('tracking.home')}>{t('site.footer.track', null, 'Track a package')}</Link>
                             <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('customer.login')}>
-                                <Building2 size={16} /> Open my shipments
+                                <Building2 size={16} /> {t('site.support.open_shipments', null, 'Open my shipments')}
                             </Link>
                         </>
                     )}
@@ -314,9 +321,19 @@ export function SupportCta({ id = 'support', marketing = false }) {
     );
 }
 
-/** Human-readable status label, kept identical to the internal portal wording. */
+/**
+ * Human-readable status label, kept identical to the internal portal wording.
+ * The raw enum is the key into lang/<locale>.json's `statuses.*` map: the
+ * database never stores a translated value, so a Chinese and an English
+ * importer looking at the same package see the same `in_transit` row labelled
+ * in their own language. Unknown enums degrade to the prettified raw value.
+ */
 export function publicStatusLabel(status = '') {
-    return String(status)
+    const raw = String(status || '');
+    const translated = t(`statuses.${raw}`, null, null);
+    if (translated) return translated;
+
+    return raw
         .replaceAll('_', ' ')
         .replace(/\b\w/g, c => c.toUpperCase())
         .replace('Received Verified China', 'Received & Verified');
@@ -333,9 +350,9 @@ export function PublicStatusBadge({ status }) {
 }
 
 export function PublicMethodBadge({ method }) {
-    if (method === 'air') return <span className="cb-method"><Plane size={14} /> Air freight</span>;
-    if (method === 'sea') return <span className="cb-method"><Ship size={14} /> Sea freight</span>;
-    return <span className="cb-method muted">Method pending</span>;
+    if (method === 'air') return <span className="cb-method"><Plane size={14} /> {t('methods.air', null, 'Air')} {t('tracking.values.freight', null, 'freight')}</span>;
+    if (method === 'sea') return <span className="cb-method"><Ship size={14} /> {t('methods.sea', null, 'Sea')} {t('tracking.values.freight', null, 'freight')}</span>;
+    return <span className="cb-method muted">{t('tracking.values.pending', null, 'Pending')}</span>;
 }
 
 /** Formats an ISO date safely — the API sends ISO strings, previews may send Dates. */
@@ -343,7 +360,13 @@ export function formatWhen(value, withTime = false) {
     if (!value) return null;
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) return null;
-    return date.toLocaleDateString('en-GB', {
+    // Month names and order follow the viewer's language; documentElement.lang
+    // comes from app()->getLocale() in the Blade root, so dates stay in step
+    // with the switcher. English keeps the existing en-GB presentation.
+    const raw = typeof document !== 'undefined' ? (document.documentElement?.getAttribute('lang') || 'en-GB') : 'en-GB';
+    const tag = raw === 'zh' || raw.startsWith('zh') ? 'zh-CN' : (raw === 'en' || raw === 'en-US' ? 'en-GB' : raw);
+
+    return date.toLocaleDateString(tag, {
         day: 'numeric',
         month: 'short',
         year: 'numeric',

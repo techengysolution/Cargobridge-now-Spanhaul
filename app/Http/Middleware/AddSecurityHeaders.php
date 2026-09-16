@@ -27,6 +27,14 @@ class AddSecurityHeaders
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
 
+        // The public tracking/marketing screens now render in the visitor's
+        // language, so any cache in front of them (LiteSpeed here) must keep
+        // one variant per language instead of serving a cached English page to
+        // a 中文 browser. Internal portals are cookie-gated already.
+        if (in_array($request->getHost(), PruneZiggyFromPublicHosts::publicHosts(), true)) {
+            $response->headers->set('Vary', 'Accept-Language');
+        }
+
         return $response;
     }
 }

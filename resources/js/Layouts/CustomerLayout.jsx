@@ -1,7 +1,9 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { CircleHelp, Download, LayoutDashboard, LogOut, Menu, PackagePlus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import LanguageToggle from '@/Components/LanguageToggle';
 import { FlashToast, Logo } from '@/Components/ProductUI';
+import { t } from '@/Hooks/useI18n';
 import useModalAccessibility from '@/Hooks/useModalAccessibility';
 
 export default function CustomerLayout({ children, onRegister, onProblem }) {
@@ -40,23 +42,26 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
                 <button
                     type="button"
                     className="customer-menu-button"
-                    aria-label={open ? 'Close navigation' : 'Open navigation'}
+                    aria-label={open ? t('portal.close_nav', null, 'Close navigation') : t('portal.open_nav', null, 'Open navigation')}
                     aria-expanded={open}
                     onClick={() => setOpen(!open)}
                 >
                     {open ? <X size={20} /> : <Menu size={20} />}
                 </button>
-                <nav className={open ? 'open' : ''} aria-label="Customer portal">
+                <nav className={open ? 'open' : ''} aria-label={t('portal.nav', null, 'Customer portal')}>
                     <Link className="active" href={route('customer.dashboard')}>
-                        <LayoutDashboard size={16} />My shipments
+                        <LayoutDashboard size={16} />{t('portal.shipments', null, 'My shipments')}
                     </Link>
                     <button type="button" onClick={onRegister}>
-                        <PackagePlus size={16} />Register package
+                        <PackagePlus size={16} />{t('portal.register', null, 'Register package')}
                     </button>
                     <button type="button" onClick={onProblem}>
-                        <CircleHelp size={16} />Get help
+                        <CircleHelp size={16} />{t('portal.help', null, 'Get help')}
                     </button>
                 </nav>
+                {/* The importer's language is remembered on their own record, so
+                    switching here follows them to any other device. */}
+                <LanguageToggle className="app-lang-toggle" />
                 <div className="customer-user">
                     <span>{customer_portal?.name?.split(' ').map(value => value[0]).slice(0, 2).join('')}</span>
                     <div>
@@ -65,8 +70,8 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
                     </div>
                     <button
                         type="button"
-                        aria-label="Sign out"
-                        title="Sign out"
+                        aria-label={t('portal.signout', null, 'Sign out')}
+                        title={t('portal.signout', null, 'Sign out')}
                         onClick={() => router.post(route('customer.logout'))}
                     >
                         <LogOut size={17} />
@@ -75,16 +80,16 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
             </header>
             {support_preview?.type === 'customer' && (
                 <div className="support-preview-banner customer-preview-banner">
-                    <span>You are previewing this customer’s portal.</span>
-                    <button type="button" onClick={() => router.post(route('support.exit-customer'))}>Return to owner portal</button>
+                    <span>{t('portal.previewing', null, 'You are previewing this customer’s portal.')}</span>
+                    <button type="button" onClick={() => router.post(route('support.exit-customer'))}>{t('portal.return_owner', null, 'Return to owner portal')}</button>
                 </div>
             )}
             <main className="customer-main">{children}</main>
             <footer className="customer-footer">
                 <span>© 2026 Spanhaul</span>
-                <span>Simple, secure shipment visibility</span>
+                <span>{t('portal.foot_line', null, 'Simple, secure shipment visibility')}</span>
                 <button type="button" className="customer-get-app" onClick={() => window.spanhaulInstall && window.spanhaulInstall()}>
-                    <Download size={13} /> Get the app
+                    <Download size={13} /> {t('portal.get_app', null, 'Get the app')}
                 </button>
             </footer>
             <FlashToast message={toast} onClose={() => setToast('')} />

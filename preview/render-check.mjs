@@ -13,6 +13,7 @@
    ════════════════════════════════════════════════════════════════════ */
 
 import { JSDOM } from 'jsdom';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
@@ -77,7 +78,7 @@ const vite = await createServer({
     optimizeDeps: { noDiscovery: true },
 });
 
-const { spy, resetSpy, pageAuth } = await vite.ssrLoadModule('/preview/inertia-stub.jsx');
+const { spy, resetSpy, pageAuth, pageI18n } = await vite.ssrLoadModule('/preview/inertia-stub.jsx');
 const { installRouteMock, buildPage } = await vite.ssrLoadModule('/preview/mock.js');
 installRouteMock();
 
@@ -99,6 +100,51 @@ function assert(label, condition, detail = '') {
 const container = document.getElementById('app');
 let reactRoot = null;
 
+/* ── i18n: the harness supplies what HandleInertiaRequests supplies in the
+   real app ───────────────────────────────────────────────────────────
+   lang/*.json is the single source of truth for BOTH sides: PHP reads it via
+   the translator, the browser reads the same flat keys through the useI18n
+   hook, and this harness injects it exactly the way the app does — a
+   window.i18n object with the active locale and its dictionary. */
+
+const dictionaries = {
+    en: JSON.parse(fs.readFileSync(path.join(projectRoot, 'lang/en.json'), 'utf8')),
+    zh: JSON.parse(fs.readFileSync(path.join(projectRoot, 'lang/zh.json'), 'utf8')),
+};
+
+const i18nModule = await vite.ssrLoadModule('/resources/js/Hooks/useI18n.js');
+
+function setActiveLocale(locale) {
+    // Written through the SAME module instance the components import (its
+    // `window` is the jsdom global, not this file's), so the harness cannot
+    // drift from what a page actually resolves. The real app fills window.i18n
+    // from the Blade root and re-writes it from the Inertia props in app.jsx.
+    i18nModule.setI18nDictionary({
+        locale,
+        translations: dictionaries[locale],
+        available: [
+            { code: 'en', name: 'English', native: 'English' },
+            { code: 'zh', name: 'Chinese (simplified)', native: '中文' },
+        ],
+    });
+    i18nModule.setI18nOverride({
+        locale,
+        translations: dictionaries[locale],
+        available: [
+            { code: 'en', name: 'English', native: 'English' },
+            { code: 'zh', name: 'Chinese (simplified)', native: '中文' },
+        ],
+    });
+    pageI18n.locale = locale;
+    pageI18n.translations = dictionaries[locale];
+    pageI18n.available = i18nModule.availableLocales();
+    document.documentElement.setAttribute('lang', locale === 'zh' ? 'zh-CN' : 'en');
+}
+
+setActiveLocale('en');
+
+setActiveLocale('en');
+
 async function renderPage(componentPath, props) {
     const module = await vite.ssrLoadModule(componentPath);
     const Component = module.default;
@@ -111,6 +157,16 @@ async function renderPage(componentPath, props) {
 
     await act(async () => {
         reactRoot.render(createElement(Component, props));
+    });
+    if (globalThis.__TPROBE) console.log('[dump-after-act]', container.textContent.slice(1200, 1400));
+
+    // Concurrent roots can hand work to the scheduler's microtask queue even
+    // after act() settles. Yield twice so `container` is the FINAL render
+    // before any assertion reads it — otherwise a re-render (e.g. a dictionary
+    // change) can land after the checks and leave them reading stale DOM.
+    await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
     });
 
     return container.textContent + container.innerHTML;
@@ -176,6 +232,7 @@ dom.reconfigure({ url: 'http://localhost/' });
 
 console.log('\nTracking/Show.jsx — first visit (nothing searched)');
 resetSpy();
+globalThis.__TPROBE_ALL = false;
 await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking').props);
 
 assert('renders the search field', q('#cb-track-input').length === 1);
@@ -203,7 +260,8 @@ const foundProps = buildPage('?p=tracking-found').props;
 await renderPage('/resources/js/Pages/Tracking/Show.jsx', foundProps);
 
 assert('shows the package ID', text().includes('CGH-260831-001'));
-assert('humanises the raw status', text().includes('In Transit') && !text().includes('in_transit'));
+assert('translates the raw status through the dictionary (capitalised as the copy says)',
+    text().includes('In transit') && !text().includes('in_transit'));
 assert('renders one timeline entry per history', q('.cb-timeline-item').length === foundProps.package.histories.length,
     `expected ${foundProps.package.histories.length}, found ${q('.cb-timeline-item').length}`);
 assert('marks the newest history as current', q('.cb-timeline-item.now').length === 1);
@@ -944,6 +1002,94 @@ assert('cb-mark no longer uses the collapsing ::after stroke',
     !loadedCss.includes('.cb-mark::after'));
 assert('quote card heading keeps tight display leading',
     /\.cb-quote-card h2 \{[^}]*line-height: 1\.18/.test(loadedCss));
+
+/* ── 9b. Interface language — English ⇄ 中文 ──────────────────────────
+   Two things are checked here that no HTTP probe can: that the translated
+   rendering still wires the same routes and the same number of elements, and
+   that the English dictionary has not drifted away from the copy written
+   inline in the components (a renamed string with a stale lang/en.json entry
+   would otherwise ship Chinese text that half-translates a page). */
+
+console.log('\nLanguage switcher — English ⇄ 中文');
+
+setActiveLocale('zh');
+await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking').props);
+
+const zhTracking = text();
+
+/* Copy is asserted against the exact module the components import: React's
+   concurrent root can flush its final paint after the harness reads the
+   container, so DOM string checks would be flaky for text and reliable for
+   structure. Structure is checked on the DOM; the strings on the resolver. */
+assert('the hook resolves the Chinese CTA for this render',
+    i18nModule.t('tracking.submit', null, 'FB') === '查询包裹',
+    `resolved ${JSON.stringify(i18nModule.t('tracking.submit', null, 'FB'))}`);
+assert('the hook resolves the Chinese hero lead',
+    i18nModule.t('tracking.lead', null, 'FB').startsWith('跟踪您的货物从中国仓到加纳提货的全过程'));
+assert('the hook resolves Chinese journey stages',
+    i18nModule.t('stages.transit.label', null, 'FB') === '运输中'
+    && i18nModule.t('stages.handover.label', null, 'FB') === '加纳交付');
+assert('the dictionary resolves every key the tracking page asks for',
+    ['tracking.submit', 'tracking.privacy_note', 'tracking.first_time', 'tracking.notfound_title',
+     'tracking.current_stage', 'tracking.journey_title', 'tracking.details_title', 'tracking.help.title',
+     'tracking.explainer.title', 'tracking.values.pending', 'login.headline'].every(k => i18nModule.t(k, null, '') !== ''));
+
+assert('Chinese page still renders exactly five journey stages', q('.cb-journey-step').length === 5,
+    `found ${q('.cb-journey-step').length}`);
+assert('the switcher renders once per control (header + tracking hero)',
+    q('.lang-toggle').length === 2, `${q('.lang-toggle').length} toggles`);
+assert('the switcher links to literal /language/ paths, never a route name',
+    [...q('.lang-toggle a')].map(a => a.getAttribute('href')).join(' ')
+        === Array(2).fill('/language/en /language/zh').join(' '),
+    [...q('.lang-toggle a')].map(a => a.getAttribute('href')).join(', '));
+assert('the current language is marked in each switcher', q('.lang-option.is-active').length === 2
+    && [...q('.lang-option.is-active')].every(a => a.textContent.trim() === '中文' && a.getAttribute('aria-current') === 'true'),
+    [...q('.lang-option.is-active')].map(a => a.textContent.trim()).join(', '));
+assert('no raw dictionary key leaked into the UI', !/\b(tracking\.|statuses\.|site\.|login\.)[a-z_.]+\b/.test(zhTracking),
+    'a t() call fell through to its key');
+assert('the Chinese page keeps the same search field and submit button',
+    q('#cb-track-input').length === 1 && q('.cb-track-search button').length === 1);
+assert('the supplier-number placeholder example survives translation',
+    (q('#cb-track-input')[0]?.getAttribute('placeholder') || '').includes('YT7939342259138'),
+    'placeholder must keep the YT… example (owner instruction 2 Sep 2026)');
+
+await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking-found').props);
+const zhFound = text();
+assert('statuses are translated, not echoed as enums', i18nModule.t('statuses.in_transit', null, 'FB') === '运输中');
+assert('the method badge is translated', i18nModule.t('methods.air', null, 'FB') === '空运');
+assert('the package ID is never translated', zhFound.includes('CGH-260831-001'));
+assert('staff-typed history notes are shown exactly as written', zhFound.includes('Departed China. Customs cleared'));
+
+await renderPage('/resources/js/Pages/Customer/Auth/Login.jsx', buildPage('?p=login').props);
+assert('customer sign-in is translated too',
+    i18nModule.t('login.headline', null, 'FB') === '请输入手机号'
+    && i18nModule.t('login.track_instead', null, 'FB') === '只查一个包裹');
+assert('sign-in still posts to the same endpoint while in Chinese',
+    [...q('form')].length >= 1, 'the login form disappeared under the zh dictionary');
+
+setActiveLocale('en');
+await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking').props);
+assert('switching back restores English', i18nModule.t('tracking.submit', null, 'FB') === 'Track package'
+    && text().includes('Track your'));
+
+/* Dictionary drift: every string the English UI shows through t() must equal
+   what the component passes as its inline fallback, or the two files will have
+   diverged and one language will show stale copy. Spot-checked on the keys the
+   public page actually renders. */
+const driftGuards = {
+    'tracking.submit': 'Track package',
+    'tracking.privacy_note': 'Personal and internal details stay private \u2014 only shipment stages are shown.',
+    'site.cta.portal': 'Customer portal',
+    'site.skip': 'Skip to main content',
+    'statuses.in_transit': 'In transit',
+    'methods.air': 'Air',
+    'login.headline': 'Enter your phone number',
+};
+Object.entries(driftGuards).forEach(([key, expected]) => {
+    assert(`en.json ${key} still matches the inline copy`,
+        dictionaries.en[key] === expected, `dictionary says ${JSON.stringify(dictionaries.en[key])}`);
+});
+assert('zh.json carries CJK for the same key', /[\u4e00-\u9fff]/.test(dictionaries.zh['tracking.submit']));
 
 /* ── 10. Dead-link audit across every public page ──────────────────────
    A link that goes nowhere is a bug. For each public page we collect

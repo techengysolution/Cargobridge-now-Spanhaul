@@ -2443,3 +2443,52 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Language switcher (English ⇄ 中文) ─────────────────────────────
+   Rendered in the public header and above the tracking search. Two rules
+   matter for the owner's constraints: the control must never push the hero
+   sideways when it appears, and it must stay tappable at 44px on a phone. */
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--cb-line, #d8dee8);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .06);
+}
+.lang-toggle .lang-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: .01em;
+  line-height: 1;
+  color: inherit;
+  opacity: .72;
+  text-decoration: none;
+  transition: opacity .18s var(--cb-ease, ease), background .18s var(--cb-ease, ease);
+}
+.lang-toggle .lang-option:hover { opacity: 1; text-decoration: none; }
+.lang-toggle .lang-option.is-active {
+  opacity: 1;
+  background: var(--cb-gold, #f2b33d);
+  color: var(--navy, #0b1728);
+}
+/* CJK glyphs need a hair more room to stay legible at small sizes. */
+.lang-toggle .lang-option[lang="zh"] { font-size: 13px; letter-spacing: 0; }
+.lang-toggle-header { flex: 0 0 auto; }
+.cb-track-lang-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+.cb-track-lang-row .lang-option { min-height: 30px; }
+@media (max-width: 680px) {
+  .cb-header-inner .lang-toggle-header { display: none; }
+  .cb-track-lang-row .lang-option { min-height: 44px; padding: 8px 14px; }
+}

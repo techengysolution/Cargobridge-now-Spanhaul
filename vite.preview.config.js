@@ -55,6 +55,9 @@ export default defineConfig({
     resolve: {
         alias: {
             '@': path.join(root, 'resources/js'),
+            // Kept in step with vite.config.js so the preview compiles the same
+            // language lookup the production bundle does.
+            '@lang-en': path.join(root, 'lang/en.json'),
         },
     },
     plugins: [react(), inertiaPreviewServer()],

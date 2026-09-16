@@ -1,7 +1,9 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Bell, Boxes, Building2, CalendarDays, UsersRound, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, WalletCards, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import LanguageToggle from '@/Components/LanguageToggle';
 import { Avatar, FlashToast, Logo } from '@/Components/ProductUI';
+import { t } from '@/Hooks/useI18n';
 import useModalAccessibility from '@/Hooks/useModalAccessibility';
 
 export default function OperationsLayout({ children }) {
@@ -20,15 +22,15 @@ export default function OperationsLayout({ children }) {
 
     const navGroups = useMemo(() => {
         const workspace = [
-            { route: 'dashboard', label: role === 'ghana_operations' ? 'Ghana overview' : role === 'china_warehouse' ? 'Warehouse overview' : 'Company overview', icon: LayoutDashboard },
-            ...(isAdmin || isChina ? [{ route: 'receive.index', label: 'Fast receive', icon: ScanLine }] : []),
-            { route: 'packages.index', label: 'Packages', icon: Package },
-            { route: 'schedules.index', label: 'Loading dates', icon: CalendarDays },
-            { route: 'batches.index', label: 'Shipments', icon: Plane },
-            { route: 'consolidations.index', label: 'Bills & consolidations', icon: Boxes },
+            { route: 'dashboard', label: role === 'ghana_operations' ? t('staff.nav.ghana_overview', null, 'Ghana overview') : role === 'china_warehouse' ? t('staff.nav.warehouse_overview', null, 'Warehouse overview') : t('staff.nav.company_overview', null, 'Company overview'), icon: LayoutDashboard },
+            ...(isAdmin || isChina ? [{ route: 'receive.index', label: t('staff.nav.fast_receive', null, 'Fast receive'), icon: ScanLine }] : []),
+            { route: 'packages.index', label: t('staff.nav.packages', null, 'Packages'), icon: Package },
+            { route: 'schedules.index', label: t('staff.nav.loading_dates', null, 'Loading dates'), icon: CalendarDays },
+            { route: 'batches.index', label: t('staff.nav.shipments', null, 'Shipments'), icon: Plane },
+            { route: 'consolidations.index', label: t('staff.nav.bills', null, 'Bills & consolidations'), icon: Boxes },
         ];
-        const manage = isAdmin ? [{ route: 'customers.index', label: 'Customers', icon: Users }, { route: 'team.index', label: 'Team & staff', icon: UsersRound }, { route: 'notifications.index', label: 'Notifications', icon: Bell }, { route: 'usage.index', label: 'Usage & billing', icon: WalletCards }, { route: 'company.settings.edit', label: 'Company settings', icon: Building2 }] : [];
-        return [{ label: 'WORKSPACE', items: workspace }, ...(manage.length ? [{ label: 'MANAGE', items: manage }] : [])];
+        const manage = isAdmin ? [{ route: 'customers.index', label: t('staff.nav.customers', null, 'Customers'), icon: Users }, { route: 'team.index', label: t('staff.nav.team', null, 'Team & staff'), icon: UsersRound }, { route: 'notifications.index', label: t('staff.nav.notifications', null, 'Notifications'), icon: Bell }, { route: 'usage.index', label: t('staff.nav.usage', null, 'Usage & billing'), icon: WalletCards }, { route: 'company.settings.edit', label: t('staff.nav.settings', null, 'Company settings'), icon: Building2 }] : [];
+        return [{ label: t('staff.workspace', null, 'WORKSPACE'), items: workspace }, ...(manage.length ? [{ label: t('staff.manage', null, 'MANAGE'), items: manage }] : [])];
     }, [role]);
 
     const active = name => route().current(name) || route().current(name.replace('.index', '.*'));
@@ -36,14 +38,14 @@ export default function OperationsLayout({ children }) {
     return <div className="app-shell">
         {sidebarOpen && <div className="sidebar-scrim" onClick={() => setSidebarOpen(false)}/>} 
         <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}>
-            <div className="sidebar-head"><Logo/><button type="button" className="icon-btn sidebar-close" aria-label="Close navigation" title="Close navigation" onClick={() => setSidebarOpen(false)}><X size={20}/></button></div>
-            <div className="company-switcher"><div className="company-icon">{(auth.company?.name || 'CB').split(' ').map(v => v[0]).slice(0,2).join('')}</div><div><strong>{auth.company?.name || 'Spanhaul'}</strong><span>{isAdmin ? 'Company administration' : isChina ? 'China warehouse' : 'Ghana operations'}</span></div><ChevronDown size={15}/></div>
+            <div className="sidebar-head"><Logo/><button type="button" className="icon-btn sidebar-close" aria-label={t('staff.close_nav', null, 'Close navigation')} title={t('staff.close_nav', null, 'Close navigation')} onClick={() => setSidebarOpen(false)}><X size={20}/></button></div>
+            <div className="company-switcher"><div className="company-icon">{(auth.company?.name || 'CB').split(' ').map(v => v[0]).slice(0,2).join('')}</div><div><strong>{auth.company?.name || 'Spanhaul'}</strong><span>{isAdmin ? t('staff.company_admin', null, 'Company administration') : isChina ? t('staff.china_warehouse', null, 'China warehouse') : t('staff.ghana_operations', null, 'Ghana operations')}</span></div><ChevronDown size={15}/></div>
             <nav className="sidebar-nav">{navGroups.map(group => <div className="nav-group" key={group.label}><div className="nav-label">{group.label}</div>{group.items.map(item => { const Icon = item.icon; return <Link key={item.route} href={route(item.route)} className={`nav-item ${active(item.route) ? 'active' : ''}`} onClick={() => setSidebarOpen(false)}><Icon size={19}/><span>{item.label}</span></Link>; })}</div>)}</nav>
-            <div className="sidebar-bottom"><Link href={route('profile.edit')} className={`nav-item ${active('profile.edit') ? 'active' : ''}`}><Settings size={19}/><span>My account</span></Link><div className="user-card"><Avatar name={auth.user?.name} tone="amber"/><div><strong>{auth.user?.name}</strong><span>{role?.replaceAll('_', ' ')}</span></div><button type="button" className="icon-btn" aria-label="Sign out" title="Sign out" onClick={() => router.post('/logout')}><ChevronRight size={18}/></button></div></div>
+            <div className="sidebar-bottom"><Link href={route('profile.edit')} className={`nav-item ${active('profile.edit') ? 'active' : ''}`}><Settings size={19}/><span>{t('staff.account', null, 'My account')}</span></Link><div className="user-card"><Avatar name={auth.user?.name} tone="amber"/><div><strong>{auth.user?.name}</strong><span>{role?.replaceAll('_', ' ')}</span></div><button type="button" className="icon-btn" aria-label={t('staff.signout', null, 'Sign out')} title={t('staff.signout', null, 'Sign out')} onClick={() => router.post('/logout')}><ChevronRight size={18}/></button></div></div>
         </aside>
         <div className="main-shell">
-            <header className="topbar"><button type="button" className="icon-btn menu-button" aria-label="Open navigation" title="Open navigation" onClick={() => setSidebarOpen(true)}><Menu size={22}/></button><form className="global-search" action={route('packages.index')} role="search"><Search size={18}/><input name="search" aria-label="Search packages, tracking numbers or customers" placeholder="Search tracking no., package or customer"/>{/Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'}</form><div className="topbar-actions"><Link className="tracking-preview" aria-label="Open customer tracking" title="Open customer tracking" href={route('tracking.home')}><ExternalLink size={16}/><span>Customer tracking</span></Link>{isAdmin&&<Link className="icon-btn notification-button" aria-label="Open notifications" title="Open notifications" href={route('notifications.index')}><Bell size={19}/></Link>}</div></header>
-            {support_preview?.type === 'staff' && <div className="support-preview-banner"><Eye size={17}/><span>You are previewing the staff portal as <strong>{support_preview.staff_name}</strong>.</span><button onClick={() => router.post(route('support.return-owner'))}>Return to owner portal</button></div>}
+            <header className="topbar"><button type="button" className="icon-btn menu-button" aria-label={t('staff.open_nav', null, 'Open navigation')} title={t('staff.open_nav', null, 'Open navigation')} onClick={() => setSidebarOpen(true)}><Menu size={22}/></button><form className="global-search" action={route('packages.index')} role="search"><Search size={18}/><input name="search" aria-label={t('staff.search_label', null, 'Search packages, tracking numbers or customers')} placeholder={t('staff.search_placeholder', null, 'Search tracking no., package or customer')}/>{/Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'}</form><div className="topbar-actions"><LanguageToggle className="app-lang-toggle" /><Link className="tracking-preview" aria-label="Open customer tracking" title="Open customer tracking" href={route('tracking.home')}><ExternalLink size={16}/><span>{t('staff.customer_tracking', null, 'Customer tracking')}</span></Link>{isAdmin&&<Link className="icon-btn notification-button" aria-label={t('staff.open_notifications', null, 'Open notifications')} title={t('staff.open_notifications', null, 'Open notifications')} href={route('notifications.index')}><Bell size={19}/></Link>}</div></header>
+            {support_preview?.type === 'staff' && <div className="support-preview-banner"><Eye size={17}/><span>{t('staff.previewing', null, 'You are previewing the staff portal as')} <strong>{support_preview.staff_name}</strong>.</span><button onClick={() => router.post(route('support.return-owner'))}>{t('staff.return_owner', null, 'Return to owner portal')}</button></div>}
             <main className="app-content">{children}</main>
         </div>
         <FlashToast message={toast} onClose={() => setToast('')}/>

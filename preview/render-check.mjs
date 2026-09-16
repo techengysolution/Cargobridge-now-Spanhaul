@@ -1091,6 +1091,31 @@ Object.entries(driftGuards).forEach(([key, expected]) => {
 });
 assert('zh.json carries CJK for the same key', /[\u4e00-\u9fff]/.test(dictionaries.zh['tracking.submit']));
 
+/* Guard for the 16 Sep fix: the switcher was invisible because it lived inside
+   .topbar-actions (hidden wholesale at ≤900px) and was absent from the sign-in
+   screens entirely. These three files are the whole remedy, so check them as
+   text — a future CSS sweep or layout refactor that breaks them must fail here,
+   not on a Chinese clerk's login page. */
+console.log('\nLanguage control reachability (staff / owner sign-in + mobile)');
+const guestLayout = fs.readFileSync(path.join(projectRoot, 'resources/js/Layouts/GuestLayout.jsx'), 'utf8');
+const opsLayout = fs.readFileSync(path.join(projectRoot, 'resources/js/Layouts/OperationsLayout.jsx'), 'utf8');
+const ownerLayout = fs.readFileSync(path.join(projectRoot, 'resources/js/Layouts/OwnerLayout.jsx'), 'utf8');
+const appCss = fs.readFileSync(path.join(projectRoot, 'resources/css/app.css'), 'utf8');
+
+assert('staff and owner sign-in render the switcher',
+    (guestLayout.match(/<LanguageToggle/g) || []).length === 2,
+    'the internal guest layout lost its language control');
+assert('the sign-in control is labelled in both scripts',
+    guestLayout.includes('界面语言 / Interface language'));
+assert('staff portal carries the control', opsLayout.includes('topbar-lang'));
+assert('owner portal carries the control', ownerLayout.includes('topbar-lang'));
+assert('the top-bar control is not inside the cluster hidden on small screens',
+    !/topbar-actions"><LanguageToggle/.test(opsLayout + ownerLayout));
+assert('a mobile rule re-shows the control explicitly',
+    appCss.includes('.topbar .topbar-lang.app-lang-toggle { display: inline-flex !important; }'));
+assert('the light-portal variant sets its own colours (never white-on-white)',
+    /\.app-lang-toggle \.lang-option \{ color: #172235/.test(appCss));
+
 /* ── 10. Dead-link audit across every public page ──────────────────────
    A link that goes nowhere is a bug. For each public page we collect
    every rendered href and require that in-page anchors point at an

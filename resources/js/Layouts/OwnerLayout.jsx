@@ -3,6 +3,7 @@ import { Activity, BarChart3, Building2, ChevronRight, Globe2, History, Inbox, L
 import { useEffect, useRef, useState } from 'react';
 import { Avatar, FlashToast, Logo } from '@/Components/ProductUI';
 import useModalAccessibility from '@/Hooks/useModalAccessibility';
+import LanguageToggle from '@/Components/LanguageToggle';
 
 const items = [
     { route: 'owner.dashboard', label: 'Platform overview', icon: LayoutDashboard },
@@ -106,6 +107,7 @@ export default function OwnerLayout({ children }) {
                         />
                         {/Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'}
                     </form>
+                    <LanguageToggle className="app-lang-toggle topbar-lang" />
                     <div className="topbar-actions">
                         <span className="owner-global-badge"><Globe2 size={15} />All companies</span>
                     </div>

@@ -511,3 +511,38 @@ speak"; this is what shipped, and what deliberately did not.
   (`disableCookieEncryption()` when simulating a plain-cookie return visit).
 - **Gates:** 327 tests / 3,057 assertions green; render-check 261/261,
   352 links, 0 dead (was 235 checks / 326 links).
+
+### 16 Sep 2026 — the switch was live but invisible (owner: "I can't see anything related to languages")
+
+The 15 Sep feature worked; the control could not be found. Three real defects,
+now fixed in `8fc66ce`:
+
+1. `.topbar-actions` is `display:none !important` at ≤900px (a leftover from the
+   top-bar cleanup that hides the ⌘K hint and the tracking-preview link). The
+   switcher had been placed inside that cluster, so it vanished on a phone —
+   the receiving team's normal device. It is now a direct `.topbar` child
+   (`.topbar-lang`) with its own re-show rule; **when a rule hides a container,
+   check what else you put in it.**
+2. Neither sign-in screen had a control at all. `GuestLayout` (staff + owner
+   login) is the first screen a Chinese-speaking clerk sees, so a switch that
+   only exists after login is useless. Two placements now: the dark brand panel
+   on wide screens, and a labelled `界面语言 / Interface language` row under the
+   card at ≤760px where that panel is `display:none`.
+3. The light-portal variant inherited the public header's link colour and had
+   no background of its own — one step from white-on-white. `.app-lang-toggle`
+   now paints `#fff` behind dark ink, both states.
+
+**Verification note for future sessions:** grepping a page's HTML for
+`lang-toggle` proves nothing here. The control is React-rendered and lives in a
+separate lazy chunk (`assets/LanguageToggle-*.js`); the initial HTML only shows
+the `window.i18n` seed. To verify: `manifest.json` → find the `LanguageToggle`
+entry → fetch that chunk and grep it for `/language/`, and check the built CSS
+for the media rule. `preview/render-check.mjs` grew 7 text guards over the three
+layouts + the stylesheet so this class of invisibility cannot come back quietly
+(268/268 checks, 352 links, 0 dead).
+
+**Where a person chooses their language, in order of permanence:**
+top bar / sign-in screen (this browser) → `?lang=zh` in a link (that one page)
+→ My account → Interface language (follows the account anywhere) →
+`Accept-Language` guess. `spanhaul_locale` cookie carries a guest's choice for
+365 days; the account column is what beats it.

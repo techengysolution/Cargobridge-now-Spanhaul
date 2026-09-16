@@ -1,5 +1,6 @@
 import { SpanhaulHorizontalLockup, SpanhaulSidebarLockup } from '@/Components/SpanhaulLogo';
 import { AlertTriangle, ArrowRight, CheckCircle2, Plane, Ship, X } from 'lucide-react';
+import { t, tu } from '@/Hooks/useI18n';
 
 export function Logo({ dark = true }) {
     return <div className={`brand ${dark ? 'brand-on-dark' : 'brand-on-light'}`}>
@@ -15,10 +16,23 @@ export function Avatar({ name = '?', tone = 'blue', size = 'md' }) {
     return <span className={`avatar avatar-${tone} avatar-${size}`}>{initials}</span>;
 }
 
+/**
+ * Status wording for the whole internal app. The stored enum is the key into
+ * `statuses.*`; unknown enums fall back to the prettified value, looked up in
+ * the `ui.*` copy dictionary — so a new status is never shown as snake_case to
+ * a Chinese reader and never as Chinese to an English reader.
+ */
 export function humanStatus(status = '') {
-    return status.replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase())
-        .replace('Received Verified China', 'Received & Verified')
-        .replace('Package Expected', 'Package Expected');
+    const raw = String(status || '');
+    const mapped = t(`statuses.${raw}`, null, null);
+    if (mapped) return mapped;
+
+    const pretty = raw
+        .replaceAll('_', ' ')
+        .replace(/\b\w/g, c => c.toUpperCase())
+        .replace('Received Verified China', 'Received & Verified');
+
+    return tu(pretty);
 }
 
 export function StatusBadge({ status }) {
@@ -32,8 +46,8 @@ export function StatusBadge({ status }) {
 }
 
 export function MethodBadge({ method }) {
-    if (method === 'air') return <span className="method"><Plane size={14}/> Air</span>;
-    if (method === 'sea') return <span className="method"><Ship size={14}/> Sea</span>;
+    if (method === 'air') return <span className="method"><Plane size={14}/> {t('methods.air', null, 'Air')}</span>;
+    if (method === 'sea') return <span className="method"><Ship size={14}/> {t('methods.sea', null, 'Sea')}</span>;
     return <span className="method method-muted">—</span>;
 }
 
@@ -52,5 +66,5 @@ export function SecondaryButton({ children, icon: Icon, type = 'button', onClick
 export function FlashToast({ message, tone = 'success', onClose }) {
     if (!message) return null;
     const Icon = tone === 'error' ? AlertTriangle : CheckCircle2;
-    return <div className={`toast ${tone === 'error' ? 'toast-error' : ''}`}><span><Icon size={19}/></span><div><strong>{tone === 'error' ? 'That did not work' : 'Action completed'}</strong><p>{message}</p></div><button onClick={onClose}><X size={17}/></button></div>;
+    return <div className={`toast ${tone === 'error' ? 'toast-error' : ''}`}><span><Icon size={19}/></span><div><strong>{tone === 'error' ? tu('That did not work') : tu('Action completed')}</strong><p>{message}</p></div><button onClick={onClose}><X size={17}/></button></div>;
 }

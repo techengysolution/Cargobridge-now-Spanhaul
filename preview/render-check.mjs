@@ -1038,10 +1038,13 @@ assert('Chinese page still renders exactly five journey stages', q('.cb-journey-
     `found ${q('.cb-journey-step').length}`);
 assert('the switcher renders once per control (header + tracking hero)',
     q('.lang-toggle').length === 2, `${q('.lang-toggle').length} toggles`);
+const toggleHrefs = [...q('.lang-toggle a')].map(a => a.getAttribute('href'));
 assert('the switcher links to literal /language/ paths, never a route name',
-    [...q('.lang-toggle a')].map(a => a.getAttribute('href')).join(' ')
-        === Array(2).fill('/language/en /language/zh').join(' '),
-    [...q('.lang-toggle a')].map(a => a.getAttribute('href')).join(', '));
+    toggleHrefs.join(' ') === Array(2).fill('/language/en?next=%2F /language/zh?next=%2F').join(' '),
+    toggleHrefs.join(', '));
+assert('each switcher link carries the page to return to, so the switch never dumps the reader elsewhere',
+    toggleHrefs.every(h => h.includes('next=') && !h.includes('lang=')),
+    'the return target is missing from ' + toggleHrefs.join(', '));
 assert('the current language is marked in each switcher', q('.lang-option.is-active').length === 2
     && [...q('.lang-option.is-active')].every(a => a.textContent.trim() === '中文' && a.getAttribute('aria-current') === 'true'),
     [...q('.lang-option.is-active')].map(a => a.textContent.trim()).join(', '));
@@ -1090,6 +1093,37 @@ Object.entries(driftGuards).forEach(([key, expected]) => {
         dictionaries.en[key] === expected, `dictionary says ${JSON.stringify(dictionaries.en[key])}`);
 });
 assert('zh.json carries CJK for the same key', /[\u4e00-\u9fff]/.test(dictionaries.zh['tracking.submit']));
+
+/* Every string the staff screens now ask the dictionary for must have a Chinese
+   entry, or a converted page silently keeps rendering English for that label and
+   nobody notices until a warehouse clerk complains. This walks the call sites. */
+console.log('\nui.* dictionary coverage (staff screens)');
+const STAFF_UI_FILES = [
+    'resources/js/Pages/Receive/Index.jsx',
+    'resources/js/Pages/Packages/Index.jsx',
+    'resources/js/Pages/Auth/Login.jsx',
+    'resources/js/Pages/Dashboard.jsx',
+    'resources/js/Pages/Staff/GhanaDashboard.jsx',
+];
+const uiSlug = text => (String(text).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 56) || 'x');
+const wanted = new Set();
+for (const f of STAFF_UI_FILES) {
+    const src = fs.readFileSync(path.join(projectRoot, f), 'utf8');
+    for (const m of src.matchAll(/tu\(\s*'((?:[^'\\]|\\.)+)'|tu\(\s*"((?:[^"\\]|\\.)+)"/g)) {
+        wanted.add(m[1] ?? m[2]);
+    }
+}
+const uncovered = [...wanted].filter(text => {
+    const key = `ui.${uiSlug(text)}`;
+    return typeof dictionaries.zh[key] !== 'string' || !/[\u4e00-\u9fff]/.test(dictionaries.zh[key]);
+});
+assert(`${wanted.size} staff strings asked for a translation, every one has Chinese`,
+    uncovered.length === 0, uncovered.length > 4 ? `uncovered e.g. ${uncovered.slice(0, 4).join(' | ')}` : uncovered.join(' | '));
+assert('the slug rule matches the generator (ui.* keys are not invented ad hoc)',
+    uiSlug('Packing list processed') === 'packing_list_processed'
+    && Object.prototype.hasOwnProperty.call(dictionaries.zh, 'ui.packing_list_processed'));
+assert('English needs no ui.* dictionary entries (the inline copy is the English)',
+    Object.keys(dictionaries.en).filter(k => k.startsWith('ui.')).length === 0);
 
 /* Guard for the 16 Sep fix: the switcher was invisible because it lived inside
    .topbar-actions (hidden wholesale at ≤900px) and was absent from the sign-in

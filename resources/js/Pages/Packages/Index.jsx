@@ -101,41 +101,41 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
 
     return (
         <OperationsLayout>
-            <Head title="Packages" />
+            <Head title={tu("Packages")} />
             <PageHeading
                 eyebrow="Inventory"
-                title="Packages"
+                title={tu("Packages")}
                 description="Search, filter and manage every registered item."
-                actions={<a className="btn btn-secondary package-export-desktop" href={exportUrl}><Download size={17} />Export CSV</a>}
+                actions={<a className="btn btn-secondary package-export-desktop" href={exportUrl}><Download size={17} />{tu("Export CSV")}</a>}
             />
 
             <div className="panel list-panel">
                 <div className="list-tabs">
                     <div className="tab-row">
-                        <Link className={!filters.status && !filters.awaiting_owner ? 'active' : ''} href={route('packages.index')}>All packages</Link>
+                        <Link className={!filters.status && !filters.awaiting_owner ? 'active' : ''} href={route('packages.index')}>{tu("All packages")}</Link>
                         {['package_expected', 'received_verified_china', 'in_transit', 'delivered'].map(status => (
                             <Link className={filters.status === status ? 'active' : ''} key={status} href={route('packages.index', { status })}>{status.replaceAll('_', ' ')}</Link>
                         ))}
-                        <Link className={filters.awaiting_owner ? 'active' : ''} href={route('packages.index', { awaiting_owner: 1 })}>Awaiting owner{awaitingOwner > 0 ? ` (${awaitingOwner})` : ''}</Link>
+                        <Link className={filters.awaiting_owner ? 'active' : ''} href={route('packages.index', { awaiting_owner: 1 })}>{tu("Awaiting owner")} {awaitingOwner > 0 ? ` (${awaitingOwner})` : ''}</Link>
                     </div>
                     <div className="list-tools">
-                        <form className="table-search" onSubmit={submit} role="search"><Search size={17} /><input aria-label="Search packages" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search packages" /></form>
-                        <a className="btn btn-secondary package-export-mobile" href={exportUrl} aria-label="Export filtered packages as CSV" title="Export CSV"><Download size={17} /><span>Export CSV</span></a>
+                        <form className="table-search" onSubmit={submit} role="search"><Search size={17} /><input aria-label={tu("Search packages")} value={search} onChange={event => setSearch(event.target.value)} placeholder={tu("Search packages")} /></form>
+                        <a className="btn btn-secondary package-export-mobile" href={exportUrl} aria-label={tu("Export filtered packages as CSV")} title={tu("Export CSV")}><Download size={17} /><span>{tu("Export CSV")}</span></a>
                     </div>
                 </div>
 
                 <form className="filter-bar" onSubmit={event => event.preventDefault()}>
-                    <select value={filters.status || ''} aria-label="Filter by status"
+                    <select value={filters.status || ''} aria-label={tu("Filter by status")}
                         onChange={event => router.get(route('packages.index'), { ...filters, status: event.target.value || undefined, page: undefined }, { preserveState: true })}>
-                        <option value="">Every status</option>
+                        <option value="">{tu("Every status")}</option>
                         {PACKAGE_STATUSES.map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
                         {EXCEPTION_STATUSES.map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
                     </select>
-                    <select value={filters.method || ''} aria-label="Filter by method"
+                    <select value={filters.method || ''} aria-label={tu("Filter by method")}
                         onChange={event => router.get(route('packages.index'), { ...filters, method: event.target.value || undefined, page: undefined }, { preserveState: true })}>
-                        <option value="">Air and sea</option>
-                        <option value="air">Air only</option>
-                        <option value="sea">Sea only</option>
+                        <option value="">{tu("Air and sea")}</option>
+                        <option value="air">{tu("Air only")}</option>
+                        <option value="sea">{tu("Sea only")}</option>
                     </select>
                     <label className="filter-date">Registered from
                         <input type="date" value={filters.from || ''}
@@ -157,30 +157,30 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                 {canManage && selected.length > 0 && (
                     <div className="bulk-bar">
                         <strong>{allMatching ? `All ${packages.total} matching` : `${selected.length} selected`}</strong>
-                        {!allMatching && packages.total > idsOnPage.length && <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setAllMatching(true)}>Select all {packages.total} matching</button>}
-                        {allMatching && <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setAllMatching(false)}>Back to ticked only</button>}
+                        {!allMatching && packages.total > idsOnPage.length && <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setAllMatching(true)}>{tu("Select all")} {packages.total} matching</button>}
+                        {allMatching && <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setAllMatching(false)}>{tu("Back to ticked only")}</button>}
                         <span className="bulk-sep" />
-                        <select value={bulkStatus} onChange={event => setBulkStatus(event.target.value)} aria-label="New status">
+                        <select value={bulkStatus} onChange={event => setBulkStatus(event.target.value)} aria-label={tu("New status")}>
                             {BULK_STATUS_OPTIONS
                                 .filter(([status]) => role !== 'china_warehouse' || CHINA_BULK_STATUSES.has(status))
                                 .map(([status, label]) => <option key={status} value={status}>{label}</option>)}
                         </select>
-                        <button type="button" className="btn btn-primary btn-tiny" onClick={() => runBulk('status', { status: bulkStatus })}>Apply status</button>
+                        <button type="button" className="btn btn-primary btn-tiny" onClick={() => runBulk('status', { status: bulkStatus })}>{tu("Apply status")}</button>
                         <span className="bulk-sep" />
-                        <select value={bulkBatch} onChange={event => setBulkBatch(event.target.value)} aria-label="Shipment">
-                            <option value="">Add to shipment…</option>
+                        <select value={bulkBatch} onChange={event => setBulkBatch(event.target.value)} aria-label={tu("Shipment")}>
+                            <option value="">{tu("Add to shipment…")}</option>
                             {batches.map(b => <option key={b.id} value={b.id}>{b.reference}</option>)}
                         </select>
-                        <button type="button" className="btn btn-secondary btn-tiny" disabled={!bulkBatch} onClick={() => runBulk('assign_batch', { shipment_batch_id: bulkBatch })}>Add selected</button>
+                        <button type="button" className="btn btn-secondary btn-tiny" disabled={!bulkBatch} onClick={() => runBulk('assign_batch', { shipment_batch_id: bulkBatch })}>{tu("Add selected")}</button>
                         <span className="bulk-sep" />
-                        <select value={bulkCustomer} onChange={event => setBulkCustomer(event.target.value)} aria-label="Importer">
-                            <option value="">Assign to importer…</option>
+                        <select value={bulkCustomer} onChange={event => setBulkCustomer(event.target.value)} aria-label={tu("Importer")}>
+                            <option value="">{tu("Assign to importer…")}</option>
                             {customers.map(c => <option key={c.id} value={c.id}>{c.name} · {c.shipping_mark || c.customer_code}</option>)}
                         </select>
-                        <button type="button" className="btn btn-secondary btn-tiny" disabled={!bulkCustomer} onClick={() => runBulk('assign_customer', { customer_id: bulkCustomer })}>Assign selected</button>
-                        <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setNewShipment(true)}><Plane size={14} />New shipment from selected</button>
-                        <button type="button" className="btn btn-secondary btn-tiny" title="Group one importer's packages into a single CBM charge" onClick={() => router.post(route('consolidations.store'), { ids: selected })}><Boxes size={14} />Group as one</button>
-                        <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setSelected([])}>Clear</button>
+                        <button type="button" className="btn btn-secondary btn-tiny" disabled={!bulkCustomer} onClick={() => runBulk('assign_customer', { customer_id: bulkCustomer })}>{tu("Assign selected")}</button>
+                        <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setNewShipment(true)}><Plane size={14} />{tu("New shipment from selected")}</button>
+                        <button type="button" className="btn btn-secondary btn-tiny" title="Group one importer's packages into a single CBM charge" onClick={() => router.post(route('consolidations.store'), { ids: selected })}><Boxes size={14} />{tu("Group as one")}</button>
+                        <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setSelected([])}>{tu("Clear")}</button>
                     </div>
                 )}
                 {(errors.ids || errors.shipment_batch_id || errors.shipping_method) && (
@@ -189,7 +189,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
 
                 <div className="table-wrap">
                     <table className="data-table package-table">
-                        <thead><tr>{canManage && <th className="sel-col"><input type="checkbox" aria-label="Select all on page" checked={allOnPage} onChange={toggleAll} /></th>}<th>Package</th><th>Customer</th><th>Description</th><th>Method</th><th>Status</th><th>Registered</th><th>Received</th><th>Weight</th><th>Location</th><th /></tr></thead>
+                        <thead><tr>{canManage && <th className="sel-col"><input type="checkbox" aria-label={tu("Select all on page")} checked={allOnPage} onChange={toggleAll} /></th>}<th>{tu("Package")}</th><th>{tu("Customer")}</th><th>{tu("Description")}</th><th>{tu("Method")}</th><th>{tu("Status")}</th><th>{tu("Registered")}</th><th>{tu("Received")}</th><th>{tu("Weight")}</th><th>{tu("Location")}</th><th /></tr></thead>
                         <tbody>
                             {packages.data.map((pkg, i) => (
                                 <tr key={pkg.id} onContextMenu={event => openMenu(event, pkg.id)} className={selected.includes(pkg.id) ? 'row-selected' : ''}>
@@ -214,13 +214,13 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                                     <td className="muted-cell">{pkg.warehouse_location || pkg.warehouse?.name || '—'}</td>
                                     <td>
                                         <div className="row-menu-wrap">
-                                            <button type="button" className="icon-btn" aria-label="Package actions" onClick={event => openMenu(event, pkg.id)}><MoreHorizontal size={17} /></button>
+                                            <button type="button" className="icon-btn" aria-label={tu("Package actions")} onClick={event => openMenu(event, pkg.id)}><MoreHorizontal size={17} /></button>
                                             {menuId === pkg.id && (
                                                 <div className="row-menu" style={{ top: menuPos.y, left: menuPos.x }} onClick={event => event.stopPropagation()}>
                                                     {canManage && <button type="button" onClick={() => { setAssignFor(pkg); setMenuId(null); }}><UserCheck size={15} />{pkg.customer ? 'Change importer' : 'Match to importer'}</button>}
-                                                    {canManage && <button type="button" onClick={() => { setDetailsFor(pkg); setMenuId(null); }}><Pencil size={15} />Record details & note</button>}
+                                                    {canManage && <button type="button" onClick={() => { setDetailsFor(pkg); setMenuId(null); }}><Pencil size={15} />{tu("Record details & note")}</button>}
                                                     <button type="button" onClick={() => copyLink(pkg)}><Link2 size={15} />{copied === pkg.id ? 'Link copied' : 'Copy tracking link'}</button>
-                                                    <button type="button" onClick={() => router.visit(route('packages.show', pkg.id))}><MoreHorizontal size={15} />Full page</button>
+                                                    <button type="button" onClick={() => router.visit(route('packages.show', pkg.id))}><MoreHorizontal size={15} />{tu("Full page")}</button>
                                                 </div>
                                             )}
                                         </div>
@@ -229,10 +229,10 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                             ))}
                         </tbody>
                     </table>
-                    {!packages.data.length && <div className="empty-state"><Search size={30} /><h3>No packages found</h3><p>Register a package or try another search.</p></div>}
+                    {!packages.data.length && <div className="empty-state"><Search size={30} /><h3>{tu("No packages found")}</h3><p>{tu("Register a package or try another search.")}</p></div>}
                 </div>
 
-                <div className="pagination"><span>Showing {packages.from || 0}–{packages.to || 0} of {packages.total}</span><div>{packages.links.map((link, i) => <button key={i} disabled={!link.url} className={link.active ? 'active' : ''} onClick={() => link.url && router.get(link.url)} dangerouslySetInnerHTML={{ __html: link.label }} />)}</div></div>
+                <div className="pagination"><span>{tu("Showing")} {packages.from || 0}–{packages.to || 0} of {packages.total}</span><div>{packages.links.map((link, i) => <button key={i} disabled={!link.url} className={link.active ? 'active' : ''} onClick={() => link.url && router.get(link.url)} dangerouslySetInnerHTML={{ __html: link.label }} />)}</div></div>
             </div>
 
             {assignFor && <AssignModal pkg={assignFor} customers={customers} onClose={() => setAssignFor(null)} />}
@@ -264,18 +264,18 @@ function AssignModal({ pkg, customers, onClose }) {
                     <div>
                         <span className="eyebrow">{pkg.internal_package_id}</span>
                         <h2>{pkg.customer ? 'Change importer' : 'Match to importer'}</h2>
-                        <p>Attach this package to the importer it belongs to. They'll be notified it was received.</p>
+                        <p>{tu("Attach this package to the importer it belongs to. They'll be notified it was received.")}</p>
                     </div>
-                    <button type="button" className="icon-btn" aria-label="Close dialog" onClick={onClose}><X size={20} /></button>
+                    <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={onClose}><X size={20} /></button>
                 </div>
                 <div className="modal-body">
                     <div className="form-grid">
-                        <FormField label="Shipping mark" error={form.errors.shipping_mark}>
+                        <FormField label={tu("Shipping mark")} error={form.errors.shipping_mark}>
                             <input value={form.data.shipping_mark} onChange={event => form.setData('shipping_mark', event.target.value)} placeholder="e.g. C-0042 or the name on the carton" />
                         </FormField>
-                        <FormField label="Importer" required error={form.errors.customer_id}>
+                        <FormField label={tu("Importer")} required error={form.errors.customer_id}>
                             <select value={form.data.customer_id} onChange={event => form.setData('customer_id', event.target.value)}>
-                                <option value="">Choose importer…</option>
+                                <option value="">{tu("Choose importer…")}</option>
                                 {customers.map(c => <option key={c.id} value={c.id}>{c.name} · {c.shipping_mark || c.customer_code}</option>)}
                             </select>
                         </FormField>
@@ -283,14 +283,14 @@ function AssignModal({ pkg, customers, onClose }) {
                     {suggested && (
                         <div className="assign-suggestion">
                             <UserCheck size={16} />
-                            <span>Mark matches <strong>{suggested.name}</strong>.</span>
+                            <span>{tu("Mark matches")} <strong>{suggested.name}</strong>.</span>
                             <button type="button" className="btn btn-secondary btn-tiny" onClick={() => form.setData('customer_id', String(suggested.id))}>Use {suggested.name}</button>
                         </div>
                     )}
                 </div>
                 <div className="modal-footer">
-                    <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-                    <button type="submit" className="btn btn-primary" disabled={form.processing || !form.data.customer_id}><UserCheck size={17} />Assign & notify</button>
+                    <button type="button" className="btn btn-secondary" onClick={onClose}>{tu("Cancel")}</button>
+                    <button type="submit" className="btn btn-primary" disabled={form.processing || !form.data.customer_id}><UserCheck size={17} />{tu("Assign & notify")}</button>
                 </div>
             </form>
         </div>
@@ -311,28 +311,28 @@ function DetailsModal({ pkg, onClose }) {
             <div className="modal-scrim" onClick={onClose} />
             <form className="modal" onSubmit={submit}>
                 <div className="modal-head">
-                    <div><span className="eyebrow">{pkg.internal_package_id}</span><h2>Record details & note</h2><p>Physical details added after receipt. Status is not changed.</p></div>
-                    <button type="button" className="icon-btn" aria-label="Close dialog" onClick={onClose}><X size={20} /></button>
+                    <div><span className="eyebrow">{pkg.internal_package_id}</span><h2>{tu("Record details & note")}</h2><p>{tu("Physical details added after receipt. Status is not changed.")}</p></div>
+                    <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={onClose}><X size={20} /></button>
                 </div>
                 <div className="modal-body">
                     <div className="form-grid">
-                        <FormField label="Actual weight (kg)" error={form.errors.actual_weight}><input type="number" step="0.01" value={form.data.actual_weight} onChange={e => form.setData('actual_weight', e.target.value)} /></FormField>
-                        <FormField label="Quantity received" error={form.errors.received_quantity}><input type="number" min="1" value={form.data.received_quantity} onChange={e => form.setData('received_quantity', e.target.value)} /></FormField>
-                        <FormField label="Length (cm)"><input type="number" step="0.1" value={form.data.length_cm} onChange={e => form.setData('length_cm', e.target.value)} /></FormField>
-                        <FormField label="Width (cm)"><input type="number" step="0.1" value={form.data.width_cm} onChange={e => form.setData('width_cm', e.target.value)} /></FormField>
-                        <FormField label="Height (cm)"><input type="number" step="0.1" value={form.data.height_cm} onChange={e => form.setData('height_cm', e.target.value)} /></FormField>
-                        <FormField label="Condition" error={form.errors.condition}>
+                        <FormField label={tu("Actual weight (kg)")} error={form.errors.actual_weight}><input type="number" step="0.01" value={form.data.actual_weight} onChange={e => form.setData('actual_weight', e.target.value)} /></FormField>
+                        <FormField label={tu("Quantity received")} error={form.errors.received_quantity}><input type="number" min="1" value={form.data.received_quantity} onChange={e => form.setData('received_quantity', e.target.value)} /></FormField>
+                        <FormField label={tu("Length (cm)")}><input type="number" step="0.1" value={form.data.length_cm} onChange={e => form.setData('length_cm', e.target.value)} /></FormField>
+                        <FormField label={tu("Width (cm)")}><input type="number" step="0.1" value={form.data.width_cm} onChange={e => form.setData('width_cm', e.target.value)} /></FormField>
+                        <FormField label={tu("Height (cm)")}><input type="number" step="0.1" value={form.data.height_cm} onChange={e => form.setData('height_cm', e.target.value)} /></FormField>
+                        <FormField label={tu("Condition")} error={form.errors.condition}>
                             <select value={form.data.condition} onChange={e => form.setData('condition', e.target.value)}>
-                                <option value="unverified">Not inspected</option><option value="good">Good</option>
-                                <option value="damaged">Damaged</option><option value="incomplete">Incomplete</option>
-                                <option value="prohibited_hold">Prohibited / hold</option>
+                                <option value="unverified">{tu("Not inspected")}</option><option value="good">{tu("Good")}</option>
+                                <option value="damaged">{tu("Damaged")}</option><option value="incomplete">{tu("Incomplete")}</option>
+                                <option value="prohibited_hold">{tu("Prohibited / hold")}</option>
                             </select>
                         </FormField>
-                        <FormField label="Storage location" error={form.errors.warehouse_location} className="span-2"><input value={form.data.warehouse_location} onChange={e => form.setData('warehouse_location', e.target.value)} placeholder="e.g. A-04" /></FormField>
-                        <FormField label="Internal note" className="span-2"><textarea value={form.data.internal_notes} onChange={e => form.setData('internal_notes', e.target.value)} /></FormField>
+                        <FormField label={tu("Storage location")} error={form.errors.warehouse_location} className="span-2"><input value={form.data.warehouse_location} onChange={e => form.setData('warehouse_location', e.target.value)} placeholder="e.g. A-04" /></FormField>
+                        <FormField label={tu("Internal note")} className="span-2"><textarea value={form.data.internal_notes} onChange={e => form.setData('internal_notes', e.target.value)} /></FormField>
                     </div>
                 </div>
-                <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button><button type="submit" className="btn btn-primary" disabled={form.processing}>Save details</button></div>
+                <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={onClose}>{tu("Cancel")}</button><button type="submit" className="btn btn-primary" disabled={form.processing}>{tu("Save details")}</button></div>
             </form>
         </div>
     );
@@ -353,22 +353,23 @@ function NewShipmentModal({ ids, onDone, onClose }) {
         <div className="modal-layer">
             <div className="modal-scrim" onClick={onClose} />
             <form className="modal batch-modal" onSubmit={submit}>
-                <div className="modal-head"><div><span className="eyebrow">{ids.length} received package(s)</span><h2>New shipment from selected</h2><p>The ticked packages are placed on this shipment as you create it.</p></div><button type="button" className="icon-btn" aria-label="Close dialog" onClick={onClose}><X size={20} /></button></div>
+                <div className="modal-head"><div><span className="eyebrow">{ids.length} received package(s)</span><h2>{tu("New shipment from selected")}</h2><p>{tu("The ticked packages are placed on this shipment as you create it.")}</p></div><button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={onClose}><X size={20} /></button></div>
                 <div className="modal-body">
                     <div className="method-options">
-                        <button type="button" className={form.data.shipping_method === 'air' ? 'selected' : ''} onClick={() => form.setData('shipping_method', 'air')}><Plane size={21} /><span><strong>Air freight</strong><small>Fast consignments</small></span></button>
-                        <button type="button" className={form.data.shipping_method === 'sea' ? 'selected' : ''} onClick={() => form.setData('shipping_method', 'sea')}><ShipIcon /><span><strong>Sea freight</strong><small>Container loads</small></span></button>
+                        <button type="button" className={form.data.shipping_method === 'air' ? 'selected' : ''} onClick={() => form.setData('shipping_method', 'air')}><Plane size={21} /><span><strong>{tu("Air freight")}</strong><small>{tu("Fast consignments")}</small></span></button>
+                        <button type="button" className={form.data.shipping_method === 'sea' ? 'selected' : ''} onClick={() => form.setData('shipping_method', 'sea')}><ShipIcon /><span><strong>{tu("Sea freight")}</strong><small>{tu("Container loads")}</small></span></button>
                     </div>
                     <div className="form-grid">
-                        <FormField label="Batch reference" required error={form.errors.reference || form.errors.ids || form.errors.shipping_method}><input value={form.data.reference} onChange={e => form.setData('reference', e.target.value)} /></FormField>
-                        <FormField label="Origin" required><input value={form.data.origin} onChange={e => form.setData('origin', e.target.value)} /></FormField>
-                        <FormField label="Destination" required><input value={form.data.destination} onChange={e => form.setData('destination', e.target.value)} /></FormField>
-                        <FormField label="Est. arrival"><input type="datetime-local" value={form.data.estimated_arrival_at} onChange={e => form.setData('estimated_arrival_at', e.target.value)} /></FormField>
+                        <FormField label={tu("Batch reference")} required error={form.errors.reference || form.errors.ids || form.errors.shipping_method}><input value={form.data.reference} onChange={e => form.setData('reference', e.target.value)} /></FormField>
+                        <FormField label={tu("Origin")} required><input value={form.data.origin} onChange={e => form.setData('origin', e.target.value)} /></FormField>
+                        <FormField label={tu("Destination")} required><input value={form.data.destination} onChange={e => form.setData('destination', e.target.value)} /></FormField>
+                        <FormField label={tu("Est. arrival")}><input type="datetime-local" value={form.data.estimated_arrival_at} onChange={e => form.setData('estimated_arrival_at', e.target.value)} /></FormField>
                     </div>
                 </div>
-                <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button><button type="submit" className="btn btn-primary" disabled={form.processing}>Create shipment</button></div>
+                <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={onClose}>{tu("Cancel")}</button><button type="submit" className="btn btn-primary" disabled={form.processing}>{tu("Create shipment")}</button></div>
             </form>
         </div>
     );
 }
 import { Ship as ShipIcon } from 'lucide-react';
+import { tu } from '@/Hooks/useI18n';

@@ -15,6 +15,20 @@ import { availableLocales, i18nState, t } from '@/Hooks/useI18n';
        redirect, not by string surgery here.
    ════════════════════════════════════════════════════════════════════ */
 
+/**
+ * `?next=` carries the page the reader is on, so the switcher returns them to
+ * that exact URL instead of trusting the session's "previous" value. A guest on
+ * a cached or reopened page — or anyone whose session was never written — still
+ * lands back on their shipment, with the query intact.
+ */
+function nextQuery() {
+    if (typeof window === 'undefined') return '';
+    const here = `${window.location.pathname || '/'}${window.location.search || ''}`;
+    if (here.startsWith('/language/')) return '';
+
+    return `?next=${encodeURIComponent(here)}`;
+}
+
 export default function LanguageToggle({ className = '', label = null }) {
     const { locale } = i18nState();
     let available = availableLocales();
@@ -36,7 +50,7 @@ export default function LanguageToggle({ className = '', label = null }) {
                     <a
                         key={item.code}
                         className={`lang-option ${active ? 'is-active' : ''}`.trim()}
-                        href={`/language/${item.code}`}
+                        href={`/language/${item.code}${nextQuery()}`}
                         hrefLang={item.code}
                         lang={item.code}
                         aria-current={active ? 'true' : undefined}

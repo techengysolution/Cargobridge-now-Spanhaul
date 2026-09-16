@@ -32,7 +32,6 @@ class LanguageController extends Controller
         app()->setLocale($locale);
         $request->session()->put('locale', $locale);
 
-        $minutes = 60 * 24 * max(1, (int) config('localization.cookie_days', 365));
         $cookieName = (string) config('localization.cookie', 'spanhaul_locale');
 
         // Persist the choice against the signed-in person too, so an importer
@@ -40,27 +39,80 @@ class LanguageController extends Controller
         $this->rememberOnCustomer($request, $locale);
         $this->rememberOnStaff($request, $locale);
 
-        $previous = url()->previous();
-        $target = $previous && $previous !== url('/') ? $previous : url('/');
-
         return redirect()
-            ->to($this->safeTarget($target, $request))
+            ->to($this->target($request))
             ->withCookie(cookie()->forever($cookieName, $locale, '/', null, true, true, false, 'Lax'));
     }
 
     /**
-     * Never follow an off-site referer just because a link was crafted.
-     * Only same-host targets are allowed through.
+     * Where to send the reader back to: the page they were on, in this order —
+     * an explicit relative `?next=` from the switcher, the referer when it is a
+     * plain path on this same host, the session's previous URL, then '/'.
+     *
+     * Anything absolute or off-host is dropped: a crafted `next` must never turn
+     * a language preference into an open redirect. `?lang=` is stripped from the
+     * target so the return trip cannot re-pin the language of that one page over
+     * the account preference the reader just saved.
      */
-    private function safeTarget(string $target, Request $request): string
+    private function target(Request $request): string
     {
-        $parts = parse_url($target);
+        $root = rtrim((string) url('/'), '/');
 
-        if (($parts['host'] ?? '') !== '' && $parts['host'] !== $request->getHost()) {
-            return url('/');
+        foreach ([$request->query('next'), $this->refererPath($request), url()->previous()] as $candidate) {
+            $path = $this->safePath($candidate);
+            if ($path !== null) {
+                return $root.$path;
+            }
         }
 
-        return $target;
+        return $root.'/';
+    }
+
+    private function refererPath(Request $request): ?string
+    {
+        $referer = (string) $request->headers->get('referer', '');
+        if ($referer === '') {
+            return null;
+        }
+
+        $parts = parse_url($referer);
+
+        if (($parts['host'] ?? '') !== $request->getHost()) {
+            return null;
+        }
+
+        return ($parts['path'] ?? '/').(($parts['query'] ?? '') !== '' ? '?'.$parts['query'] : '');
+    }
+
+    /** @return string|null a same-site path with no ?lang= left on it */
+    private function safePath(mixed $candidate): ?string
+    {
+        if (! is_string($candidate) || $candidate === '') {
+            return null;
+        }
+
+        $parts = parse_url($candidate);
+
+        // Reject anything carrying a scheme/host: only a path is acceptable.
+        if (($parts['scheme'] ?? '') !== '' || ($parts['host'] ?? '') !== '') {
+            return null;
+        }
+
+        $path = $parts['path'] ?? '';
+        if (! str_starts_with($path, '/') || str_contains($path, '//') || str_contains($path, '\\')) {
+            return null;
+        }
+
+        if (str_starts_with($path, '/language/')) {
+            return null;
+        }
+
+        $query = [];
+        parse_str($parts['query'] ?? '', $query);
+        unset($query['lang']);
+        $qs = http_build_query($query);
+
+        return $path.($qs !== '' ? '?'.$qs : '');
     }
 
     private function rememberOnCustomer(Request $request, string $locale): void

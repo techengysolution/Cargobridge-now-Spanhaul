@@ -15,6 +15,7 @@ import {
 import { Avatar, MethodBadge, PageHeading, PrimaryButton, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useMemo, useState } from 'react';
+import { tu } from '@/Hooks/useI18n';
 
 /** Split pasted text the same way the server does, so the count shown to
  *  staff before they submit matches what will actually be processed. */
@@ -64,12 +65,12 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
 
     return (
         <OperationsLayout>
-            <Head title="Fast warehouse receive" />
+            <Head title={tu("Fast warehouse receive")} />
             <PageHeading
                 eyebrow="China warehouse"
-                title="Fast warehouse receive"
+                title={tu("Fast warehouse receive")}
                 description="Clear a whole day's arrivals from a packing list, or verify one package in detail."
-                actions={<div className="warehouse-chip"><Warehouse size={16} /><span><strong>{warehouses[0]?.name || 'Configure warehouse'}</strong><small>Receiving desk</small></span></div>}
+                actions={<div className="warehouse-chip"><Warehouse size={16} /><span><strong>{warehouses[0]?.name || 'Configure warehouse'}</strong><small>{tu("Receiving desk")}</small></span></div>}
             />
 
             {/* ── Packing list ─────────────────────────────────────── */}
@@ -77,7 +78,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                 <button type="button" className="bulk-head" onClick={() => setBulkOpen(open => !open)}>
                     <span className="bulk-head-icon"><ClipboardList size={20} /></span>
                     <span className="bulk-head-copy">
-                        <h2>Receive a whole packing list</h2>
+                        <h2>{tu("Receive a whole packing list")}</h2>
                         <p>Paste one tracking number per line, or copy the tracking + shipping-mark columns straight from your sheet. A matching mark assigns the package to its importer automatically.</p>
                     </span>
                     <span className="bulk-head-toggle">{bulkOpen ? 'Hide' : 'Open'}</span>
@@ -85,7 +86,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
 
                 {bulkOpen && (
                     <form className="bulk-body" onSubmit={submitBulk}>
-                        <FormField label="Receiving warehouse" required error={bulkForm.errors.warehouse_id}>
+                        <FormField label={tu("Receiving warehouse")} required error={bulkForm.errors.warehouse_id}>
                             <select
                                 value={bulkForm.data.warehouse_id}
                                 onChange={event => bulkForm.setData('warehouse_id', event.target.value)}
@@ -97,7 +98,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                         </FormField>
 
                         <FormField
-                            label="Tracking numbers — one per line, or straight from a spreadsheet"
+                            label={tu("Tracking numbers — one per line, or straight from a spreadsheet")}
                             required
                             error={bulkForm.errors.tracking_numbers}
                         >
@@ -128,7 +129,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                     <div className="bulk-result-head">
                         <CheckCircle2 size={19} />
                         <div>
-                            <h2>Packing list processed</h2>
+                            <h2>{tu("Packing list processed")}</h2>
                             <p>
                                 {bulkResult.received} received · {bulkResult.messages} customer message(s) queued
                             </p>
@@ -137,8 +138,8 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
 
                     {bulkResult.assigned?.length > 0 && (
                         <div className="bulk-result-block success">
-                            <h3><CheckCircle2 size={15} /> Matched to an importer by shipping mark ({bulkResult.assigned.length})</h3>
-                            <p>These were received and attached to their owner automatically, and each owner was notified.</p>
+                            <h3><CheckCircle2 size={15} /> {tu("Matched to an importer by shipping mark")} ({bulkResult.assigned.length})</h3>
+                            <p>{tu("These were received and attached to their owner automatically, and each owner was notified.")}</p>
                             <div className="bulk-chips">
                                 {bulkResult.assigned.map(item => <span key={item.tracking}>{item.tracking} → {item.customer}</span>)}
                             </div>
@@ -147,7 +148,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
 
                     {bulkResult.marks_updated?.length > 0 && (
                         <div className="bulk-result-block success">
-                            <h3><CheckCircle2 size={15} /> Shipping marks recorded ({bulkResult.marks_updated.length})</h3>
+                            <h3><CheckCircle2 size={15} /> {tu("Shipping marks recorded")} ({bulkResult.marks_updated.length})</h3>
                             <p>These packages already existed with no owner; the pasted mark now represents each person and is flagged as not in system.</p>
                             <div className="bulk-chips">
                                 {bulkResult.marks_updated.map(item => <span key={item.tracking}>{item.tracking} → {item.mark}</span>)}
@@ -157,7 +158,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
 
                     {bulkResult.unmatched?.length > 0 && (
                         <div className="bulk-result-block danger">
-                            <h3><AlertTriangle size={15} /> Received but not yet matched to an importer ({bulkResult.unmatched.length})</h3>
+                            <h3><AlertTriangle size={15} /> {tu("Received but not yet matched to an importer")} ({bulkResult.unmatched.length})</h3>
                             <p>These were recorded as received. Open each one and use "Assign to importer" — the shipping mark on the carton tells you whose it is.</p>
                             <div className="bulk-chips">
                                 {bulkResult.unmatched.map(number => <span key={number}>{number}</span>)}
@@ -167,7 +168,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
 
                     {bulkResult.already_received?.length > 0 && (
                         <div className="bulk-result-block">
-                            <h3><Check size={15} /> Already received ({bulkResult.already_received.length})</h3>
+                            <h3><Check size={15} /> {tu("Already received")} ({bulkResult.already_received.length})</h3>
                             <div className="bulk-chips">
                                 {bulkResult.already_received.map(item => (
                                     <span key={item.tracking}>{item.tracking} · {item.status.replaceAll('_', ' ')}</span>
@@ -186,7 +187,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                         <strong>{awaitingOwner.length} received package{awaitingOwner.length === 1 ? '' : 's'} with no owner yet</strong>
                         <p>These arrived but no importer registered them and no shipping mark matched. Open each one and match it to its owner.</p>
                     </div>
-                    <Link className="btn btn-secondary" href={route('packages.index', { awaiting_owner: 1 })}>Review &amp; match</Link>
+                    <Link className="btn btn-secondary" href={route('packages.index', { awaiting_owner: 1 })}>{tu("Review and match")}</Link>
                 </div>
             )}
 
@@ -195,18 +196,18 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                     <div className="panel scan-panel">
                         <div className="scan-title">
                             <span className="scan-symbol"><ScanLine size={25} /></span>
-                            <div><h2>Or verify one package in detail</h2><p>Chinese domestic courier number</p></div>
+                            <div><h2>{tu("Or verify one package in detail")}</h2><p>{tu("Chinese domestic courier number")}</p></div>
                         </div>
                         <form className="scan-form" onSubmit={search}>
-                            <label><Search size={21} /><input aria-label="Courier tracking number" value={query} onChange={event => setQuery(event.target.value)} placeholder="e.g. YT893472501CN" /></label>
-                            <PrimaryButton type="submit" icon={ArrowRight}>Find package</PrimaryButton>
+                            <label><Search size={21} /><input aria-label={tu("Courier tracking number")} value={query} onChange={event => setQuery(event.target.value)} placeholder="e.g. YT893472501CN" /></label>
+                            <PrimaryButton type="submit" icon={ArrowRight}>{tu("Find package")}</PrimaryButton>
                         </form>
                     </div>
 
                     {!searched && (
                         <div className="receive-idle">
                             <div className="idle-illustration"><Package size={54} /></div>
-                            <h2>Ready to receive</h2>
+                            <h2>{tu("Ready to receive")}</h2>
                             <p>Paste a packing list above to clear the day's arrivals, or search a single tracking number to record full physical details.</p>
                         </div>
                     )}
@@ -215,13 +216,13 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                         <form onSubmit={receive} className="matched-stack">
                             <div className="match-banner">
                                 <CheckCircle2 size={19} />
-                                <span><strong>Package matched automatically</strong><small>Expected registration found for {matchedPackage.customer?.name}</small></span>
+                                <span><strong>{tu("Package matched automatically")}</strong><small>{tu("Expected registration found for")} {matchedPackage.customer?.name}</small></span>
                             </div>
 
                             <div className="panel package-match-card">
                                 <div className="match-head">
                                     <div>
-                                        <span className="eyebrow">Expected package</span>
+                                        <span className="eyebrow">{tu("Expected package")}</span>
                                         <h2>{matchedPackage.description}</h2>
                                         <p>{matchedPackage.internal_package_id} · {matchedPackage.courier_tracking_number}</p>
                                     </div>
@@ -230,48 +231,48 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                                 <div className="matched-details">
                                     <div className="matched-customer">
                                         <Avatar name={matchedPackage.customer?.name} tone="violet" />
-                                        <span><small>Customer</small><strong>{matchedPackage.customer?.name}</strong><em>{matchedPackage.current_shipping_mark || matchedPackage.customer?.shipping_mark || matchedPackage.customer?.customer_code} · {matchedPackage.customer?.customer_code}</em></span>
+                                        <span><small>{tu("Customer")}</small><strong>{matchedPackage.customer?.name}</strong><em>{matchedPackage.current_shipping_mark || matchedPackage.customer?.shipping_mark || matchedPackage.customer?.customer_code} · {matchedPackage.customer?.customer_code}</em></span>
                                     </div>
-                                    <div><small>Supplier</small><strong>{matchedPackage.supplier || '—'}</strong></div>
-                                    <div><small>Shipping method</small><MethodBadge method={matchedPackage.shipping_method} /></div>
-                                    <div><small>Expected quantity</small><strong>{matchedPackage.expected_quantity} {matchedPackage.quantity_unit}</strong></div>
+                                    <div><small>{tu("Supplier")}</small><strong>{matchedPackage.supplier || '—'}</strong></div>
+                                    <div><small>{tu("Shipping method")}</small><MethodBadge method={matchedPackage.shipping_method} /></div>
+                                    <div><small>{tu("Expected quantity")}</small><strong>{matchedPackage.expected_quantity} {matchedPackage.quantity_unit}</strong></div>
                                 </div>
                             </div>
 
                             <div className="panel verification-card">
-                                <div className="section-title"><div><span>2</span><h2>Record physical details</h2></div></div>
+                                <div className="section-title"><div><span>2</span><h2>{tu("Record physical details")}</h2></div></div>
                                 <div className="form-grid measurement-grid">
-                                    <FormField label="China warehouse" required error={matchedForm.errors.warehouse_id}>
+                                    <FormField label={tu("China warehouse")} required error={matchedForm.errors.warehouse_id}>
                                         <select value={matchedForm.data.warehouse_id} onChange={event => matchedForm.setData('warehouse_id', event.target.value)}>
                                             {warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
                                         </select>
                                     </FormField>
-                                    <FormField label="Actual weight (kg)" required error={matchedForm.errors.actual_weight}>
+                                    <FormField label={tu("Actual weight (kg)")} required error={matchedForm.errors.actual_weight}>
                                         <input type="number" step="0.01" value={matchedForm.data.actual_weight} onChange={event => matchedForm.setData('actual_weight', event.target.value)} />
                                     </FormField>
-                                    <FormField label="Quantity received" required error={matchedForm.errors.received_quantity}>
+                                    <FormField label={tu("Quantity received")} required error={matchedForm.errors.received_quantity}>
                                         <input type="number" min="1" value={matchedForm.data.received_quantity} onChange={event => matchedForm.setData('received_quantity', event.target.value)} />
                                     </FormField>
-                                    <FormField label="Length (cm)"><input type="number" step="0.1" value={matchedForm.data.length_cm} onChange={event => matchedForm.setData('length_cm', event.target.value)} /></FormField>
-                                    <FormField label="Width (cm)"><input type="number" step="0.1" value={matchedForm.data.width_cm} onChange={event => matchedForm.setData('width_cm', event.target.value)} /></FormField>
-                                    <FormField label="Height (cm)"><input type="number" step="0.1" value={matchedForm.data.height_cm} onChange={event => matchedForm.setData('height_cm', event.target.value)} /></FormField>
-                                    <FormField label="Storage location" required error={matchedForm.errors.warehouse_location}>
+                                    <FormField label={tu("Length (cm)")}><input type="number" step="0.1" value={matchedForm.data.length_cm} onChange={event => matchedForm.setData('length_cm', event.target.value)} /></FormField>
+                                    <FormField label={tu("Width (cm)")}><input type="number" step="0.1" value={matchedForm.data.width_cm} onChange={event => matchedForm.setData('width_cm', event.target.value)} /></FormField>
+                                    <FormField label={tu("Height (cm)")}><input type="number" step="0.1" value={matchedForm.data.height_cm} onChange={event => matchedForm.setData('height_cm', event.target.value)} /></FormField>
+                                    <FormField label={tu("Storage location")} required error={matchedForm.errors.warehouse_location}>
                                         <input value={matchedForm.data.warehouse_location} onChange={event => matchedForm.setData('warehouse_location', event.target.value)} placeholder="e.g. A-04" />
                                     </FormField>
-                                    <FormField label="Condition" required error={matchedForm.errors.condition}>
+                                    <FormField label={tu("Condition")} required error={matchedForm.errors.condition}>
                                         <select value={matchedForm.data.condition} onChange={event => matchedForm.setData('condition', event.target.value)}>
-                                            <option value="good">Good condition</option>
-                                            <option value="damaged">Damaged</option>
-                                            <option value="incomplete">Incomplete</option>
-                                            <option value="prohibited_hold">Prohibited / hold</option>
+                                            <option value="good">{tu("Good condition")}</option>
+                                            <option value="damaged">{tu("Damaged")}</option>
+                                            <option value="incomplete">{tu("Incomplete")}</option>
+                                            <option value="prohibited_hold">{tu("Prohibited / hold")}</option>
                                         </select>
                                     </FormField>
-                                    <FormField label="Internal note" className="span-2">
-                                        <textarea value={matchedForm.data.internal_notes} onChange={event => matchedForm.setData('internal_notes', event.target.value)} placeholder="Optional warehouse note" />
+                                    <FormField label={tu("Internal note")} className="span-2">
+                                        <textarea value={matchedForm.data.internal_notes} onChange={event => matchedForm.setData('internal_notes', event.target.value)} placeholder={tu("Optional warehouse note")} />
                                     </FormField>
                                 </div>
                                 <div className="form-actions">
-                                    <PrimaryButton type="submit" icon={CheckCircle2}>Confirm warehouse receipt</PrimaryButton>
+                                    <PrimaryButton type="submit" icon={CheckCircle2}>{tu("Confirm warehouse receipt")}</PrimaryButton>
                                 </div>
                             </div>
                         </form>
@@ -281,31 +282,31 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                         <form onSubmit={saveUnknown} className="panel unknown-result">
                             <span className="unknown-icon"><AlertTriangle size={28} /></span>
                             <div>
-                                <span className="eyebrow eyebrow-danger">No matching registration</span>
-                                <h2>Save unidentified package</h2>
-                                <p>No expected package was found for <strong>{tracking}</strong>. Record the package for later matching.</p>
+                                <span className="eyebrow eyebrow-danger">{tu("No matching registration")}</span>
+                                <h2>{tu("Save unidentified package")}</h2>
+                                <p>{tu("No expected package was found for")} <strong>{tracking}</strong>. Record the package for later matching.</p>
                             </div>
                             <div className="unknown-fields form-grid">
-                                <FormField label="Warehouse" required error={unknownForm.errors.warehouse_id}>
+                                <FormField label={tu("Warehouse")} required error={unknownForm.errors.warehouse_id}>
                                     <select value={unknownForm.data.warehouse_id} onChange={event => unknownForm.setData('warehouse_id', event.target.value)}>
                                         {warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
                                     </select>
                                 </FormField>
-                                <FormField label="Recorded weight (kg)" error={unknownForm.errors.actual_weight}>
+                                <FormField label={tu("Recorded weight (kg)")} error={unknownForm.errors.actual_weight}>
                                     <input type="number" step="0.01" value={unknownForm.data.actual_weight} onChange={event => unknownForm.setData('actual_weight', event.target.value)} />
                                 </FormField>
-                                <FormField label="Storage location" required error={unknownForm.errors.warehouse_location}>
+                                <FormField label={tu("Storage location")} required error={unknownForm.errors.warehouse_location}>
                                     <input value={unknownForm.data.warehouse_location} onChange={event => unknownForm.setData('warehouse_location', event.target.value)} />
                                 </FormField>
-                                <FormField label="Shipping mark" error={unknownForm.errors.shipping_mark}>
+                                <FormField label={tu("Shipping mark")} error={unknownForm.errors.shipping_mark}>
                                     <input value={unknownForm.data.shipping_mark} onChange={event => unknownForm.setData('shipping_mark', event.target.value)} placeholder="e.g. C-0042 (the importer's code on the carton)" />
                                 </FormField>
-                                <FormField label="Description" error={unknownForm.errors.description}>
-                                    <input value={unknownForm.data.description} onChange={event => unknownForm.setData('description', event.target.value)} placeholder="Sealed brown carton" />
+                                <FormField label={tu("Description")} error={unknownForm.errors.description}>
+                                    <input value={unknownForm.data.description} onChange={event => unknownForm.setData('description', event.target.value)} placeholder={tu("Sealed brown carton")} />
                                 </FormField>
                             </div>
                             <div className="form-actions">
-                                <PrimaryButton type="submit" icon={AlertTriangle}>Save to exceptions queue</PrimaryButton>
+                                <PrimaryButton type="submit" icon={AlertTriangle}>{tu("Save to exceptions queue")}</PrimaryButton>
                             </div>
                         </form>
                     )}
@@ -313,7 +314,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
 
                 <aside className="receive-aside">
                     <div className="panel receive-checklist">
-                        <h3>Receiving checklist</h3>
+                        <h3>{tu("Receiving checklist")}</h3>
                         <ol>
                             {['Match the tracking number', 'Count all physical cartons', 'Weigh and measure package', 'Check condition carefully', 'Capture evidence photographs'].map(item => (
                                 <li key={item}><Check size={13} />{item}</li>
@@ -322,7 +323,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                     </div>
                     <div className="help-note">
                         <ShieldCheck size={19} />
-                        <span><strong>Important status rule</strong><p>Courier “delivered” does not mean warehouse verified. Confirm only when the physical package is in hand.</p></span>
+                        <span><strong>{tu("Important status rule")}</strong><p>Courier “delivered” does not mean warehouse verified. Confirm only when the physical package is in hand.</p></span>
                     </div>
                 </aside>
             </div>

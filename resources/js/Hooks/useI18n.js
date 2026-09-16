@@ -106,6 +106,39 @@ export function t(key, params = null, fallback = undefined) {
     return value;
 }
 
+/**
+ * tu('Welcome back') — translate a piece of English UI copy written in the
+ * component itself.
+ *
+ * Bulk screens (the receiving desk, the package list, sign-in) carry a few
+ * hundred short labels each. Keying them by the English string rather than by a
+ * hand-named key means converting a page is mechanical — wrap, and the copy is
+ * in the dictionary — and a string that has no Chinese entry simply renders the
+ * English it already had, which is the only sane failure for a warehouse screen.
+ * The slug rule is mirrored by deploy/i18n-ui-coverage.py and by a
+ * render-check guard, because a mismatch fails silently — the screen just keeps
+ * showing its inline English.
+ */
+export function uiSlug(text) {
+    const slug = String(text).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 56);
+    return slug || 'x';
+}
+
+export function tu(text, params = null) {
+    const { dictionary } = i18nState();
+    const value = dictionary?.[`ui.${uiSlug(text)}`];
+    if (typeof value !== 'string') return text;
+
+    if (params) {
+        return Object.entries(params).reduce(
+            (acc, [name, replacement]) => acc.replaceAll(`:${name}`, String(replacement ?? '')),
+            value,
+        );
+    }
+
+    return value;
+}
+
 /** Locales the server says it can render, for the language switcher. */
 export function availableLocales() {
     const fromWindow = typeof window !== 'undefined' ? window.i18n?.available : null;

@@ -413,6 +413,62 @@ class LocalizationTest extends TestCase
         );
     }
 
+    public function test_the_staff_screens_actually_receive_chinese_copy(): void
+    {
+        // This is the end-to-end proof the owner asked for: not that the toggle
+        // exists, but that the page data the browser renders from now carries
+        // Chinese for the receiving desk, the package list and sign-in.
+        $admin = User::withoutGlobalScopes()->where('email', 'admin@techengysolutions.com')->firstOrFail();
+        $host = 'http://'.config('portals.staff_domain');
+
+        $props = $this->pageProps($this->actingAs($admin)
+            ->get($host.'/receive?lang=zh')->assertOk()->getContent());
+        $dictionary = $props['i18n']['translations'];
+
+        $this->assertSame('zh', $props['i18n']['locale']);
+        $this->assertSame('收货', $dictionary['ui.receive_package']);
+        $this->assertSame('快速收货', $dictionary['ui.fast_warehouse_receive']);
+        $this->assertSame('唛头', $dictionary['ui.shipping_mark']);
+        // No English left masquerading as Chinese in the generated block.
+        $untranslated = array_filter(
+            array_intersect_key($dictionary, array_flip(array_filter(array_keys($dictionary), fn ($k) => str_starts_with($k, 'ui.')))),
+            fn (string $value): bool => ! preg_match('/\p{Han}/u', $value)
+        );
+        $this->assertCount(0, $untranslated, 'ui entries without Chinese: '.implode(', ', array_slice(array_keys($untranslated), 0, 5)));
+
+        // The stated choice is remembered on the account (that is the point of
+        // preferred_locale), so a bare follow-up visit stays Chinese …
+        $remembered = $this->pageProps($this->actingAs($admin)->get($host.'/receive')->assertOk()->getContent());
+        $this->assertSame('zh', $remembered['i18n']['locale']);
+        $this->assertSame('zh', $admin->fresh()->preferred_locale);
+
+        // … and clearing it returns the account to English, with no ui.* block
+        // shipped, because on an English screen the inline copy IS the copy.
+        $admin->forceFill(['preferred_locale' => null])->saveQuietly();
+        $english = $this->pageProps($this->actingAs($admin)->get($host.'/receive')->assertOk()->getContent());
+        $this->assertSame('en', $english['i18n']['locale']);
+        $this->assertCount(0, array_filter(array_keys($english['i18n']['translations']), fn ($k) => str_starts_with($k, 'ui.')),
+            'English must not carry a duplicated ui.* dictionary');
+    }
+
+    public function test_the_return_target_is_used_and_cannot_be_turned_into_a_redirect(): void
+    {
+        $host = 'http://'.config('portals.staff_domain');
+
+        // Back to the page they were reading, query preserved, lang stripped.
+        $this->get($host.'/language/zh?next=%2Freceive%3Fsearch%3DPL-1')
+            ->assertRedirect($host.'/receive?search=PL-1');
+
+        // Off-site and protocol-relative targets are refused, not followed.
+        foreach (['https://evil.example/x', '//evil.example', '..%2F..%2Fetc', '/language/en'] as $poison) {
+            $response = $this->get($host.'/language/zh?next='.$poison);
+            $location = $response->headers->get('Location');
+            $this->assertStringNotContainsString('evil.example', (string) $location, 'next='.$poison);
+            $this->assertStringNotContainsString('/language/', (string) $location, 'next='.$poison);
+            $response->assertRedirect($host.'/');
+        }
+    }
+
     public function test_translation_files_stay_in_step_with_each_other(): void
     {
         // lang/*.json are FLAT: every key is the literal dotted path Laravel's
@@ -430,11 +486,16 @@ class LocalizationTest extends TestCase
 
         $enKeys = array_keys($en);
         $zhKeys = array_keys($zh);
-        sort($enKeys);
-        sort($zhKeys);
 
         $this->assertGreaterThan(200, count($enKeys), 'the dictionaries look suspiciously small');
-        $this->assertSame($enKeys, $zhKeys, 'a key exists in one language only');
+        $this->assertEmpty(array_filter($enKeys, fn ($k) => str_starts_with($k, 'ui.')),
+            'ui.* keys are generated from the English written inline in the component — duplicating them in en.json only bloats the bundle');
+
+        $missing = array_values(array_diff($enKeys, $zhKeys));
+        $this->assertEmpty($missing, 'a named key exists in en.json but not in zh.json: '.implode(', ', $missing));
+
+        $extra = array_values(array_filter(array_diff($zhKeys, $enKeys), fn ($k) => ! str_starts_with($k, 'ui.')));
+        $this->assertEmpty($extra, 'a named key exists in zh.json but not in en.json: '.implode(', ', $extra));
 
         // Every interface locale must have a file, or the switcher would offer a
         // language that renders nothing but fallback English.

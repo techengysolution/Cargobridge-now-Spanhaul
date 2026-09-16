@@ -601,3 +601,43 @@ snapshot wiped `public/build` (fix: `git restore public/build`), reset private-k
 `vendor/` was missing `tightenco/ziggy/dist/route.umd.js` (fix: `composer reinstall
 tightenco/ziggy`). Local toolchain that passed all three gates: Debian 13, PHP 8.4.24 from apt
 (mbstring, xml, sqlite3, curl, zip, intl, bcmath, gd), Node 20.20.2, composer 2.10.3 (phar).
+
+
+### 16 Sep 2026 (later) — the switch now changes the screen, not just the header
+
+Owner reported: the language toggle still did not switch to Chinese. It did set
+the locale — the top bar, sidebar and badges translated — but the page body they
+were looking at was the receiving desk / package list / sign-in, which had never
+been converted, so the visible result was "nothing happened". Two things were
+missing, both shipped here:
+
+- **Bulk staff copy is now translated.** `tu('Welcome back')` (in
+  `resources/js/Hooks/useI18n.js`) keys off the English string itself
+  (`ui.welcome_back`) so a page can be converted mechanically instead of one
+  hand-named key at a time; no entry → the inline English renders, which is the
+  only safe failure for a working screen. 165 strings / 200 call sites (`deploy/i18n-ui-coverage.py` counts them), across the receiving desk,
+  the package list, staff/owner sign-in and both dashboards, plus
+  `ProductUI.humanStatus()`/`MethodBadge`/`FlashToast`, which is why every
+  status badge in the app now follows the viewer. Generator + map live in
+  `deploy/i18n-ui-map.py` (English → Chinese table) and `deploy/i18n-ui-coverage.py`
+  — `python3 deploy/i18n-ui-coverage.py` exits 1 if any `tu()` call site lacks
+  Chinese, across all of resources/js. The slug rule must stay identical to
+  `uiSlug()`.
+- **`ui.*` entries exist only in `lang/zh.json`.** English is the copy already in
+  the component, so duplicating it in `en.json` just added 26 kB to the bundle
+  (`useI18n` chunk 46 kB → 19 kB). The parity test now states that rule instead
+  of requiring identical key sets.
+
+**The switcher is also more honest about where it takes you back:** the link is
+now `/language/zh?next=<current path + query>`, and `LanguageController` prefers
+`next`, then a same-host referer, then the session's previous URL — dropping
+`?lang=` on the way and refusing anything with a scheme, a host, `//`, or a
+`/language/` path, so a preference click can never become an open redirect.
+Previously a guest with no session history bounced to `/`, which on the tracking
+host read as "the button lost my shipment".
+
+Gates: 329 tests / 3,298 assertions (2 new: the staff page must receive Chinese
+in its shared dictionary, and the `next` sanitiser); render-check 272/272 with a
+new coverage guard that every `tu("…")`/`tu('…')` call site on the converted
+pages has a Chinese entry containing Han characters — a forgotten dictionary
+update now fails the check instead of quietly shipping English.

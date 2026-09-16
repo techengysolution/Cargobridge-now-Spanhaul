@@ -3,6 +3,7 @@ import PasswordInput from '@/Components/PasswordInput';
 import { Logo } from '@/Components/ProductUI';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowRight, Eye, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
+import { tu } from '@/Hooks/useI18n';
 
 export default function Login({ status, canResetPassword }) {
     const { data, setData, errors } = useForm({ email: '', password: '', remember: false });
@@ -13,23 +14,23 @@ export default function Login({ status, canResetPassword }) {
         || (typeof window !== 'undefined' && window.location.hostname.startsWith('control.'));
 
     const copy = ownerPortal ? {
-        title: 'Owner login',
+        title: tu("Owner login"),
         kicker: 'SPANHAUL CONTROL',
-        headline: <>Every company.<br />One clear view.</>,
-        summary: 'A secure control room for tenant oversight, staff support, billing, reports and platform-wide integrations.',
+        headline: <>{tu("Every company.")}<br />{tu("One clear view.")}</>,
+        summary: tu('A secure control room for tenant oversight, staff support, billing, reports and platform-wide integrations.'),
         eyebrow: 'SECURE OWNER ACCESS',
-        intro: 'Sign in to manage the Spanhaul platform.',
+        intro: tu("Sign in to manage the Spanhaul platform."),
         proofOne: 'Owner-only controls',
         proofOneNote: 'Protected platform access',
         proofTwo: 'All-company visibility',
         proofTwoNote: 'Auditable support tools',
     } : {
-        title: 'Staff login',
+        title: tu("Staff login"),
         kicker: 'CHINA–GHANA OPERATIONS',
-        headline: <>Every package.<br />Clearly accounted for.</>,
-        summary: 'One secure workspace for warehouse receiving, shipment visibility and automatic customer communication.',
+        headline: <>{tu("Every package.")}<br />{tu("Clearly accounted for.")}</>,
+        summary: tu('One secure workspace for warehouse receiving, shipment visibility and automatic customer communication.'),
         eyebrow: 'SECURE STAFF ACCESS',
-        intro: 'Sign in to manage your shipping operations.',
+        intro: tu("Sign in to manage your shipping operations."),
         proofOne: 'Company-isolated data',
         proofOneNote: 'Role-based staff access',
         proofTwo: 'Complete visibility',
@@ -63,13 +64,13 @@ export default function Login({ status, canResetPassword }) {
                 <div className="login-form-wrap">
                     <div className="login-mobile-logo"><Logo dark={false} /></div>
                     <span className="eyebrow">{copy.eyebrow}</span>
-                    <h1>Welcome back</h1>
+                    <h1>{tu("Welcome back")}</h1>
                     <p>{copy.intro}</p>
                     {status && <div className="login-status" role="status">{status}</div>}
                     <form method="POST" action={route('login')}>
                         <input type="hidden" name="_token" value={csrf} />
                         <label>
-                            <span>Email address</span>
+                            <span>{tu("Email address")}</span>
                             <div className="login-input">
                                 <Mail size={17} />
                                 <input
@@ -85,7 +86,7 @@ export default function Login({ status, canResetPassword }) {
                             <InputError message={errors.email} />
                         </label>
                         <label>
-                            <span>Password</span>
+                            <span>{tu("Password")}</span>
                             <div className="login-input">
                                 <LockKeyhole size={17} />
                                 <PasswordInput
@@ -94,7 +95,7 @@ export default function Login({ status, canResetPassword }) {
                                     onChange={event => setData('password', event.target.value)}
                                     name="password"
                                     autoComplete="current-password"
-                                    placeholder="Enter your password"
+                                    placeholder={tu("Enter your password")}
                                 />
                             </div>
                             <InputError message={errors.password} />
@@ -109,14 +110,14 @@ export default function Login({ status, canResetPassword }) {
                                 />
                                 Remember this device
                             </label>
-                            {canResetPassword && <Link href={route('password.request')}>Forgot password?</Link>}
+                            {canResetPassword && <Link href={route('password.request')}>{tu("Forgot password?")}</Link>}
                         </div>
                         <button type="submit" className="login-submit">
                             Sign in to Spanhaul <ArrowRight size={17} />
                         </button>
                     </form>
                     <div className="login-public-link">
-                        Looking for your package? <Link href={route('tracking.home')}>Open customer tracking</Link>
+                        Looking for your package? <Link href={route('tracking.home')}>{tu("Open customer tracking")}</Link>
                     </div>
                 </div>
             </section>

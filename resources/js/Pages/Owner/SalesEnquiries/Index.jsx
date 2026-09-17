@@ -98,6 +98,7 @@ function EnquiryEditor({ enquiry, statuses, onClose }) {
                         {statuses.map(status => <option value={status} key={status}>{STATUS_LABELS[status]}</option>)}
                     </select>
                     {form.errors.status && <small className="field-error">{form.errors.status}</small>}
+                    <small>To close this enquiry, move the status away from "New" (for example "Won" or "Not a fit") and press "Save follow-up".</small>
                 </label>
                 <label>
                     <span>Follow-up notes</span>
@@ -106,7 +107,7 @@ function EnquiryEditor({ enquiry, statuses, onClose }) {
                 </label>
             </div>
             <div className="sales-enquiry-actions">
-                <button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>
+                <button type="button" className="btn btn-secondary" onClick={onClose}>Hide details</button>
                 <button type="submit" className="btn btn-primary" disabled={form.processing}>{form.processing ? 'Saving…' : 'Save follow-up'}</button>
             </div>
         </form>
@@ -176,7 +177,7 @@ export default function Index({ enquiries, filters, counts, statuses }) {
                                         <td>{VOLUME_LABELS[enquiry.monthly_shipments] || enquiry.monthly_shipments}</td>
                                         <td>{new Date(enquiry.created_at).toLocaleDateString('en-GB')}</td>
                                         <td><span className={`sales-status sales-status-${enquiry.status}`}>{STATUS_LABELS[enquiry.status]}</span></td>
-                                        <td><button type="button" className="text-button" onClick={() => setOpenId(openId === enquiry.id ? null : enquiry.id)} aria-expanded={openId === enquiry.id}>{openId === enquiry.id ? 'Close' : 'Review'}</button></td>
+                                        <td><button type="button" className="text-button" onClick={() => setOpenId(openId === enquiry.id ? null : enquiry.id)} aria-expanded={openId === enquiry.id}>{openId === enquiry.id ? 'Hide details' : 'Review'}</button></td>
                                     </tr>
                                     {openId === enquiry.id && (
                                         <tr className="sales-editor-row"><td colSpan="6"><EnquiryEditor enquiry={enquiry} statuses={statuses} onClose={() => setOpenId(null)} /></td></tr>

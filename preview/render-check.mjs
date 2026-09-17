@@ -963,6 +963,26 @@ resetSpy();
 await renderPage('/resources/js/Pages/Owner/Dashboard.jsx', OWNER_PAGES[0].props);
 assert('no inert notification button is left in the topbar', q('.notification-button').length === 0);
 
+/* 17 Sep owner report: in the enquiry editor the panel button said "Close",
+   so "closing" an enquiry only collapsed the panel and the enquiry stayed
+   open — nothing appeared to happen. The button is now "Hide details" and
+   the editor says what actually closes the enquiry (status away from New +
+   Save follow-up). */
+{
+    const salesPage = OWNER_PAGES.find(p => p.component === '/resources/js/Pages/Owner/SalesEnquiries/Index.jsx');
+    await renderPage(salesPage.component, salesPage.props);
+    await act(async () => {
+        const review = [...q('button')].find(b => b.textContent.trim() === 'Review');
+        review?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    assert('enquiry editor has no misleading Close button left',
+        ![...q('button')].some(b => b.textContent.trim() === 'Close')
+        && [...q('button')].some(b => b.textContent.includes('Hide details')));
+    assert('enquiry editor explains what actually closes the enquiry',
+        [...q('button')].some(b => b.textContent.includes('Save follow-up'))
+        && text().includes('move the status away from "New"'));
+}
+
 pageAuth.current = null;
 
 /* ── 9b. Styles must live in a stylesheet the app loads ────────────────

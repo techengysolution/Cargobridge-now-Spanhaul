@@ -44,6 +44,21 @@ class PackingListAiParser
 
     public function parse(string $raw, Collection $customers, Company $company): Collection
     {
+        // Try Gemini AI if enabled and API key present
+        if (config('ai.enabled') && config('ai.api_key') && config('ai.provider') === 'gemini') {
+            try {
+                $aiRows = $this->parseWithGemini($raw, $customers, $company);
+                if ($aiRows && $aiRows->isNotEmpty()) {
+                    return $aiRows;
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::channel('csp')->warning('Gemini parse failed, fallback to heuristics', [
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        // Fallback: heuristic regex
         $lines = collect(explode("\n", $raw))
             ->map(fn ($l) => trim($l))
             ->filter(fn ($l) => $l !== '' && mb_strlen($l) > 3)
@@ -71,6 +86,110 @@ class PackingListAiParser
         }
 
         return $rows;
+    }
+
+    /**
+     * Use Gemini 2.0 Flash to intelligently extract tracking numbers + marks
+     * from messy real-world text (Chinese, WeChat, Excel, OCR).
+     */
+    private function parseWithGemini(string $raw, Collection $customers, Company $company): ?Collection
+    {
+        $apiKey = config('ai.api_key');
+        $model = config('ai.model', 'gemini-2.0-flash');
+
+        $prompt = <<<PROMPT
+You are a China-Ghana cargo warehouse assistant. Extract tracking numbers and shipping marks from this messy packing list.
+
+Rules:
+- Tracking number is primary: YT, SF, JT, YD, STO, ZTO, or 10-20 digit/alphanumeric, e.g. YT893472501CN, CN000000000893472502, SF1234567890
+- Shipping mark is importer code on carton: e.g. C-0042, C-0007, DCL(AMA-ACCRA-021), AMA-001. It's usually after tracking, separated by tab, comma, space, or Chinese.
+- Ignore noise: "单号:", "快递单号:", emojis, Chinese sentences.
+- Return ONLY JSON array, no explanation: [{"tracking":"YT...","mark":"C-0042"},...]
+- Deduplicate, max 500 rows.
+- If no mark, use null.
+
+Packing list text:
+---
+{$raw}
+---
+JSON only:
+PROMPT;
+
+        $response = \Illuminate\Support\Facades\Http::timeout(15)->post(
+            "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
+            [
+                'contents' => [['parts' => [['text' => $prompt]]]],
+                'generationConfig' => [
+                    'temperature' => 0.1,
+                    'maxOutputTokens' => 3000,
+                ],
+            ]
+        );
+
+        if (! $response->successful()) {
+            throw new \RuntimeException('Gemini API error: '.$response->body());
+        }
+
+        $text = $response->json('candidates.0.content.parts.0.text');
+        if (! $text) {
+            throw new \RuntimeException('Gemini empty response');
+        }
+
+        // Extract JSON array from response (may have markdown fences)
+        $json = $this->extractJsonArray($text);
+        if (! $json) {
+            throw new \RuntimeException('Gemini no JSON found');
+        }
+
+        $data = json_decode($json, true);
+        if (! is_array($data)) {
+            throw new \RuntimeException('Gemini invalid JSON');
+        }
+
+        $rows = collect();
+        $seen = [];
+        foreach ($data as $item) {
+            $tracking = strtoupper(trim($item['tracking'] ?? ''));
+            if ($tracking === '' || isset($seen[$tracking])) {
+                continue;
+            }
+            if (! $this->isValidTracking($tracking)) {
+                continue;
+            }
+            $seen[$tracking] = true;
+            $mark = isset($item['mark']) && $item['mark'] ? $this->cleanMark($item['mark']) : null;
+            $suggestion = $mark ? $this->matchCustomer($customers, $mark, $company) : null;
+
+            $rows->push([
+                'tracking' => $tracking,
+                'mark' => $mark,
+                'suggested_customer' => $suggestion ? [
+                    'id' => $suggestion->id,
+                    'name' => $suggestion->name,
+                    'code' => $suggestion->customer_code,
+                    'shipping_mark' => $suggestion->currentShippingMark($company),
+                ] : null,
+                'confidence' => $suggestion ? 'high' : ($mark ? 'medium' : 'low'),
+                'is_valid_tracking' => true,
+                'original_line' => $tracking.($mark ? " {$mark}" : ''),
+                'ai_source' => 'gemini',
+            ]);
+
+            if ($rows->count() >= 500) {
+                break;
+            }
+        }
+
+        return $rows;
+    }
+
+    private function extractJsonArray(string $text): ?string
+    {
+        // Try to find [...] JSON
+        if (preg_match('/\[.*\]/s', $text, $m)) {
+            return $m[0];
+        }
+        return null;
     }
 
     private function parseLine(string $line, Collection $customers, Company $company): ?array

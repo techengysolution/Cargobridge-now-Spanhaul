@@ -86,6 +86,7 @@ Route::domain($customerDomain)->group(function () {
     Route::get('/health', SystemHealthController::class)->name('tracking.health');
     Route::get('/', [TrackingController::class, 'show'])->name('tracking.home');
     Route::get('/track/{token?}', [TrackingController::class, 'show'])->name('tracking.show');
+    Route::post('/track/chat', [TrackingController::class, 'chat'])->name('tracking.chat');
     Route::get('/guide', fn () => Inertia::render('Tracking/Guide'))->name('tracking.guide');
 
     // Public marketing page. Kept on the customer host so it inherits the
@@ -263,6 +264,7 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/receive/unidentified', [WarehouseReceiveController::class, 'unidentified'])->name('receive.unidentified');
                 // AI preview must stay above /receive/{package} or "ai-parse" is read as an id.
                 Route::post('/receive/ai-parse', [WarehouseReceiveController::class, 'aiParse'])->name('receive.ai-parse');
+                Route::post('/receive/mark-ocr', [WarehouseReceiveController::class, 'markOcr'])->name('receive.mark-ocr');
                 // Must stay above /receive/{package} or "bulk" is read as an id.
                 Route::post('/receive/bulk', [WarehouseReceiveController::class, 'bulk'])->name('receive.bulk');
                 Route::post('/receive/{package}', [WarehouseReceiveController::class, 'receive'])->name('receive.store');

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Package;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,9 +36,11 @@ class TrackingController extends Controller
                 'description' => $package->description,
                 'shipping_method' => $package->shipping_method,
                 'current_status' => $package->current_status,
+                'current_shipping_mark' => $package->shipping_mark,
                 'actual_weight' => $package->actual_weight,
                 'received_at' => $package->received_at?->toIso8601String(),
                 'batch' => $package->batch,
+                'warehouse' => $package->warehouse ? ['name' => $package->warehouse->name] : null,
                 'histories' => $package->histories->map(fn ($history) => [
                     'status' => $history->new_status,
                     'location' => $history->location,
@@ -47,5 +50,70 @@ class TrackingController extends Controller
                 'company' => $package->company,
             ] : null,
         ]);
+    }
+
+    /**
+     * AI Tracking Assistant — uses Gemini to answer customer questions
+     * about their package using real tracking context.
+     */
+    public function chat(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'question' => ['required', 'string', 'max:500'],
+            'package_id' => ['nullable', 'string', 'max:100'],
+            'current_status' => ['nullable', 'string', 'max:100'],
+            'shipping_method' => ['nullable', 'string', 'max:20'],
+            'eta' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        // If AI not enabled, fallback to rule-based (handled frontend)
+        if (! config('ai.enabled') || ! config('ai.api_key') || config('ai.provider') !== 'gemini') {
+            return response()->json(['answer' => null, 'ai_enabled' => false]);
+        }
+
+        $apiKey = config('ai.api_key');
+        $model = config('ai.model', 'gemini-2.0-flash');
+
+        $packageContext = '';
+        if ($data['package_id'] ?? null) {
+            $packageContext = "Package {$data['package_id']}, status {$data['current_status']}, method {$data['shipping_method']}, ETA {$data['eta']}. ";
+        }
+
+        $prompt = <<<PROMPT
+You are Spanhaul tracking assistant for China-Ghana cargo. Answer customer question in same language they asked (English, Chinese, etc.). Be concise, friendly, accurate, no hallucination.
+
+Context: {$packageContext}
+Statuses: Expected (registered, not yet received), Received (verified China warehouse, waiting next shipment), Ready to ship (batch loading), In transit (China→Ghana), Arrived Ghana (customs), Ready for collection (bring tracking + shipping mark), Delivered.
+
+Guide: Tracking number is primary ID. Bills in customer portal. SMS needs consent. Share tracking link read-only for others to collect. Courier "delivered" ≠ warehouse verified.
+
+Question: {$data['question']}
+
+Answer in 2-3 sentences, helpful, no markdown:
+PROMPT;
+
+        try {
+            $response = \Illuminate\Support\Facades\Http::timeout(10)->post(
+                "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
+                [
+                    'contents' => [['parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['temperature' => 0.3, 'maxOutputTokens' => 300],
+                ]
+            );
+
+            if (! $response->successful()) {
+                return response()->json(['error' => 'AI error', 'details' => $response->body()], 500);
+            }
+
+            $answer = trim($response->json('candidates.0.content.parts.0.text') ?? '');
+
+            return response()->json([
+                'answer' => $answer,
+                'ai_enabled' => true,
+                'provider' => 'gemini',
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 }

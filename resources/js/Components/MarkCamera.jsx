@@ -41,7 +41,7 @@ export default function MarkCamera({ onDetected }) {
         setDetected('');
     };
 
-    const capture = () => {
+    const capture = async () => {
         if (!videoRef.current || !canvasRef.current) return;
         const video = videoRef.current;
         const canvas = canvasRef.current;
@@ -52,9 +52,27 @@ export default function MarkCamera({ onDetected }) {
         const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
         setPhoto(dataUrl);
 
-        // Heuristic mark extraction from image — for prototype, we simulate
-        // by asking user to type, but we try to extract C-XXXX pattern from any text
-        // In real version, this would send to Vision API
+        // Try Gemini Vision if available
+        try {
+            const response = await fetch(route('receive.mark-ocr'), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({ image: dataUrl }),
+            });
+            const data = await response.json();
+            if (response.ok && data.mark) {
+                setDetected(data.mark);
+                return;
+            }
+        } catch (e) {
+            // Fallback to heuristic
+        }
+
+        // Fallback heuristic
         const simulated = simulateMarkExtraction();
         setDetected(simulated);
     };

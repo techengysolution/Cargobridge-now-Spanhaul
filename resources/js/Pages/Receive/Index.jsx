@@ -67,9 +67,9 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
         <OperationsLayout>
             <Head title={tu("Fast warehouse receive")} />
             <PageHeading
-                eyebrow="China warehouse"
+                eyebrow={tu("China warehouse")}
                 title={tu("Fast warehouse receive")}
-                description="Clear a whole day's arrivals from a packing list, or verify one package in detail."
+                description={tu("Clear a whole day's arrivals from a packing list, or verify one package in detail.")}
                 actions={<div className="warehouse-chip"><Warehouse size={16} /><span><strong>{warehouses[0]?.name || 'Configure warehouse'}</strong><small>{tu("Receiving desk")}</small></span></div>}
             />
 
@@ -79,9 +79,9 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                     <span className="bulk-head-icon"><ClipboardList size={20} /></span>
                     <span className="bulk-head-copy">
                         <h2>{tu("Receive a whole packing list")}</h2>
-                        <p>Paste one tracking number per line, or copy the tracking + shipping-mark columns straight from your sheet. A matching mark assigns the package to its importer automatically.</p>
+                        <p>{tu("Paste one tracking number per line, or copy the tracking + shipping-mark columns straight from your sheet. A matching mark assigns the package to its importer automatically.")}</p>
                     </span>
-                    <span className="bulk-head-toggle">{bulkOpen ? 'Hide' : 'Open'}</span>
+                    <span className="bulk-head-toggle">{bulkOpen ? tu("Hide") : tu("Open")}</span>
                 </button>
 
                 {bulkOpen && (
@@ -113,10 +113,10 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
 
                         <div className="bulk-actions">
                             <span className="bulk-count">
-                                <strong>{pasted.length}</strong> tracking number{pasted.length === 1 ? '' : 's'} ready
+                                <strong>{pasted.length}</strong> {pasted.length === 1 ? tu("tracking number ready") : tu("tracking numbers ready")}
                             </span>
                             <PrimaryButton type="submit" icon={CheckCircle2}>
-                                {bulkForm.processing ? 'Receiving…' : 'Receive all and notify customers'}
+                                {bulkForm.processing ? tu("Receiving…") : tu("Receive all and notify customers")}
                             </PrimaryButton>
                         </div>
                     </form>
@@ -149,7 +149,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                     {bulkResult.marks_updated?.length > 0 && (
                         <div className="bulk-result-block success">
                             <h3><CheckCircle2 size={15} /> {tu("Shipping marks recorded")} ({bulkResult.marks_updated.length})</h3>
-                            <p>These packages already existed with no owner; the pasted mark now represents each person and is flagged as not in system.</p>
+                            <p>{tu("These packages already existed with no owner; the pasted mark now represents each person and is flagged as not in system.")}</p>
                             <div className="bulk-chips">
                                 {bulkResult.marks_updated.map(item => <span key={item.tracking}>{item.tracking} → {item.mark}</span>)}
                             </div>
@@ -159,7 +159,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                     {bulkResult.unmatched?.length > 0 && (
                         <div className="bulk-result-block danger">
                             <h3><AlertTriangle size={15} /> {tu("Received but not yet matched to an importer")} ({bulkResult.unmatched.length})</h3>
-                            <p>These were recorded as received. Open each one and use "Assign to importer" — the shipping mark on the carton tells you whose it is.</p>
+                            <p>{tu('These were recorded as received. Open each one and use "Assign to importer" — the shipping mark on the carton tells you whose it is.')}</p>
                             <div className="bulk-chips">
                                 {bulkResult.unmatched.map(number => <span key={number}>{number}</span>)}
                             </div>
@@ -184,8 +184,8 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                 <div className="panel owner-alert">
                     <AlertTriangle size={19} />
                     <div className="owner-alert-copy">
-                        <strong>{awaitingOwner.length} received package{awaitingOwner.length === 1 ? '' : 's'} with no owner yet</strong>
-                        <p>These arrived but no importer registered them and no shipping mark matched. Open each one and match it to its owner.</p>
+                        <strong>{awaitingOwner.length} {awaitingOwner.length === 1 ? tu("received package with no owner yet") : tu("received packages with no owner yet")}</strong>
+                        <p>{tu("These arrived but no importer registered them and no shipping mark matched. Open each one and match it to its owner.")}</p>
                     </div>
                     <Link className="btn btn-secondary" href={route('packages.index', { awaiting_owner: 1 })}>{tu("Review and match")}</Link>
                 </div>
@@ -208,7 +208,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                         <div className="receive-idle">
                             <div className="idle-illustration"><Package size={54} /></div>
                             <h2>{tu("Ready to receive")}</h2>
-                            <p>Paste a packing list above to clear the day's arrivals, or search a single tracking number to record full physical details.</p>
+                            <p>{tu("Paste a packing list above to clear the day's arrivals, or search a single tracking number to record full physical details.")}</p>
                         </div>
                     )}
 
@@ -257,7 +257,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                                     <FormField label={tu("Width (cm)")}><input type="number" step="0.1" value={matchedForm.data.width_cm} onChange={event => matchedForm.setData('width_cm', event.target.value)} /></FormField>
                                     <FormField label={tu("Height (cm)")}><input type="number" step="0.1" value={matchedForm.data.height_cm} onChange={event => matchedForm.setData('height_cm', event.target.value)} /></FormField>
                                     <FormField label={tu("Storage location")} required error={matchedForm.errors.warehouse_location}>
-                                        <input value={matchedForm.data.warehouse_location} onChange={event => matchedForm.setData('warehouse_location', event.target.value)} placeholder="e.g. A-04" />
+                                        <input value={matchedForm.data.warehouse_location} onChange={event => matchedForm.setData('warehouse_location', event.target.value)} placeholder={tu("e.g. A-04")} />
                                     </FormField>
                                     <FormField label={tu("Condition")} required error={matchedForm.errors.condition}>
                                         <select value={matchedForm.data.condition} onChange={event => matchedForm.setData('condition', event.target.value)}>
@@ -299,7 +299,7 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                                     <input value={unknownForm.data.warehouse_location} onChange={event => unknownForm.setData('warehouse_location', event.target.value)} />
                                 </FormField>
                                 <FormField label={tu("Shipping mark")} error={unknownForm.errors.shipping_mark}>
-                                    <input value={unknownForm.data.shipping_mark} onChange={event => unknownForm.setData('shipping_mark', event.target.value)} placeholder="e.g. C-0042 (the importer's code on the carton)" />
+                                    <input value={unknownForm.data.shipping_mark} onChange={event => unknownForm.setData('shipping_mark', event.target.value)} placeholder={tu("e.g. C-0042 (the importer's code on the carton)")} />
                                 </FormField>
                                 <FormField label={tu("Description")} error={unknownForm.errors.description}>
                                     <input value={unknownForm.data.description} onChange={event => unknownForm.setData('description', event.target.value)} placeholder={tu("Sealed brown carton")} />
@@ -316,14 +316,14 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                     <div className="panel receive-checklist">
                         <h3>{tu("Receiving checklist")}</h3>
                         <ol>
-                            {['Match the tracking number', 'Count all physical cartons', 'Weigh and measure package', 'Check condition carefully', 'Capture evidence photographs'].map(item => (
+                            {[tu("Match the tracking number"), tu("Count all physical cartons"), tu("Weigh and measure package"), tu("Check condition carefully"), tu("Capture evidence photographs")].map(item => (
                                 <li key={item}><Check size={13} />{item}</li>
                             ))}
                         </ol>
                     </div>
                     <div className="help-note">
                         <ShieldCheck size={19} />
-                        <span><strong>{tu("Important status rule")}</strong><p>Courier “delivered” does not mean warehouse verified. Confirm only when the physical package is in hand.</p></span>
+                        <span><strong>{tu("Important status rule")}</strong><p>{tu("Courier \"delivered\" does not mean warehouse verified. Confirm only when the physical package is in hand.")}</p></span>
                     </div>
                 </aside>
             </div>

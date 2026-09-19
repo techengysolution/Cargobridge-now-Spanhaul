@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2, History, MapPin, Pencil, UserCheck, X } from '
 import { Avatar, humanStatus, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
+import { tu } from '@/Hooks/useI18n';
 
 export default function Show({ package: pkg, warehouses = [], customers = [] }) {
     const role = usePage().props.auth.user?.role;
@@ -63,7 +64,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [] }) 
                                 {editing ? <X size={17} /> : <Pencil size={17} />} {editing ? 'Cancel' : 'Add or edit details'}
                             </button>
                         )}
-                        <Link className="btn btn-secondary" href={route('packages.index')}><ArrowLeft size={17} />Back</Link>
+                        <Link className="btn btn-secondary" href={route('packages.index')}><ArrowLeft size={17} />{tu("Back")}</Link>
                     </div>
                 }
             />
@@ -90,9 +91,9 @@ export default function Show({ package: pkg, warehouses = [], customers = [] }) 
                         <FormField label="Shipping mark on the carton" error={assignForm.errors.shipping_mark}>
                             <input value={assignForm.data.shipping_mark} onChange={event => assignForm.setData('shipping_mark', event.target.value)} placeholder="e.g. C-0042" />
                         </FormField>
-                        <FormField label="Importer" required error={assignForm.errors.customer_id}>
+                        <FormField label={tu("Importer")} required error={assignForm.errors.customer_id}>
                             <select value={assignForm.data.customer_id} onChange={event => assignForm.setData('customer_id', event.target.value)}>
-                                <option value="">Choose importer…</option>
+                                <option value="">{tu("Choose importer…")}</option>
                                 {customers.map(c => <option key={c.id} value={c.id}>{c.name} · {c.shipping_mark || c.customer_code}</option>)}
                             </select>
                         </FormField>
@@ -100,14 +101,13 @@ export default function Show({ package: pkg, warehouses = [], customers = [] }) 
                     {suggested && (
                         <div className="assign-suggestion">
                             <UserCheck size={16} />
-                            <span>Mark <strong>{suggested.shipping_mark || suggested.customer_code}</strong> matches <strong>{suggested.name}</strong>.</span>
+                            <span>{tu("Mark")}<strong>{suggested.shipping_mark || suggested.customer_code}</strong> matches <strong>{suggested.name}</strong>.</span>
                             <button type="button" className="btn btn-secondary btn-tiny" onClick={() => assignForm.setData('customer_id', String(suggested.id))}>Use {suggested.name}</button>
                         </div>
                     )}
                     <div className="form-actions">
                         <button type="submit" className="btn btn-primary" disabled={assignForm.processing || !assignForm.data.customer_id}>
-                            <UserCheck size={17} /> Assign & notify importer
-                        </button>
+                            <UserCheck size={17} />{tu("Assign & notify importer")}</button>
                     </div>
                 </form>
             )}
@@ -119,46 +119,46 @@ export default function Show({ package: pkg, warehouses = [], customers = [] }) 
                     </div>
 
                     <div className="form-grid measurement-grid">
-                        <FormField label="Description" error={form.errors.description} className="span-2">
+                        <FormField label={tu("Description")} error={form.errors.description} className="span-2">
                             <input value={form.data.description} onChange={event => form.setData('description', event.target.value)} />
                         </FormField>
-                        <FormField label="Supplier" error={form.errors.supplier}>
+                        <FormField label={tu("Supplier")} error={form.errors.supplier}>
                             <input value={form.data.supplier} onChange={event => form.setData('supplier', event.target.value)} />
                         </FormField>
-                        <FormField label="Shipping method" error={form.errors.shipping_method}>
+                        <FormField label={tu("Shipping method")} error={form.errors.shipping_method}>
                             <select value={form.data.shipping_method} onChange={event => form.setData('shipping_method', event.target.value)}>
                                 <option value="air">Air</option>
                                 <option value="sea">Sea</option>
                             </select>
                         </FormField>
-                        <FormField label="Actual weight (kg)" error={form.errors.actual_weight}>
+                        <FormField label={tu("Actual weight (kg)")} error={form.errors.actual_weight}>
                             <input type="number" step="0.01" value={form.data.actual_weight} onChange={event => form.setData('actual_weight', event.target.value)} />
                         </FormField>
-                        <FormField label="Quantity received" error={form.errors.received_quantity}>
+                        <FormField label={tu("Quantity received")} error={form.errors.received_quantity}>
                             <input type="number" min="1" value={form.data.received_quantity} onChange={event => form.setData('received_quantity', event.target.value)} />
                         </FormField>
-                        <FormField label="Length (cm)"><input type="number" step="0.1" value={form.data.length_cm} onChange={event => form.setData('length_cm', event.target.value)} /></FormField>
-                        <FormField label="Width (cm)"><input type="number" step="0.1" value={form.data.width_cm} onChange={event => form.setData('width_cm', event.target.value)} /></FormField>
-                        <FormField label="Height (cm)"><input type="number" step="0.1" value={form.data.height_cm} onChange={event => form.setData('height_cm', event.target.value)} /></FormField>
-                        <FormField label="Condition" error={form.errors.condition}>
+                        <FormField label={tu("Length (cm)")}><input type="number" step="0.1" value={form.data.length_cm} onChange={event => form.setData('length_cm', event.target.value)} /></FormField>
+                        <FormField label={tu("Width (cm)")}><input type="number" step="0.1" value={form.data.width_cm} onChange={event => form.setData('width_cm', event.target.value)} /></FormField>
+                        <FormField label={tu("Height (cm)")}><input type="number" step="0.1" value={form.data.height_cm} onChange={event => form.setData('height_cm', event.target.value)} /></FormField>
+                        <FormField label={tu("Condition")} error={form.errors.condition}>
                             <select value={form.data.condition} onChange={event => form.setData('condition', event.target.value)}>
                                 <option value="unverified">Not inspected yet</option>
-                                <option value="good">Good condition</option>
-                                <option value="damaged">Damaged</option>
-                                <option value="incomplete">Incomplete</option>
-                                <option value="prohibited_hold">Prohibited / hold</option>
+                                <option value="good">{tu("Good condition")}</option>
+                                <option value="damaged">{tu("Damaged")}</option>
+                                <option value="incomplete">{tu("Incomplete")}</option>
+                                <option value="prohibited_hold">{tu("Prohibited / hold")}</option>
                             </select>
                         </FormField>
-                        <FormField label="Warehouse" error={form.errors.warehouse_id}>
+                        <FormField label={tu("Warehouse")} error={form.errors.warehouse_id}>
                             <select value={form.data.warehouse_id} onChange={event => form.setData('warehouse_id', event.target.value)}>
                                 <option value="">Not received</option>
                                 {warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
                             </select>
                         </FormField>
-                        <FormField label="Storage location" error={form.errors.warehouse_location}>
-                            <input value={form.data.warehouse_location} onChange={event => form.setData('warehouse_location', event.target.value)} placeholder="e.g. A-04" />
+                        <FormField label={tu("Storage location")} error={form.errors.warehouse_location}>
+                            <input value={form.data.warehouse_location} onChange={event => form.setData('warehouse_location', event.target.value)} placeholder={tu("e.g. A-04")} />
                         </FormField>
-                        <FormField label="Internal note" className="span-2" error={form.errors.internal_notes}>
+                        <FormField label={tu("Internal note")} className="span-2" error={form.errors.internal_notes}>
                             <textarea value={form.data.internal_notes} onChange={event => form.setData('internal_notes', event.target.value)} />
                         </FormField>
                     </div>
@@ -182,7 +182,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [] }) 
                     <div className="drawer-section customer-summary">
                         <Avatar name={pkg.customer?.name || 'Unidentified'} tone="violet" />
                         <span>
-                            <small>Customer</small>
+                            <small>{tu("Customer")}</small>
                             <strong>{pkg.customer?.name || pkg.shipping_mark || 'Unidentified package'}</strong>
                             <em>{pkg.customer
                                 ? ((pkg.current_shipping_mark || pkg.customer.shipping_mark || pkg.customer.customer_code) + ' · ' + pkg.customer.customer_code + ' · ' + (pkg.customer.phone || ''))
@@ -191,13 +191,13 @@ export default function Show({ package: pkg, warehouses = [], customers = [] }) 
                     </div>
 
                     <div className="info-grid show-info-grid">
-                        <div><span>Supplier</span><strong>{pkg.supplier || '—'}</strong></div>
-                        <div><span>Actual weight</span><strong>{pkg.actual_weight ? `${pkg.actual_weight} kg` : 'Not recorded'}</strong></div>
-                        <div><span>Quantity</span><strong>{pkg.received_quantity || pkg.expected_quantity || '—'} {pkg.quantity_unit}</strong></div>
-                        <div><span>Dimensions</span><strong>{pkg.length_cm ? `${pkg.length_cm} × ${pkg.width_cm} × ${pkg.height_cm} cm` : 'Not recorded'}</strong></div>
-                        <div><span>Condition</span><strong>{pkg.condition ? humanStatus(pkg.condition) : 'Not inspected'}</strong></div>
-                        <div><span>Warehouse</span><strong>{pkg.warehouse?.name || 'Not received'}</strong></div>
-                        <div><span>Storage location</span><strong>{pkg.warehouse_location || '—'}</strong></div>
+                        <div><span>{tu("Supplier")}</span><strong>{pkg.supplier || '—'}</strong></div>
+                        <div><span>{tu("Actual weight")}</span><strong>{pkg.actual_weight ? `${pkg.actual_weight} kg` : 'Not recorded'}</strong></div>
+                        <div><span>{tu("Quantity")}</span><strong>{pkg.received_quantity || pkg.expected_quantity || '—'} {pkg.quantity_unit}</strong></div>
+                        <div><span>{tu("Dimensions")}</span><strong>{pkg.length_cm ? `${pkg.length_cm} × ${pkg.width_cm} × ${pkg.height_cm} cm` : 'Not recorded'}</strong></div>
+                        <div><span>{tu("Condition")}</span><strong>{pkg.condition ? humanStatus(pkg.condition) : 'Not inspected'}</strong></div>
+                        <div><span>{tu("Warehouse")}</span><strong>{pkg.warehouse?.name || 'Not received'}</strong></div>
+                        <div><span>{tu("Storage location")}</span><strong>{pkg.warehouse_location || '—'}</strong></div>
                     </div>
                 </section>
 

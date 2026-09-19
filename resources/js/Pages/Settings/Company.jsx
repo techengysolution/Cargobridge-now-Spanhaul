@@ -4,6 +4,7 @@ import { Building2, CheckCircle2, MapPin, MessageCircle, Phone, Plus, Power, Shi
 import { PageHeading } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
+import { tu } from '@/Hooks/useI18n';
 
 const LOGO_TARGET_LENGTH = 280000;
 const LOGO_MAX_SOURCE_BYTES = 10 * 1024 * 1024;
@@ -156,18 +157,18 @@ export default function Company({ company, warehouses = [], invites = [], invite
                 eyebrow="Your company"
                 title="Company settings"
                 description="Your contact details, the address importers send goods to, and your warehouses."
-                actions={<div className="warehouse-chip"><Building2 size={16} /><span><strong>{company.name}</strong><small>Administrator access</small></span></div>}
+                actions={<div className="warehouse-chip"><Building2 size={16} /><span><strong>{company.name}</strong><small>{tu("Administrator access")}</small></span></div>}
             />
 
             <div className="settings-columns">
                 <form className="panel settings-card" onSubmit={saveAddress}>
                     <div className="panel-head border-head">
-                        <div><h2>Personalized China warehouse address</h2><p>Enter each part once. Spanhaul inserts every importer's own mark automatically.</p></div>
+                        <div><h2>{tu("Personalized China warehouse address")}</h2><p>Enter each part once. Spanhaul inserts every importer's own mark automatically.</p></div>
                         <MapPin size={19} />
                     </div>
 
                     <div className="form-grid">
-                        <FormField label="Warehouse receiver prefix" required error={addressForm.errors.warehouse_receiver_prefix} hint="2–10 letters or numbers, such as DCL.">
+                        <FormField label={tu("Warehouse receiver prefix")} required error={addressForm.errors.warehouse_receiver_prefix} hint="2–10 letters or numbers, such as DCL.">
                             <input
                                 required
                                 value={addressForm.data.warehouse_receiver_prefix}
@@ -195,24 +196,24 @@ export default function Company({ company, warehouses = [], invites = [], invite
                             />
                         </FormField>
                         <div className="span-2 personalized-address-preview">
-                            <strong>Importer preview</strong>
+                            <strong>{tu("Importer preview")}</strong>
                             <small>Each importer sees and copies this exact structure with their own name, location and unique number.</small>
                             <pre>{sampleAddressBlock}</pre>
                             <p>Changing the prefix updates the shipping marks shown and used by staff and importers immediately. Labels printed with an earlier prefix remain recognised.</p>
                         </div>
-                        <FormField label="Ghana office address" error={addressForm.errors.ghana_office_address} className="span-2">
+                        <FormField label={tu("Ghana office address")} error={addressForm.errors.ghana_office_address} className="span-2">
                             <textarea
                                 rows={3}
                                 value={addressForm.data.ghana_office_address}
                                 onChange={event => addressForm.setData('ghana_office_address', event.target.value)}
-                                placeholder="Where importers collect their goods in Ghana"
+                                placeholder={tu("Where importers collect their goods in Ghana")}
                             />
                         </FormField>
                     </div>
 
                     {(!addressForm.data.china_warehouse_address || !addressForm.data.china_warehouse_contact || !addressForm.data.warehouse_receiver_prefix) && (
                         <div className="settings-warning">
-                            <strong>Complete the China warehouse details</strong>
+                            <strong>{tu("Complete the China warehouse details")}</strong>
                             <p>The importer copy block needs a receiver prefix, warehouse contact number and physical address.</p>
                         </div>
                     )}
@@ -226,24 +227,24 @@ export default function Company({ company, warehouses = [], invites = [], invite
 
                 <form className="panel settings-card" onSubmit={saveContact}>
                     <div className="panel-head border-head">
-                        <div><h2>Contact details</h2><p>Shown to importers on their tracking pages when they need help.</p></div>
+                        <div><h2>{tu("Contact details")}</h2><p>{tu("Shown to importers on their tracking pages when they need help.")}</p></div>
                         <Phone size={19} />
                     </div>
 
                     <div className="form-grid">
-                        <FormField label="Contact name" error={contactForm.errors.contact_name}>
+                        <FormField label={tu("Contact name")} error={contactForm.errors.contact_name}>
                             <input value={contactForm.data.contact_name} onChange={event => contactForm.setData('contact_name', event.target.value)} />
                         </FormField>
-                        <FormField label="Contact phone" error={contactForm.errors.contact_phone}>
+                        <FormField label={tu("Contact phone")} error={contactForm.errors.contact_phone}>
                             <input value={contactForm.data.contact_phone} onChange={event => contactForm.setData('contact_phone', event.target.value)} />
                         </FormField>
-                        <FormField label="Contact email" error={contactForm.errors.contact_email}>
+                        <FormField label={tu("Contact email")} error={contactForm.errors.contact_email}>
                             <input type="email" value={contactForm.data.contact_email} onChange={event => contactForm.setData('contact_email', event.target.value)} />
                         </FormField>
-                        <FormField label="Support phone (shown to importers)" error={contactForm.errors.support_phone}>
+                        <FormField label={tu("Support phone (shown to importers)")} error={contactForm.errors.support_phone}>
                             <input value={contactForm.data.support_phone} onChange={event => contactForm.setData('support_phone', event.target.value)} />
                         </FormField>
-                        <FormField label="Support email (shown to importers)" error={contactForm.errors.support_email} className="span-2">
+                        <FormField label={tu("Support email (shown to importers)")} error={contactForm.errors.support_email} className="span-2">
                             <input type="email" value={contactForm.data.support_email} onChange={event => contactForm.setData('support_email', event.target.value)} />
                         </FormField>
                     </div>
@@ -257,28 +258,28 @@ export default function Company({ company, warehouses = [], invites = [], invite
 
             <form className="panel settings-card" onSubmit={saveBranding}>
                 <div className="panel-head border-head">
-                    <div><h2>Your branding & importer invite</h2><p>Your logo and colour appear to your importers; share one invite link to onboard them.</p></div>
+                    <div><h2>{tu("Your branding & importer invite")}</h2><p>Your logo and colour appear to your importers; share one invite link to onboard them.</p></div>
                 </div>
                 <div className="form-grid" style={{ padding: '18px 20px 0' }}>
-                    <FormField label="Company logo" error={brandingForm.errors.logo_data} hint={logoProcessing ? 'Preparing a compact logo…' : 'PNG, JPEG, WebP or GIF. Large images are reduced before upload.'}>
+                    <FormField label={tu("Company logo")} error={brandingForm.errors.logo_data} hint={logoProcessing ? 'Preparing a compact logo…' : 'PNG, JPEG, WebP or GIF. Large images are reduced before upload.'}>
                         <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={onLogoFile} disabled={logoProcessing} />
                     </FormField>
-                    <FormField label="Brand colour">
+                    <FormField label={tu("Brand colour")}>
                         <input type="color" value={brandingForm.data.brand_color} onChange={event => brandingForm.setData('brand_color', event.target.value)} style={{ height: 42, width: '100%', border: '1px solid var(--line-strong)', borderRadius: 8, background: '#fff' }} />
                     </FormField>
                     <div className="span-2 brand-chip" style={{ padding: '0 0 6px' }}>
                         {brandingForm.data.logo_data ? <img className="company-logo-sm" src={brandingForm.data.logo_data} alt="logo preview" /> : <span className="join-logo-fallback" style={{ background: brandingForm.data.brand_color, width: 34, height: 34, fontSize: 13 }}>{company.name.split(' ').map(w => w[0]).slice(0,2).join('')}</span>}
                         <strong style={{ color: brandingForm.data.brand_color }}>{company.name}</strong>
                     </div>
-                    <FormField label="Importer invite link" className="span-2">
+                    <FormField label={tu("Importer invite link")} className="span-2">
                         {importerInviteUrl ? (
                             <div className="invite-link-control">
                                 <input readOnly value={importerInviteUrl} onFocus={e => e.target.select()} />
                                 <button type="button" className="btn btn-secondary" onClick={copyInvite}>{copied ? 'Copied' : 'Copy link'}</button>
-                                <a className="btn btn-whatsapp" href={whatsappInviteUrl} target="_blank" rel="noreferrer"><MessageCircle size={16} />Share on WhatsApp</a>
+                                <a className="btn btn-whatsapp" href={whatsappInviteUrl} target="_blank" rel="noreferrer"><MessageCircle size={16} />{tu("Share on WhatsApp")}</a>
                             </div>
                         ) : (
-                            <p className="invite-empty">No active invite link. Generate one below — it stays valid for 24 hours.</p>
+                            <p className="invite-empty">{tu("No active invite link. Generate one below — it stays valid for 24 hours.")}</p>
                         )}
                         <div className="invite-actions">
                             <button type="button" className="btn btn-primary" onClick={() => router.post(route('company.invites.store'), {}, { preserveScroll: true }) }>
@@ -288,12 +289,12 @@ export default function Company({ company, warehouses = [], invites = [], invite
                         </div>
                         {imInvites.length > 1 && (
                             <div className="invite-list">
-                                <strong>Other active links</strong>
+                                <strong>{tu("Other active links")}</strong>
                                 {imInvites.slice(1).map(invite => (
                                     <div className="invite-row" key={invite.token}>
                                         <span title={invite.url} className="invite-row-url">{invite.url}</span>
                                         <span className="invite-row-meta">{invite.remaining} · used {invite.uses}×</span>
-                                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(invite.url)}>Copy</button>
+                                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(invite.url)}>{tu("Copy")}</button>
                                     </div>
                                 ))}
                             </div>
@@ -313,15 +314,15 @@ export default function Company({ company, warehouses = [], invites = [], invite
                     <WalletCards size={19} />
                 </div>
                 <div className="paystack-explainer">
-                    <ShieldCheck size={20}/><span><strong>No Spanhaul platform fee at launch</strong><small>Paystack processes checkout and settles this company’s share to its verified subaccount. Spanhaul never stores the full bank account number.</small></span>
+                    <ShieldCheck size={20}/><span><strong>{tu("No Spanhaul platform fee at launch")}</strong><small>Paystack processes checkout and settles this company’s share to its verified subaccount. Spanhaul never stores the full bank account number.</small></span>
                 </div>
                 {company.paystack_connection_status === 'connected' && <div className="paystack-connected"><CheckCircle2 size={20}/><span><strong>{company.paystack_account_name}</strong><small>{company.paystack_bank_name} · account ending {company.paystack_account_last4} · {company.paystack_mode||'unknown'} mode{company.paystack_mode!==paystack.mode&&paystack.enabled?' · reconnect for the active mode':''}</small></span></div>}
-                {!paystack.enabled ? <div className="paystack-coming-soon"><strong>Paystack onboarding is coming soon</strong><p>The platform Paystack account and signed webhook must pass test mode before bank-account connection opens. You can already confirm bills, share balances between China and Ghana, and send in-app payment reminders.</p></div> : <form className="form-body" onSubmit={event => { event.preventDefault(); paystackForm.post(route('company.paystack.connect'), { preserveScroll: true, onSuccess: () => paystackForm.reset('bank_code', 'account_number', 'confirm_account') }); }}>
+                {!paystack.enabled ? <div className="paystack-coming-soon"><strong>{tu("Paystack onboarding is coming soon")}</strong><p>The platform Paystack account and signed webhook must pass test mode before bank-account connection opens. You can already confirm bills, share balances between China and Ghana, and send in-app payment reminders.</p></div> : <form className="form-body" onSubmit={event => { event.preventDefault(); paystackForm.post(route('company.paystack.connect'), { preserveScroll: true, onSuccess: () => paystackForm.reset('bank_code', 'account_number', 'confirm_account') }); }}>
                     {paystack.error && <p className="form-error" role="alert">{paystack.error}</p>}
                     <div className="form-grid">
-                        <FormField label="Business name" required error={paystackForm.errors.business_name}><input value={paystackForm.data.business_name} onChange={event=>paystackForm.setData('business_name',event.target.value)}/></FormField>
-                        <FormField label="Settlement bank" required error={paystackForm.errors.bank_code}><select value={paystackForm.data.bank_code} onChange={event=>paystackForm.setData('bank_code',event.target.value)}><option value="">Choose bank</option>{paystack.banks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></FormField>
-                        <FormField label="Account number" required error={paystackForm.errors.account_number} className="span-2"><input inputMode="numeric" autoComplete="off" value={paystackForm.data.account_number} onChange={event=>paystackForm.setData('account_number',event.target.value.replace(/\D/g,''))} placeholder="Paystack verifies this before saving"/></FormField>
+                        <FormField label={tu("Business name")} required error={paystackForm.errors.business_name}><input value={paystackForm.data.business_name} onChange={event=>paystackForm.setData('business_name',event.target.value)}/></FormField>
+                        <FormField label="Settlement bank" required error={paystackForm.errors.bank_code}><select value={paystackForm.data.bank_code} onChange={event=>paystackForm.setData('bank_code',event.target.value)}><option value="">{tu("Choose bank")}</option>{paystack.banks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></FormField>
+                        <FormField label={tu("Account number")} required error={paystackForm.errors.account_number} className="span-2"><input inputMode="numeric" autoComplete="off" value={paystackForm.data.account_number} onChange={event=>paystackForm.setData('account_number',event.target.value.replace(/\D/g,''))} placeholder="Paystack verifies this before saving"/></FormField>
                         <label className="checkbox-line span-2"><input type="checkbox" checked={paystackForm.data.confirm_account} onChange={event=>paystackForm.setData('confirm_account',event.target.checked)}/><span><strong>I have checked the bank and account number</strong><small>Future importer payments will settle to this account.</small></span></label>
                     </div>
                     {paystackForm.errors.confirm_account && <p className="form-error">{paystackForm.errors.confirm_account}</p>}
@@ -331,16 +332,15 @@ export default function Company({ company, warehouses = [], invites = [], invite
 
             <section className="panel settings-card">
                 <div className="panel-head border-head">
-                    <div><h2>Your warehouses</h2><p>Where your staff receive cargo. Only active warehouses appear at the receiving desk.</p></div>
+                    <div><h2>{tu("Your warehouses")}</h2><p>Where your staff receive cargo. Only active warehouses appear at the receiving desk.</p></div>
                     <button type="button" className="btn btn-secondary" onClick={() => setAddingWarehouse(value => !value)}>
-                        <Plus size={17} /> Add warehouse
-                    </button>
+                        <Plus size={17} />{tu("Add warehouse")}</button>
                 </div>
 
                 <div className="table-wrap">
                     <table className="data-table">
                         <thead>
-                            <tr><th>Warehouse</th><th>Location</th><th>Address</th><th>Status</th><th /></tr>
+                            <tr><th>{tu("Warehouse")}</th><th>{tu("Location")}</th><th>{tu("Address")}</th><th>{tu("Status")}</th><th /></tr>
                         </thead>
                         <tbody>
                             {warehouses.map(warehouse => (
@@ -371,28 +371,27 @@ export default function Company({ company, warehouses = [], invites = [], invite
                     <form className="settings-inline-form" onSubmit={addWarehouse}>
                         <div className="form-grid">
                             <FormField label="Warehouse name" required error={warehouseForm.errors.name}>
-                                <input value={warehouseForm.data.name} onChange={event => warehouseForm.setData('name', event.target.value)} placeholder="Guangzhou Warehouse" />
+                                <input value={warehouseForm.data.name} onChange={event => warehouseForm.setData('name', event.target.value)} placeholder={tu("Guangzhou Warehouse")} />
                             </FormField>
-                            <FormField label="City" error={warehouseForm.errors.city}>
-                                <input value={warehouseForm.data.city} onChange={event => warehouseForm.setData('city', event.target.value)} placeholder="Guangzhou" />
+                            <FormField label={tu("City")} error={warehouseForm.errors.city}>
+                                <input value={warehouseForm.data.city} onChange={event => warehouseForm.setData('city', event.target.value)} placeholder={tu("Guangzhou")} />
                             </FormField>
-                            <FormField label="Country code" required error={warehouseForm.errors.country_code}>
+                            <FormField label={tu("Country code")} required error={warehouseForm.errors.country_code}>
                                 <input maxLength={2} value={warehouseForm.data.country_code} onChange={event => warehouseForm.setData('country_code', event.target.value.toUpperCase())} placeholder="CN" />
                             </FormField>
                             <FormField label="Timezone" error={warehouseForm.errors.timezone}>
                                 <select value={warehouseForm.data.timezone} onChange={event => warehouseForm.setData('timezone', event.target.value)}>
-                                    <option value="Asia/Shanghai">Asia/Shanghai (China)</option>
-                                    <option value="Africa/Accra">Africa/Accra (Ghana)</option>
+                                    <option value="Asia/Shanghai">{tu("Asia/Shanghai (China)")}</option>
+                                    <option value="Africa/Accra">{tu("Africa/Accra (Ghana)")}</option>
                                 </select>
                             </FormField>
-                            <FormField label="Street address" error={warehouseForm.errors.address} className="span-2">
+                            <FormField label={tu("Street address")} error={warehouseForm.errors.address} className="span-2">
                                 <textarea rows={2} value={warehouseForm.data.address} onChange={event => warehouseForm.setData('address', event.target.value)} />
                             </FormField>
                         </div>
                         <div className="form-actions">
                             <button type="submit" className="btn btn-primary" disabled={warehouseForm.processing}>
-                                <Plus size={17} /> Add warehouse
-                            </button>
+                                <Plus size={17} />{tu("Add warehouse")}</button>
                         </div>
                     </form>
                 )}

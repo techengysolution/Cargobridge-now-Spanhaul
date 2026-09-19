@@ -1304,5 +1304,8 @@
   "ui.immutable_shipment_history": "不可变运单历史",
   "ui.remember_this_device": "记住此设备",
   "ui.sign_in_to_spanhaul": "登录 Spanhaul",
-  "ui.looking_for_your_package": "在找你的包裹？"
+  "ui.looking_for_your_package": "在找你的包裹？",
+  "ui.received_package_with_no_owner_yet": "已收货包裹尚未匹配收货人",
+  "ui.received_packages_with_no_owner_yet": "已收货包裹尚未匹配收货人",
+  "ui.use": "使用"
 }

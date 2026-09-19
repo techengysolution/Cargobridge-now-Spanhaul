@@ -30,6 +30,7 @@ import {
     publicRoute,
     publicStatusLabel,
 } from '@/Components/PublicSite';
+import AiChatbot from '@/Components/AiChatbot';
 import { availableLocales, i18nState, t } from '@/Hooks/useI18n';
 import LanguageToggle from '@/Components/LanguageToggle';
 
@@ -387,6 +388,8 @@ export default function Show({ query, searched, package: pkg }) {
                 </>
             )}
             </main>
+
+            <AiChatbot pkg={pkg} />
 
             <PublicFooter />
         </div>

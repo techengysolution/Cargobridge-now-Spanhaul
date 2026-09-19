@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Avatar, MethodBadge, PageHeading, PrimaryButton, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
+import MarkCamera from '@/Components/MarkCamera';
 import { useMemo, useState } from 'react';
 import { tu } from '@/Hooks/useI18n';
 
@@ -399,7 +400,10 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                                     <input value={unknownForm.data.warehouse_location} onChange={event => unknownForm.setData('warehouse_location', event.target.value)} />
                                 </FormField>
                                 <FormField label={tu("Shipping mark")} error={unknownForm.errors.shipping_mark}>
-                                    <input value={unknownForm.data.shipping_mark} onChange={event => unknownForm.setData('shipping_mark', event.target.value)} placeholder={tu("e.g. C-0042 (the importer's code on the carton)")} />
+                                    <div style={{display:'flex', gap:8, alignItems:'center'}}>
+                                        <input style={{flex:1}} value={unknownForm.data.shipping_mark} onChange={event => unknownForm.setData('shipping_mark', event.target.value)} placeholder={tu("e.g. C-0042 (the importer's code on the carton)")} />
+                                        <MarkCamera onDetected={(mark) => unknownForm.setData('shipping_mark', mark)} />
+                                    </div>
                                 </FormField>
                                 <FormField label={tu("Description")} error={unknownForm.errors.description}>
                                     <input value={unknownForm.data.description} onChange={event => unknownForm.setData('description', event.target.value)} placeholder={tu("Sealed brown carton")} />

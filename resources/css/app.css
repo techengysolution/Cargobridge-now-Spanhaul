@@ -1049,3 +1049,17 @@ tr.row-selected { background: var(--blue-soft); }
 .status-badge.status-exists { background: #fef3c7; color: #92400e; }
 .ai-footnote { display: flex; gap: 6px; align-items: flex-start; font-size: 10px; color: #64748b; line-height: 1.5; margin: 0; padding: 10px; background: #fff; border-radius: 6px; border: 1px solid #e2e8f0; }
 @media (max-width: 640px) { .ai-table { min-width: 600px; } }
+/* Mark Camera — prototype */
+.mark-camera-overlay { position: fixed; inset: 0; z-index: 90; background: rgba(8,17,30,.6); display: grid; place-items: center; padding: 20px; }
+.mark-camera-modal { width: min(420px, 100%); background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.mark-camera-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #e2e8f0; }
+.mark-camera-head strong { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.mark-camera-head button { width: 28px; height: 28px; display: grid; place-items: center; border: 0; background: #f1f5f9; border-radius: 6px; cursor: pointer; }
+.mark-camera-view { padding: 16px; position: relative; }
+.mark-camera-guide { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.mark-guide-box { padding: 20px 30px; border: 2px dashed #fff; border-radius: 12px; background: rgba(0,0,0,.3); color: #fff; text-align: center; }
+.mark-guide-box span { display: block; font-size: 13px; font-weight: 700; }
+.mark-guide-box small { font-size: 10px; opacity: .8; }
+.mark-camera-result { padding: 16px; }
+.mark-detected { margin-top: 12px; }
+.mark-detected label { font-size: 11px; font-weight: 700; color: #475569; }

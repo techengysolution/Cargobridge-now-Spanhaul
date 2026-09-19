@@ -39,24 +39,24 @@ export default function Index({ entries, filters, actions, companies }) {
 
     return (
         <OwnerLayout>
-            <Head title="Activity log" />
+            <Head title={tu("Activity log")} />
             <PageHeading
-                eyebrow="Platform-wide"
-                title="Activity log"
-                description="Every change made in the control panel, with who made it and when."
+                eyebrow={tu("Platform-wide")}
+                title={tu("Activity log")}
+                description={tu("Every change made in the control panel, with who made it and when.")}
             />
 
             <div className="panel list-panel">
                 <div className="filter-bar">
-                    <select value={filters.action || ''} onChange={(event) => applyFilter('action', event.target.value)} aria-label="Filter by action">
-                        <option value="">All actions</option>
+                    <select value={filters.action || ''} onChange={(event) => applyFilter('action', event.target.value)} aria-label={tu("Filter by action")}>
+                        <option value="">{tu("All actions")}</option>
                         {actions.map((action) => (
                             <option key={action} value={action}>{ACTION_LABEL[action] || action.replaceAll(/[._]/g, ' ')}</option>
                         ))}
                     </select>
 
-                    <select value={filters.company || ''} onChange={(event) => applyFilter('company', event.target.value)} aria-label="Filter by company">
-                        <option value="">All companies</option>
+                    <select value={filters.company || ''} onChange={(event) => applyFilter('company', event.target.value)} aria-label={tu("Filter by company")}>
+                        <option value="">{tu("All companies")}</option>
                         {companies.map((company) => (
                             <option key={company.id} value={company.id}>{company.name}</option>
                         ))}
@@ -91,8 +91,8 @@ export default function Index({ entries, filters, actions, companies }) {
                 {!entries.data.length && (
                     <div className="empty-state">
                         <History size={30} />
-                        <h3>No recorded activity</h3>
-                        <p>Changes made in the control panel will appear here.</p>
+                        <h3>{tu("No recorded activity")}</h3>
+                        <p>{tu("Changes made in the control panel will appear here.")}</p>
                     </div>
                 )}
 
@@ -101,3 +101,5 @@ export default function Index({ entries, filters, actions, companies }) {
         </OwnerLayout>
     );
 }
+
+import { tu } from '@/Hooks/useI18n';

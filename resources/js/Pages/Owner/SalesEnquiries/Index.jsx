@@ -56,44 +56,44 @@ function EnquiryEditor({ enquiry, statuses, onClose }) {
         <form className="sales-enquiry-editor" onSubmit={save}>
             <div className="sales-enquiry-editor-grid">
                 <div>
-                    <span className="detail-label">Contact</span>
+                    <span className="detail-label">{tu("Contact")}</span>
                     <strong>{enquiry.contact_name}{enquiry.role ? ` · ${enquiry.role}` : ''}</strong>
                     <a href={`mailto:${enquiry.work_email}`}><Mail size={15} />{enquiry.work_email}</a>
                     <a href={`tel:${String(enquiry.phone).replace(/[^+\d]/g, '')}`}><Phone size={15} />{enquiry.phone}</a>
                 </div>
                 <div>
-                    <span className="detail-label">Operation</span>
+                    <span className="detail-label">{tu("Operation")}</span>
                     <strong>{VOLUME_LABELS[enquiry.monthly_shipments] || enquiry.monthly_shipments}</strong>
                     <span>{PROCESS_LABELS[enquiry.current_process] || enquiry.current_process || 'Current process not supplied'}</span>
                     <small>Consent recorded {new Date(enquiry.consent_recorded_at).toLocaleString()}</small>
                     {enquiry.notification_sent_at && <small className="sales-email-status sent">Sales email sent {new Date(enquiry.notification_sent_at).toLocaleString()}</small>}
                     {enquiry.notification_failed_at && !enquiry.notification_sent_at && <small className="sales-email-status failed">Sales email delivery failed — follow up from this inbox</small>}
-                    {!enquiry.notification_sent_at && !enquiry.notification_failed_at && <small className="sales-email-status">Email status was not recorded for this earlier enquiry</small>}
+                    {!enquiry.notification_sent_at && !enquiry.notification_failed_at && <small className="sales-email-status">{tu("Email status was not recorded for this earlier enquiry")}</small>}
                 </div>
             </div>
 
             {enquiry.message && (
                 <div className="sales-enquiry-message">
-                    <span className="detail-label">What they want us to know</span>
+                    <span className="detail-label">{tu("What they want us to know")}</span>
                     <p>{enquiry.message}</p>
                 </div>
             )}
 
             <div className="sales-enquiry-attribution">
-                <span className="detail-label">First-touch attribution</span>
+                <span className="detail-label">{tu("First-touch attribution")}</span>
                 <dl>
-                    <div><dt>Source</dt><dd>{enquiry.utm_source || enquiry.source || 'website'}</dd></div>
-                    <div><dt>Medium</dt><dd>{enquiry.utm_medium || 'Not tagged'}</dd></div>
-                    <div><dt>Campaign</dt><dd>{enquiry.utm_campaign || 'Not tagged'}</dd></div>
-                    <div><dt>CTA / content</dt><dd>{enquiry.utm_content || 'Not tagged'}</dd></div>
-                    <div><dt>Landing page</dt><dd>{enquiry.landing_page || 'Not recorded'}</dd></div>
-                    <div><dt>Referrer</dt><dd title={enquiry.referrer || undefined}>{referrerLabel(enquiry.referrer)}</dd></div>
+                    <div><dt>{tu("Source")}</dt><dd>{enquiry.utm_source || enquiry.source || 'website'}</dd></div>
+                    <div><dt>{tu("Medium")}</dt><dd>{enquiry.utm_medium || 'Not tagged'}</dd></div>
+                    <div><dt>{tu("Campaign")}</dt><dd>{enquiry.utm_campaign || 'Not tagged'}</dd></div>
+                    <div><dt>{tu("CTA / content")}</dt><dd>{enquiry.utm_content || 'Not tagged'}</dd></div>
+                    <div><dt>{tu("Landing page")}</dt><dd>{enquiry.landing_page || 'Not recorded'}</dd></div>
+                    <div><dt>{tu("Referrer")}</dt><dd title={enquiry.referrer || undefined}>{referrerLabel(enquiry.referrer)}</dd></div>
                 </dl>
             </div>
 
             <div className="sales-enquiry-followup">
                 <label>
-                    <span>Status</span>
+                    <span>{tu("Status")}</span>
                     <select value={form.data.status} onChange={event => form.setData('status', event.target.value)}>
                         {statuses.map(status => <option value={status} key={status}>{STATUS_LABELS[status]}</option>)}
                     </select>
@@ -101,13 +101,13 @@ function EnquiryEditor({ enquiry, statuses, onClose }) {
                     <small>To close this enquiry, move the status away from "New" (for example "Won" or "Not a fit") and press "Save follow-up".</small>
                 </label>
                 <label>
-                    <span>Follow-up notes</span>
-                    <textarea rows="4" value={form.data.owner_notes} onChange={event => form.setData('owner_notes', event.target.value)} placeholder="Record the latest conversation, next step or reason for closing." />
+                    <span>{tu("Follow-up notes")}</span>
+                    <textarea rows="4" value={form.data.owner_notes} onChange={event => form.setData('owner_notes', event.target.value)} placeholder={tu("Record the latest conversation, next step or reason for closing.")} />
                     {form.errors.owner_notes && <small className="field-error">{form.errors.owner_notes}</small>}
                 </label>
             </div>
             <div className="sales-enquiry-actions">
-                <button type="button" className="btn btn-secondary" onClick={onClose}>Hide details</button>
+                <button type="button" className="btn btn-secondary" onClick={onClose}>{tu("Hide details")}</button>
                 <button type="submit" className="btn btn-primary" disabled={form.processing}>{form.processing ? 'Saving…' : 'Save follow-up'}</button>
             </div>
         </form>
@@ -129,45 +129,45 @@ export default function Index({ enquiries, filters, counts, statuses }) {
 
     return (
         <OwnerLayout>
-            <Head title="Sales enquiries" />
+            <Head title={tu("Sales enquiries")} />
             <PageHeading
-                eyebrow="Commercial pipeline"
-                title="Sales enquiries"
-                description="Demo and quote requests submitted through the public Spanhaul site."
+                eyebrow={tu("Commercial pipeline")}
+                title={tu("Sales enquiries")}
+                description={tu("Demo and quote requests submitted through the public Spanhaul site.")}
             />
 
-            <div className="sales-enquiry-stats" aria-label="Sales enquiry totals">
-                <div><span>All enquiries</span><strong>{total}</strong></div>
+            <div className="sales-enquiry-stats" aria-label={tu("Sales enquiry totals")}>
+                <div><span>{tu("All enquiries")}</span><strong>{total}</strong></div>
                 <div><span>New</span><strong>{counts.new}</strong></div>
-                <div><span>Qualified</span><strong>{counts.qualified}</strong></div>
+                <div><span>{tu("Qualified")}</span><strong>{counts.qualified}</strong></div>
                 <div><span>Won</span><strong>{counts.won}</strong></div>
             </div>
 
             <div className="panel list-panel">
                 <div className="list-tabs simple-tools">
                     <div>
-                        <h2>Lead inbox</h2>
-                        <p>Contact details are retained for up to two years after the last activity.</p>
+                        <h2>{tu("Lead inbox")}</h2>
+                        <p>{tu("Contact details are retained for up to two years after the last activity.")}</p>
                     </div>
                 </div>
 
                 <form className="filter-bar" onSubmit={event => { event.preventDefault(); applyFilter('q', search); }}>
                     <div className="table-search">
                         <Search size={17} />
-                        <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search company or contact" aria-label="Search sales enquiries" />
+                        <input value={search} onChange={event => setSearch(event.target.value)} placeholder={tu("Search company or contact")} aria-label={tu("Search sales enquiries")} />
                     </div>
-                    <select value={filters.status || ''} onChange={event => applyFilter('status', event.target.value)} aria-label="Filter sales enquiries by status">
-                        <option value="">All statuses</option>
+                    <select value={filters.status || ''} onChange={event => applyFilter('status', event.target.value)} aria-label={tu("Filter sales enquiries by status")}>
+                        <option value="">{tu("All statuses")}</option>
                         {statuses.map(status => <option value={status} key={status}>{STATUS_LABELS[status]} ({counts[status]})</option>)}
                     </select>
                     {(filters.q || filters.status) && (
-                        <button type="button" className="filter-chip" onClick={() => { setSearch(''); router.get(route('owner.sales-enquiries.index')); }}>Clear filters</button>
+                        <button type="button" className="filter-chip" onClick={() => { setSearch(''); router.get(route('owner.sales-enquiries.index')); }}>{tu("Clear filters")}</button>
                     )}
                 </form>
 
                 <div className="table-wrap">
                     <table className="data-table sales-enquiry-table">
-                        <thead><tr><th>Company</th><th>Contact</th><th>Volume</th><th>Received</th><th>Status</th><th /></tr></thead>
+                        <thead><tr><th>{tu("Company")}</th><th>{tu("Contact")}</th><th>{tu("Volume")}</th><th>{tu("Received")}</th><th>{tu("Status")}</th><th /></tr></thead>
                         <tbody>
                             {enquiries.data.map(enquiry => (
                                 <Fragment key={enquiry.id}>
@@ -188,7 +188,7 @@ export default function Index({ enquiries, filters, counts, statuses }) {
                     </table>
 
                     {!enquiries.data.length && (
-                        <div className="empty-state"><Inbox size={30} /><h3>No enquiries match those filters</h3><p>New demo requests will appear here automatically.</p></div>
+                        <div className="empty-state"><Inbox size={30} /><h3>{tu("No enquiries match those filters")}</h3><p>{tu("New demo requests will appear here automatically.")}</p></div>
                     )}
                 </div>
                 <Pagination paginator={enquiries} />
@@ -196,3 +196,5 @@ export default function Index({ enquiries, filters, counts, statuses }) {
         </OwnerLayout>
     );
 }
+
+import { tu } from '@/Hooks/useI18n';

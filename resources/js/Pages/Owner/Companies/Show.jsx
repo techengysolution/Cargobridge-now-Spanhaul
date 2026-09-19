@@ -25,25 +25,25 @@ export default function Show({ company, staff, customers, recentPackages, packag
         <OwnerLayout>
             <Head title={company.name} />
             <PageHeading
-                eyebrow="Shipping company"
+                eyebrow={tu("Shipping company")}
                 title={company.name}
-                description={`${company.plan} plan · ${company.status}`}
+                description={`${company.plan} ${tu("plan")} · ${company.status}`}
                 actions={
                     <>
-                        <Link className="btn btn-secondary" href={route('owner.companies.index')}><ArrowLeft size={17} />Companies</Link>
-                        <Link className="btn btn-secondary" href={route('owner.billing.show', company.id)}><CreditCard size={17} />Billing</Link>
-                        <Link className="btn btn-secondary" href={route('owner.companies.edit', company.id)}><Pencil size={17} />Edit</Link>
+                        <Link className="btn btn-secondary" href={route('owner.companies.index')}><ArrowLeft size={17} />{tu("Companies")}</Link>
+                        <Link className="btn btn-secondary" href={route('owner.billing.show', company.id)}><CreditCard size={17} />{tu("Billing")}</Link>
+                        <Link className="btn btn-secondary" href={route('owner.companies.edit', company.id)}><Pencil size={17} />{tu("Edit")}</Link>
                         <button
                             type="button"
                             className={`btn ${company.status === 'active' ? 'btn-danger-soft' : 'btn-primary'}`}
                             onClick={() => {
                                 const action = company.status === 'active' ? 'suspend' : 'activate';
-                                if (window.confirm(`${action[0].toUpperCase()}${action.slice(1)} ${company.name}?${action === 'suspend' ? ' Its staff will be unable to use the operations portal.' : ''}`)) {
+                                if (window.confirm(`${action === 'suspend' ? tu("Suspend") : tu("Activate")} ${company.name}?${action === 'suspend' ? ' ' + tu("Its staff will be unable to use the operations portal.") : ''}`)) {
                                     router.post(route('owner.companies.toggle', company.id));
                                 }
                             }}
                         >
-                            <Power size={17} />{company.status === 'active' ? 'Suspend' : 'Activate'}
+                            <Power size={17} />{company.status === 'active' ? tu("Suspend") : tu("Activate")}
                         </button>
                     </>
                 }
@@ -59,15 +59,15 @@ export default function Show({ company, staff, customers, recentPackages, packag
                     </div>
                     <dl>
                         <div><dt>Plan</dt><dd>{company.plan}</dd></div>
-                        <div><dt>Staff allowance</dt><dd>{company.users_count} / {company.staff_limit}</dd></div>
-                        <div><dt>Importers</dt><dd>{company.customers_count}</dd></div>
-                        <div><dt>Packages</dt><dd>{company.packages_count}</dd></div>
+                        <div><dt>{tu("Staff allowance")}</dt><dd>{company.users_count} / {company.staff_limit}</dd></div>
+                        <div><dt>{tu("Importers")}</dt><dd>{company.customers_count}</dd></div>
+                        <div><dt>{tu("Packages")}</dt><dd>{company.packages_count}</dd></div>
                     </dl>
                 </div>
                 <div className="owner-count-cards">
-                    <div className="panel"><Users size={19} /><strong>{company.users_count}</strong><span>Staff accounts</span></div>
-                    <div className="panel"><Package size={19} /><strong>{packageMetrics.in_transit || 0}</strong><span>In transit</span></div>
-                    <div className="panel"><Building2 size={19} /><strong>{packageMetrics.received_verified_china || 0}</strong><span>At warehouse</span></div>
+                    <div className="panel"><Users size={19} /><strong>{company.users_count}</strong><span>{tu("Staff accounts")}</span></div>
+                    <div className="panel"><Package size={19} /><strong>{packageMetrics.in_transit || 0}</strong><span>{tu("In transit")}</span></div>
+                    <div className="panel"><Building2 size={19} /><strong>{packageMetrics.received_verified_china || 0}</strong><span>{tu("At warehouse")}</span></div>
                     <div className="panel">
                         <CreditCard size={19} />
                         <strong>
@@ -84,10 +84,10 @@ export default function Show({ company, staff, customers, recentPackages, packag
                 <section className="panel">
                     <div className="panel-head border-head">
                         <div>
-                            <h2>Company staff</h2>
-                            <p>Create each role, then preview its exact interface.</p>
+                            <h2>{tu("Company staff")}</h2>
+                            <p>{tu("Create each role, then preview its exact interface.")}</p>
                         </div>
-                        <PrimaryButton icon={UserPlus} onClick={() => setOpen(true)}>Add staff</PrimaryButton>
+                        <PrimaryButton icon={UserPlus} onClick={() => setOpen(true)}>{tu("Add staff")}</PrimaryButton>
                     </div>
                     <div className="staff-account-list">
                         {staff.data.map((user, index) => (
@@ -117,8 +117,8 @@ export default function Show({ company, staff, customers, recentPackages, packag
                         {!staff.data.length && (
                             <div className="empty-state">
                                 <Users size={28} />
-                                <h3>No company staff yet</h3>
-                                <p>Add a company administrator, China warehouse employee or Ghana operations employee.</p>
+                                <h3>{tu("No company staff yet")}</h3>
+                                <p>{tu("Add a company administrator, China warehouse employee or Ghana operations employee.")}</p>
                             </div>
                         )}
                     </div>
@@ -128,8 +128,8 @@ export default function Show({ company, staff, customers, recentPackages, packag
                 <section className="panel">
                     <div className="panel-head border-head">
                         <div>
-                            <h2>Importers</h2>
-                            <p>Preview the simple customer experience safely.</p>
+                            <h2>{tu("Importers")}</h2>
+                            <p>{tu("Preview the simple customer experience safely.")}</p>
                         </div>
                     </div>
                     <div className="staff-account-list customer-preview-list">
@@ -148,8 +148,8 @@ export default function Show({ company, staff, customers, recentPackages, packag
                         {!customers.data.length && (
                             <div className="empty-state">
                                 <Users size={28} />
-                                <h3>No importers yet</h3>
-                                <p>Preview as a company administrator and create a test importer first.</p>
+                                <h3>{tu("No importers yet")}</h3>
+                                <p>{tu("Preview as a company administrator and create a test importer first.")}</p>
                             </div>
                         )}
                     </div>
@@ -160,8 +160,8 @@ export default function Show({ company, staff, customers, recentPackages, packag
             <section className="panel owner-packages-wide">
                 <div className="panel-head border-head">
                     <div>
-                        <h2>Recent packages</h2>
-                        <p>Full operational visibility for this shipping company</p>
+                        <h2>{tu("Recent packages")}</h2>
+                        <p>{tu("Full operational visibility for this shipping company")}</p>
                     </div>
                 </div>
                 <div className="company-recent-list">
@@ -177,7 +177,7 @@ export default function Show({ company, staff, customers, recentPackages, packag
                     {!recentPackages.length && (
                         <div className="empty-state">
                             <Package size={28} />
-                            <p>No packages yet.</p>
+                            <p>{tu("No packages yet.")}</p>
                         </div>
                     )}
                 </div>
@@ -186,8 +186,8 @@ export default function Show({ company, staff, customers, recentPackages, packag
             <section className="panel owner-packages-wide">
                 <div className="panel-head border-head">
                     <div>
-                        <h2>Recent control panel activity</h2>
-                        <p>Changes made to this company</p>
+                        <h2>{tu("Recent control panel activity")}</h2>
+                        <p>{tu("Changes made to this company")}</p>
                     </div>
                     <Link className="text-button" href={route('owner.activity.index', { company: company.id })}>
                         <History size={13} /> Full log
@@ -206,7 +206,7 @@ export default function Show({ company, staff, customers, recentPackages, packag
                 {!recentActivity.length && (
                     <div className="empty-state">
                         <History size={28} />
-                        <p>Nothing recorded for this company yet.</p>
+                        <p>{tu("Nothing recorded for this company yet.")}</p>
                     </div>
                 )}
             </section>
@@ -218,43 +218,43 @@ export default function Show({ company, staff, customers, recentPackages, packag
                         <div className="modal-head">
                             <div>
                                 <span className="eyebrow">{company.name}</span>
-                                <h2>Add staff account</h2>
-                                <p>Assign the correct operational interface.</p>
+                                <h2>{tu("Add staff account")}</h2>
+                                <p>{tu("Assign the correct operational interface.")}</p>
                             </div>
-                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setOpen(false)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setOpen(false)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
                             <div className="form-grid">
-                                <FormField label="Full name" required>
+                                <FormField label={tu("Full name")} required>
                                     <input value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} />
                                 </FormField>
-                                <FormField label="Email" required>
+                                <FormField label={tu("Email")} required>
                                     <input type="email" value={form.data.email} onChange={(event) => form.setData('email', event.target.value)} />
                                 </FormField>
-                                <FormField label="Phone">
+                                <FormField label={tu("Phone")}>
                                     <input value={form.data.phone} onChange={(event) => form.setData('phone', event.target.value)} />
                                 </FormField>
-                                <FormField label="Staff interface" required>
+                                <FormField label={tu("Staff interface")} required>
                                     <select value={form.data.role} onChange={(event) => form.setData('role', event.target.value)}>
-                                        <option value="company_admin">Company administrator</option>
-                                        <option value="china_warehouse">China warehouse staff</option>
-                                        <option value="ghana_operations">Ghana operations staff</option>
+                                        <option value="company_admin">{tu("Company administrator")}</option>
+                                        <option value="china_warehouse">{tu("China warehouse staff")}</option>
+                                        <option value="ghana_operations">{tu("Ghana operations staff")}</option>
                                     </select>
                                 </FormField>
-                                <FormField label="Temporary password" required error={form.errors.password} className="span-2">
+                                <FormField label={tu("Temporary password")} required error={form.errors.password} className="span-2">
                                     <PasswordInput
                                         minLength={12}
                                         value={form.data.password}
                                         onChange={(event) => form.setData('password', event.target.value)}
                                         autoComplete="new-password"
-                                        placeholder="At least 12 characters"
+                                        placeholder={tu("At least 12 characters")}
                                     />
                                 </FormField>
                             </div>
                         </div>
                         <div className="modal-footer">
-                            <SecondaryButton onClick={() => setOpen(false)}>Cancel</SecondaryButton>
-                            <PrimaryButton type="submit" icon={Check}>Create staff account</PrimaryButton>
+                            <SecondaryButton onClick={() => setOpen(false)}>{tu("Cancel")}</SecondaryButton>
+                            <PrimaryButton type="submit" icon={Check}>{tu("Create staff account")}</PrimaryButton>
                         </div>
                     </form>
                 </div>
@@ -275,25 +275,25 @@ export default function Show({ company, staff, customers, recentPackages, packag
                         <div className="modal-head">
                             <div>
                                 <span className="eyebrow">{resetFor.email}</span>
-                                <h2>Reset password</h2>
+                                <h2>{tu("Reset password")}</h2>
                                 <p>Set a new password for {resetFor.name}. It is stored hashed and can't be revealed later.</p>
                             </div>
-                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setResetFor(null)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setResetFor(null)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
-                            <FormField label="New password (minimum 12 characters)" required>
+                            <FormField label={tu("New password (minimum 12 characters)")} required>
                                 <PasswordInput
                                     minLength={12}
                                     value={resetPwd}
                                     onChange={(event) => setResetPwd(event.target.value)}
                                     autoComplete="new-password"
-                                    placeholder="At least 12 characters"
+                                    placeholder={tu("At least 12 characters")}
                                 />
                             </FormField>
                         </div>
                         <div className="modal-footer">
-                            <SecondaryButton onClick={() => setResetFor(null)}>Cancel</SecondaryButton>
-                            <PrimaryButton type="submit" icon={Check}>Set password</PrimaryButton>
+                            <SecondaryButton onClick={() => setResetFor(null)}>{tu("Cancel")}</SecondaryButton>
+                            <PrimaryButton type="submit" icon={Check}>{tu("Set password")}</PrimaryButton>
                         </div>
                     </form>
                 </div>
@@ -301,3 +301,5 @@ export default function Show({ company, staff, customers, recentPackages, packag
         </OwnerLayout>
     );
 }
+
+import { tu } from '@/Hooks/useI18n';

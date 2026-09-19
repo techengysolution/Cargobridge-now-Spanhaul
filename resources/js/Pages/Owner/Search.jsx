@@ -85,8 +85,8 @@ export default function Search({ term, results, total }) {
         <OwnerLayout>
             <Head title={term ? `Search: ${term}` : 'Search'} />
             <PageHeading
-                eyebrow="Platform-wide"
-                title="Search"
+                eyebrow={tu("Platform-wide")}
+                title={tu("Search")}
                 description={term
                     ? `${total} result${total === 1 ? '' : 's'} for “${term}” across every company.`
                     : 'Find a package, importer, company or staff member without knowing which company it belongs to.'}
@@ -99,8 +99,8 @@ export default function Search({ term, results, total }) {
                         <input
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
-                            placeholder="Tracking number, shipping mark, name, phone or company"
-                            aria-label="Search the platform"
+                            placeholder={tu("Tracking number, shipping mark, name, phone or company")}
+                            aria-label={tu("Search the platform")}
                         />
                     </div>
                 </form>
@@ -142,13 +142,13 @@ export default function Search({ term, results, total }) {
                                         <Link className="text-button" href={route('owner.companies.show', item.id)}>Open</Link>
                                     )}
                                     {group.key === 'staff' && item.company_id && (
-                                        <Link className="text-button" href={route('owner.companies.show', item.company_id)}>Manage</Link>
+                                        <Link className="text-button" href={route('owner.companies.show', item.company_id)}>{tu("Manage")}</Link>
                                     )}
                                     {group.key === 'customers' && item.company_id && (
-                                        <Link className="text-button" href={route('owner.companies.show', item.company_id)}>Company</Link>
+                                        <Link className="text-button" href={route('owner.companies.show', item.company_id)}>{tu("Company")}</Link>
                                     )}
                                     {group.key === 'packages' && item.company_id && (
-                                        <Link className="text-button" href={route('owner.companies.show', item.company_id)}>Company</Link>
+                                        <Link className="text-button" href={route('owner.companies.show', item.company_id)}>{tu("Company")}</Link>
                                     )}
                                 </div>
                             ))}
@@ -159,3 +159,5 @@ export default function Search({ term, results, total }) {
         </OwnerLayout>
     );
 }
+
+import { tu } from '@/Hooks/useI18n';

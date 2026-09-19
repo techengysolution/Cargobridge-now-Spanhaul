@@ -71,6 +71,7 @@ export function workflowReviewHref(content = 'website-cta') {
 function navItems() {
     return [
         { label: t('site.nav.track_package', null, 'Track package'), route: 'tracking.home' },
+        { label: t('site.nav.guide', null, 'How to track'), route: 'tracking.guide' },
         { label: t('site.nav.for_importers', null, 'For importers'), route: 'customer.login' },
         { label: t('site.nav.shipping_companies', null, 'Shipping companies'), route: 'marketing.companies' },
         { label: t('site.nav.pricing', null, 'Pricing'), route: 'marketing.pricing' },

@@ -75,7 +75,7 @@ export default function Index({ batches }) {
 
     return (
         <OperationsLayout>
-            <Head title="Shipments" />
+            <Head title={tu("Shipments")} />
             <PageHeading eyebrow={tu("Shipment operations")} title={tu("Air & sea batches")} description={tu("Plan consignments and update every affected customer in one action.")} actions={canManage ? <PrimaryButton icon={Plus} onClick={() => setOpen(true)}>{tu("Create batch")}</PrimaryButton> : null} />
 
             <div className="batch-summary-grid">

@@ -26,17 +26,17 @@ export default function Index({ batches, filters, totals }) {
 
     return (
         <OwnerLayout>
-            <Head title="All shipments" />
+            <Head title={tu("All shipments")} />
             <PageHeading
-                eyebrow="Platform-wide"
-                title="All shipments"
-                description="Every air and sea batch across every shipping company."
+                eyebrow={tu("Platform-wide")}
+                title={tu("All shipments")}
+                description={tu("Every air and sea batch across every shipping company.")}
             />
 
             <div className="panel list-panel">
                 <div className="list-tabs simple-tools">
                     <div>
-                        <h2>Shipment batches</h2>
+                        <h2>{tu("Shipment batches")}</h2>
                         <p>
                             {totals.all} batches · {totals.open} open · {totals.packages_in_open} packages
                             in transit
@@ -53,19 +53,19 @@ export default function Index({ batches, filters, totals }) {
                         <input
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Search reference, vessel, flight or container"
-                            aria-label="Search shipments"
+                            placeholder={tu("Search reference, vessel, flight or container")}
+                            aria-label={tu("Search shipments")}
                         />
                     </div>
 
-                    <select value={filters.method || ''} onChange={(event) => applyFilter('method', event.target.value)} aria-label="Filter by method">
-                        <option value="">Air and sea</option>
-                        <option value="air">Air only</option>
-                        <option value="sea">Sea only</option>
+                    <select value={filters.method || ''} onChange={(event) => applyFilter('method', event.target.value)} aria-label={tu("Filter by method")}>
+                        <option value="">{tu("Air and sea")}</option>
+                        <option value="air">{tu("Air only")}</option>
+                        <option value="sea">{tu("Sea only")}</option>
                     </select>
 
-                    <select value={filters.status || ''} onChange={(event) => applyFilter('status', event.target.value)} aria-label="Filter by status">
-                        <option value="">All statuses</option>
+                    <select value={filters.status || ''} onChange={(event) => applyFilter('status', event.target.value)} aria-label={tu("Filter by status")}>
+                        <option value="">{tu("All statuses")}</option>
                         {STATUSES.map((status) => <option key={status} value={status}>{humanStatus(status)}</option>)}
                     </select>
 
@@ -84,13 +84,13 @@ export default function Index({ batches, filters, totals }) {
                     <table className="data-table">
                         <thead>
                             <tr>
-                                <th>Reference</th>
-                                <th>Company</th>
-                                <th>Method</th>
-                                <th>Route</th>
-                                <th>Packages</th>
-                                <th>Loading</th>
-                                <th>Status</th>
+                                <th>{tu("Reference")}</th>
+                                <th>{tu("Company")}</th>
+                                <th>{tu("Method")}</th>
+                                <th>{tu("Route")}</th>
+                                <th>{tu("Packages")}</th>
+                                <th>{tu("Loading")}</th>
+                                <th>{tu("Status")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -126,8 +126,8 @@ export default function Index({ batches, filters, totals }) {
                     {!batches.data.length && (
                         <div className="empty-state">
                             <PackageSearch size={30} />
-                            <h3>No shipments match those filters</h3>
-                            <p>Clear the filters to see every batch again.</p>
+                            <h3>{tu("No shipments match those filters")}</h3>
+                            <p>{tu("Clear the filters to see every batch again.")}</p>
                         </div>
                     )}
                 </div>
@@ -137,3 +137,5 @@ export default function Index({ batches, filters, totals }) {
         </OwnerLayout>
     );
 }
+
+import { tu } from '@/Hooks/useI18n';

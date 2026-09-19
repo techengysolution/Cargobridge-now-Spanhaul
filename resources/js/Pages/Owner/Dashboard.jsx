@@ -26,11 +26,11 @@ const HEALTH_LABEL = {
 export default function Dashboard({ metrics, companies, recentPackages, recentActivity, health }) {
     return (
         <OwnerLayout>
-            <Head title="Platform owner overview" />
+            <Head title={tu("Platform owner overview")} />
             <PageHeading
-                eyebrow="Spanhaul platform"
-                title="Owner control center"
-                description="Manage every shipping company and monitor activity across the platform."
+                eyebrow={tu("Spanhaul platform")}
+                title={tu("Owner control center")}
+                description={tu("Manage every shipping company and monitor activity across the platform.")}
                 actions={
                     <Link className="btn btn-primary" href={route('owner.companies.index')}>
                         <Plus size={17} />Add shipping company
@@ -39,20 +39,20 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
             />
 
             <section className="metric-grid owner-metric-grid">
-                <OwnerMetric icon={Building2} label="Shipping companies" value={metrics.companies} note={`${metrics.active_companies} currently active`} color="blue" />
-                <OwnerMetric icon={Users} label="Company staff" value={metrics.staff} note={`${metrics.customers} registered importers`} color="green" />
-                <OwnerMetric icon={Package} label="Packages platform-wide" value={metrics.packages} note="Across all company accounts" color="amber" />
-                <OwnerMetric icon={Plane} label="Active shipments" value={metrics.active_shipments} note="Air and sea batches" color="red" />
+                <OwnerMetric icon={Building2} label={tu("Shipping companies")} value={metrics.companies} note={`${metrics.active_companies} currently active`} color="blue" />
+                <OwnerMetric icon={Users} label={tu("Company staff")} value={metrics.staff} note={`${metrics.customers} registered importers`} color="green" />
+                <OwnerMetric icon={Package} label={tu("Packages platform-wide")} value={metrics.packages} note="Across all company accounts" color="amber" />
+                <OwnerMetric icon={Plane} label={tu("Active shipments")} value={metrics.active_shipments} note="Air and sea batches" color="red" />
             </section>
 
             <div className="owner-dashboard-grid">
                 <section className="panel owner-company-panel">
                     <div className="panel-head">
                         <div>
-                            <h2>Shipping companies</h2>
-                            <p>Account status and platform activity</p>
+                            <h2>{tu("Shipping companies")}</h2>
+                            <p>{tu("Account status and platform activity")}</p>
                         </div>
-                        <Link className="text-button" href={route('owner.companies.index')}>Manage all</Link>
+                        <Link className="text-button" href={route('owner.companies.index')}>{tu("Manage all")}</Link>
                     </div>
                     <div className="owner-company-list">
                         {companies.map((company) => (
@@ -73,8 +73,8 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
                         {!companies.length && (
                             <div className="empty-state">
                                 <Building2 size={28} />
-                                <h3>No shipping companies yet</h3>
-                                <p>Add the first company to get started.</p>
+                                <h3>{tu("No shipping companies yet")}</h3>
+                                <p>{tu("Add the first company to get started.")}</p>
                             </div>
                         )}
                     </div>
@@ -83,8 +83,8 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
                 <section className="panel owner-health-panel">
                     <div className="panel-head">
                         <div>
-                            <h2>Platform health</h2>
-                            <p>Measured live, not a fixed message</p>
+                            <h2>{tu("Platform health")}</h2>
+                            <p>{tu("Measured live, not a fixed message")}</p>
                         </div>
                     </div>
                     <div className={`platform-health-score ${health.state}`}>
@@ -113,19 +113,19 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
             <section className="panel recent-panel">
                 <div className="panel-head">
                     <div>
-                        <h2>Recent activity across companies</h2>
-                        <p>Latest package records platform-wide</p>
+                        <h2>{tu("Recent activity across companies")}</h2>
+                        <p>{tu("Latest package records platform-wide")}</p>
                     </div>
                 </div>
                 <div className="table-wrap">
                     <table className="data-table">
                         <thead>
                             <tr>
-                                <th>Company</th>
-                                <th>Package</th>
-                                <th>Importer</th>
-                                <th>Description</th>
-                                <th>Status</th>
+                                <th>{tu("Company")}</th>
+                                <th>{tu("Package")}</th>
+                                <th>{tu("Importer")}</th>
+                                <th>{tu("Description")}</th>
+                                <th>{tu("Status")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -148,8 +148,8 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
                     {!recentPackages.length && (
                         <div className="empty-state">
                             <Package size={30} />
-                            <h3>No platform activity yet</h3>
-                            <p>Company package records will appear here.</p>
+                            <h3>{tu("No platform activity yet")}</h3>
+                            <p>{tu("Company package records will appear here.")}</p>
                         </div>
                     )}
                 </div>
@@ -158,8 +158,8 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
             <section className="panel recent-panel">
                 <div className="panel-head">
                     <div>
-                        <h2>Control panel activity</h2>
-                        <p>Who changed what, most recent first</p>
+                        <h2>{tu("Control panel activity")}</h2>
+                        <p>{tu("Who changed what, most recent first")}</p>
                     </div>
                     <Link className="text-button" href={route('owner.activity.index')}><History size={13} /> Full log</Link>
                 </div>
@@ -176,10 +176,12 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
                 {!recentActivity.length && (
                     <div className="empty-state">
                         <History size={28} />
-                        <p>Changes you make in the control panel will be listed here.</p>
+                        <p>{tu("Changes you make in the control panel will be listed here.")}</p>
                     </div>
                 )}
             </section>
         </OwnerLayout>
     );
 }
+
+import { tu } from '@/Hooks/useI18n';

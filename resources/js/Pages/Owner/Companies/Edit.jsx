@@ -37,9 +37,9 @@ export default function Edit({ company }) {
         <OwnerLayout>
             <Head title={`Edit ${company.name}`} />
             <PageHeading
-                eyebrow="Shipping company"
+                eyebrow={tu("Shipping company")}
                 title={`Edit ${company.name}`}
-                description="Correct contact details, change the plan or adjust the staff allowance."
+                description={tu("Correct contact details, change the plan or adjust the staff allowance.")}
                 actions={
                     <>
                         <Link className="btn btn-secondary" href={route('owner.companies.show', company.id)}>
@@ -56,8 +56,8 @@ export default function Edit({ company }) {
                 <section className="panel">
                     <div className="panel-head border-head">
                         <div>
-                            <h2>Company identity</h2>
-                            <p>The name importers see, and how you find it here.</p>
+                            <h2>{tu("Company identity")}</h2>
+                            <p>{tu("The name importers see, and how you find it here.")}</p>
                         </div>
                         <StatusBadge status={company.status} />
                     </div>
@@ -67,19 +67,19 @@ export default function Edit({ company }) {
                             <div>
                                 <strong>{company.name}</strong>
                                 <small>{company.slug}</small>
-                                <small>Logo and brand colour are set by the company in its own settings.</small>
+                                <small>{tu("Logo and brand colour are set by the company in its own settings.")}</small>
                             </div>
                         </div>
                         <div className="form-grid">
-                            <FormField label="Company name" required error={form.errors.name} className="span-2">
+                            <FormField label={tu("Company name")} required error={form.errors.name} className="span-2">
                                 <input value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} />
                             </FormField>
-                            <FormField label="Plan">
+                            <FormField label={tu("Plan")}>
                                 <select value={form.data.plan} onChange={(event) => form.setData('plan', event.target.value)}>
                                     {PLANS.map((plan) => <option key={plan} value={plan}>{plan[0].toUpperCase()}{plan.slice(1)}</option>)}
                                 </select>
                             </FormField>
-                            <FormField label="Staff limit" error={form.errors.staff_limit}>
+                            <FormField label={tu("Staff limit")} error={form.errors.staff_limit}>
                                 <input type="number" min="1" max="500" value={form.data.staff_limit} onChange={(event) => form.setData('staff_limit', event.target.value)} />
                             </FormField>
                         </div>
@@ -89,19 +89,19 @@ export default function Edit({ company }) {
                 <section className="panel">
                     <div className="panel-head border-head">
                         <div>
-                            <h2>Primary contact</h2>
-                            <p>Who you call about the account.</p>
+                            <h2>{tu("Primary contact")}</h2>
+                            <p>{tu("Who you call about the account.")}</p>
                         </div>
                     </div>
                     <div className="form-body">
                         <div className="form-grid">
-                            <FormField label="Contact name" required error={form.errors.contact_name}>
+                            <FormField label={tu("Contact name")} required error={form.errors.contact_name}>
                                 <input value={form.data.contact_name} onChange={(event) => form.setData('contact_name', event.target.value)} />
                             </FormField>
-                            <FormField label="Contact phone" required error={form.errors.contact_phone}>
+                            <FormField label={tu("Contact phone")} required error={form.errors.contact_phone}>
                                 <input value={form.data.contact_phone} onChange={(event) => form.setData('contact_phone', event.target.value)} />
                             </FormField>
-                            <FormField label="Contact email" required error={form.errors.contact_email} className="span-2">
+                            <FormField label={tu("Contact email")} required error={form.errors.contact_email} className="span-2">
                                 <input type="email" value={form.data.contact_email} onChange={(event) => form.setData('contact_email', event.target.value)} />
                             </FormField>
                         </div>
@@ -111,16 +111,16 @@ export default function Edit({ company }) {
                 <section className="panel">
                     <div className="panel-head border-head">
                         <div>
-                            <h2>Support details shown to importers</h2>
-                            <p>Left blank, the primary contact details are used instead.</p>
+                            <h2>{tu("Support details shown to importers")}</h2>
+                            <p>{tu("Left blank, the primary contact details are used instead.")}</p>
                         </div>
                     </div>
                     <div className="form-body">
                         <div className="form-grid">
-                            <FormField label="Support email" error={form.errors.support_email}>
+                            <FormField label={tu("Support email")} error={form.errors.support_email}>
                                 <input type="email" value={form.data.support_email} onChange={(event) => form.setData('support_email', event.target.value)} />
                             </FormField>
-                            <FormField label="Support phone" error={form.errors.support_phone}>
+                            <FormField label={tu("Support phone")} error={form.errors.support_phone}>
                                 <input value={form.data.support_phone} onChange={(event) => form.setData('support_phone', event.target.value)} />
                             </FormField>
                         </div>
@@ -130,16 +130,16 @@ export default function Edit({ company }) {
                 <section className="panel">
                     <div className="panel-head border-head">
                         <div>
-                            <h2>Addresses</h2>
-                            <p>Importers are shown the China address so their supplier can label cartons correctly.</p>
+                            <h2>{tu("Addresses")}</h2>
+                            <p>{tu("Importers are shown the China address so their supplier can label cartons correctly.")}</p>
                         </div>
                     </div>
                     <div className="form-body">
                         <div className="form-grid">
-                            <FormField label="Ghana office address" className="span-2" error={form.errors.ghana_office_address}>
+                            <FormField label={tu("Ghana office address")} className="span-2" error={form.errors.ghana_office_address}>
                                 <textarea rows="3" value={form.data.ghana_office_address} onChange={(event) => form.setData('ghana_office_address', event.target.value)} />
                             </FormField>
-                            <FormField label="China warehouse address" className="span-2" error={form.errors.china_warehouse_address}>
+                            <FormField label={tu("China warehouse address")} className="span-2" error={form.errors.china_warehouse_address}>
                                 <textarea rows="3" value={form.data.china_warehouse_address} onChange={(event) => form.setData('china_warehouse_address', event.target.value)} />
                             </FormField>
                         </div>
@@ -147,10 +147,12 @@ export default function Edit({ company }) {
                 </section>
 
                 <div className="form-footer-bar">
-                    <SecondaryButton onClick={() => router.visit(route('owner.companies.show', company.id))}>Cancel</SecondaryButton>
-                    <PrimaryButton type="submit" icon={Save} disabled={form.processing}>Save changes</PrimaryButton>
+                    <SecondaryButton onClick={() => router.visit(route('owner.companies.show', company.id))}>{tu("Cancel")}</SecondaryButton>
+                    <PrimaryButton type="submit" icon={Save} disabled={form.processing}>{tu("Save changes")}</PrimaryButton>
                 </div>
             </form>
         </OwnerLayout>
     );
 }
+
+import { tu } from '@/Hooks/useI18n';

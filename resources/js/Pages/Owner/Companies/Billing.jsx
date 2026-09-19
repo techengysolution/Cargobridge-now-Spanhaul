@@ -79,59 +79,59 @@ export default function Billing({ company, subscription, billingStatus, payments
         <OwnerLayout>
             <Head title={`Billing — ${company.name}`} />
             <PageHeading
-                eyebrow="Subscription"
+                eyebrow={tu("Subscription")}
                 title={`Billing — ${company.name}`}
-                description="What this company pays, when it renews, and what has actually been collected."
+                description={tu("What this company pays, when it renews, and what has actually been collected.")}
                 actions={
                     <>
                         <Link className="btn btn-secondary" href={route('owner.companies.show', company.id)}>
                             <ArrowLeft size={17} />Back to company
                         </Link>
-                        <PrimaryButton icon={Plus} onClick={() => setShowPayment(true)}>Record payment</PrimaryButton>
+                        <PrimaryButton icon={Plus} onClick={() => setShowPayment(true)}>{tu("Record payment")}</PrimaryButton>
                     </>
                 }
             />
 
             <div className="billing-summary">
                 <div className="panel">
-                    <span>Billing state</span>
+                    <span>{tu("Billing state")}</span>
                     <strong><span className={`status-pill ${billingStatus}`}>{STATUS_LABEL[billingStatus] || billingStatus}</span></strong>
                 </div>
                 <div className="panel">
-                    <span>Collected this month</span>
+                    <span>{tu("Collected this month")}</span>
                     <strong className="money">{money(summary.collected_this_month)}</strong>
                 </div>
                 <div className="panel">
-                    <span>Collected all time</span>
+                    <span>{tu("Collected all time")}</span>
                     <strong className="money">{money(summary.collected_total)}</strong>
                 </div>
                 <div className="panel">
-                    <span>Payments recorded</span>
+                    <span>{tu("Payments recorded")}</span>
                     <strong>{summary.payment_count}{summary.voided_count ? ` (+${summary.voided_count} voided)` : ''}</strong>
                 </div>
             </div>
 
             <section className="panel">
                 <div className="panel-head border-head">
-                    <div><h2>Usage-based billing</h2><p>Live metering at the published unit prices — the company sees the same figures in its own portal.</p></div>
-                    <div className="simple-tools"><button className="btn btn-secondary btn-tiny" type="button" onClick={() => setShowTopup(true)}><Plus size={14} />Record top-up</button></div>
+                    <div><h2>{tu("Usage-based billing")}</h2><p>Live metering at the published unit prices — the company sees the same figures in its own portal.</p></div>
+                    <div className="simple-tools"><button className="btn btn-secondary btn-tiny" type="button" onClick={() => setShowTopup(true)}><Plus size={14} />{tu("Record top-up")}</button></div>
                 </div>
                 <div className="usage-stat-grid">
-                    <div className="usage-stat"><strong>{usage.current.shipments}</strong><p>Billable shipments</p><small>{ghs(usage.current.shipments_amount)} at {ghs(usage.current.shipment_rate)}/unit · {usage.current.packages_count} pkg + {usage.current.consolidations_count} consol.</small></div>
-                    <div className="usage-stat"><strong>{usage.current.sms_count}</strong><p>SMS this month</p><small>{ghs(usage.current.sms_amount)}</small></div>
-                    <div className="usage-stat"><strong>{usage.current.whatsapp_count}</strong><p>WhatsApp this month</p><small>{ghs(usage.current.whatsapp_amount)}</small></div>
-                    <div className="usage-stat total"><strong>{ghs(usage.current.total)}</strong><p>Running total</p><small>Credit balance: {ghs(usage.creditBalance)}</small></div>
+                    <div className="usage-stat"><strong>{usage.current.shipments}</strong><p>{tu("Billable shipments")}</p><small>{ghs(usage.current.shipments_amount)} at {ghs(usage.current.shipment_rate)}/unit · {usage.current.packages_count} pkg + {usage.current.consolidations_count} consol.</small></div>
+                    <div className="usage-stat"><strong>{usage.current.sms_count}</strong><p>{tu("SMS this month")}</p><small>{ghs(usage.current.sms_amount)}</small></div>
+                    <div className="usage-stat"><strong>{usage.current.whatsapp_count}</strong><p>{tu("WhatsApp this month")}</p><small>{ghs(usage.current.whatsapp_amount)}</small></div>
+                    <div className="usage-stat total"><strong>{ghs(usage.current.total)}</strong><p>{tu("Running total")}</p><small>Credit balance: {ghs(usage.creditBalance)}</small></div>
                 </div>
                 <div className="usage-owner-actions">
-                    <label>Issue statement for <input type="month" value={closeMonth} onChange={event => setCloseMonth(event.target.value)} /></label>
-                    <button className="btn btn-primary btn-tiny" type="button" onClick={submitClose}>Issue statement</button>
+                    <label>{tu("Issue statement for ")}<input type="month" value={closeMonth} onChange={event => setCloseMonth(event.target.value)} /></label>
+                    <button className="btn btn-primary btn-tiny" type="button" onClick={submitClose}>{tu("Issue statement")}</button>
                 </div>
                 <div className="table-wrap">
                     <table className="data-table">
-                        <thead><tr><th>Period</th><th>Shipments</th><th>SMS</th><th>WhatsApp</th><th>Total</th><th>Credits</th><th>Status</th></tr></thead>
+                        <thead><tr><th>{tu("Period")}</th><th>{tu("Shipments")}</th><th>SMS</th><th>{tu("WhatsApp")}</th><th>{tu("Total")}</th><th>{tu("Credits")}</th><th>{tu("Status")}</th></tr></thead>
                         <tbody>{(usage.statements || []).map(s => <tr key={s.id}><td><strong>{new Date(s.period_start).toLocaleString(undefined, { month: 'short', year: 'numeric' })}</strong></td><td>{s.shipments}</td><td>{s.sms_count}</td><td>{s.whatsapp_count}</td><td>{ghs(s.total)}</td><td>{ghs(s.credits_applied)}</td><td><StatusBadge status={s.status} /></td></tr>)}</tbody>
                     </table>
-                    {!usage.statements?.length && <div className="empty-state"><p>No statements issued yet.</p></div>}
+                    {!usage.statements?.length && <div className="empty-state"><p>{tu("No statements issued yet.")}</p></div>}
                 </div>
             </section>
 
@@ -139,36 +139,36 @@ export default function Billing({ company, subscription, billingStatus, payments
                 <section className="panel">
                     <div className="panel-head border-head">
                         <div>
-                            <h2>Subscription</h2>
-                            <p>Set the amount and the renewal date. Billing state is worked out from these.</p>
+                            <h2>{tu("Subscription")}</h2>
+                            <p>{tu("Set the amount and the renewal date. Billing state is worked out from these.")}</p>
                         </div>
                         <StatusBadge status={company.status} />
                     </div>
                     <form className="form-body" onSubmit={(event) => { event.preventDefault(); planForm.post(route('owner.billing.subscription', company.id)); }}>
                         <div className="form-grid">
-                            <FormField label="Plan" error={planForm.errors.plan}>
+                            <FormField label={tu("Plan")} error={planForm.errors.plan}>
                                 <select value={planForm.data.plan} onChange={(event) => planForm.setData('plan', event.target.value)}>
                                     {PLANS.map((plan) => <option key={plan} value={plan}>{plan[0].toUpperCase()}{plan.slice(1)}</option>)}
                                 </select>
                             </FormField>
-                            <FormField label="Amount" required error={planForm.errors.amount}>
+                            <FormField label={tu("Amount")} required error={planForm.errors.amount}>
                                 <input type="number" step="0.01" min="0" value={planForm.data.amount} onChange={(event) => planForm.setData('amount', event.target.value)} />
                             </FormField>
-                            <FormField label="Currency">
+                            <FormField label={tu("Currency")}>
                                 <input value="USD — US dollar" disabled />
                             </FormField>
-                            <FormField label="Billing cycle" error={planForm.errors.billing_cycle}>
+                            <FormField label={tu("Billing cycle")} error={planForm.errors.billing_cycle}>
                                 <select value={planForm.data.billing_cycle} onChange={(event) => planForm.setData('billing_cycle', event.target.value)}>
                                     {CYCLES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                                 </select>
                             </FormField>
-                            <FormField label="Billing starts" error={planForm.errors.billing_start}>
+                            <FormField label={tu("Billing starts")} error={planForm.errors.billing_start}>
                                 <input type="date" value={planForm.data.billing_start} onChange={(event) => planForm.setData('billing_start', event.target.value)} />
                             </FormField>
-                            <FormField label="Renews on" error={planForm.errors.renews_on}>
+                            <FormField label={tu("Renews on")} error={planForm.errors.renews_on}>
                                 <input type="date" value={planForm.data.renews_on} onChange={(event) => planForm.setData('renews_on', event.target.value)} />
                             </FormField>
-                            <FormField label="Notes" className="span-2" error={planForm.errors.notes}>
+                            <FormField label={tu("Notes")} className="span-2" error={planForm.errors.notes}>
                                 <textarea rows="2" value={planForm.data.notes} onChange={(event) => planForm.setData('notes', event.target.value)} />
                             </FormField>
                         </div>
@@ -179,7 +179,7 @@ export default function Billing({ company, subscription, billingStatus, payments
                                 checked={planForm.data.sync_plan}
                                 onChange={(event) => planForm.setData('sync_plan', event.target.checked)}
                             />
-                            <span>Also change the company's plan label to match</span>
+                            <span>{tu("Also change the company's plan label to match")}</span>
                         </label>
 
                         <label className="checkbox-line">
@@ -188,11 +188,11 @@ export default function Billing({ company, subscription, billingStatus, payments
                                 checked={planForm.data.is_active}
                                 onChange={(event) => planForm.setData('is_active', event.target.checked)}
                             />
-                            <span>Subscription is active</span>
+                            <span>{tu("Subscription is active")}</span>
                         </label>
 
                         <div className="modal-footer">
-                            <PrimaryButton type="submit" icon={Check} disabled={planForm.processing}>Save subscription</PrimaryButton>
+                            <PrimaryButton type="submit" icon={Check} disabled={planForm.processing}>{tu("Save subscription")}</PrimaryButton>
                         </div>
                     </form>
                 </section>
@@ -200,8 +200,8 @@ export default function Billing({ company, subscription, billingStatus, payments
                 <section className="panel">
                     <div className="panel-head border-head">
                         <div>
-                            <h2>Payments</h2>
-                            <p>Record what the company actually paid. Void a mistake rather than deleting it.</p>
+                            <h2>{tu("Payments")}</h2>
+                            <p>{tu("Record what the company actually paid. Void a mistake rather than deleting it.")}</p>
                         </div>
                     </div>
                     <div className="table-wrap">
@@ -209,11 +209,11 @@ export default function Billing({ company, subscription, billingStatus, payments
                             <thead>
                                 <tr>
                                     <th>Date</th>
-                                    <th className="num">Amount</th>
-                                    <th>Method</th>
-                                    <th>Reference</th>
-                                    <th>Covers</th>
-                                    <th>Recorded by</th>
+                                    <th className="num">{tu("Amount")}</th>
+                                    <th>{tu("Method")}</th>
+                                    <th>{tu("Reference")}</th>
+                                    <th>{tu("Covers")}</th>
+                                    <th>{tu("Recorded by")}</th>
                                     <th />
                                 </tr>
                             </thead>
@@ -254,8 +254,8 @@ export default function Billing({ company, subscription, billingStatus, payments
                         {!payments.data.length && (
                             <div className="empty-state">
                                 <Plus size={28} />
-                                <h3>No payments recorded</h3>
-                                <p>Record the first payment when this company pays.</p>
+                                <h3>{tu("No payments recorded")}</h3>
+                                <p>{tu("Record the first payment when this company pays.")}</p>
                             </div>
                         )}
                     </div>
@@ -275,18 +275,18 @@ export default function Billing({ company, subscription, billingStatus, payments
                         <div className="modal-head">
                             <div>
                                 <span className="eyebrow">{company.name}</span>
-                                <h2>Record credit top-up</h2>
+                                <h2>{tu("Record credit top-up")}</h2>
                                 <p>The +{Math.round((usage.pricing?.topup_bonus || 0.1) * 100)}% Prepay Bonus applies only to a full-year prepay.</p>
                             </div>
-                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setShowTopup(false)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setShowTopup(false)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
                             <div className="form-grid">
                                 <FormField label={`Amount (${usage.current.currency})`} required error={topupForm.errors.amount}>
                                     <input type="number" min="1" step="0.01" value={topupForm.data.amount} onChange={event => topupForm.setData('amount', event.target.value)} />
                                 </FormField>
-                                <FormField label="Reference" error={topupForm.errors.reference}>
-                                    <input value={topupForm.data.reference} onChange={event => topupForm.setData('reference', event.target.value)} placeholder="MoMo / bank ref" />
+                                <FormField label={tu("Reference")} error={topupForm.errors.reference}>
+                                    <input value={topupForm.data.reference} onChange={event => topupForm.setData('reference', event.target.value)} placeholder={tu("MoMo / bank ref")} />
                                 </FormField>
                                 <FormField label={null} className="span-2">
                                     <label className="cb-check" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10, color: '#526075', cursor: 'pointer' }}>
@@ -297,8 +297,8 @@ export default function Billing({ company, subscription, billingStatus, payments
                             </div>
                         </div>
                         <div className="modal-footer">
-                            <SecondaryButton onClick={() => setShowTopup(false)}>Cancel</SecondaryButton>
-                            <PrimaryButton type="submit">Record top-up</PrimaryButton>
+                            <SecondaryButton onClick={() => setShowTopup(false)}>{tu("Cancel")}</SecondaryButton>
+                            <PrimaryButton type="submit">{tu("Record top-up")}</PrimaryButton>
                         </div>
                     </form>
                 </div>
@@ -319,44 +319,44 @@ export default function Billing({ company, subscription, billingStatus, payments
                         <div className="modal-head">
                             <div>
                                 <span className="eyebrow">{company.name}</span>
-                                <h2>Record a payment</h2>
-                                <p>For money already received by mobile money, bank transfer or cash.</p>
+                                <h2>{tu("Record a payment")}</h2>
+                                <p>{tu("For money already received by mobile money, bank transfer or cash.")}</p>
                             </div>
-                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setShowPayment(false)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setShowPayment(false)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
                             <div className="form-grid">
-                                <FormField label="Amount" required error={paymentForm.errors.amount}>
+                                <FormField label={tu("Amount")} required error={paymentForm.errors.amount}>
                                     <input type="number" step="0.01" min="0.01" value={paymentForm.data.amount} onChange={(event) => paymentForm.setData('amount', event.target.value)} />
                                 </FormField>
-                                <FormField label="Currency">
+                                <FormField label={tu("Currency")}>
                                     <input value="USD — US dollar" disabled />
                                 </FormField>
-                                <FormField label="Date paid" required error={paymentForm.errors.paid_on}>
+                                <FormField label={tu("Date paid")} required error={paymentForm.errors.paid_on}>
                                     <input type="date" max={new Date().toISOString().slice(0, 10)} value={paymentForm.data.paid_on} onChange={(event) => paymentForm.setData('paid_on', event.target.value)} />
                                 </FormField>
-                                <FormField label="Method" error={paymentForm.errors.method}>
+                                <FormField label={tu("Method")} error={paymentForm.errors.method}>
                                     <select value={paymentForm.data.method} onChange={(event) => paymentForm.setData('method', event.target.value)}>
                                         {METHODS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                                     </select>
                                 </FormField>
-                                <FormField label="Reference" error={paymentForm.errors.reference}>
-                                    <input value={paymentForm.data.reference} onChange={(event) => paymentForm.setData('reference', event.target.value)} placeholder="Mobile money or bank reference" />
+                                <FormField label={tu("Reference")} error={paymentForm.errors.reference}>
+                                    <input value={paymentForm.data.reference} onChange={(event) => paymentForm.setData('reference', event.target.value)} placeholder={tu("Mobile money or bank reference")} />
                                 </FormField>
-                                <FormField label="Notes" error={paymentForm.errors.notes}>
+                                <FormField label={tu("Notes")} error={paymentForm.errors.notes}>
                                     <input value={paymentForm.data.notes} onChange={(event) => paymentForm.setData('notes', event.target.value)} />
                                 </FormField>
-                                <FormField label="Covers from" error={paymentForm.errors.period_start}>
+                                <FormField label={tu("Covers from")} error={paymentForm.errors.period_start}>
                                     <input type="date" value={paymentForm.data.period_start} onChange={(event) => paymentForm.setData('period_start', event.target.value)} />
                                 </FormField>
-                                <FormField label="Covers until" error={paymentForm.errors.period_end}>
+                                <FormField label={tu("Covers until")} error={paymentForm.errors.period_end}>
                                     <input type="date" value={paymentForm.data.period_end} onChange={(event) => paymentForm.setData('period_end', event.target.value)} />
                                 </FormField>
                             </div>
                         </div>
                         <div className="modal-footer">
-                            <SecondaryButton onClick={() => setShowPayment(false)}>Cancel</SecondaryButton>
-                            <PrimaryButton type="submit" icon={Check} disabled={paymentForm.processing}>Record payment</PrimaryButton>
+                            <SecondaryButton onClick={() => setShowPayment(false)}>{tu("Cancel")}</SecondaryButton>
+                            <PrimaryButton type="submit" icon={Check} disabled={paymentForm.processing}>{tu("Record payment")}</PrimaryButton>
                         </div>
                     </form>
                 </div>
@@ -364,3 +364,5 @@ export default function Billing({ company, subscription, billingStatus, payments
         </OwnerLayout>
     );
 }
+
+import { tu } from '@/Hooks/useI18n';

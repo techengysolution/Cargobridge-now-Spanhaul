@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Bell, Boxes, Building2, CalendarDays, UsersRound, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, WalletCards, X } from 'lucide-react';
+import { Bell, BookOpen, Boxes, Building2, CalendarDays, UsersRound, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, WalletCards, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import LanguageToggle from '@/Components/LanguageToggle';
 import { Avatar, FlashToast, Logo } from '@/Components/ProductUI';
@@ -30,7 +30,8 @@ export default function OperationsLayout({ children }) {
             { route: 'consolidations.index', label: t('staff.nav.bills', null, 'Bills & consolidations'), icon: Boxes },
         ];
         const manage = isAdmin ? [{ route: 'customers.index', label: t('staff.nav.customers', null, 'Customers'), icon: Users }, { route: 'team.index', label: t('staff.nav.team', null, 'Team & staff'), icon: UsersRound }, { route: 'notifications.index', label: t('staff.nav.notifications', null, 'Notifications'), icon: Bell }, { route: 'usage.index', label: t('staff.nav.usage', null, 'Usage & billing'), icon: WalletCards }, { route: 'company.settings.edit', label: t('staff.nav.settings', null, 'Company settings'), icon: Building2 }] : [];
-        return [{ label: t('staff.workspace', null, 'WORKSPACE'), items: workspace }, ...(manage.length ? [{ label: t('staff.manage', null, 'MANAGE'), items: manage }] : [])];
+        const help = [{ route: 'staff.guide', label: t('staff.nav.guide', null, 'Guide'), icon: BookOpen }];
+        return [{ label: t('staff.workspace', null, 'WORKSPACE'), items: workspace }, ...(manage.length ? [{ label: t('staff.manage', null, 'MANAGE'), items: manage }] : []), { label: t('staff.help', null, 'HELP'), items: help }];
     }, [role]);
 
     const active = name => route().current(name) || route().current(name.replace('.index', '.*'));

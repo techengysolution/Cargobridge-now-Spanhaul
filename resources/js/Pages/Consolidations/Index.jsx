@@ -1,3 +1,4 @@
+import { tu } from '@/Hooks/useI18n';
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Boxes } from 'lucide-react';
@@ -16,10 +17,10 @@ const money = (amount, currency) =>
 export default function Index({ consolidations, filters }) {
     return (
         <OperationsLayout>
-            <Head title="Consolidations" />
+            <Head title={tu("Consolidations")} />
             <PageHeading
                 eyebrow="Shared China–Ghana finance"
-                title="Bills & consolidations"
+                title={tu("Bills & consolidations")}
                 description="Group one importer's packages into one bill. China and Ghana teams see the same confirmed charge, paid amount and outstanding balance; authorised Ghana staff and administrators manage reminders."
             />
 
@@ -28,10 +29,10 @@ export default function Index({ consolidations, filters }) {
                     <select
                         value={filters.status || ''}
                         onChange={(event) => router.get(route('consolidations.index'), { status: event.target.value || undefined }, { preserveState: true })}
-                        aria-label="Filter by status"
+                        aria-label={tu("Filter by status")}
                     >
                         <option value="">Draft and confirmed</option>
-                        <option value="draft">Draft</option>
+                        <option value="draft">{tu("Draft")}</option>
                         <option value="confirmed">Confirmed</option>
                     </select>
                     {filters.status && (
@@ -46,14 +47,14 @@ export default function Index({ consolidations, filters }) {
                         <thead>
                             <tr>
                                 <th>Reference</th>
-                                <th>Importer</th>
-                                <th>Packages</th>
+                                <th>{tu("Importer")}</th>
+                                <th>{tu("Packages")}</th>
                                 <th className="num">Volume (CBM)</th>
                                 <th className="num">Rate / CBM</th>
-                                <th className="num">Charge</th>
+                                <th className="num">{tu("Charge")}</th>
                                 <th className="num">Paid</th>
                                 <th className="num">Outstanding</th>
-                                <th>Bill status</th>
+                                <th>{tu("Bill status")}</th>
                                 <th />
                             </tr>
                         </thead>
@@ -83,7 +84,7 @@ export default function Index({ consolidations, filters }) {
                     {!consolidations.data.length && (
                         <div className="empty-state">
                             <Boxes size={30} />
-                            <h3>No consolidations yet</h3>
+                            <h3>{tu("No consolidations yet")}</h3>
                             <p>On the Packages page, tick several packages of one importer and press “Group as one”.</p>
                         </div>
                     )}

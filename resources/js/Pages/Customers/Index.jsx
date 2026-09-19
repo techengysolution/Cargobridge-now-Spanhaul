@@ -4,6 +4,7 @@ import { Check, KeyRound, Mail, MessageCircle, Pencil, Plus, Power, Search, Smar
 import { Avatar, PageHeading, PrimaryButton, SecondaryButton } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
+import { tu } from '@/Hooks/useI18n';
 
 const blank = { name: '', location: '', phone: '', whatsapp_number: '', email: '', preferred_channels: ['sms'], communication_consent: true };
 
@@ -48,19 +49,19 @@ export default function Index({ customers, filters }) {
     const CustomerFields = ({ data, setData, errors }) => (
         <>
             <div className="form-grid">
-                <FormField label="Full name" required error={errors.name}>
+                <FormField label={tu("Full name")} required error={errors.name}>
                     <input required value={data.name} onChange={event => setData('name', event.target.value)} />
                 </FormField>
-                <FormField label="City / location" required error={errors.location} hint="Included in new warehouse shipping marks.">
+                <FormField label={tu("City / location")} required error={errors.location} hint="Included in new warehouse shipping marks.">
                     <input required value={data.location} onChange={event => setData('location', event.target.value)} placeholder="e.g. Accra" />
                 </FormField>
-                <FormField label="Phone" required error={errors.phone}>
+                <FormField label={tu("Phone")} required error={errors.phone}>
                     <input required value={data.phone} onChange={event => setData('phone', event.target.value)} placeholder="+233..." />
                 </FormField>
                 <FormField label="WhatsApp number">
                     <input value={data.whatsapp_number} onChange={event => setData('whatsapp_number', event.target.value)} placeholder="+233..." />
                 </FormField>
-                <FormField label="Email" error={errors.email}>
+                <FormField label={tu("Email")} error={errors.email}>
                     <input type="email" value={data.email} onChange={event => setData('email', event.target.value)} />
                 </FormField>
             </div>
@@ -99,7 +100,7 @@ export default function Index({ customers, filters }) {
                     onChange={event => setData('communication_consent', event.target.checked)}
                 />
                 <span>
-                    <strong>Customer communication consent recorded</strong>
+                    <strong>{tu("Customer communication consent recorded")}</strong>
                     <small>The customer agrees to receive shipment updates on the selected channels.</small>
                 </span>
             </label>
@@ -108,17 +109,17 @@ export default function Index({ customers, filters }) {
 
     return (
         <OperationsLayout>
-            <Head title="Customers" />
+            <Head title={tu("Customers")} />
             <PageHeading
                 eyebrow="Your importers"
-                title="Customers"
+                title={tu("Customers")}
                 description="Manage contact details, how each importer is contacted, and their access."
-                actions={<PrimaryButton icon={Plus} onClick={() => setCreateOpen(true)}>Add customer</PrimaryButton>}
+                actions={<PrimaryButton icon={Plus} onClick={() => setCreateOpen(true)}>{tu("Add customer")}</PrimaryButton>}
             />
 
             <div className="customer-stats">
                 <div><strong>{customers.total}</strong><span>Total customers</span></div>
-                <div><strong>{customers.data.filter(customer => customer.is_active).length}</strong><span>Active on this page</span></div>
+                <div><strong>{customers.data.filter(customer => customer.is_active).length}</strong><span>{tu("Active on this page")}</span></div>
                 <div><strong>{customers.data.filter(customer => customer.preferred_channels?.includes('sms')).length}</strong><span>SMS enabled</span></div>
                 <div><strong>{customers.data.filter(customer => customer.preferred_channels?.includes('whatsapp')).length}</strong><span>WhatsApp enabled</span></div>
                 <div><strong>{customers.data.reduce((total, customer) => total + customer.packages_count, 0)}</strong><span>Recorded packages</span></div>
@@ -126,11 +127,11 @@ export default function Index({ customers, filters }) {
 
             <div className="panel list-panel">
                 <div className="list-tabs simple-tools">
-                    <div><h2>Customer directory</h2><p>Contact and notification preferences</p></div>
+                    <div><h2>{tu("Customer directory")}</h2><p>Contact and notification preferences</p></div>
                     <div className="list-tools">
                         <form className="table-search" role="search" onSubmit={event => { event.preventDefault(); router.get(route('customers.index'), { search }); }}>
                             <Search size={17} />
-                            <input aria-label="Search customers" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search customers" />
+                            <input aria-label={tu("Search customers")} value={search} onChange={event => setSearch(event.target.value)} placeholder={tu("Search customers")} />
                         </form>
                     </div>
                 </div>
@@ -138,7 +139,7 @@ export default function Index({ customers, filters }) {
                 <div className="table-wrap">
                     <table className="data-table customer-table">
                         <thead>
-                            <tr><th>Customer</th><th>Contact</th><th>Preferred channel</th><th>Packages</th><th>Status</th><th /></tr>
+                            <tr><th>{tu("Customer")}</th><th>{tu("Contact")}</th><th>Preferred channel</th><th>{tu("Packages")}</th><th>{tu("Status")}</th><th /></tr>
                         </thead>
                         <tbody>
                             {customers.data.map((customer, index) => (
@@ -191,16 +192,16 @@ export default function Index({ customers, filters }) {
                         <div className="modal-head">
                             <div>
                                 <span className="eyebrow">Customer record</span>
-                                <h2>Add customer</h2>
+                                <h2>{tu("Add customer")}</h2>
                                 <p>Communication consent is required for automatic updates.</p>
                             </div>
-                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setCreateOpen(false)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setCreateOpen(false)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
                             <CustomerFields data={form.data} setData={form.setData} errors={form.errors} />
                         </div>
                         <div className="modal-footer">
-                            <SecondaryButton onClick={() => setCreateOpen(false)}>Cancel</SecondaryButton>
+                            <SecondaryButton onClick={() => setCreateOpen(false)}>{tu("Cancel")}</SecondaryButton>
                             <PrimaryButton type="submit" icon={Check}>Create customer</PrimaryButton>
                         </div>
                     </form>
@@ -217,13 +218,13 @@ export default function Index({ customers, filters }) {
                                 <h2>Edit {editing.name}</h2>
                                 <p>Turning consent off stops all automatic updates to this importer immediately.</p>
                             </div>
-                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setEditing(null)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setEditing(null)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
                             <CustomerFields data={editForm.data} setData={editForm.setData} errors={editForm.errors} />
                         </div>
                         <div className="modal-footer">
-                            <SecondaryButton onClick={() => setEditing(null)}>Cancel</SecondaryButton>
+                            <SecondaryButton onClick={() => setEditing(null)}>{tu("Cancel")}</SecondaryButton>
                             <PrimaryButton type="submit" icon={Check}>Save changes</PrimaryButton>
                         </div>
                     </form>
@@ -243,7 +244,7 @@ export default function Index({ customers, filters }) {
                                 <h2>Set a new PIN</h2>
                                 <p>Give it to {pinFor.name} securely. It signs them in with their phone number.</p>
                             </div>
-                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setPinFor(null)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setPinFor(null)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
                             <FormField label="New PIN (4-8 digits)" required>
@@ -251,7 +252,7 @@ export default function Index({ customers, filters }) {
                             </FormField>
                         </div>
                         <div className="modal-footer">
-                            <SecondaryButton onClick={() => setPinFor(null)}>Cancel</SecondaryButton>
+                            <SecondaryButton onClick={() => setPinFor(null)}>{tu("Cancel")}</SecondaryButton>
                             <PrimaryButton type="submit" disabled={pinValue.length < 4}>Save PIN</PrimaryButton>
                         </div>
                     </form>

@@ -42,27 +42,27 @@ export default function Index({ months, periods, totals, volume, revenue, genera
 
     return (
         <OwnerLayout>
-            <Head title="Reports" />
+            <Head title={tu("Reports")} />
             <PageHeading
-                eyebrow="Platform-wide"
-                title="Reports"
-                description="What moved, and what is owed. Volume per company per month, and subscription revenue."
+                eyebrow={tu("Platform-wide")}
+                title={tu("Reports")}
+                description={tu("What moved, and what is owed. Volume per company per month, and subscription revenue.")}
             />
 
             <section className="metric-grid owner-metric-grid">
-                <Metric icon={Building2} label="Companies" value={totals.companies} note={`${totals.active_companies} active`} />
-                <Metric icon={Users} label="Importers" value={totals.importers} note="Across all companies" />
-                <Metric icon={Package} label="Packages" value={totals.packages} note="All time, platform-wide" />
-                <Metric icon={Plane} label="Open shipments" value={totals.open_shipments} note={`of ${totals.shipments} total batches`} />
+                <Metric icon={Building2} label={tu("Companies")} value={totals.companies} note={`${totals.active_companies} active`} />
+                <Metric icon={Users} label={tu("Importers")} value={totals.importers} note="Across all companies" />
+                <Metric icon={Package} label={tu("Packages")} value={totals.packages} note="All time, platform-wide" />
+                <Metric icon={Plane} label={tu("Open shipments")} value={totals.open_shipments} note={`of ${totals.shipments} total batches`} />
             </section>
 
             <section className="panel">
                 <div className="panel-head border-head">
                     <div>
-                        <h2>Volume by company</h2>
-                        <p>Packages, shipments and new importers, month by month.</p>
+                        <h2>{tu("Volume by company")}</h2>
+                        <p>{tu("Packages, shipments and new importers, month by month.")}</p>
                     </div>
-                    <select value={span} onChange={applySpan} aria-label="How many months to show">
+                    <select value={span} onChange={applySpan} aria-label={tu("How many months to show")}>
                         {[3, 6, 12].map((option) => (
                             <option key={option} value={option}>Last {option} months</option>
                         ))}
@@ -72,11 +72,11 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                     <table className="data-table report-table">
                         <thead>
                             <tr>
-                                <th>Company</th>
+                                <th>{tu("Company")}</th>
                                 <th>Plan</th>
                                 {periods.map((period) => <th key={period} className="num">{period}</th>)}
-                                <th className="num">Total</th>
-                                <th className="num">All time</th>
+                                <th className="num">{tu("Total")}</th>
+                                <th className="num">{tu("All time")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -98,8 +98,8 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                     {!volume.length && (
                         <div className="empty-state">
                             <BarChart3 size={30} />
-                            <h3>No companies yet</h3>
-                            <p>Volume appears here once the first shipping company is created.</p>
+                            <h3>{tu("No companies yet")}</h3>
+                            <p>{tu("Volume appears here once the first shipping company is created.")}</p>
                         </div>
                     )}
                 </div>
@@ -108,18 +108,18 @@ export default function Index({ months, periods, totals, volume, revenue, genera
             <section className="panel">
                 <div className="panel-head border-head">
                     <div>
-                        <h2>Shipments by company</h2>
-                        <p>Batches created in the same period.</p>
+                        <h2>{tu("Shipments by company")}</h2>
+                        <p>{tu("Batches created in the same period.")}</p>
                     </div>
                 </div>
                 <div className="table-wrap">
                     <table className="data-table report-table">
                         <thead>
                             <tr>
-                                <th>Company</th>
+                                <th>{tu("Company")}</th>
                                 {periods.map((period) => <th key={period} className="num">{period}</th>)}
-                                <th className="num">Total</th>
-                                <th className="num">New importers</th>
+                                <th className="num">{tu("Total")}</th>
+                                <th className="num">{tu("New importers")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -136,7 +136,7 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                     {!volume.length && (
                         <div className="empty-state">
                             <Plane size={30} />
-                            <p>No shipment activity in this period.</p>
+                            <p>{tu("No shipment activity in this period.")}</p>
                         </div>
                     )}
                 </div>
@@ -145,27 +145,27 @@ export default function Index({ months, periods, totals, volume, revenue, genera
             <section className="panel">
                 <div className="panel-head border-head">
                     <div>
-                        <h2>Revenue and renewals</h2>
-                        <p>Ordered so the accounts needing a phone call are at the top.</p>
+                        <h2>{tu("Revenue and renewals")}</h2>
+                        <p>{tu("Ordered so the accounts needing a phone call are at the top.")}</p>
                     </div>
                     <span className="owner-global-badge"><TrendingUp size={15} />{money(revenue.contracted_monthly)} / month contracted</span>
                 </div>
 
                 <div className="billing-summary" style={{ padding: '14px 18px' }}>
                     <div className="panel">
-                        <span>Collected this month</span>
+                        <span>{tu("Collected this month")}</span>
                         <strong className="money">{money(revenue.collected_this_month)}</strong>
                     </div>
                     <div className="panel">
-                        <span>Collected all time</span>
+                        <span>{tu("Collected all time")}</span>
                         <strong className="money">{money(revenue.collected_total)}</strong>
                     </div>
                     <div className="panel">
-                        <span>Accounts overdue</span>
+                        <span>{tu("Accounts overdue")}</span>
                         <strong>{revenue.overdue_count}</strong>
                     </div>
                     <div className="panel">
-                        <span>Accounts with a subscription</span>
+                        <span>{tu("Accounts with a subscription")}</span>
                         <strong>{revenue.billed_count} of {totals.companies}</strong>
                     </div>
                 </div>
@@ -174,14 +174,14 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                     <table className="data-table report-table">
                         <thead>
                             <tr>
-                                <th>Company</th>
+                                <th>{tu("Company")}</th>
                                 <th>Plan</th>
-                                <th className="num">Amount</th>
-                                <th>Cycle</th>
-                                <th>Renews</th>
-                                <th>Billing state</th>
-                                <th className="num">Collected this month</th>
-                                <th className="num">Collected total</th>
+                                <th className="num">{tu("Amount")}</th>
+                                <th>{tu("Cycle")}</th>
+                                <th>{tu("Renews")}</th>
+                                <th>{tu("Billing state")}</th>
+                                <th className="num">{tu("Collected this month")}</th>
+                                <th className="num">{tu("Collected total")}</th>
                                 <th />
                             </tr>
                         </thead>
@@ -208,8 +208,8 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                     {!revenue.companies.length && (
                         <div className="empty-state">
                             <TrendingUp size={30} />
-                            <h3>No subscriptions set up yet</h3>
-                            <p>Open a company and choose Billing to set its plan amount and renewal date.</p>
+                            <h3>{tu("No subscriptions set up yet")}</h3>
+                            <p>{tu("Open a company and choose Billing to set its plan amount and renewal date.")}</p>
                         </div>
                     )}
                 </div>
@@ -221,3 +221,5 @@ export default function Index({ months, periods, totals, volume, revenue, genera
         </OwnerLayout>
     );
 }
+
+import { tu } from '@/Hooks/useI18n';

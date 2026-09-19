@@ -40,18 +40,18 @@ export default function Index({ companies, filters, totals }) {
 
     return (
         <OwnerLayout>
-            <Head title="Shipping companies" />
+            <Head title={tu("Shipping companies")} />
             <PageHeading
-                eyebrow="Tenant management"
-                title="Shipping companies"
-                description="Create, activate and manage every company using Spanhaul."
-                actions={<PrimaryButton icon={Plus} onClick={() => setOpen(true)}>Add company</PrimaryButton>}
+                eyebrow={tu("Tenant management")}
+                title={tu("Shipping companies")}
+                description={tu("Create, activate and manage every company using Spanhaul.")}
+                actions={<PrimaryButton icon={Plus} onClick={() => setOpen(true)}>{tu("Add company")}</PrimaryButton>}
             />
 
             <div className="panel list-panel">
                 <div className="list-tabs simple-tools">
                     <div>
-                        <h2>Company accounts</h2>
+                        <h2>{tu("Company accounts")}</h2>
                         <p>{totals.all} shipping companies · {totals.active} active · {totals.suspended} suspended</p>
                     </div>
                 </div>
@@ -62,20 +62,20 @@ export default function Index({ companies, filters, totals }) {
                         <input
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Search name, contact or email"
-                            aria-label="Search companies"
+                            placeholder={tu("Search name, contact or email")}
+                            aria-label={tu("Search companies")}
                         />
                     </div>
 
-                    <select value={filters.plan || ''} onChange={(event) => applyFilter('plan', event.target.value)} aria-label="Filter by plan">
-                        <option value="">All plans</option>
+                    <select value={filters.plan || ''} onChange={(event) => applyFilter('plan', event.target.value)} aria-label={tu("Filter by plan")}>
+                        <option value="">{tu("All plans")}</option>
                         {PLANS.map((plan) => <option key={plan} value={plan}>{plan[0].toUpperCase()}{plan.slice(1)}</option>)}
                     </select>
 
-                    <select value={filters.status || ''} onChange={(event) => applyFilter('status', event.target.value)} aria-label="Filter by status">
-                        <option value="">All statuses</option>
-                        <option value="active">Active</option>
-                        <option value="suspended">Suspended</option>
+                    <select value={filters.status || ''} onChange={(event) => applyFilter('status', event.target.value)} aria-label={tu("Filter by status")}>
+                        <option value="">{tu("All statuses")}</option>
+                        <option value="active">{tu("Active")}</option>
+                        <option value="suspended">{tu("Suspended")}</option>
                     </select>
 
                     {(filters.plan || filters.status || filters.search) && (
@@ -93,14 +93,14 @@ export default function Index({ companies, filters, totals }) {
                     <table className="data-table owner-companies-table">
                         <thead>
                             <tr>
-                                <th>Company</th>
-                                <th>Primary contact</th>
+                                <th>{tu("Company")}</th>
+                                <th>{tu("Primary contact")}</th>
                                 <th>Plan</th>
-                                <th>Monthly</th>
-                                <th>Staff</th>
-                                <th>Customers</th>
-                                <th>Packages</th>
-                                <th>Status</th>
+                                <th>{tu("Monthly")}</th>
+                                <th>{tu("Staff")}</th>
+                                <th>{tu("Customers")}</th>
+                                <th>{tu("Packages")}</th>
+                                <th>{tu("Status")}</th>
                                 <th />
                             </tr>
                         </thead>
@@ -135,7 +135,7 @@ export default function Index({ companies, filters, totals }) {
                                     <td>
                                         <button
                                             className="preview-account"
-                                            title="Edit company details"
+                                            title={tu("Edit company details")}
                                             onClick={(event) => {
                                                 event.stopPropagation();
                                                 router.visit(route('owner.companies.edit', company.id));
@@ -152,8 +152,8 @@ export default function Index({ companies, filters, totals }) {
                     {!companies.data.length && (
                         <div className="empty-state">
                             <Building2 size={30} />
-                            <h3>No companies match those filters</h3>
-                            <p>Clear the filters, or add the first shipping company.</p>
+                            <h3>{tu("No companies match those filters")}</h3>
+                            <p>{tu("Clear the filters, or add the first shipping company.")}</p>
                         </div>
                     )}
                 </div>
@@ -167,58 +167,58 @@ export default function Index({ companies, filters, totals }) {
                     <form className="modal owner-company-modal" onSubmit={submit}>
                         <div className="modal-head">
                             <div>
-                                <span className="eyebrow">New tenant account</span>
-                                <h2>Add shipping company</h2>
-                                <p>Create the company and its first administrator.</p>
+                                <span className="eyebrow">{tu("New tenant account")}</span>
+                                <h2>{tu("Add shipping company")}</h2>
+                                <p>{tu("Create the company and its first administrator.")}</p>
                             </div>
-                            <button type="button" className="icon-btn" aria-label="Close dialog" onClick={() => setOpen(false)}><X size={20} /></button>
+                            <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setOpen(false)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
-                            <div className="form-section-mini"><Building2 size={18} /><strong>Company information</strong></div>
+                            <div className="form-section-mini"><Building2 size={18} /><strong>{tu("Company information")}</strong></div>
                             <div className="form-grid">
-                                <FormField label="Company name" required error={form.errors.name} className="span-2">
+                                <FormField label={tu("Company name")} required error={form.errors.name} className="span-2">
                                     <input value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} />
                                 </FormField>
-                                <FormField label="Contact name" required>
+                                <FormField label={tu("Contact name")} required>
                                     <input value={form.data.contact_name} onChange={(event) => form.setData('contact_name', event.target.value)} />
                                 </FormField>
-                                <FormField label="Contact phone" required>
+                                <FormField label={tu("Contact phone")} required>
                                     <input value={form.data.contact_phone} onChange={(event) => form.setData('contact_phone', event.target.value)} placeholder="+233..." />
                                 </FormField>
-                                <FormField label="Contact email" required error={form.errors.contact_email} className="span-2">
+                                <FormField label={tu("Contact email")} required error={form.errors.contact_email} className="span-2">
                                     <input type="email" value={form.data.contact_email} onChange={(event) => form.setData('contact_email', event.target.value)} />
                                 </FormField>
-                                <FormField label="Plan">
+                                <FormField label={tu("Plan")}>
                                     <select value={form.data.plan} onChange={(event) => form.setData('plan', event.target.value)}>
                                         {PLANS.map((plan) => <option key={plan} value={plan}>{plan[0].toUpperCase()}{plan.slice(1)}</option>)}
                                     </select>
                                 </FormField>
-                                <FormField label="Staff limit">
+                                <FormField label={tu("Staff limit")}>
                                     <input type="number" min="1" value={form.data.staff_limit} onChange={(event) => form.setData('staff_limit', event.target.value)} />
                                 </FormField>
                             </div>
-                            <div className="form-section-mini second"><strong>First company administrator</strong></div>
+                            <div className="form-section-mini second"><strong>{tu("First company administrator")}</strong></div>
                             <div className="form-grid">
-                                <FormField label="Administrator name" required>
+                                <FormField label={tu("Administrator name")} required>
                                     <input value={form.data.admin_name} onChange={(event) => form.setData('admin_name', event.target.value)} />
                                 </FormField>
-                                <FormField label="Administrator email" required error={form.errors.admin_email}>
+                                <FormField label={tu("Administrator email")} required error={form.errors.admin_email}>
                                     <input type="email" value={form.data.admin_email} onChange={(event) => form.setData('admin_email', event.target.value)} />
                                 </FormField>
-                                <FormField label="Temporary password" required error={form.errors.admin_password} className="span-2">
+                                <FormField label={tu("Temporary password")} required error={form.errors.admin_password} className="span-2">
                                     <PasswordInput
                                         minLength={12}
                                         value={form.data.admin_password}
                                         onChange={(event) => form.setData('admin_password', event.target.value)}
                                         autoComplete="new-password"
-                                        placeholder="At least 12 characters"
+                                        placeholder={tu("At least 12 characters")}
                                     />
                                 </FormField>
                             </div>
                         </div>
                         <div className="modal-footer">
-                            <SecondaryButton onClick={() => setOpen(false)}>Cancel</SecondaryButton>
-                            <PrimaryButton type="submit" icon={Check}>Create company</PrimaryButton>
+                            <SecondaryButton onClick={() => setOpen(false)}>{tu("Cancel")}</SecondaryButton>
+                            <PrimaryButton type="submit" icon={Check}>{tu("Create company")}</PrimaryButton>
                         </div>
                     </form>
                 </div>
@@ -226,3 +226,5 @@ export default function Index({ companies, filters, totals }) {
         </OwnerLayout>
     );
 }
+
+import { tu } from '@/Hooks/useI18n';

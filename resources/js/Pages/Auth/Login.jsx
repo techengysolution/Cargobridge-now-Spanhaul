@@ -15,30 +15,28 @@ export default function Login({ status, canResetPassword }) {
 
     const copy = ownerPortal ? {
         title: tu("Owner login"),
-        kicker: 'SPANHAUL CONTROL',
+        kicker: tu('SPANHAUL CONTROL'),
         headline: <>{tu("Every company.")}<br />{tu("One clear view.")}</>,
         summary: tu('A secure control room for tenant oversight, staff support, billing, reports and platform-wide integrations.'),
-        eyebrow: 'SECURE OWNER ACCESS',
+        eyebrow: tu('SECURE OWNER ACCESS'),
         intro: tu("Sign in to manage the Spanhaul platform."),
-        proofOne: 'Owner-only controls',
-        proofOneNote: 'Protected platform access',
-        proofTwo: 'All-company visibility',
-        proofTwoNote: 'Auditable support tools',
+        proofOne: tu('Owner-only controls'),
+        proofOneNote: tu('Protected platform access'),
+        proofTwo: tu('All-company visibility'),
+        proofTwoNote: tu('Auditable support tools'),
     } : {
         title: tu("Staff login"),
-        kicker: 'CHINA–GHANA OPERATIONS',
+        kicker: tu('CHINA–GHANA OPERATIONS'),
         headline: <>{tu("Every package.")}<br />{tu("Clearly accounted for.")}</>,
         summary: tu('One secure workspace for warehouse receiving, shipment visibility and automatic customer communication.'),
-        eyebrow: 'SECURE STAFF ACCESS',
+        eyebrow: tu('SECURE STAFF ACCESS'),
         intro: tu("Sign in to manage your shipping operations."),
-        proofOne: 'Company-isolated data',
-        proofOneNote: 'Role-based staff access',
-        proofTwo: 'Complete visibility',
-        proofTwoNote: 'Immutable shipment history',
+        proofOne: tu('Company-isolated data'),
+        proofOneNote: tu('Role-based staff access'),
+        proofTwo: tu('Complete visibility'),
+        proofTwoNote: tu('Immutable shipment history'),
     };
 
-    // A native full-page POST keeps the authentication request on the exact
-    // portal host, even when owner and staff routes share the same path.
     return (
         <main className={`login-page ${ownerPortal ? 'owner-login-page' : ''}`}>
             <Head title={copy.title} />
@@ -108,16 +106,16 @@ export default function Login({ status, canResetPassword }) {
                                     checked={data.remember}
                                     onChange={event => setData('remember', event.target.checked)}
                                 />
-                                Remember this device
+                                {tu("Remember this device")}
                             </label>
                             {canResetPassword && <Link href={route('password.request')}>{tu("Forgot password?")}</Link>}
                         </div>
                         <button type="submit" className="login-submit">
-                            Sign in to Spanhaul <ArrowRight size={17} />
+                            {tu("Sign in to Spanhaul")} <ArrowRight size={17} />
                         </button>
                     </form>
                     <div className="login-public-link">
-                        Looking for your package? <Link href={route('tracking.home')}>{tu("Open customer tracking")}</Link>
+                        {tu("Looking for your package?")} <Link href={route('tracking.home')}>{tu("Open customer tracking")}</Link>
                     </div>
                 </div>
             </section>

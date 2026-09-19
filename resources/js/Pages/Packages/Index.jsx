@@ -137,8 +137,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                         <option value="air">{tu("Air only")}</option>
                         <option value="sea">{tu("Sea only")}</option>
                     </select>
-                    <label className="filter-date">Registered from
-                        <input type="date" value={filters.from || ''}
+                    <label className="filter-date">{tu("Registered from")}<input type="date" value={filters.from || ''}
                             onChange={event => router.get(route('packages.index'), { ...filters, from: event.target.value || undefined, page: undefined }, { preserveState: true })} />
                     </label>
                     <label className="filter-date">to
@@ -146,9 +145,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                             onChange={event => router.get(route('packages.index'), { ...filters, to: event.target.value || undefined, page: undefined }, { preserveState: true })} />
                     </label>
                     {(filters.status || filters.method || filters.from || filters.to) && (
-                        <button type="button" className="filter-chip" onClick={() => router.get(route('packages.index'), { search: filters.search || undefined })}>
-                            Clear filters
-                        </button>
+                        <button type="button" className="filter-chip" onClick={() => router.get(route('packages.index'), { search: filters.search || undefined })}>{tu("Clear filters")}</button>
                     )}
                 </form>
 
@@ -328,7 +325,7 @@ function DetailsModal({ pkg, onClose }) {
                                 <option value="prohibited_hold">{tu("Prohibited / hold")}</option>
                             </select>
                         </FormField>
-                        <FormField label={tu("Storage location")} error={form.errors.warehouse_location} className="span-2"><input value={form.data.warehouse_location} onChange={e => form.setData('warehouse_location', e.target.value)} placeholder="e.g. A-04" /></FormField>
+                        <FormField label={tu("Storage location")} error={form.errors.warehouse_location} className="span-2"><input value={form.data.warehouse_location} onChange={e => form.setData('warehouse_location', e.target.value)} placeholder={tu("e.g. A-04")} /></FormField>
                         <FormField label={tu("Internal note")} className="span-2"><textarea value={form.data.internal_notes} onChange={e => form.setData('internal_notes', e.target.value)} /></FormField>
                     </div>
                 </div>

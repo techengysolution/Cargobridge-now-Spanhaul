@@ -28,17 +28,17 @@ export default function Index({ staff, filters, totals }) {
 
     return (
         <OwnerLayout>
-            <Head title="All staff" />
+            <Head title={tu("All staff")} />
             <PageHeading
-                eyebrow="Platform-wide"
-                title="All staff"
-                description="Every staff account across every shipping company."
+                eyebrow={tu("Platform-wide")}
+                title={tu("All staff")}
+                description={tu("Every staff account across every shipping company.")}
             />
 
             <div className="panel list-panel">
                 <div className="list-tabs simple-tools">
                     <div>
-                        <h2>Staff accounts</h2>
+                        <h2>{tu("Staff accounts")}</h2>
                         <p>{totals.all} accounts · {totals.active} active · {totals.disabled} disabled</p>
                     </div>
                 </div>
@@ -52,20 +52,20 @@ export default function Index({ staff, filters, totals }) {
                         <input
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Search name, email or phone"
-                            aria-label="Search staff"
+                            placeholder={tu("Search name, email or phone")}
+                            aria-label={tu("Search staff")}
                         />
                     </div>
 
-                    <select value={filters.role || ''} onChange={(event) => applyFilter('role', event.target.value)} aria-label="Filter by interface">
-                        <option value="">All interfaces</option>
+                    <select value={filters.role || ''} onChange={(event) => applyFilter('role', event.target.value)} aria-label={tu("Filter by interface")}>
+                        <option value="">{tu("All interfaces")}</option>
                         {ROLES.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
                     </select>
 
-                    <select value={filters.status || ''} onChange={(event) => applyFilter('status', event.target.value)} aria-label="Filter by status">
-                        <option value="">All statuses</option>
-                        <option value="active">Active</option>
-                        <option value="disabled">Disabled</option>
+                    <select value={filters.status || ''} onChange={(event) => applyFilter('status', event.target.value)} aria-label={tu("Filter by status")}>
+                        <option value="">{tu("All statuses")}</option>
+                        <option value="active">{tu("Active")}</option>
+                        <option value="disabled">{tu("Disabled")}</option>
                     </select>
 
                     {(filters.search || filters.role || filters.status) && (
@@ -83,11 +83,11 @@ export default function Index({ staff, filters, totals }) {
                     <table className="data-table">
                         <thead>
                             <tr>
-                                <th>Person</th>
-                                <th>Company</th>
-                                <th>Interface</th>
-                                <th>Last signed in</th>
-                                <th>Status</th>
+                                <th>{tu("Person")}</th>
+                                <th>{tu("Company")}</th>
+                                <th>{tu("Interface")}</th>
+                                <th>{tu("Last signed in")}</th>
+                                <th>{tu("Status")}</th>
                                 <th />
                             </tr>
                         </thead>
@@ -122,8 +122,8 @@ export default function Index({ staff, filters, totals }) {
                     {!staff.data.length && (
                         <div className="empty-state">
                             <Users size={30} />
-                            <h3>No staff match those filters</h3>
-                            <p>Clear the filters to see every account again.</p>
+                            <h3>{tu("No staff match those filters")}</h3>
+                            <p>{tu("Clear the filters to see every account again.")}</p>
                         </div>
                     )}
                 </div>
@@ -133,3 +133,5 @@ export default function Index({ staff, filters, totals }) {
         </OwnerLayout>
     );
 }
+
+import { tu } from '@/Hooks/useI18n';

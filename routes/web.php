@@ -86,6 +86,7 @@ Route::domain($customerDomain)->group(function () {
     Route::get('/health', SystemHealthController::class)->name('tracking.health');
     Route::get('/', [TrackingController::class, 'show'])->name('tracking.home');
     Route::get('/track/{token?}', [TrackingController::class, 'show'])->name('tracking.show');
+    Route::get('/guide', fn () => Inertia::render('Tracking/Guide'))->name('tracking.guide');
 
     // Public marketing page. Kept on the customer host so it inherits the
     // same SSL + public_html as the tracking site; move it to the apex
@@ -282,6 +283,7 @@ Route::domain($staffDomain)->group(function () {
             Route::get('/shipments', [ShipmentBatchController::class, 'index'])->name('batches.index');
             Route::post('/shipments/{shipmentBatch}/advance', [ShipmentBatchController::class, 'advance'])->name('batches.advance');
             Route::post('/shipments/{shipmentBatch}/set-status', [ShipmentBatchController::class, 'setStatus'])->name('batches.setStatus');
+            Route::get('/guide', fn () => Inertia::render('Staff/Guide'))->name('staff.guide');
         });
     });
 });

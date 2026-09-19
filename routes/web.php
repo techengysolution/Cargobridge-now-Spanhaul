@@ -261,6 +261,8 @@ Route::domain($staffDomain)->group(function () {
 
                 Route::get('/receive', [WarehouseReceiveController::class, 'index'])->name('receive.index');
                 Route::post('/receive/unidentified', [WarehouseReceiveController::class, 'unidentified'])->name('receive.unidentified');
+                // AI preview must stay above /receive/{package} or "ai-parse" is read as an id.
+                Route::post('/receive/ai-parse', [WarehouseReceiveController::class, 'aiParse'])->name('receive.ai-parse');
                 // Must stay above /receive/{package} or "bulk" is read as an id.
                 Route::post('/receive/bulk', [WarehouseReceiveController::class, 'bulk'])->name('receive.bulk');
                 Route::post('/receive/{package}', [WarehouseReceiveController::class, 'receive'])->name('receive.store');

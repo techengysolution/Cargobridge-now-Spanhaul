@@ -3,6 +3,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowRight,
+    Bot,
     Check,
     CheckCircle2,
     ClipboardList,
@@ -10,6 +11,7 @@ import {
     ScanLine,
     Search,
     ShieldCheck,
+    Sparkles,
     Warehouse,
 } from 'lucide-react';
 import { Avatar, MethodBadge, PageHeading, PrimaryButton, StatusBadge } from '@/Components/ProductUI';
@@ -33,6 +35,9 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
     const { bulk_result: bulkResult } = usePage().props;
     const [query, setQuery] = useState(tracking || '');
     const [bulkOpen, setBulkOpen] = useState(Boolean(bulkResult) || !searched);
+    const [aiPreview, setAiPreview] = useState(null);
+    const [aiLoading, setAiLoading] = useState(false);
+    const [aiError, setAiError] = useState(null);
 
     const matchedForm = useForm({
         warehouse_id: warehouses[0]?.id || '',
@@ -62,6 +67,46 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
     const receive = event => { event.preventDefault(); matchedForm.post(route('receive.store', matchedPackage.id)); };
     const saveUnknown = event => { event.preventDefault(); unknownForm.post(route('receive.unidentified')); };
     const submitBulk = event => { event.preventDefault(); bulkForm.post(route('receive.bulk'), { onSuccess: () => setBulkOpen(false) }); };
+
+    const aiParse = async () => {
+        if (!bulkForm.data.tracking_numbers.trim()) {
+            setAiError(tu("Paste a packing list first"));
+            return;
+        }
+        setAiLoading(true);
+        setAiError(null);
+        try {
+            const response = await fetch(route('receive.ai-parse'), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({
+                    tracking_numbers: bulkForm.data.tracking_numbers,
+                    warehouse_id: bulkForm.data.warehouse_id,
+                }),
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.message || 'Parse failed');
+            }
+            setAiPreview(data);
+        } catch (err) {
+            setAiError(err.message || tu("AI parse failed"));
+        } finally {
+            setAiLoading(false);
+        }
+    };
+
+    const applyAiResults = () => {
+        if (!aiPreview?.rows?.length) return;
+        // Convert AI rows back to textarea format: tracking + mark per line
+        const text = aiPreview.rows.map(r => r.mark ? `${r.tracking}\t${r.mark}` : r.tracking).join('\n');
+        bulkForm.setData('tracking_numbers', text);
+        setAiPreview(null);
+    };
 
     return (
         <OperationsLayout>
@@ -107,9 +152,64 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                                 rows={8}
                                 value={bulkForm.data.tracking_numbers}
                                 onChange={event => bulkForm.setData('tracking_numbers', event.target.value)}
-                                placeholder={'Paste one tracking number per line,\nor copy two spreadsheet columns:\n\nYT893472501CN\tC-0042\nCN000000000893472502\tC-0007'}
+                                placeholder={'Paste one tracking number per line,\nor copy two spreadsheet columns:\n\nYT893472501CN\tC-0042\nCN000000000893472502\tC-0007\n\nOr paste messy: 单号: YT893472501CN C-0042, 你的快递 YT... 已到'}
                             />
                         </FormField>
+
+                        {/* AI Parse Prototype */}
+                        <div className="ai-parse-section">
+                            <div className="ai-parse-head">
+                                <span className="ai-badge"><Sparkles size={14} /> {tu("AI Packing List Parser")} <small style={{marginLeft:6, opacity:0.7}}>{tu("Prototype")}</small></span>
+                                <p className="ai-parse-hint">{tu("Paste anything — Excel, photo OCR text, WeChat, Chinese supplier list. AI extracts tracking + mark + suggests customer.")}</p>
+                            </div>
+                            <div className="ai-parse-actions">
+                                <button type="button" className="btn btn-secondary btn-ai" onClick={aiParse} disabled={aiLoading || !bulkForm.data.tracking_numbers.trim()}>
+                                    <Bot size={16} /> {aiLoading ? tu("AI parsing…") : tu("AI Parse & Preview")}
+                                </button>
+                                {aiPreview && (
+                                    <button type="button" className="btn btn-primary btn-sm" onClick={applyAiResults}>
+                                        <Check size={14} /> {tu("Apply cleaned list")}
+                                    </button>
+                                )}
+                            </div>
+                            {aiError && <div className="ai-error"><AlertTriangle size={14} /> {aiError}</div>}
+                            {aiPreview && (
+                                <div className="ai-preview">
+                                    <div className="ai-summary">
+                                        <span><strong>{aiPreview.summary.total}</strong> {tu("rows found")}</span>
+                                        <span className="ai-tag high">{aiPreview.summary.high_confidence} {tu("high confidence")}</span>
+                                        <span className="ai-tag customer">{aiPreview.summary.with_customer} {tu("with customer match")}</span>
+                                        <span className="ai-tag valid">{aiPreview.summary.valid_tracking} {tu("valid tracking")}</span>
+                                        {aiPreview.summary.already_exists > 0 && <span className="ai-tag exists">{aiPreview.summary.already_exists} {tu("already exists")}</span>}
+                                    </div>
+                                    <div className="ai-table-wrap">
+                                        <table className="ai-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>{tu("Tracking")}</th>
+                                                    <th>{tu("Mark")}</th>
+                                                    <th>{tu("Suggested customer")}</th>
+                                                    <th>{tu("Confidence")}</th>
+                                                    <th>{tu("Status")}</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {aiPreview.rows.map((row, idx) => (
+                                                    <tr key={idx} className={row.already_exists ? 'row-exists' : row.confidence}>
+                                                        <td><code>{row.tracking}</code> {!row.is_valid_tracking && <span className="ai-warn">⚠</span>}</td>
+                                                        <td>{row.mark || '—'}</td>
+                                                        <td>{row.suggested_customer ? <><strong>{row.suggested_customer.name}</strong><br/><small>{row.suggested_customer.code}</small></> : <span style={{opacity:0.5}}>—</span>}</td>
+                                                        <td><span className={`confidence-badge ${row.confidence}`}>{row.confidence}</span></td>
+                                                        <td>{row.already_exists ? <span className="status-badge status-exists">{row.existing_status || tu("Exists")}</span> : <span className="status-badge status-new">{tu("New")}</span>}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <p className="ai-footnote"><ShieldCheck size={12} /> {tu("AI is heuristic for now (no external API). When AI_ENABLED=true, it will use Vision LLM for photos/PDFs. All results are editable before receiving.")}</p>
+                                </div>
+                            )}
+                        </div>
 
                         <div className="bulk-actions">
                             <span className="bulk-count">

@@ -8,6 +8,8 @@ use App\Models\Package;
 use App\Models\Warehouse;
 use App\Services\CustomerNotificationService;
 use App\Services\PackageWorkflowService;
+use App\Services\PackingListAiParser;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -251,6 +253,48 @@ class WarehouseReceiveController extends Controller
             || strcasecmp((string) $customer->customer_code, $mark) === 0
             || strcasecmp((string) $customer->name, $mark) === 0
         );
+    }
+
+    /**
+     * AI-powered packing list preview — prototype.
+     * Accepts messy text (photos OCR, WeChat, Excel) and returns structured rows
+     * with suggested customer matches, confidence, and validation.
+     * No external API yet — pure heuristics, ready for LLM behind AI_ENABLED flag.
+     */
+    public function aiParse(Request $request, PackingListAiParser $parser): JsonResponse
+    {
+        $data = $request->validate([
+            'tracking_numbers' => ['required', 'string', 'max:30000'],
+            'warehouse_id' => ['nullable', 'integer'],
+        ]);
+
+        $company = $request->user()->company;
+        $customers = \App\Models\Customer::where('company_id', $company->id)->where('is_active', true)->get();
+
+        $rows = $parser->parse($data['tracking_numbers'], $customers, $company);
+
+        // Check which already exist
+        $existing = \App\Models\Package::where('company_id', $company->id)
+            ->whereIn('courier_tracking_number', $rows->pluck('tracking'))
+            ->pluck('current_status', 'courier_tracking_number');
+
+        $enriched = $rows->map(function ($row) use ($existing) {
+            $row['already_exists'] = $existing->has($row['tracking']);
+            $row['existing_status'] = $existing->get($row['tracking']);
+            return $row;
+        });
+
+        return response()->json([
+            'rows' => $enriched,
+            'summary' => [
+                'total' => $enriched->count(),
+                'high_confidence' => $enriched->where('confidence', 'high')->count(),
+                'with_customer' => $enriched->whereNotNull('suggested_customer')->count(),
+                'valid_tracking' => $enriched->where('is_valid_tracking', true)->count(),
+                'already_exists' => $enriched->where('already_exists', true)->count(),
+            ],
+            'ai_enabled' => (bool) config('ai.enabled', false),
+        ]);
     }
 
     public function unidentified(Request $request, PackageWorkflowService $workflow): RedirectResponse

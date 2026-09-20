@@ -17,15 +17,24 @@ log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
 cd "$APP" || { log "app dir missing"; exit 1; }
 
 # FIX: Ensure .env has correct staff domain BEFORE any health checks
-# If freight subdomain exists, set PORTAL_STAFF_DOMAIN to freight
+# If freight subdomain exists, set PORTAL_STAFF_DOMAIN to freight (handles quoted and unquoted)
 if [ -d "$HOME/domains/freight.techengysolutions.com/public_html" ]; then
-    if grep -q "PORTAL_STAFF_DOMAIN=staff.techengysolutions.com" "$APP/.env" 2>/dev/null; then
+    if grep -q "PORTAL_STAFF_DOMAIN=.*staff.techengysolutions.com" "$APP/.env" 2>/dev/null; then
         log "updating .env PORTAL_STAFF_DOMAIN staff -> freight"
-        sed -i 's/PORTAL_STAFF_DOMAIN=staff.techengysolutions.com/PORTAL_STAFF_DOMAIN=freight.techengysolutions.com/' "$APP/.env"
+        # Replace with or without quotes
+        sed -i -E 's/PORTAL_STAFF_DOMAIN=.*staff\.techengysolutions\.com.*/PORTAL_STAFF_DOMAIN=freight.techengysolutions.com/' "$APP/.env"
+        sed -i -E 's/PORTAL_STAFF_DOMAIN="staff\.techengysolutions\.com"/PORTAL_STAFF_DOMAIN=freight.techengysolutions.com/' "$APP/.env"
         if ! grep -q "STAFF_LEGACY_DOMAIN" "$APP/.env"; then
             echo "PORTAL_STAFF_LEGACY_DOMAIN=staff.techengysolutions.com" >> "$APP/.env"
         fi
         "$PHP" artisan config:cache >>"$LOG" 2>&1
+        log ".env updated to freight"
+    fi
+    # Clear known-bad flag for b1248d1 so it can be retried (was marked bad due to 404)
+    if [ -f "$HOME/deploy/.last-bad-commit" ]; then
+        BAD=$(cat "$HOME/deploy/.last-bad-commit" 2>/dev/null)
+        log "clearing known-bad $BAD to retry freight fix"
+        rm -f "$HOME/deploy/.last-bad-commit"
     fi
 fi
 

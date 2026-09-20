@@ -14,7 +14,7 @@ class EtaPredictionService
 {
     private const TRANSIT_DAYS = [
         'air' => ['min' => 5, 'max' => 9, 'avg' => 7],
-        'sea' => ['min' => 32, 'max' => 42, 'avg' => 37],
+        'sea' => ['min' => 45, 'max' => 50, 'avg' => 47],
     ];
 
     public function getHistoricalStats(?Company $company = null, ?string $method = null, int $limit = 100): ?array

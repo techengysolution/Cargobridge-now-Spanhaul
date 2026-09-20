@@ -366,20 +366,21 @@ export default function TrackingLabelScanner({ onDetected }) {
                                                 {error}
                                                 {errorType==='blocked' && (
                                                     <div style={{marginTop:10, padding:10, background:'#fff', border:'1px solid #e2e8f0', borderRadius:8}}>
-                                                        <strong style={{fontSize:11, display:'flex', alignItems:'center', gap:6}}><Settings size={12} /> {tu('Where is it on your screen?')}</strong>
+                                                        <strong style={{fontSize:11, display:'flex', alignItems:'center', gap:6}}><Settings size={12} /> {tu('Your screen shows only Notifications — Camera not listed yet')}</strong>
                                                         <div style={{marginTop:8, fontSize:11, lineHeight:1.6}}>
+                                                            <div style={{background:'#fff7ed', border:'1px solid #fed7aa', borderRadius:6, padding:'8px 10px', marginBottom:8}}>
+                                                                <strong style={{fontSize:11, color:'#9a3412'}}>{tu('Fix in 10 seconds:')}</strong><br/>
+                                                                {tu('1. Tap "Reset permissions" at bottom of that screen (your screenshot shows it in blue).')}<br/>
+                                                                {tu('2. Go back, tap Scan label again.')}<br/>
+                                                                {tu('3. Phone will now pop up "Allow camera?" → Tap Allow.')}<br/>
+                                                                {tu('If still blocked: Tap tune icon (two sliders) left of address → Permissions → Camera → Allow → Retry.')}
+                                                            </div>
                                                             <div style={{display:'flex', gap:8, alignItems:'flex-start'}}>
                                                                 <span style={{background:'#eef2ff', border:'1px solid #c7d2fe', borderRadius:6, padding:'4px 8px', fontSize:10, fontFamily:'monospace'}}>⊣⊢</span>
-                                                                <span>{tu('Top of Chrome, left side of address bar — your screenshot shows it next to "ff.techengysolutions.com". It looks like two sliders, not a lock anymore.')}</span>
+                                                                <span>{tu('Your screenshot tune icon is top left next to "ff.techengysolutions.com". New Chrome shows tune icon, not lock.')}</span>
                                                             </div>
-                                                            <ol style={{margin:'8px 0 0 18px', padding:0}}>
-                                                                <li>{tu('Tap that icon')}</li>
-                                                                <li>{tu('Tap Permissions')}</li>
-                                                                <li>{tu('Tap Camera → Allow')}</li>
-                                                                <li>{tu('Tap Retry camera below')}</li>
-                                                            </ol>
                                                             <div style={{marginTop:8, fontSize:10, color:'#6b7a8e'}}>
-                                                                {tu('If you don\'t see it: Chrome menu (3 dots top right) → Settings → Site settings → Camera → Allow for this site.')}
+                                                                {tu('Easiest: Use Upload button — it scans barcode from photo without camera permission at all.')}
                                                             </div>
                                                         </div>
                                                     </div>

@@ -3,12 +3,6 @@ import { useRef, useState, useEffect } from 'react';
 import { tu } from '@/Hooks/useI18n';
 import { BrowserMultiFormatReader } from '@zxing/library';
 
-/**
- * TrackingLabelScanner — phone-native first, ZXing JS fallback, AI last
- * - Upload IS scanner: BarcodeDetector (native, fast) + ZXing (JS) + AI fallback
- * - Single button, no permission needed (file input capture=environment)
- * - Returns {tracking, photo, method} to parent so photo can be saved as reference
- */
 export default function TrackingLabelScanner({ onDetected }) {
     const [open, setOpen] = useState(false);
     const [photo, setPhoto] = useState(null);
@@ -75,9 +69,7 @@ export default function TrackingLabelScanner({ onDetected }) {
                     }
                 }
             }
-        } catch (e) {
-            console.log('Native detector failed', e);
-        }
+        } catch {}
         return null;
     };
 
@@ -93,9 +85,7 @@ export default function TrackingLabelScanner({ onDetected }) {
                     return { tracking: cleaned, method: 'zxing-' + result.getBarcodeFormat().toString() };
                 }
             }
-        } catch (e) {
-            console.log('ZXing not found', e?.message);
-        }
+        } catch {}
         return null;
     };
 
@@ -165,14 +155,9 @@ export default function TrackingLabelScanner({ onDetected }) {
                 }
 
                 setScanMethod('none');
-                setError(
-                    tu('No barcode found with phone scanner.') + ' ' +
-                    tu('Tips: Hold phone closer, make sure barcode fills screen, good light, no shadow, clean lens.') + ' ' +
-                    tu('Try again or tap "Try AI OCR" — AI reads numbers even without barcode.')
-                );
+                setError(tu('No barcode found.') + ' ' + tu('Move closer, good light, fill screen with barcode.'));
                 setLoading(false);
-            } catch (err) {
-                console.error(err);
+            } catch {
                 setPhoto(dataUrl);
                 setLoading(false);
                 setError(tu('Scan failed. Try again with clearer photo.'));
@@ -202,10 +187,10 @@ export default function TrackingLabelScanner({ onDetected }) {
             if (response.ok && data.tracking && data.tracking !== 'NO TRACKING' && data.tracking !== 'NOTRACKING') {
                 setDetected(data.tracking);
             } else {
-                setError(data.error || tu('AI OCR could not find tracking. Type manually.'));
+                setError(data.error || tu('Could not read tracking. Type manually.'));
             }
         } catch (e) {
-            setError(e.message || tu('AI OCR failed'));
+            setError(e.message || tu('AI scan failed'));
         } finally {
             setLoading(false);
             setUsingAI(false);
@@ -214,7 +199,6 @@ export default function TrackingLabelScanner({ onDetected }) {
 
     const apply = () => {
         if (detected && onDetected) {
-            // Return object with photo for saving as reference + WhatsApp media
             onDetected({ tracking: detected, photo: photo, method: scanMethod });
         }
         close();
@@ -222,13 +206,10 @@ export default function TrackingLabelScanner({ onDetected }) {
 
     return (
         <>
-            <div style={{display:'flex', gap:8, flexWrap:'wrap', alignItems:'center'}}>
+            <div style={{display:'flex', gap:8, alignItems:'center'}}>
                 <button type="button" className="btn btn-primary btn-sm" onClick={openScanner} style={{display:'inline-flex', alignItems:'center', gap:6}}>
                     <ScanLine size={14} /> {tu('Scan label')} <Camera size={12} />
                 </button>
-                <span style={{fontSize:10, color: barcodeSupported ? '#0a8f63' : '#b45309'}}>
-                    {barcodeSupported ? '✓ ' + tu('Phone scanner + ZXing — fast, no AI needed') : '⚠ ' + tu('Using ZXing + AI fallback')}
-                </span>
                 <input ref={fileRef} type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleFile} />
             </div>
 
@@ -236,7 +217,7 @@ export default function TrackingLabelScanner({ onDetected }) {
                 <div className="mark-camera-overlay">
                     <div className="mark-camera-modal">
                         <div className="mark-camera-head">
-                            <strong><ScanLine size={16} /> {tu('Scan courier label')} — {tu('Phone scanner')}</strong>
+                            <strong><ScanLine size={16} /> {tu('Scan courier label')}</strong>
                             <button onClick={close}><X size={16} /></button>
                         </div>
 
@@ -248,15 +229,15 @@ export default function TrackingLabelScanner({ onDetected }) {
                                 </div>
                             )}
 
-                            {loading && <div style={{marginTop:10, fontSize:12, color:'#55657d'}}>{usingAI ? tu('AI reading…') : tu('Scanning barcode — trying native + ZXing…')}</div>}
-                            {scanMethod && detected && <div style={{marginTop:8, fontSize:10, color:'#0a8f63', fontWeight:600}}>✓ {tu('Found via')} {scanMethod}: {detected}</div>}
+                            {loading && <div style={{marginTop:10, fontSize:12, color:'#55657d'}}>{usingAI ? tu('Reading…') : tu('Scanning…')}</div>}
+                            {detected && <div style={{marginTop:8, fontSize:12, color:'#0a8f63', fontWeight:600}}>✓ {detected}</div>}
                             {error && <div className="ai-error-clean" style={{marginTop:10, fontSize:12, whiteSpace:'pre-wrap'}}><AlertTriangle size={14} /> {error}</div>}
 
                             <div className="mark-detected" style={{marginTop:12}}>
-                                <label>{tu('Detected tracking (edit if needed)')}</label>
-                                <input value={detected} onChange={e => setDetected(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''))} placeholder="773429255526095" style={{width:'100%', height:42, padding:'0 12px', border:'1px solid #d9e0e8', borderRadius:8, marginTop:6, fontFamily:'monospace', fontSize:14, fontWeight:700}} />
-                                <small style={{fontSize:10, color:'#0a8f63', marginTop:6, display:'block', fontWeight:600}}>
-                                    ✓ {tu('Phone native + ZXing JS — no AI, instant, offline. Tries 4 ways before AI. Photo will be saved as reference.')}
+                                <label>{tu('Tracking number')}</label>
+                                <input value={detected} onChange={e => setDetected(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''))} placeholder="e.g. 773429255526095" style={{width:'100%', height:42, padding:'0 12px', border:'1px solid #d9e0e8', borderRadius:8, marginTop:6, fontFamily:'monospace', fontSize:14, fontWeight:700}} />
+                                <small style={{fontSize:11, color:'#6b7a8e', marginTop:6, display:'block'}}>
+                                    {tu('Photo will be saved with package as reference.')}
                                 </small>
                             </div>
 
@@ -267,7 +248,7 @@ export default function TrackingLabelScanner({ onDetected }) {
 
                             {!detected && (
                                 <button type="button" className="btn btn-secondary btn-sm" onClick={tryAiOcr} disabled={loading || !photo} style={{width:'100%', marginTop:8, display:'flex', alignItems:'center', justifyContent:'center', gap:6}}>
-                                    <Zap size={12} /> {tu('No barcode? Try AI OCR (reads numbers without barcode)')}
+                                    <Zap size={12} /> {tu('Try AI scan')}
                                 </button>
                             )}
 

@@ -63,9 +63,7 @@ export default function Index({ entries, filters, actions, companies }) {
                     </select>
 
                     {(filters.action || filters.company) && (
-                        <button type="button" className="filter-chip" onClick={() => router.get(route('owner.activity.index'))}>
-                            Clear filters
-                        </button>
+                        <button type="button" className="filter-chip" onClick={() => router.get(route('owner.activity.index'))}>{tu("Clear filters")}</button>
                     )}
                 </div>
 

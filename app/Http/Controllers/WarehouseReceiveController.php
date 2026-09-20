@@ -300,21 +300,22 @@ class WarehouseReceiveController extends Controller
 
     /**
      * AI Mark OCR — uses Gemini Vision to read shipping mark from carton photo.
+     * Tries fallback models if primary retired.
      */
     public function markOcr(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'image' => ['required', 'string', 'max:5000000'], // base64
+            'image' => ['required', 'string', 'max:5000000'],
         ]);
 
         if (! config('ai.enabled') || ! config('ai.api_key')) {
-            return response()->json(['error' => 'AI not enabled'], 400);
+            return response()->json(['error' => 'AI not enabled', 'ai_enabled' => false], 400);
         }
 
         $apiKey = config('ai.api_key');
-        $model = config('ai.model', 'gemini-2.0-flash');
+        $primary = config('ai.model', 'gemini-3.5-flash');
+        $models = array_values(array_unique(array_merge([$primary], ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-flash-latest'])));
 
-        // Extract base64 data (remove data:image/jpeg;base64, prefix if present)
         $base64 = $data['image'];
         if (str_contains($base64, ',')) {
             $base64 = explode(',', $base64, 2)[1];
@@ -322,34 +323,50 @@ class WarehouseReceiveController extends Controller
 
         $prompt = "You are a warehouse OCR assistant. Read the shipping mark on this carton. Shipping mark is importer code like C-0042, C-0007, DCL(AMA-ACCRA-021), AMA-001, DCL-123. Return ONLY the mark, no explanation. If multiple, return the most prominent one. If no mark visible, return 'NO MARK'.";
 
-        $response = \Illuminate\Support\Facades\Http::timeout(20)->post(
-            "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
-            [
-                'contents' => [[
-                    'parts' => [
-                        ['text' => $prompt],
-                        ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => $base64]],
+        $lastError = null;
+        foreach ($models as $model) {
+            try {
+                $response = \Illuminate\Support\Facades\Http::timeout(20)->post(
+                    "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
+                    [
+                        'contents' => [[
+                            'parts' => [
+                                ['text' => $prompt],
+                                ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => $base64]],
+                            ]
+                        ]],
+                        'generationConfig' => ['temperature' => 0.1, 'maxOutputTokens' => 100],
                     ]
-                ]],
-                'generationConfig' => ['temperature' => 0.1, 'maxOutputTokens' => 100],
-            ]
-        );
+                );
 
-        if (! $response->successful()) {
-            return response()->json(['error' => 'Gemini Vision error', 'details' => $response->body()], 500);
+                if (! $response->successful()) {
+                    $lastError = $response->body();
+                    if (str_contains($lastError, 'NOT_FOUND') || str_contains($lastError, 'UNAVAILABLE') || in_array($response->status(), [404, 503])) {
+                        continue;
+                    }
+                    return response()->json(['error' => 'Gemini Vision error', 'model' => $model, 'details' => $lastError], 500);
+                }
+
+                $text = trim($response->json('candidates.0.content.parts.0.text') ?? '');
+                $cleaned = preg_replace('/[^A-Z0-9\-\(\)\/]/i', '', $text);
+                $cleaned = substr($cleaned, 0, 50);
+
+                return response()->json([
+                    'mark' => $cleaned ?: 'NO MARK',
+                    'raw' => $response->json('candidates.0.content.parts.0.text'),
+                    'model' => $model,
+                    'ai_enabled' => true,
+                ]);
+            } catch (\Throwable $e) {
+                $lastError = $e->getMessage();
+                continue;
+            }
         }
 
-        $text = trim($response->json('candidates.0.content.parts.0.text') ?? '');
-        $text = preg_replace('/[^A-Z0-9\-\(\)\/]/i', '', $text);
-        $text = substr($text, 0, 50);
-
-        return response()->json([
-            'mark' => $text ?: 'NO MARK',
-            'raw' => $response->json('candidates.0.content.parts.0.text'),
-        ]);
+        return response()->json(['error' => 'All Gemini vision models failed', 'details' => $lastError], 500);
     }
 
-    public function unidentified(Request $request, PackageWorkflowService $workflow): RedirectResponse
+        public function unidentified(Request $request, PackageWorkflowService $workflow): RedirectResponse
     {
         $companyId = (int) $request->user()->company_id;
         $data = $request->validate([

@@ -113,10 +113,12 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                 <div className="list-tabs">
                     <div className="tab-row">
                         <Link className={!filters.status && !filters.awaiting_owner ? 'active' : ''} href={route('packages.index')}>{tu("All packages")}</Link>
-                        {['package_expected', 'received_verified_china', 'in_transit', 'delivered'].map(status => (
-                            <Link className={filters.status === status ? 'active' : ''} key={status} href={route('packages.index', { status })}>{status.replaceAll('_', ' ')}</Link>
-                        ))}
-                        <Link className={filters.awaiting_owner ? 'active' : ''} href={route('packages.index', { awaiting_owner: 1 })}>{tu("Awaiting owner")} {awaitingOwner > 0 ? ` (${awaitingOwner})` : ''}</Link>
+                        <Link className={filters.status === 'package_expected' ? 'active' : ''} href={route('packages.index', { status: 'package_expected' })}>{t('statuses.package_expected', null, 'Expected')}</Link>
+                        <Link className={filters.status === 'received_verified_china' ? 'active' : ''} href={route('packages.index', { status: 'received_verified_china' })}>{t('statuses.received_verified_china', null, 'Received')}</Link>
+                        <Link className={filters.status === 'in_transit' ? 'active' : ''} href={route('packages.index', { status: 'in_transit' })}>{t('statuses.in_transit', null, 'In transit')}</Link>
+                        <Link className={filters.status === 'arrived_ghana' ? 'active' : ''} href={route('packages.index', { status: 'arrived_ghana' })}>{t('statuses.arrived_ghana', null, 'Arrived Ghana')}</Link>
+                        <Link className={filters.status === 'delivered' ? 'active' : ''} href={route('packages.index', { status: 'delivered' })}>{t('statuses.delivered', null, 'Delivered')}</Link>
+                        <Link className={filters.awaiting_owner ? 'active' : ''} href={route('packages.index', { awaiting_owner: 1 })}>{tu("Awaiting owner")}{awaitingOwner > 0 ? <b>{awaitingOwner}</b> : null}</Link>
                     </div>
                     <div className="list-tools">
                         <form className="table-search" onSubmit={submit} role="search"><Search size={17} /><input aria-label={tu("Search packages")} value={search} onChange={event => setSearch(event.target.value)} placeholder={tu("Search packages")} /></form>
@@ -128,8 +130,8 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                     <select value={filters.status || ''} aria-label={tu("Filter by status")}
                         onChange={event => router.get(route('packages.index'), { ...filters, status: event.target.value || undefined, page: undefined }, { preserveState: true })}>
                         <option value="">{tu("Every status")}</option>
-                        {PACKAGE_STATUSES.map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
-                        {EXCEPTION_STATUSES.map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}
+                        {PACKAGE_STATUSES.map(status => <option key={status} value={status}>{t(`statuses.${status}`, null, status.replaceAll('_', ' '))}</option>)}
+                        {EXCEPTION_STATUSES.map(status => <option key={status} value={status}>{t(`statuses.${status}`, null, status.replaceAll('_', ' '))}</option>)}
                     </select>
                     <select value={filters.method || ''} aria-label={tu("Filter by method")}
                         onChange={event => router.get(route('packages.index'), { ...filters, method: event.target.value || undefined, page: undefined }, { preserveState: true })}>
@@ -140,8 +142,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                     <label className="filter-date">{tu("Registered from")}<input type="date" value={filters.from || ''}
                             onChange={event => router.get(route('packages.index'), { ...filters, from: event.target.value || undefined, page: undefined }, { preserveState: true })} />
                     </label>
-                    <label className="filter-date">to
-                        <input type="date" value={filters.to || ''}
+                    <label className="filter-date">{tu("to")}<input type="date" value={filters.to || ''}
                             onChange={event => router.get(route('packages.index'), { ...filters, to: event.target.value || undefined, page: undefined }, { preserveState: true })} />
                     </label>
                     {(filters.status || filters.method || filters.from || filters.to) && (
@@ -369,4 +370,4 @@ function NewShipmentModal({ ids, onDone, onClose }) {
     );
 }
 import { Ship as ShipIcon } from 'lucide-react';
-import { tu } from '@/Hooks/useI18n';
+import { t, tu } from '@/Hooks/useI18n';

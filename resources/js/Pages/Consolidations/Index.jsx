@@ -36,9 +36,7 @@ export default function Index({ consolidations, filters }) {
                         <option value="confirmed">Confirmed</option>
                     </select>
                     {filters.status && (
-                        <button type="button" className="filter-chip" onClick={() => router.get(route('consolidations.index'))}>
-                            Clear filter
-                        </button>
+                        <button type="button" className="filter-chip" onClick={() => router.get(route('consolidations.index'))}>{tu("Clear filter")}</button>
                     )}
                 </div>
 

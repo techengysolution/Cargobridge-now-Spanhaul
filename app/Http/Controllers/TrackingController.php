@@ -55,6 +55,7 @@ class TrackingController extends Controller
     /**
      * AI Tracking Assistant — uses Gemini to answer customer questions
      * about their package using real tracking context.
+     * Tries fallback models if primary retired.
      */
     public function chat(Request $request): JsonResponse
     {
@@ -66,13 +67,13 @@ class TrackingController extends Controller
             'eta' => ['nullable', 'string', 'max:100'],
         ]);
 
-        // If AI not enabled, fallback to rule-based (handled frontend)
         if (! config('ai.enabled') || ! config('ai.api_key') || config('ai.provider') !== 'gemini') {
             return response()->json(['answer' => null, 'ai_enabled' => false]);
         }
 
         $apiKey = config('ai.api_key');
-        $model = config('ai.model', 'gemini-2.0-flash');
+        $primary = config('ai.model', 'gemini-3.5-flash');
+        $models = array_values(array_unique(array_merge([$primary], ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-flash-latest'])));
 
         $packageContext = '';
         if ($data['package_id'] ?? null) {
@@ -92,28 +93,39 @@ Question: {$data['question']}
 Answer in 2-3 sentences, helpful, no markdown:
 PROMPT;
 
-        try {
-            $response = \Illuminate\Support\Facades\Http::timeout(10)->post(
-                "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
-                [
-                    'contents' => [['parts' => [['text' => $prompt]]]],
-                    'generationConfig' => ['temperature' => 0.3, 'maxOutputTokens' => 300],
-                ]
-            );
+        $lastError = null;
+        foreach ($models as $model) {
+            try {
+                $response = \Illuminate\Support\Facades\Http::timeout(15)->post(
+                    "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
+                    [
+                        'contents' => [['parts' => [['text' => $prompt]]]],
+                        'generationConfig' => ['temperature' => 0.3, 'maxOutputTokens' => 300],
+                    ]
+                );
 
-            if (! $response->successful()) {
-                return response()->json(['error' => 'AI error', 'details' => $response->body()], 500);
+                if (! $response->successful()) {
+                    $lastError = $response->body();
+                    if (str_contains($lastError, 'NOT_FOUND') || str_contains($lastError, 'UNAVAILABLE') || in_array($response->status(), [404, 503])) {
+                        continue;
+                    }
+                    return response()->json(['error' => 'AI error', 'model' => $model, 'details' => $lastError], 500);
+                }
+
+                $answer = trim($response->json('candidates.0.content.parts.0.text') ?? '');
+
+                return response()->json([
+                    'answer' => $answer,
+                    'ai_enabled' => true,
+                    'provider' => 'gemini',
+                    'model' => $model,
+                ]);
+            } catch (\Throwable $e) {
+                $lastError = $e->getMessage();
+                continue;
             }
-
-            $answer = trim($response->json('candidates.0.content.parts.0.text') ?? '');
-
-            return response()->json([
-                'answer' => $answer,
-                'ai_enabled' => true,
-                'provider' => 'gemini',
-            ]);
-        } catch (\Throwable $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
         }
+
+        return response()->json(['error' => 'All Gemini models failed', 'details' => $lastError], 500);
     }
 }

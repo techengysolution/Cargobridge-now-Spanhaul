@@ -156,7 +156,7 @@ export default function Index({ batches }) {
                                 <article key={history.id} className={history.source === 'backward_correction' ? 'correction' : ''}>
                                     <span className="audit-dot" />
                                     <div>
-                                        <strong>{history.previous_status ? history.previous_status.replaceAll('_', ' ') : tu("Created")} → {history.new_status.replaceAll('_', ' ')}</strong>
+                                        <strong>{history.previous_status ? t(`statuses.${history.previous_status}`, null, history.previous_status.replaceAll('_', ' ')) : tu("Created")} → {t(`statuses.${history.new_status}`, null, history.new_status.replaceAll('_', ' '))}</strong>
                                         <p>{history.note || (history.source === 'stage_advance' ? tu("Advanced through the normal workflow.") : tu("Exact stage selected by an authorised operator."))}</p>
                                         <small>{history.changed_by?.name || tu("System")} · {new Date(history.created_at).toLocaleString()}</small>
                                     </div>

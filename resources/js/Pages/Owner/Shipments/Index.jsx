@@ -74,9 +74,7 @@ export default function Index({ batches, filters, totals }) {
                             type="button"
                             className="filter-chip"
                             onClick={() => { setSearch(''); router.get(route('owner.shipments.index')); }}
-                        >
-                            Clear filters
-                        </button>
+                        >{tu("Clear filters")}</button>
                     )}
                 </form>
 

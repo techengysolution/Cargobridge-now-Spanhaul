@@ -89,13 +89,18 @@ class PackingListAiParser
     }
 
     /**
-     * Use Gemini 2.0 Flash to intelligently extract tracking numbers + marks
+     * Use Gemini Flash to intelligently extract tracking numbers + marks
      * from messy real-world text (Chinese, WeChat, Excel, OCR).
+     * Tries primary model then fallbacks if model retired / overloaded.
      */
     private function parseWithGemini(string $raw, Collection $customers, Company $company): ?Collection
     {
         $apiKey = config('ai.api_key');
-        $model = config('ai.model', 'gemini-2.0-flash');
+        $primaryModel = config('ai.model', 'gemini-3.5-flash');
+        $fallbackModels = ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-flash-latest'];
+
+        // Ensure primary is first, then unique fallbacks
+        $modelsToTry = array_values(array_unique(array_merge([$primaryModel], $fallbackModels)));
 
         $prompt = <<<PROMPT
 You are a China-Ghana cargo warehouse assistant. Extract tracking numbers and shipping marks from this messy packing list.
@@ -115,72 +120,94 @@ Packing list text:
 JSON only:
 PROMPT;
 
-        $response = \Illuminate\Support\Facades\Http::timeout(15)->post(
-            "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
-            [
-                'contents' => [['parts' => [['text' => $prompt]]]],
-                'generationConfig' => [
-                    'temperature' => 0.1,
-                    'maxOutputTokens' => 3000,
-                ],
-            ]
-        );
+        $lastError = null;
+        foreach ($modelsToTry as $model) {
+            try {
+                $response = \Illuminate\Support\Facades\Http::timeout(15)->post(
+                    "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
+                    [
+                        'contents' => [['parts' => [['text' => $prompt]]]],
+                        'generationConfig' => [
+                            'temperature' => 0.1,
+                            'maxOutputTokens' => 3000,
+                        ],
+                    ]
+                );
 
-        if (! $response->successful()) {
-            throw new \RuntimeException('Gemini API error: '.$response->body());
-        }
+                if (! $response->successful()) {
+                    $lastError = 'Gemini '.$model.' error: '.$response->body();
+                    // Try next model if NOT_FOUND or UNAVAILABLE
+                    if (str_contains($response->body(), 'NOT_FOUND') || str_contains($response->body(), 'UNAVAILABLE') || $response->status() === 404 || $response->status() === 503) {
+                        continue;
+                    }
+                    throw new \RuntimeException($lastError);
+                }
 
-        $text = $response->json('candidates.0.content.parts.0.text');
-        if (! $text) {
-            throw new \RuntimeException('Gemini empty response');
-        }
+                $text = $response->json('candidates.0.content.parts.0.text');
+                if (! $text) {
+                    $lastError = 'Gemini '.$model.' empty response';
+                    continue;
+                }
 
-        // Extract JSON array from response (may have markdown fences)
-        $json = $this->extractJsonArray($text);
-        if (! $json) {
-            throw new \RuntimeException('Gemini no JSON found');
-        }
+                $json = $this->extractJsonArray($text);
+                if (! $json) {
+                    $lastError = 'Gemini '.$model.' no JSON found: '.substr($text, 0, 200);
+                    continue;
+                }
 
-        $data = json_decode($json, true);
-        if (! is_array($data)) {
-            throw new \RuntimeException('Gemini invalid JSON');
-        }
+                $data = json_decode($json, true);
+                if (! is_array($data)) {
+                    $lastError = 'Gemini '.$model.' invalid JSON';
+                    continue;
+                }
 
-        $rows = collect();
-        $seen = [];
-        foreach ($data as $item) {
-            $tracking = strtoupper(trim($item['tracking'] ?? ''));
-            if ($tracking === '' || isset($seen[$tracking])) {
+                $rows = collect();
+                $seen = [];
+                foreach ($data as $item) {
+                    $tracking = strtoupper(trim($item['tracking'] ?? ''));
+                    if ($tracking === '' || isset($seen[$tracking])) {
+                        continue;
+                    }
+                    if (! $this->isValidTracking($tracking)) {
+                        continue;
+                    }
+                    $seen[$tracking] = true;
+                    $mark = isset($item['mark']) && $item['mark'] ? $this->cleanMark($item['mark']) : null;
+                    $suggestion = $mark ? $this->matchCustomer($customers, $mark, $company) : null;
+
+                    $rows->push([
+                        'tracking' => $tracking,
+                        'mark' => $mark,
+                        'suggested_customer' => $suggestion ? [
+                            'id' => $suggestion->id,
+                            'name' => $suggestion->name,
+                            'code' => $suggestion->customer_code,
+                            'shipping_mark' => $suggestion->currentShippingMark($company),
+                        ] : null,
+                        'confidence' => $suggestion ? 'high' : ($mark ? 'medium' : 'low'),
+                        'is_valid_tracking' => true,
+                        'original_line' => $tracking.($mark ? " {$mark}" : ''),
+                        'ai_source' => 'gemini',
+                        'ai_model' => $model,
+                    ]);
+
+                    if ($rows->count() >= 500) {
+                        break;
+                    }
+                }
+
+                if ($rows->isNotEmpty()) {
+                    return $rows;
+                }
+                $lastError = 'Gemini '.$model.' returned 0 valid rows';
+            } catch (\Throwable $e) {
+                $lastError = $e->getMessage();
+                \Illuminate\Support\Facades\Log::channel('csp')->warning('Gemini parse attempt failed', ['model' => $model, 'error' => $lastError]);
                 continue;
             }
-            if (! $this->isValidTracking($tracking)) {
-                continue;
-            }
-            $seen[$tracking] = true;
-            $mark = isset($item['mark']) && $item['mark'] ? $this->cleanMark($item['mark']) : null;
-            $suggestion = $mark ? $this->matchCustomer($customers, $mark, $company) : null;
-
-            $rows->push([
-                'tracking' => $tracking,
-                'mark' => $mark,
-                'suggested_customer' => $suggestion ? [
-                    'id' => $suggestion->id,
-                    'name' => $suggestion->name,
-                    'code' => $suggestion->customer_code,
-                    'shipping_mark' => $suggestion->currentShippingMark($company),
-                ] : null,
-                'confidence' => $suggestion ? 'high' : ($mark ? 'medium' : 'low'),
-                'is_valid_tracking' => true,
-                'original_line' => $tracking.($mark ? " {$mark}" : ''),
-                'ai_source' => 'gemini',
-            ]);
-
-            if ($rows->count() >= 500) {
-                break;
-            }
         }
 
-        return $rows;
+        throw new \RuntimeException('All Gemini models failed. Last: '.$lastError);
     }
 
     private function extractJsonArray(string $text): ?string

@@ -71,7 +71,10 @@ node preview/render-check.mjs    # 138/138 checks, 152 links, 0 dead
 
 | File | What it is |
 |---|---|
-| `HANDOVER.md` | **Start here.** Current state of everything and how to run it |
+| `TAKEOVER.md` | **Current source of truth** — access, keys, deploy automation, env switches, owner rules |
+| `docs/AI-DEVELOPER-WORKFLOW.md` | **AI dev workflow** — how this workspace stays small (<128MB), safe, shippable; session start, size hygiene, build→test→push, camera/barcode pattern |
+| `NEW-SESSION-PROMPT.md` | Paste verbatim into new AI session — includes workflow reference |
+| `HANDOVER.md` | Historical background — superseded by TAKEOVER.md |
 | `docs/CONTROL-PORTAL-AUDIT.md` | Owner control-portal audit and the work done in response |
 | `DIRECTADMIN-DEPLOYMENT.md` | Deploying to the DirectAdmin server |
 | `SUBDOMAIN-DEPLOYMENT.md` | The multi-subdomain portal architecture |

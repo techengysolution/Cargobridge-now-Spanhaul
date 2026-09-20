@@ -1,5 +1,5 @@
 > ⚠️ **SUPERSEDED.** This was the very first guided setup. Everything in it is already done.
-> See `HANDOVER.md` for the current state.
+> Current truth: `TAKEOVER.md` (access, deploy, env) + `docs/AI-DEVELOPER-WORKFLOW.md` (how to keep workspace small, safe, shippable for any AI dev). `HANDOVER.md` is historical background only.
 
 ---
 

@@ -641,3 +641,23 @@ in its shared dictionary, and the `next` sanitiser); render-check 272/272 with a
 new coverage guard that every `tu("…")`/`tu('…')` call site on the converted
 pages has a Chinese entry containing Han characters — a forgotten dictionary
 update now fails the check instead of quietly shipping English.
+
+### 20 Sep 2026 — AI developer workflow & workspace size hygiene (for any future AI)
+
+Owner loved the workflow and how workspace size is maintained. Codified in `docs/AI-DEVELOPER-WORKFLOW.md` — read it before any code change.
+
+**Why workspace size matters:** Arena snapshots cap at ~128 MB / 10k files. `node_modules`, `build`, `vendor/dist`, `.cache`, `.venv` etc are excluded, but a stray 4.7M JPG in `~/uploads` or `/tmp/test_b64.txt` blows the cap and breaks next session.
+
+**Flow that works (b7c1c86 → 41febd2 zero downtime):**
+1. Start: check size `du -sh . && du -sh public/build`, `git status`, `curl /health` ×4, `git log -3`; restore snapshot hazards (`chmod 600` keys, `git remote add origin`, `git restore public/build`, `composer reinstall tightenco/ziggy` if login 500)
+2. Clean: `rm -rf /tmp/test* /tmp/payload*`, compress images to 1024px JPEG 70% (98k vs 4.7M) before OCR tests, keep `~/uploads` empty
+3. Code: stage explicit paths, never `git add -A`; build discipline `npm ci && npm run build` BEFORE `php artisan test` (manifest needed), then `node preview/render-check.mjs`; do not claim passing until actually run
+4. Deploy: push to `main` with `GIT_SSH_COMMAND="ssh -i ~/.ssh/spanhaul-push-20260910 -o IdentitiesOnly=yes"`; poller `deploy/auto-deploy.sh` every 3 min does pre-flight (manifest, config:cache, migrate, boot, smoke /up on 8199) → atomic webroot swap keeping `.build-prev` → live `/health` check → rollback on fail + `.last-bad-commit` marker
+5. Safety: never offline intentionally, no destructive DB, have rollback, never mint keys (reuse `spanhaul_server_20260905` read-only + `spanhaul-push-20260910` push + `spanhaul_dev_20260902` + `spanhaul-ops-20260912`), never expose secrets, production safety highest priority
+6. Owner comms: plain English, short, numbered steps, one command per line, explain expected output, one-line-at-a-time instructions
+7. Business rules must survive: tracking numbers primary UI, shared links prefill tracking, SMS preferred, SMS-first fallback in `CustomerNotificationService`/`PackageWorkflowService`, never rename `cargobridge_*` templates, preserve dev key `spanhaul_dev_20260902`, enquiries to `info@techengysolutions.com`, do not expand scope without approval
+8. Camera/barcode pattern: phone-native `BarcodeDetector` first (code_128, ean_13 etc) — instant, offline, no AI; `getUserMedia({facingMode:{ideal:'environment'}})` on click triggers native Allow dialog, handle `NotAllowedError` → lock icon → Allow → Retry; attach stream via `useEffect` watching `open+stream+videoRef` with `loadedmetadata → play()`, not setTimeout; AI Vision (`gemini-3.5-flash` + fallback loop, `maxOutputTokens 600` not 150, image `max:10000000`) only via explicit "Try AI OCR (fallback)" button when barcode not supported or not found
+
+**For next AI:** read `TAKEOVER.md` + `docs/AI-DEVELOPER-WORKFLOW.md` + `NEW-SESSION-PROMPT.md` before touching code. Run size + health checks, rebuild toolchain if snapshot wiped, keep workspace clean, reuse keys, finish with completed result not plan.
+
+Gates at 20 Sep 2026: `npm run build` OK, `41febd2` deployed green, tracking scanner uses native barcode first, camera permission fixed, workspace 270M with node_modules but snapshot ~15M without excluded dirs.

@@ -305,8 +305,29 @@ class PackageController extends Controller
     public function show(Request $request, Package $package): Response
     {
         $company = $request->user()->company;
-        $package->load(['customer', 'warehouse', 'batch', 'histories', 'attachments']);
+        try {
+            $package->load(['customer', 'warehouse', 'batch', 'histories', 'attachments']);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Package show load failed', ['id' => $package->id, 'error' => $e->getMessage()]);
+            $package->load(['customer', 'warehouse', 'batch', 'histories']);
+            $package->setRelation('attachments', collect());
+        }
         $this->withCurrentShippingMark($package, $company);
+
+        // Ensure attachments have safe URL without throwing 500
+        try {
+            $attachments = $package->attachments->map(function ($att) {
+                try {
+                    $att->setAttribute('url', $att->url);
+                } catch (\Throwable $e) {
+                    $att->setAttribute('url', null);
+                }
+                return $att;
+            });
+            $package->setRelation('attachments', $attachments);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Attachment URL mapping failed', ['package' => $package->id, 'error' => $e->getMessage()]);
+        }
 
         return Inertia::render('Packages/Show', [
             'package' => $package,

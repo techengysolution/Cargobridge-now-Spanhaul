@@ -1,5 +1,4 @@
 #!/bin/bash
-# Spanhaul auto-deploy poller — runs from cron every few minutes on the server.
 PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/php84/bin:$PATH
 mkdir -p "$HOME/deploy"
 LOCK="$HOME/deploy/.lock"
@@ -17,8 +16,20 @@ log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
 
 cd "$APP" || { log "app dir missing"; exit 1; }
 
+# FIX: Ensure .env has correct staff domain BEFORE any health checks
+# If freight subdomain exists, set PORTAL_STAFF_DOMAIN to freight
+if [ -d "$HOME/domains/freight.techengysolutions.com/public_html" ]; then
+    if grep -q "PORTAL_STAFF_DOMAIN=staff.techengysolutions.com" "$APP/.env" 2>/dev/null; then
+        log "updating .env PORTAL_STAFF_DOMAIN staff -> freight"
+        sed -i 's/PORTAL_STAFF_DOMAIN=staff.techengysolutions.com/PORTAL_STAFF_DOMAIN=freight.techengysolutions.com/' "$APP/.env"
+        if ! grep -q "STAFF_LEGACY_DOMAIN" "$APP/.env"; then
+            echo "PORTAL_STAFF_LEGACY_DOMAIN=staff.techengysolutions.com" >> "$APP/.env"
+        fi
+        "$PHP" artisan config:cache >>"$LOG" 2>&1
+    fi
+fi
+
 # FIX: Always ensure freight and other subdomains have real index.php, not placeholder
-# Must run BEFORE early exit, otherwise placeholder stays forever when LOCAL==REMOTE
 for D in "$HOME"/domains/*/public_html; do
     if [ ! -f "$D/index.php" ] || grep -q "placeholder for the subdomain" "$D/index.html" 2>/dev/null || grep -q "placeholder for the subdomain" "$D/index.php" 2>/dev/null; then
         HOST=$(basename "$(dirname "$D")")
@@ -127,7 +138,36 @@ SERVE_PID=""
 
 "$PHP" artisan optimize:clear >>"$LOG" 2>&1
 
-# webroot sync
+# Ensure freight has index.php again after pull (in case it was overwritten)
+for D in "$HOME"/domains/*/public_html; do
+    if [ ! -f "$D/index.php" ] || grep -q "placeholder for the subdomain" "$D/index.html" 2>/dev/null; then
+        HOST=$(basename "$(dirname "$D")")
+        log "fixing placeholder for $HOST (post-pull)"
+        rm -f "$D/index.html"
+        cat > "$D/index.php" << 'PHPEOF'
+<?php
+use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
+define('LARAVEL_START', microtime(true));
+$possible = [
+    __DIR__ . '/../../spanhaul.techengysolutions.com/app',
+    __DIR__ . '/../../cargo.techengysolutions.com/app',
+    __DIR__ . '/../app',
+    dirname(__DIR__, 2) . '/spanhaul.techengysolutions.com/app',
+];
+$appRoot = null;
+foreach ($possible as $p) {
+    if (is_dir($p) && is_file($p . '/vendor/autoload.php')) { $appRoot = realpath($p); break; }
+}
+if (!$appRoot) { http_response_code(503); echo "App not found"; exit; }
+if (file_exists($maintenance = $appRoot.'/storage/framework/maintenance.php')) { require $maintenance; }
+require $appRoot.'/vendor/autoload.php';
+$app = require_once $appRoot.'/bootstrap/app.php';
+$app->handleRequest(Request::capture());
+PHPEOF
+    fi
+done
+
 SYNCED=0
 for D in "$HOME"/domains/*/public_html; do
     [ -f "$D/index.php" ] || continue

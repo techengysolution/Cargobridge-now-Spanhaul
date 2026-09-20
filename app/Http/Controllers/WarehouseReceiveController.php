@@ -23,26 +23,159 @@ class WarehouseReceiveController extends Controller
 {
     public function index(Request $request): Response
     {
+        $companyId = (int) $request->user()->company_id;
         $tracking = trim($request->string('tracking')->toString());
-        $package = $tracking ? Package::with('customer')->where('courier_tracking_number', $tracking)->first() : null;
+        $package = $tracking
+            ? Package::with('customer')->where('company_id', $companyId)->where('courier_tracking_number', $tracking)->first()
+            : null;
+
         if ($package?->customer) {
             $mark = $package->customer->currentShippingMark($request->user()->company);
             $package->customer->setAttribute('shipping_mark', $mark);
             $package->setAttribute('current_shipping_mark', $mark);
         }
 
+        $suggestions = collect();
+        if ($tracking !== '' && ! $package) {
+            $suggestions = $this->findSimilarPackages($companyId, $tracking);
+        }
+
         return Inertia::render('Receive/Index', [
             'tracking' => $tracking,
             'matchedPackage' => $package,
             'searched' => $tracking !== '',
-            'warehouses' => Warehouse::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'city']),
+            'suggestions' => $suggestions,
+            'warehouses' => Warehouse::where('company_id', $companyId)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'city']),
             // Received packages with no owner yet — staff must chase these.
-            'awaitingOwner' => Package::where('company_id', $request->user()->company_id)
+            'awaitingOwner' => Package::where('company_id', $companyId)
                 ->whereNull('customer_id')
                 ->where('current_status', 'received_verified_china')
                 ->with('warehouse')
                 ->latest('received_at')->limit(20)->get(),
         ]);
+    }
+
+    /**
+     * Find expected packages whose courier number is close to the scanned one.
+     * A single missing/extra digit (like 435322492298732 vs 43522492298732)
+     * is distance 1. We surface up to 5 closest with distance <=3 or substring
+     * containment, so warehouse staff sees "Did you mean?" instead of only
+     * "No matching registration".
+     */
+    private function findSimilarPackages(int $companyId, string $scanned): \Illuminate\Support\Collection
+    {
+        $scanned = trim($scanned);
+        if ($scanned === '' || strlen($scanned) < 5) {
+            return collect();
+        }
+
+        $len = strlen($scanned);
+        // Pull recent expected packages, filter by length within ±3 to keep it cheap
+        $candidates = Package::where('company_id', $companyId)
+            ->where('current_status', 'package_expected')
+            ->whereRaw('LENGTH(courier_tracking_number) BETWEEN ? AND ?', [$len - 3, $len + 3])
+            ->with('customer:id,name,customer_code')
+            ->latest('updated_at')
+            ->limit(300)
+            ->get(['id', 'internal_package_id', 'courier_tracking_number', 'description', 'customer_id', 'expected_quantity', 'shipping_method', 'updated_at']);
+
+        $scored = $candidates->map(function (Package $pkg) use ($scanned) {
+            $candidate = (string) $pkg->courier_tracking_number;
+            $distance = levenshtein($scanned, $candidate);
+            // levenshtein returns -1 if strings >255; fall back to large distance
+            if ($distance < 0) {
+                $distance = 99;
+            }
+            // Bonus: substring containment is often a typo (missing char in middle)
+            $contains = str_contains($candidate, $scanned) || str_contains($scanned, $candidate);
+            // Also check if one char removed makes them equal (common miss)
+            $oneOff = $this->isOneCharOff($scanned, $candidate);
+
+            return [
+                'package' => $pkg,
+                'distance' => $distance,
+                'contains' => $contains,
+                'oneOff' => $oneOff,
+            ];
+        })->filter(function ($row) {
+            // Keep if distance small, or contains, or one-char off
+            return $row['distance'] <= 3 || $row['contains'] || $row['oneOff'];
+        })->sortBy([
+            ['distance', 'asc'],
+            ['oneOff', 'desc'],
+            ['contains', 'desc'],
+        ])->take(5)->map(function ($row) use ($scanned) {
+            $pkg = $row['package'];
+            $expected = $pkg->courier_tracking_number;
+            // Build a visual diff hint: where does it differ?
+            $hint = $this->diffHint($scanned, $expected);
+
+            return [
+                'id' => $pkg->id,
+                'internal_package_id' => $pkg->internal_package_id,
+                'courier_tracking_number' => $expected,
+                'scanned' => $scanned,
+                'description' => $pkg->description,
+                'customer_name' => $pkg->customer?->name,
+                'customer_code' => $pkg->customer?->customer_code,
+                'expected_quantity' => $pkg->expected_quantity,
+                'shipping_method' => $pkg->shipping_method,
+                'distance' => $row['distance'],
+                'is_one_char_off' => $row['oneOff'],
+                'hint' => $hint,
+            ];
+        })->values();
+
+        return $scored;
+    }
+
+    private function isOneCharOff(string $a, string $b): bool
+    {
+        $lenA = strlen($a);
+        $lenB = strlen($b);
+        if (abs($lenA - $lenB) !== 1) {
+            return false;
+        }
+        // Ensure $a is longer
+        if ($lenB > $lenA) {
+            [$a, $b] = [$b, $a];
+            $lenA = strlen($a);
+            $lenB = strlen($b);
+        }
+        // $a is 1 longer than $b – try removing each char from $a
+        for ($i = 0; $i < $lenA; $i++) {
+            if (substr($a, 0, $i) . substr($a, $i + 1) === $b) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function diffHint(string $scanned, string $expected): string
+    {
+        // Simple hint for UI: show where they diverge, e.g. "missing 3 at position 4"
+        $lenS = strlen($scanned);
+        $lenE = strlen($expected);
+        $min = min($lenS, $lenE);
+        for ($i = 0; $i < $min; $i++) {
+            if ($scanned[$i] !== $expected[$i]) {
+                // Check if expected has extra char
+                if ($lenE > $lenS && $i + 1 < $lenE && $expected[$i + 1] === $scanned[$i]) {
+                    return "Expected has extra '{$expected[$i]}' at position ".($i + 1);
+                }
+                if ($lenS > $lenE && $i + 1 < $lenS && $scanned[$i + 1] === $expected[$i]) {
+                    return "Scanned has extra '{$scanned[$i]}' at position ".($i + 1);
+                }
+                return "Differs at position ".($i + 1).": scanned '{$scanned[$i]}' vs expected '{$expected[$i]}'";
+            }
+        }
+        if ($lenE > $lenS) {
+            return "Expected longer by ".($lenE - $lenS)." digit(s): missing '".substr($expected, $lenS)."' at end";
+        }
+        if ($lenS > $lenE) {
+            return "Scanned longer by ".($lenS - $lenE)." digit(s)";
+        }
+        return "Same length, differs somewhere";
     }
 
     public function receive(Request $request, Package $package, PackageWorkflowService $workflow): RedirectResponse
@@ -541,5 +674,68 @@ class WarehouseReceiveController extends Controller
         }
 
         return redirect()->route('receive.index')->with('success', "Unidentified package {$package->internal_package_id} saved to the exceptions queue.");
+    }
+
+    /**
+     * Staff scanned a barcode that does not exactly match an Expected package,
+     * but we suggested a close one (e.g. 14 vs 15 digits, missing 3). This
+     * action corrects the Expected package's courier number to the scanned
+     * one and receives it in one step, with an audit note.
+     */
+    public function correctAndReceive(Request $request, Package $package, PackageWorkflowService $workflow): RedirectResponse
+    {
+        $companyId = (int) $request->user()->company_id;
+        abort_unless($package->company_id === $companyId, 403);
+        abort_unless($package->current_status === 'package_expected', 422, 'Only expected packages can be corrected and received.');
+
+        $data = $request->validate([
+            'scanned_tracking' => ['required', 'string', 'max:100'],
+            'warehouse_id' => ['required', Rule::exists('warehouses', 'id')->where('company_id', $companyId)],
+            'actual_weight' => ['required', 'numeric', 'gt:0'],
+            'received_quantity' => ['required', 'integer', 'min:1'],
+            'length_cm' => ['nullable', 'numeric', 'min:0'],
+            'width_cm' => ['nullable', 'numeric', 'min:0'],
+            'height_cm' => ['nullable', 'numeric', 'min:0'],
+            'condition' => ['required', Rule::in(['good', 'damaged', 'incomplete', 'prohibited_hold'])],
+            'warehouse_location' => ['required', 'string', 'max:100'],
+            'internal_notes' => ['nullable', 'string', 'max:3000'],
+            'label_photo' => ['nullable', 'string', 'max:10000000'],
+            'label_scan_method' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $scanned = trim($data['scanned_tracking']);
+
+        // Ensure scanned number not already used by another package in same company
+        $exists = Package::where('company_id', $companyId)
+            ->where('courier_tracking_number', $scanned)
+            ->where('id', '!=', $package->id)
+            ->exists();
+        if ($exists) {
+            return back()->withErrors(['scanned_tracking' => 'This scanned number is already registered to another package in your company.']);
+        }
+
+        $labelPhoto = $data['label_photo'] ?? null;
+        $labelMethod = $data['label_scan_method'] ?? null;
+
+        $originalTracking = $package->courier_tracking_number;
+
+        // Update tracking number with audit note
+        $package->update([
+            'courier_tracking_number' => $scanned,
+            'internal_notes' => trim(($package->internal_notes ? $package->internal_notes."\n" : '').\"[Correction] Scanned {$scanned} corrected from typed {$originalTracking} on \".now()->toDateTimeString().\" by staff {$request->user()->id}\".($data['internal_notes'] ? \" — {$data['internal_notes']}\" : '')),
+        ]);
+
+        // Now receive with remaining data
+        $receiveData = collect($data)->only(['warehouse_id', 'actual_weight', 'received_quantity', 'length_cm', 'width_cm', 'height_cm', 'condition', 'warehouse_location'])->all();
+        $receiveData['internal_notes'] = $package->internal_notes;
+
+        $workflow->receive($package, $receiveData);
+
+        if ($labelPhoto) {
+            $this->storeLabelPhoto($package, $labelPhoto, $labelMethod, $request);
+        }
+
+        return redirect()->route('receive.index', ['tracking' => $scanned])
+            ->with('success', \"Corrected {$originalTracking} → {$scanned} and received as {$package->internal_package_id}. Customer updates queued.\");
     }
 }

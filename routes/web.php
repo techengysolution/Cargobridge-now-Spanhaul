@@ -188,6 +188,7 @@ Route::domain($customerDomain)->group(function () {
         Route::post('/focus', [CustomerPortalController::class, 'focus'])->name('customer.focus');
         Route::get('/dashboard', [CustomerPortalController::class, 'dashboard'])->name('customer.dashboard');
         Route::post('/packages', [CustomerPortalController::class, 'registerPackage'])->name('customer.packages.store');
+        Route::put('/packages/{package}', [CustomerPortalController::class, 'updatePackage'])->name('customer.packages.update');
         Route::post('/problems', [CustomerPortalController::class, 'reportProblem'])->name('customer.problems.store');
         Route::post('/notifications/read', [CustomerPortalController::class, 'markNotificationsRead'])->name('customer.notifications.read');
         Route::post('/bills/{consolidation}/pay', [ImporterPaymentController::class, 'initialize'])->middleware('throttle:5,1')->name('customer.bills.pay');
@@ -329,6 +330,7 @@ Route::domain($staffDomain)->group(function () {
                 // Must stay above /receive/{package} or "bulk" is read as an id.
                 Route::post('/receive/bulk', [WarehouseReceiveController::class, 'bulk'])->name('receive.bulk');
                 Route::post('/receive/{package}', [WarehouseReceiveController::class, 'receive'])->name('receive.store');
+                Route::post('/receive/{package}/correct-receive', [WarehouseReceiveController::class, 'correctAndReceive'])->name('receive.correct-receive');
                 Route::put('/packages/{package}', [PackageController::class, 'update'])->name('packages.update');
                 Route::post('/packages/{package}/assign', [PackageController::class, 'assign'])->name('packages.assign');
                 Route::post('/packages/bulk', [PackageController::class, 'bulkAction'])->name('packages.bulk');

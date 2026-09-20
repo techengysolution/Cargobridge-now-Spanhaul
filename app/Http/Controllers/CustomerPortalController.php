@@ -699,6 +699,69 @@ class CustomerPortalController extends Controller
         return back()->with('success', 'Expected package registered. You will receive an update after warehouse verification.');
     }
 
+    /**
+     * Importer can edit their own expected packages (e.g. fix a typo like
+     * 43522492298732 vs 435322492298732). Only allowed while status is
+     * package_expected, so warehouse-verified cargo cannot be altered.
+     */
+    public function updatePackage(Request $request, Package $package): RedirectResponse
+    {
+        $customers = $this->portalCustomers($request);
+        $customerIds = $customers->pluck('id')->all();
+
+        // Ensure package belongs to this importer (across all linked companies)
+        abort_unless(in_array($package->customer_id, $customerIds, true), 403, 'This package is not yours.');
+        // Only expected packages are editable
+        abort_unless($package->current_status === 'package_expected', 422, 'Only expected packages can be edited. This one is already '.$package->current_status.'.');
+
+        if ($request->has('expected_quantity')) {
+            $rawQty = $request->input('expected_quantity');
+            if ($rawQty === '' || $rawQty === null) {
+                $request->merge(['expected_quantity' => 1]);
+            } elseif (is_string($rawQty) && is_numeric($rawQty)) {
+                $request->merge(['expected_quantity' => (int) $rawQty]);
+            }
+        }
+
+        $data = $request->validate([
+            'courier_tracking_number' => ['required', 'string', 'max:100'],
+            'shipping_method' => ['required', Rule::in(['air', 'sea'])],
+            'description' => ['required', 'string', 'max:2000'],
+            'expected_quantity' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        // Unique per company, excluding current package
+        $request->validate([
+            'courier_tracking_number' => [
+                Rule::unique('packages')->where('company_id', $package->company_id)->ignore($package->id),
+            ],
+        ], [
+            'courier_tracking_number.unique' => 'This tracking number is already registered for your company.',
+        ]);
+
+        $package->update([
+            'courier_tracking_number' => $data['courier_tracking_number'],
+            'shipping_method' => $data['shipping_method'],
+            'description' => $data['description'],
+            'expected_quantity' => $data['expected_quantity'] ?? $package->expected_quantity,
+        ]);
+
+        // Record edit in history for audit
+        \App\Models\StatusHistory::create([
+            'company_id' => $package->company_id,
+            'package_id' => $package->id,
+            'previous_status' => $package->current_status,
+            'new_status' => $package->current_status,
+            'location' => 'Customer portal edit',
+            'note' => 'Importer corrected details: tracking '.$data['courier_tracking_number'],
+            'changed_by' => null,
+            'source' => 'customer',
+            'created_at' => now(),
+        ]);
+
+        return back()->with('success', 'Package updated. Warehouse will now match the corrected tracking number.');
+    }
+
     public function reportProblem(Request $request): RedirectResponse
     {
         $customers = $this->portalCustomers($request);

@@ -659,6 +659,18 @@ class CustomerPortalController extends Controller
     {
         $customers = $this->portalCustomers($request);
         $customerIds = $customers->pluck('id')->all();
+
+        // Normalise quantity: empty string from the number input should become 1,
+        // not a validation failure with no visible error.
+        if ($request->has('expected_quantity')) {
+            $rawQty = $request->input('expected_quantity');
+            if ($rawQty === '' || $rawQty === null) {
+                $request->merge(['expected_quantity' => 1]);
+            } elseif (is_string($rawQty) && is_numeric($rawQty)) {
+                $request->merge(['expected_quantity' => (int) $rawQty]);
+            }
+        }
+
         $data = $request->validate([
             'customer_id' => ['required', Rule::in($customerIds)],
             'courier_tracking_number' => ['required', 'string', 'max:100'],
@@ -667,7 +679,16 @@ class CustomerPortalController extends Controller
             'expected_quantity' => ['nullable', 'integer', 'min:1'],
         ]);
         $customer = $customers->firstWhere('id', (int) $data['customer_id']);
-        $request->validate(['courier_tracking_number' => [Rule::unique('packages')->where('company_id', $customer->company_id)]]);
+        abort_unless($customer, 422, 'Selected shipping company is not linked to your account.');
+
+        $request->validate([
+            'courier_tracking_number' => [
+                Rule::unique('packages')->where('company_id', $customer->company_id),
+            ],
+        ], [
+            'courier_tracking_number.unique' => 'This tracking number is already registered for '.$customer->company->name.'.',
+        ]);
+
         $workflow->createExpected([
             ...$data,
             'company_id' => $customer->company_id,

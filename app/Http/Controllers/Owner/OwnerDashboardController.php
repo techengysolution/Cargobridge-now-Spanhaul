@@ -23,6 +23,12 @@ class OwnerDashboardController extends Controller
 
     public function __invoke(): Response
     {
+        $failedNotifications = \App\Models\Notification::where('delivery_status', 'failed')->count();
+        $queuedNotifications = \App\Models\Notification::where('delivery_status', 'queued')->count();
+        $collectedThisMonth = \App\Models\Payment::where('is_void', false)
+            ->whereBetween('paid_on', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
+            ->sum('amount');
+
         return Inertia::render('Owner/Dashboard', [
             'metrics' => [
                 'companies' => Company::count(),
@@ -35,6 +41,10 @@ class OwnerDashboardController extends Controller
                     ->get()
                     ->filter(fn (CompanySubscription $subscription) => $subscription->billingStatus() === 'overdue')
                     ->count(),
+                'failed_notifications' => $failedNotifications,
+                'queued_notifications' => $queuedNotifications,
+                'collected_this_month' => (float) $collectedThisMonth,
+                'new_enquiries' => \App\Models\SalesEnquiry::where('status', 'new')->count(),
             ],
             'companies' => Company::withCount(['users', 'customers', 'packages'])
                 ->with('subscription:id,company_id,amount,currency,renews_on,is_active')
@@ -77,6 +87,34 @@ class OwnerDashboardController extends Controller
         }
         $simulating = (bool) config('services.notifications.simulate');
 
+        // SMS gateway (Arkesel) - critical for Ghana
+        $smsConfigured = false;
+        try {
+            $smsConfigured = app(\App\Services\SmsGatewayService::class)->configured();
+        } catch (Throwable) {
+            $smsConfigured = false;
+        }
+        $checks[] = [
+            'label' => 'SMS gateway (Arkesel)',
+            'ok' => $smsConfigured,
+            'warning' => ! $smsConfigured,
+            'detail' => $smsConfigured ? 'API key set, sender '.config('services.sms.sender_id') : 'ARKESEL_API_KEY missing — SMS will queue but not send',
+        ];
+
+        // Paystack
+        $paystackConfigured = false;
+        try {
+            $paystackConfigured = app(\App\Services\PaystackService::class)->configured();
+        } catch (Throwable) {
+            $paystackConfigured = false;
+        }
+        $checks[] = [
+            'label' => 'Paystack payments',
+            'ok' => true,
+            'warning' => ! $paystackConfigured,
+            'detail' => $paystackConfigured ? 'Secret key set, mode '.app(\App\Services\PaystackService::class)->mode() : 'Not configured — companies cannot accept online payments',
+        ];
+
         // The owner's decision of 30 Aug 2026: updates travel in the app for
         // now and WhatsApp is linked later. Neither the missing link nor the
         // in-app mode is therefore a fault — they are the normal state.
@@ -84,7 +122,7 @@ class OwnerDashboardController extends Controller
             'label' => 'WhatsApp link',
             'ok' => true,
             'warning' => false,
-            'detail' => $configured ? 'Credentials saved — complete the WhatsApp launch gates' : 'Not linked yet — updates use the app',
+            'detail' => $configured ? 'Credentials saved — complete the WhatsApp launch gates' : 'Not linked yet — updates use the app + SMS',
         ];
         $checks[] = [
             'label' => 'Updates channel',
@@ -140,8 +178,21 @@ class OwnerDashboardController extends Controller
         $checks[] = [
             'label' => 'Failed jobs',
             'ok' => $failed === 0,
-            'warning' => false,
-            'detail' => $failed === 0 ? 'None' : "{$failed} needing attention",
+            'warning' => $failed > 0,
+            'detail' => $failed === 0 ? 'None' : "{$failed} needing attention — check monitoring page",
+        ];
+
+        $failedNotifs = 0;
+        try {
+            $failedNotifs = \App\Models\Notification::where('delivery_status', 'failed')->count();
+        } catch (Throwable) {
+            $failedNotifs = 0;
+        }
+        $checks[] = [
+            'label' => 'Failed notifications',
+            'ok' => $failedNotifs === 0,
+            'warning' => $failedNotifs > 0,
+            'detail' => $failedNotifs === 0 ? 'None in last period' : "{$failedNotifs} failed — retry in Notifications log",
         ];
 
         $failing = collect($checks)->where('ok', false)->where('warning', false)->count();

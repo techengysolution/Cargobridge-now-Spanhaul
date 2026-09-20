@@ -1,6 +1,8 @@
-import { Bot, MessageCircle, Send, Sparkles, X } from 'lucide-react';
+import { Bot, MessageCircle, Send, Sparkles, X, Trash2, AlertTriangle } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { t } from '@/Hooks/useI18n';
+
+const MAX_QUESTIONS = 10;
 
 export default function AiChatbot({ pkg }) {
     const [open, setOpen] = useState(false);
@@ -9,6 +11,7 @@ export default function AiChatbot({ pkg }) {
     ]);
     const [input, setInput] = useState('');
     const [loading, setLoading] = useState(false);
+    const [count, setCount] = useState(0);
     const listRef = useRef(null);
 
     useEffect(() => {
@@ -38,7 +41,7 @@ export default function AiChatbot({ pkg }) {
             return t('ai.chat.answer_eta_pending', null, 'ETA will be published when your shipping company confirms loading schedule and departure. Check Loading Dates in customer portal or ask your company.');
         }
         if (q.includes('collect') || q.includes('pickup') || q.includes('提货') || q.includes('取货') || q.includes('someone else')) {
-            return t('ai.chat.answer_collect', null, 'Yes — share your tracking link (read-only). Collector needs tracking number + shipping mark (e.g. C-0042). No extra permission needed. Keep your PIN private.');
+            return t('ai.chat.answer_collect', null, 'Yes — share your tracking link (read-only). Collector needs tracking number + shipping mark (e.g. C-0042). No extra permission needed. Keep your PIN private. Use Share button above.');
         }
         if (q.includes('pay') || q.includes('bill') || q.includes('cost') || q.includes('多少钱') || q.includes('费用')) {
             return t('ai.chat.answer_bill', null, 'Bills appear in customer portal when company confirms charges. You’ll see charge, paid, outstanding. Pay via Paystack if enabled, or contact company for manual payment.');
@@ -47,15 +50,15 @@ export default function AiChatbot({ pkg }) {
             return t('ai.chat.answer_sms', null, 'Check phone number correct in profile and communication consent given. Every update is also in customer portal — sign in with phone + PIN to see all updates even without SMS.');
         }
         if (q.includes('not found') || q.includes('找不到') || q.includes('no record')) {
-            return t('ai.chat.answer_notfound', null, 'Check spelling — tracking numbers case-sensitive. If just got from supplier, wait 2-4h for warehouse verify. If still not found after 24h, contact shipping company with supplier name and shipping mark.');
+            return t('ai.chat.answer_notfound', null, 'Check spelling — tracking numbers case-sensitive. If just got from supplier, wait 2-4h for warehouse verify. If still not found after 24h, contact shipping company with supplier name and shipping mark. Shipping marks work in customer portal sign-in, not public tracking.');
         }
         if (q.includes('mark') || q.includes('唛头') || q.includes('shipping mark')) {
-            return t('ai.chat.answer_mark', { mark: pkg?.current_shipping_mark || 'C-0042' }, `Shipping mark is your importer code on carton, e.g. ${pkg?.current_shipping_mark || 'C-0042'}. It helps warehouse match package to you. Find it on carton or invoice.`);
+            return t('ai.chat.answer_mark', { mark: pkg?.current_shipping_mark || 'C-0042' }, `Shipping mark is your importer code on carton, e.g. ${pkg?.current_shipping_mark || 'C-0042'}. It helps warehouse match package to you. Find it on carton or invoice. Use it to sign in to customer portal (phone or mark + PIN), not public tracking for privacy.`);
         }
         if (q.includes('help') || q.includes('how') || q.includes('怎么') || q.includes('帮助')) {
-            return t('ai.chat.answer_help', null, 'You can: 1) Check journey timeline above, 2) Open How to Track guide, 3) Sign in to customer portal for all shipments, 4) Contact company via email/phone below.');
+            return t('ai.chat.answer_help', null, 'You can: 1) Check journey timeline above, 2) Open How to Track guide, 3) Sign in to customer portal for all shipments (phone or shipping mark like DCL(AMA-ACCRA-021) + PIN), 4) Contact company via email/phone below, 5) Use Share/Copy buttons to share with collector.');
         }
-        return t('ai.chat.answer_default', null, `I can help with: Where is my package? When does it arrive? How to collect? How much to pay? Why not found? Try asking one of those, or open How to Track guide for full steps.`);
+        return t('ai.chat.answer_default', null, `I can help with: Where is my package? When does it arrive? How to collect? How much to pay? Why not found? Try asking one of those, or open How to Track guide for full steps. Use Share button to share tracking link via WhatsApp.`);
     };
 
     const getAnswer = async (question) => {
@@ -89,21 +92,36 @@ export default function AiChatbot({ pkg }) {
     const send = async (e) => {
         e?.preventDefault();
         if (!input.trim() || loading) return;
+        if (count >= MAX_QUESTIONS) {
+            setMessages(m => [...m, { role: 'assistant', text: t('ai.chat.limit', null, `You've reached ${MAX_QUESTIONS} questions in this session. Refresh page to continue. Heuristic answers still work offline.`) }]);
+            return;
+        }
         const userText = input.trim();
         setMessages(m => [...m, { role: 'user', text: userText }]);
         setInput('');
         setLoading(true);
+        setCount(c => c + 1);
         const answer = await getAnswer(userText);
         setMessages(m => [...m, { role: 'assistant', text: answer }]);
         setLoading(false);
     };
 
     const askQuick = async (q) => {
+        if (count >= MAX_QUESTIONS) {
+            setMessages(m => [...m, { role: 'assistant', text: t('ai.chat.limit', null, `You've reached ${MAX_QUESTIONS} questions in this session. Refresh to continue.`) }]);
+            return;
+        }
         setMessages(m => [...m, { role: 'user', text: q }]);
         setLoading(true);
+        setCount(c => c + 1);
         const answer = await getAnswer(q);
         setMessages(m => [...m, { role: 'assistant', text: answer }]);
         setLoading(false);
+    };
+
+    const clearChat = () => {
+        setMessages([{ role: 'assistant', text: t('ai.chat.welcome', null, 'Hi! I can help you track your package. Ask me where it is, when it arrives, or what to do next.') }]);
+        setCount(0);
     };
 
     const quickQuestions = [
@@ -126,8 +144,17 @@ export default function AiChatbot({ pkg }) {
                 <div className="ai-chat-panel">
                     <div className="ai-chat-head">
                         <span className="ai-chat-title"><Bot size={18} /> {t('ai.chat.title', null, 'Tracking Assistant')} <small style={{marginLeft:6, background:'#f3b340', color:'#172235', padding:'2px 6px', borderRadius:999, fontSize:8}}>{t('ai.chat.prototype', null, 'Prototype')}</small></span>
-                        <button className="ai-chat-close" onClick={() => setOpen(false)}><X size={16} /></button>
+                        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                            <small style={{ fontSize: 10, color: count >= MAX_QUESTIONS ? '#dc2626' : '#64748b' }}>{count}/{MAX_QUESTIONS}</small>
+                            <button className="ai-chat-close" onClick={clearChat} title={t('ai.chat.clear', null, 'Clear chat')}><Trash2 size={14} /></button>
+                            <button className="ai-chat-close" onClick={() => setOpen(false)}><X size={16} /></button>
+                        </div>
                     </div>
+                    {count >= 8 && (
+                        <div style={{ background: '#fef3c7', borderBottom: '1px solid #fcd34d', padding: '6px 10px', fontSize: 11, display: 'flex', gap: 6, alignItems: 'center' }}>
+                            <AlertTriangle size={12} /> {count >= MAX_QUESTIONS ? t('ai.chat.limit_reached', null, 'Limit reached — refresh to continue') : t('ai.chat.limit_warning', { remaining: MAX_QUESTIONS - count }, `${MAX_QUESTIONS - count} questions left in this session`)}
+                        </div>
+                    )}
                     <div className="ai-chat-messages" ref={listRef}>
                         {messages.map((m, i) => (
                             <div key={i} className={`ai-msg ${m.role}`}>
@@ -139,14 +166,14 @@ export default function AiChatbot({ pkg }) {
                     </div>
                     <div className="ai-chat-quick">
                         {quickQuestions.map((q, i) => (
-                            <button key={i} onClick={() => askQuick(q)} disabled={loading}>{q}</button>
+                            <button key={i} onClick={() => askQuick(q)} disabled={loading || count >= MAX_QUESTIONS}>{q}</button>
                         ))}
                     </div>
                     <form className="ai-chat-input" onSubmit={send}>
-                        <input value={input} onChange={e => setInput(e.target.value)} placeholder={t('ai.chat.placeholder', null, 'Ask about your package…')} disabled={loading} />
-                        <button type="submit" disabled={!input.trim() || loading}><Send size={16} /></button>
+                        <input value={input} onChange={e => setInput(e.target.value)} placeholder={count >= MAX_QUESTIONS ? t('ai.chat.limit_placeholder', null, 'Limit reached — refresh') : t('ai.chat.placeholder', null, 'Ask about your package…')} disabled={loading || count >= MAX_QUESTIONS} maxLength={500} />
+                        <button type="submit" disabled={!input.trim() || loading || count >= MAX_QUESTIONS}><Send size={16} /></button>
                     </form>
-                    <p className="ai-chat-footnote">{t('ai.chat.footnote', null, 'Heuristic AI — no external API. When AI_ENABLED=true, uses LLM with your package context.')}</p>
+                    <p className="ai-chat-footnote">{t('ai.chat.footnote', null, 'Heuristic AI — no external API. When AI_ENABLED=true, uses LLM with your package context. Max 10 questions/session, throttled 20/min server-side.')}</p>
                 </div>
             )}
         </>

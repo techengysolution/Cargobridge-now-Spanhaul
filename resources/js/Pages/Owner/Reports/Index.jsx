@@ -1,6 +1,6 @@
 import OwnerLayout from '@/Layouts/OwnerLayout';
 import { Head, Link, router } from '@inertiajs/react';
-import { BarChart3, Building2, Package, Plane, TrendingUp, Users } from 'lucide-react';
+import { BarChart3, Building2, Download, Package, Plane, TrendingUp, Users } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeading } from '@/Components/ProductUI';
 
@@ -46,7 +46,13 @@ export default function Index({ months, periods, totals, volume, revenue, genera
             <PageHeading
                 eyebrow={tu("Platform-wide")}
                 title={tu("Reports")}
-                description={tu("What moved, and what is owed. Volume per company per month, and subscription revenue.")}
+                description={tu("What moved, and what is owed. Volume per company per month, and subscription revenue. Export to Excel for accounting.")}
+                actions={
+                    <>
+                        <a className="btn btn-secondary" href={route('owner.reports.export.volume', { months: span })}><Download size={16} /> Export volume CSV</a>
+                        <a className="btn btn-secondary" href={route('owner.reports.export.revenue')}><Download size={16} /> Export revenue CSV</a>
+                    </>
+                }
             />
 
             <section className="metric-grid owner-metric-grid">
@@ -62,11 +68,14 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                         <h2>{tu("Volume by company")}</h2>
                         <p>{tu("Packages, shipments and new importers, month by month.")}</p>
                     </div>
-                    <select value={span} onChange={applySpan} aria-label={tu("How many months to show")}>
-                        {[3, 6, 12].map((option) => (
-                            <option key={option} value={option}>Last {option} months</option>
-                        ))}
-                    </select>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        <select value={span} onChange={applySpan} aria-label={tu("How many months to show")}>
+                            {[3, 6, 12].map((option) => (
+                                <option key={option} value={option}>Last {option} months</option>
+                            ))}
+                        </select>
+                        <a className="btn btn-tiny btn-secondary" href={route('owner.reports.export.volume', { months: span })}><Download size={13} />CSV</a>
+                    </div>
                 </div>
                 <div className="table-wrap">
                     <table className="data-table report-table">
@@ -86,6 +95,7 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                                         <Link className="text-button" href={route('owner.companies.show', row.id)}>
                                             {row.name}
                                         </Link>
+                                        <br/><small style={{ color: row.status==='active'?'#065f46':'#991b1b' }}>{row.status}</small>
                                     </td>
                                     <td><span className="plan-badge">{row.plan}</span></td>
                                     {row.packages_by_month.map((value, index) => <Cell key={periods[index]} value={value} />)}
@@ -148,7 +158,10 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                         <h2>{tu("Revenue and renewals")}</h2>
                         <p>{tu("Ordered so the accounts needing a phone call are at the top.")}</p>
                     </div>
-                    <span className="owner-global-badge"><TrendingUp size={15} />{money(revenue.contracted_monthly)} / month contracted</span>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        <span className="owner-global-badge"><TrendingUp size={15} />{money(revenue.contracted_monthly)} / month contracted</span>
+                        <a className="btn btn-tiny btn-secondary" href={route('owner.reports.export.revenue')}><Download size={13} />CSV</a>
+                    </div>
                 </div>
 
                 <div className="billing-summary" style={{ padding: '14px 18px' }}>
@@ -162,7 +175,7 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                     </div>
                     <div className="panel">
                         <span>{tu("Accounts overdue")}</span>
-                        <strong>{revenue.overdue_count}</strong>
+                        <strong style={{ color: revenue.overdue_count>0?'#dc2626':'#111' }}>{revenue.overdue_count}</strong>
                     </div>
                     <div className="panel">
                         <span>{tu("Accounts with a subscription")}</span>
@@ -187,8 +200,8 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                         </thead>
                         <tbody>
                             {revenue.companies.map((row) => (
-                                <tr key={row.company_id}>
-                                    <td>{row.name}</td>
+                                <tr key={row.company_id} style={row.status==='overdue'?{ background:'#fef2f2' }:undefined}>
+                                    <td><strong>{row.name}</strong></td>
                                     <td><span className="plan-badge">{row.plan}</span></td>
                                     <td className="num">{money(row.amount, row.currency)}</td>
                                     <td>{row.billing_cycle}</td>
@@ -216,7 +229,7 @@ export default function Index({ months, periods, totals, volume, revenue, genera
             </section>
 
             <p style={{ padding: '0 4px 18px', color: '#93a0b4', fontSize: '10.5px' }}>
-                Generated {generatedAt}. Figures are counted live from the database, not cached.
+                Generated {generatedAt}. Figures are counted live from the database, not cached. Use CSV export for Excel.
             </p>
         </OwnerLayout>
     );

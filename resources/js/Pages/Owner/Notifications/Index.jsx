@@ -1,0 +1,77 @@
+import OwnerLayout from '@/Layouts/OwnerLayout';
+import { Head, Link, router } from '@inertiajs/react';
+import { AlertTriangle, Bell, Mail, MessageCircle, RefreshCw, Smartphone } from 'lucide-react';
+import { useState } from 'react';
+import { PageHeading, StatusBadge } from '@/Components/ProductUI';
+import Pagination from '@/Components/Pagination';
+
+export default function Index({ notifications, filters, companies, totals }) {
+    const [expanded, setExpanded] = useState(null);
+
+    const applyFilter = (key, value) => {
+        router.get(route('owner.notifications.index'), { ...filters, [key]: value || undefined }, { preserveState: true });
+    };
+
+    const retryFiltered = () => {
+        if (!window.confirm(`Retry up to 20 ${filters.status || 'failed'} notifications${filters.company ? ' for this company' : ' platform-wide'}?`)) return;
+        router.post(route('owner.notifications.retry'), { company_id: filters.company || null, status: filters.status || 'failed', limit: 20 });
+    };
+
+    return (
+        <OwnerLayout>
+            <Head title="Platform notifications" />
+            <PageHeading eyebrow="Communication center" title="Platform notifications" description="All importer messages platform-wide — SMS, WhatsApp, in-app. Filter by company, status, channel. Retry failures." actions={<button className="btn btn-primary" onClick={retryFiltered}><RefreshCw size={16} /> Retry filtered ({totals.failed} failed)</button>} />
+
+            <div style={{ background: '#fef3c7', border: '1px solid #fcd34d', padding: '8px 12px', borderRadius: 8, marginBottom: 12, fontSize: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
+                <AlertTriangle size={16} /> <span><strong>Privacy:</strong> Messages may contain login codes (OTP) and tracking links. Do not share screenshots externally. Only platform owner can see full message content.</span>
+            </div>
+
+            <section className="metric-grid owner-metric-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
+                <div className="metric-card owner-metric"><div className="metric-icon metric-blue"><Bell size={18} /></div><div className="metric-copy"><span>Total</span><strong>{totals.all}</strong><small>All time</small></div></div>
+                <div className="metric-card owner-metric"><div className="metric-icon metric-red"><Bell size={18} /></div><div className="metric-copy"><span>Failed</span><strong>{totals.failed}</strong><small>Need retry</small></div></div>
+                <div className="metric-card owner-metric"><div className="metric-icon metric-amber"><Bell size={18} /></div><div className="metric-copy"><span>Queued</span><strong>{totals.queued}</strong><small>Awaiting send</small></div></div>
+                <div className="metric-card owner-metric"><div className="metric-icon metric-green"><Bell size={18} /></div><div className="metric-copy"><span>Delivered 24h</span><strong>{totals.delivered_24h}</strong><small>Last day</small></div></div>
+            </section>
+
+            <div className="panel list-panel">
+                <div className="list-tabs simple-tools" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div style={{ flex: 1 }}><h2>Delivery log</h2><p>Platform-wide, filterable by tenant. Click View to see full message.</p></div>
+                    <select value={filters.company || ''} onChange={e => applyFilter('company', e.target.value)}><option value="">All companies</option>{companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+                    <select value={filters.status || ''} onChange={e => applyFilter('status', e.target.value)}><option value="">All statuses</option><option value="failed">Failed</option><option value="queued">Queued</option><option value="delivered">Delivered</option><option value="read">Read</option><option value="sent">Sent</option></select>
+                    <select value={filters.channel || ''} onChange={e => applyFilter('channel', e.target.value)}><option value="">All channels</option><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="app">App</option></select>
+                    {(filters.company || filters.status || filters.channel) && <button className="filter-chip" onClick={() => router.get(route('owner.notifications.index'))}>Clear</button>}
+                </div>
+
+                <div className="table-wrap">
+                    <table className="data-table">
+                        <thead><tr><th>Company</th><th>Recipient</th><th>Event</th><th>Channel</th><th>Message</th><th>Package</th><th>Created</th><th>Status</th><th /></tr></thead>
+                        <tbody>
+                            {notifications.data.map(item => (
+                                <tr key={item.id} style={item.delivery_status==='failed'?{ background:'#fef2f2' }:undefined}>
+                                    <td><strong>{item.company?.name}</strong></td>
+                                    <td>{item.customer?.name}<br/><small>{item.recipient?.slice(0,18)}</small></td>
+                                    <td>{item.event_type}<br/><small>{item.rendered_locale}</small></td>
+                                    <td><span className={`channel-icon ${item.channel}`}>{item.channel === 'whatsapp' ? <MessageCircle size={13}/> : item.channel === 'sms' ? <Smartphone size={13}/> : item.channel === 'app' ? <Bell size={13}/> : <Mail size={13}/>} {item.channel}</span></td>
+                                    <td style={{ maxWidth: 300 }}>
+                                        <button onClick={() => setExpanded(expanded===item.id?null:item.id)} className="text-button" style={{ fontSize: 11 }}>{expanded===item.id?'Hide':'View'}</button>
+                                        {expanded===item.id ? <div style={{ fontSize: 11, whiteSpace: 'pre-wrap', background: '#f8fafc', padding: 6, borderRadius: 4, marginTop: 4 }}>{item.rendered_message}</div> : <small style={{ display: 'block', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.rendered_message?.slice(0,70)}</small>}
+                                    </td>
+                                    <td>{item.package ? <span>{item.package.internal_package_id}<br/><small>{item.package.courier_tracking_number}</small></span> : '—'}</td>
+                                    <td><small>{new Date(item.created_at).toLocaleString()}</small>{item.read_at && <><br/><small>Read {new Date(item.read_at).toLocaleDateString()}</small></>}</td>
+                                    <td><StatusBadge status={item.delivery_status} />{item.error_message && <small style={{ display: 'block', color: '#dc2626', maxWidth: 120 }}>{item.error_message.slice(0,60)}</small>}</td>
+                                    <td>
+                                        {(item.delivery_status==='failed' || item.delivery_status==='queued') && (
+                                            <button className="preview-account" onClick={() => { if(window.confirm(`Retry notification #${item.id}?`)) router.post(route('owner.notifications.retry-one', item.id)); }}><RefreshCw size={12} />Retry</button>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    {!notifications.data.length && <div className="empty-state"><Bell size={28} /><h3>No notifications</h3><p>No messages match filters.</p></div>}
+                </div>
+                <Pagination paginator={notifications} />
+            </div>
+        </OwnerLayout>
+    );
+}

@@ -45,6 +45,54 @@ class OwnerReportsController extends Controller
         ]);
     }
 
+    public function exportVolume(Request $request)
+    {
+        $months = min(max((int) $request->query('months', 6), 1), self::MAX_MONTHS);
+        $periods = $this->periods($months);
+        $volume = $this->volume($periods);
+        $monthKeys = $periods->map(fn (CarbonImmutable $p) => $p->format('Y-m'))->values();
+
+        $headers = ['Company', 'Plan', 'Status', ...$monthKeys->all(), 'Total in period', 'All time packages'];
+        $rows = collect($volume)->map(fn ($row) => [
+            $row['name'],
+            $row['plan'],
+            $row['status'],
+            ...$row['packages_by_month'],
+            $row['package_total'],
+            $row['packages_all_time'],
+        ]);
+
+        return $this->csvResponse('volume-'.$months.'m-'.now()->format('Y-m-d').'.csv', $headers, $rows);
+    }
+
+    public function exportRevenue(Request $request)
+    {
+        $revenue = $this->revenue();
+        $headers = ['Company', 'Plan', 'Amount', 'Currency', 'Cycle', 'Renews on', 'Billing state', 'Collected this month', 'Collected total'];
+        $rows = collect($revenue['companies'])->map(fn ($r) => [
+            $r['name'], $r['plan'], $r['amount'], $r['currency'], $r['billing_cycle'], $r['renews_on'] ?? '', $r['status'], $r['collected_this_month'], $r['collected_total'],
+        ]);
+
+        return $this->csvResponse('revenue-'.now()->format('Y-m-d').'.csv', $headers, $rows);
+    }
+
+    private function csvResponse(string $filename, array $headers, \Illuminate\Support\Collection $rows)
+    {
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, $headers);
+        foreach ($rows as $row) {
+            fputcsv($handle, $row);
+        }
+        rewind($handle);
+        $content = stream_get_contents($handle);
+        fclose($handle);
+
+        return response($content, 200, [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        ]);
+    }
+
     /** Oldest period first, so tables read left to right in time order. */
     private function periods(int $months): Collection
     {

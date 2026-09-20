@@ -30,11 +30,12 @@ class OwnerShipmentsController extends Controller
             ->with('company:id,name,slug')
             ->withCount('packages')
             ->when($search !== '', function ($query) use ($search): void {
-                $query->where(function ($inner) use ($search): void {
-                    $inner->where('reference', 'like', "%{$search}%")
-                        ->orWhere('vessel_reference', 'like', "%{$search}%")
-                        ->orWhere('flight_reference', 'like', "%{$search}%")
-                        ->orWhere('container_reference', 'like', "%{$search}%");
+                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
+                $query->where(function ($inner) use ($like): void {
+                    $inner->where('reference', 'like', $like)
+                        ->orWhere('vessel_reference', 'like', $like)
+                        ->orWhere('flight_reference', 'like', $like)
+                        ->orWhere('container_reference', 'like', $like);
                 });
             })
             ->when(in_array($status, self::STATUSES, true), fn ($query) => $query->where('status', $status))

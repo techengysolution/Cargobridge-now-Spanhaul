@@ -40,8 +40,11 @@ class OwnerBillingController extends Controller
 
         $validPayments = $company->payments()->where('is_void', false);
 
+        $smsPilot = app(\App\Services\SmsMessagingGate::class)->pilotInfo($company);
+
         return Inertia::render('Owner/Companies/Billing', [
             'company' => $company->only(['id', 'name', 'slug', 'status', 'plan']),
+            'smsPilot' => $smsPilot,
             'subscription' => $subscription?->only([
                 'id', 'plan', 'currency', 'amount', 'billing_cycle', 'billing_start', 'renews_on', 'is_active', 'notes',
             ]),

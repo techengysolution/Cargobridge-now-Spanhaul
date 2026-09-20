@@ -1,6 +1,6 @@
 import OwnerLayout from '@/Layouts/OwnerLayout';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Building2, Check, Pencil, Plus, Search, X } from 'lucide-react';
+import { Building2, Check, Pencil, Plus, Search, X, Zap, CreditCard, AlertTriangle } from 'lucide-react';
 import { useState } from 'react';
 import CompanyLogo from '@/Components/CompanyLogo';
 import Pagination from '@/Components/Pagination';
@@ -9,7 +9,6 @@ import FormField from '@/Components/FormField';
 import { PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 
 const PLANS = ['pilot', 'starter', 'growth', 'enterprise'];
-
 export default function Index({ companies, filters, totals }) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState(filters.search || '');
@@ -44,7 +43,7 @@ export default function Index({ companies, filters, totals }) {
             <PageHeading
                 eyebrow={tu("Tenant management")}
                 title={tu("Shipping companies")}
-                description={tu("Create, activate and manage every company using Spanhaul.")}
+                description={tu("Create, activate and manage every company using Spanhaul. SMS cap and Paystack status visible at a glance.")}
                 actions={<PrimaryButton icon={Plus} onClick={() => setOpen(true)}>{tu("Add company")}</PrimaryButton>}
             />
 
@@ -96,21 +95,21 @@ export default function Index({ companies, filters, totals }) {
                                 <th>Plan</th>
                                 <th>{tu("Monthly")}</th>
                                 <th>{tu("Staff")}</th>
-                                <th>{tu("Customers")}</th>
-                                <th>{tu("Packages")}</th>
+                                <th>SMS</th>
+                                <th>Paystack</th>
                                 <th>{tu("Status")}</th>
                                 <th />
                             </tr>
                         </thead>
                         <tbody>
                             {companies.data.map((company) => (
-                                <tr key={company.id} onClick={() => router.visit(route('owner.companies.show', company.id))}>
+                                <tr key={company.id} onClick={() => router.visit(route('owner.companies.show', company.id))} style={{ cursor: 'pointer' }}>
                                     <td>
                                         <div className="owner-table-company">
                                             <CompanyLogo company={company} size={32} />
                                             <span>
                                                 <strong>{company.name}</strong>
-                                                <small>{company.slug}</small>
+                                                <small>{company.slug} · {company.customers_count} importers · {company.packages_count} pkgs</small>
                                             </span>
                                         </div>
                                     </td>
@@ -127,8 +126,16 @@ export default function Index({ companies, filters, totals }) {
                                             : '—'}
                                     </td>
                                     <td>{company.users_count} / {company.staff_limit}</td>
-                                    <td>{company.customers_count}</td>
-                                    <td>{company.packages_count}</td>
+                                    <td>
+                                        <span title={`Used ${company.sms_pilot_used}/${company.sms_pilot_free_limit}, ${company.sms_pilot_remaining} left`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, padding: '2px 6px', borderRadius: 4, background: company.sms_pilot_app_only ? '#fee2e2' : company.sms_pilot_remaining <= 10 ? '#fef3c7' : '#d1fae5', color: company.sms_pilot_app_only ? '#991b1b' : company.sms_pilot_remaining <= 10 ? '#92400e' : '#065f46' }}>
+                                            <Zap size={12} />{company.sms_pilot_remaining} left {company.sms_pilot_app_only && <AlertTriangle size={12} />}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span style={{ fontSize: 11, padding: '2px 6px', borderRadius: 4, background: company.paystack_connection_status === 'connected' ? '#d1fae5' : '#f3f4f6', color: company.paystack_connection_status === 'connected' ? '#065f46' : '#6b7280' }}>
+                                            <CreditCard size={11} style={{ display: 'inline', marginRight: 3 }} />{company.paystack_connection_status || 'not set'}{company.paystack_mode ? ` · ${company.paystack_mode}` : ''}
+                                        </span>
+                                    </td>
                                     <td><StatusBadge status={company.status} /></td>
                                     <td>
                                         <button

@@ -1,8 +1,21 @@
 import OwnerLayout from '@/Layouts/OwnerLayout';
 import FormField from '@/Components/FormField';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Activity, CheckCircle2, ExternalLink, HardDrive, Mail, Play, ShieldCheck, Smartphone, TriangleAlert } from 'lucide-react';
+import { Activity, CheckCircle2, ExternalLink, Mail, Play, ShieldCheck, Smartphone, TriangleAlert, HelpCircle, Wrench } from 'lucide-react';
 import { PageHeading, PrimaryButton, StatusBadge } from '@/Components/ProductUI';
+
+const HELP = {
+    'Database': 'If this fails: check DB credentials in .env, check disk space, restart MySQL. No data loss — queries just fail.',
+    'Portal URLs': 'If this fails: one of owner/staff/customer domains not responding. Check DNS and web server. External UptimeRobot will also alert.',
+    'Queue workers': 'If this fails: queue not running. Run: php artisan queue:restart then ensure supervisor/systemd is running queue:work.',
+    'Failed jobs': 'If many failed jobs: check storage/logs/laravel.log, then retry or flush failed_jobs table after fixing root cause.',
+    'Notifications': 'If queued >100 or many failed: SMS gateway or queue stuck. Check Arkesel balance, WhatsApp token, and queue workers.',
+    'SMS gateway': 'If not configured: importer messages stay inside app only. Configure ARKESEL_API_KEY and SMS_SENDER_ID in .env to enable SMS.',
+    'Paystack': 'If not configured: importers cannot pay online. Configure PAYSTACK_SECRET_KEY in company settings for each tenant.',
+    'Backup': 'If backup missing: DirectAdmin not creating backups. Check backup_path is correct (/home/user/backups) and DirectAdmin schedule.',
+    'Sales enquiries': 'If new enquiries waiting >24h: marketing leads not followed up. Go to Sales enquiries page and mark contacted.',
+    'Certificates': 'If TLS expiring <14 days: renew SSL via DirectAdmin or LetsEncrypt. Check auto-renew cron.',
+};
 
 export default function Monitoring({ settings, latest, history = [], healthUrls = {}, mailerReady, schedule }) {
     const form = useForm({
@@ -33,7 +46,7 @@ export default function Monitoring({ settings, latest, history = [], healthUrls 
             <PageHeading
                 eyebrow={tu("Platform reliability")}
                 title={tu("Operational monitoring")}
-                description={tu("Automated checks for portal availability, queues, notification delivery, backups and TLS certificates.")}
+                description={tu("Automated checks for portal availability, queues, SMS gateway, Paystack, notification delivery, backups and TLS certificates. Each check tells you what to do if it fails.")}
                 actions={<PrimaryButton icon={Play} onClick={() => router.post(route('owner.monitoring.run'))}>{tu("Run checks now")}</PrimaryButton>}
             />
 
@@ -48,10 +61,19 @@ export default function Monitoring({ settings, latest, history = [], healthUrls 
             </section>
 
             {latest && <section className="monitor-check-grid">
-                {latest.checks.map((check, index) => <article className={`panel ${check.ok ? 'ok' : 'failed'}`} key={`${check.label}-${index}`}>
-                    {check.ok ? <CheckCircle2 size={19} /> : <TriangleAlert size={19} />}
-                    <div><strong>{check.label}</strong><span>{check.detail}</span></div>
-                </article>)}
+                {latest.checks.map((check, index) => {
+                    const help = HELP[check.label] || HELP[Object.keys(HELP).find(k => check.label.includes(k))] || 'Check the detail and follow the hint.';
+                    return (
+                        <article className={`panel ${check.ok ? 'ok' : 'failed'}`} key={`${check.label}-${index}`} style={{ position: 'relative' }}>
+                            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                                {check.ok ? <CheckCircle2 size={19} /> : <TriangleAlert size={19} />}
+                                <div style={{ flex: 1 }}><strong>{check.label}</strong><span style={{ display: 'block', fontSize: 12, marginTop: 2 }}>{check.detail}</span>
+                                    <span style={{ display: 'flex', gap: 6, marginTop: 6, fontSize: 11, color: '#64748b', background: '#f8fafc', padding: '6px 8px', borderRadius: 6 }}><Wrench size={12} style={{ flexShrink: 0, marginTop: 2 }} />{help}</span>
+                                </div>
+                            </div>
+                        </article>
+                    );
+                })}
             </section>}
 
             <div className="monitor-layout">
@@ -62,7 +84,7 @@ export default function Monitoring({ settings, latest, history = [], healthUrls 
                         <div className="form-grid monitor-settings-grid">
                             <FormField label={tu("Accountable operator email")} required error={form.errors.alert_email}><input type="email" value={form.data.alert_email} onChange={event => form.setData('alert_email', event.target.value)} /></FormField>
                             <FormField label={tu("Alert cooldown (minutes)")} required error={form.errors.alert_cooldown_minutes}><input type="number" min="15" max="1440" value={form.data.alert_cooldown_minutes} onChange={event => form.setData('alert_cooldown_minutes', event.target.value)} /></FormField>
-                            <FormField label={tu("DirectAdmin backup folder")} required error={form.errors.backup_path} className="span-2"><input value={form.data.backup_path} onChange={event => form.setData('backup_path', event.target.value)} /></FormField>
+                            <FormField label={tu("DirectAdmin backup folder")} required error={form.errors.backup_path} className="span-2"><input value={form.data.backup_path} onChange={event => form.setData('backup_path', event.target.value)} placeholder="/home/user/backups or /backup" /><small style={{ fontSize: 11, color: '#64748b' }}>Must start with /home/, /backup/, /var/backups/ or /opt/backups/ for safety.</small></FormField>
                         </div>
                         <div className={`monitor-mail-state ${mailerReady ? 'ok' : 'warning'}`}>
                             <Mail size={17} /><span><strong>{mailerReady ? 'Outgoing email is configured' : 'Outgoing alert email needs configuration'}</strong><small>{mailerReady ? 'Failure alerts can leave the server.' : 'Checks and owner-panel alerts still work, but a real SMTP/mail transport must be configured for external email.'}</small></span>

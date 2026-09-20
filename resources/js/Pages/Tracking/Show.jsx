@@ -5,17 +5,22 @@ import {
     Building2,
     Check,
     CircleHelp,
+    Copy,
     History,
     Mail,
     MapPin,
     PackageSearch,
     Phone,
     Plane,
+    Printer,
     Search,
     SearchX,
+    Share2,
     ShieldCheck,
     Ship,
     Warehouse,
+    MessageCircle,
+    AlertTriangle,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -39,12 +44,16 @@ import LanguageToggle from '@/Components/LanguageToggle';
    Props come from App\Http\Controllers\TrackingController@show:
      query, searched, package|null
 
-   Every label is resolved through t() against lang/<locale>.json, with the
-   English copy kept inline as the fallback. That means:
-     · a 中文 browser, a ?lang=zh link, or the switcher in the header all
-       render this page in Chinese, with no separate URL to cache;
-     · a missing or renamed key degrades to the English sentence rather than
-       printing a raw key on an importer's phone.
+   Improvements Phase 3:
+   - Copy buttons for tracking number, package ID, share link + toast
+   - Share via Web Share API + WhatsApp fallback
+   - Print button (print-friendly)
+   - Recent searches localStorage (last 5)
+   - Report problem CTA linking to customer portal
+   - JSON-LD structured data for SEO
+   - Placeholder mentions package ID + secure link
+   - Not-found hint fixed: shipping mark is for customer portal sign-in, not public tracking
+   - Throttle + validation in backend (max 100, min 3, secure_token first)
    ════════════════════════════════════════════════════════════════════ */
 
 /** The five-stage rail shown above a found package. */
@@ -91,6 +100,8 @@ function JourneyRail({ status }) {
 
 export default function Show({ query, searched, package: pkg, eta: etaPred = null }) {
     const [value, setValue] = useState(query || '');
+    const [copied, setCopied] = useState('');
+    const [recent, setRecent] = useState([]);
     const searchInputRef = useRef(null);
     const { locale } = i18nState();
     const showSwitcher = availableLocales().length > 1;
@@ -99,18 +110,84 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
         if (!searched && window.matchMedia?.('(min-width: 681px)').matches) {
             searchInputRef.current?.focus({ preventScroll: true });
         }
-    }, [searched]);
+        // Load recent searches
+        try {
+            const stored = JSON.parse(localStorage.getItem('spanhaul_recent_tracks') || '[]');
+            if (Array.isArray(stored)) setRecent(stored.slice(0,5));
+        } catch {}
+        // Save current query to recent if package found
+        if (searched && pkg && query) {
+            try {
+                const stored = JSON.parse(localStorage.getItem('spanhaul_recent_tracks') || '[]');
+                const updated = [query, ...stored.filter(q => q !== query)].slice(0,5);
+                localStorage.setItem('spanhaul_recent_tracks', JSON.stringify(updated));
+                setRecent(updated);
+            } catch {}
+        }
+    }, [searched, pkg, query]);
 
     const submit = event => {
         event.preventDefault();
+        const trimmed = value.trim();
+        if (trimmed.length < 4) {
+            alert(t('tracking.min_length', null, 'Enter at least 4 characters'));
+            return;
+        }
+        if (trimmed.length > 100) {
+            alert(t('tracking.max_length', null, 'Tracking number too long (max 100)'));
+            return;
+        }
         window.spanhaulTrack && window.spanhaulTrack('track_search');
-        router.get(publicRoute('tracking.home'), { q: value }, { preserveState: false, replace: true });
+        router.get(publicRoute('tracking.home'), { q: trimmed }, { preserveState: false, replace: true });
+    };
+
+    const copyText = async (text, label) => {
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopied(label);
+            setTimeout(() => setCopied(''), 2000);
+        } catch {
+            // fallback prompt
+            window.prompt('Copy:', text);
+        }
+    };
+
+    const shareLink = async () => {
+        const url = window.location.href;
+        const title = pkg ? `Tracking ${pkg.internal_id}` : 'Spanhaul tracking';
+        const text = pkg ? `Track ${pkg.internal_id} - ${publicStatusLabel(pkg.current_status)}` : 'Track your China-Ghana cargo';
+        if (navigator.share) {
+            try {
+                await navigator.share({ title, text, url });
+                return;
+            } catch {}
+        }
+        // fallback copy
+        copyText(url, 'link');
+    };
+
+    const whatsappShare = () => {
+        const url = window.location.href;
+        const msg = pkg ? `Track ${pkg.internal_id} (${publicStatusLabel(pkg.current_status)}): ${url}` : `Track your cargo: ${url}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     };
 
     const eta = pkg?.batch?.estimated_arrival_at ? formatWhen(pkg.batch.estimated_arrival_at) : (etaPred?.avg_date || null);
     const company = pkg?.company || null;
     const aiEta = etaPred;
     const TransitIcon = pkg?.shipping_method === 'sea' ? Ship : Plane;
+
+    // JSON-LD structured data for SEO (ParcelDelivery)
+    const jsonLd = pkg ? {
+        "@context": "https://schema.org",
+        "@type": "ParcelDelivery",
+        "trackingNumber": query,
+        "trackingUrl": typeof window !== 'undefined' ? window.location.href : publicRoute('tracking.home'),
+        "provider": { "@type": "Organization", "name": company?.name || "Spanhaul" },
+        "deliveryStatus": `https://schema.org/ParcelDelivery/${pkg.current_status}`,
+        "expectedArrivalFrom": pkg.batch?.estimated_arrival_at || aiEta?.min_date,
+        "expectedArrivalUntil": aiEta?.max_date || pkg.batch?.estimated_arrival_at,
+    } : null;
 
     return (
         <div className="cb-site" lang={locale === 'zh' ? 'zh-CN' : undefined}>
@@ -129,6 +206,8 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                 <meta property="og:image" content="https://track.techengysolutions.com/images/spanhaul-og.png" />
                 <meta name="twitter:card" content="summary_large_image" />
                 <link head-key="canonical" rel="canonical" href={publicRoute('tracking.home')} />
+                {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />}
+                <style>{`@media print { .cb-header, .cb-footer, .cb-track-b2b-banner, .ai-chat-fab, .ai-chat-panel, .cb-track-hero, .cb-trust, .cb-cta, .no-print { display: none !important; } .cb-result-card { box-shadow: none !important; border: 1px solid #ddd !important; } body { background: white !important; } }`}</style>
             </Head>
 
             <PublicHeader />
@@ -157,7 +236,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                     </h1>
 
                     <p className="cb-lead">
-                        {t('tracking.lead', null, 'Follow your shipment from the China warehouse to final collection in Ghana. Enter the tracking number from the supplier or platform you bought from — or the package ID your shipping company gave you.')}
+                        {t('tracking.lead', null, 'Follow your shipment from the China warehouse to final collection in Ghana. Enter the tracking number from the supplier or platform you bought from — or the package ID your shipping company gave you, or open your secure tracking link.')}
                     </p>
 
                     <form className="cb-track-search" onSubmit={submit} role="search">
@@ -170,23 +249,34 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                             id="cb-track-input"
                             value={value}
                             onChange={event => setValue(event.target.value)}
-                            placeholder={t('tracking.search_placeholder', null, 'e.g. YT7939342259138')}
+                            placeholder={t('tracking.search_placeholder', null, 'e.g. YT7939342259138 or CGH-260831-001 or secure link')}
                             autoComplete="off"
                             spellCheck="false"
+                            maxLength={100}
                         />
-                        <button className="cb-btn cb-btn-gold" type="submit" disabled={!value.trim()}>
+                        <button className="cb-btn cb-btn-gold" type="submit" disabled={!value.trim() || value.trim().length < 4}>
                             {t('tracking.submit', null, 'Track package')} <ArrowRight size={16} />
                         </button>
                     </form>
 
+                    {recent.length > 0 && !searched && (
+                        <div style={{ marginTop: 12, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                            <small style={{ color: '#94a3b8', fontSize: 11 }}>{t('tracking.recent', null, 'Recent:')}</small>
+                            {recent.map(q => (
+                                <button key={q} type="button" onClick={() => { setValue(q); router.get(publicRoute('tracking.home'), { q }, { preserveState: false }); }} style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)', color: '#e2e8f0', padding: '2px 8px', borderRadius: 999, fontSize: 11 }}>{q}</button>
+                            ))}
+                        </div>
+                    )}
+
                     <span className="cb-track-hint">
                         <ShieldCheck size={15} />
-                        {t('tracking.privacy_note', null, 'Personal and internal details stay private — only shipment stages are shown.')}
+                        {t('tracking.privacy_note', null, 'Personal and internal details stay private — only shipment stages are shown. Tracking numbers are primary ID.')}
                     </span>
                     <p className="cb-track-first-time">
-                        {t('tracking.first_time', null, 'First time here? Your shipping company can send you a private invitation link so you can set a PIN.')}{' '}
+                        {t('tracking.first_time', null, 'First time here? Your shipping company can send you a private invitation link so you can set a PIN. Shipping marks like DCL(AMA-ACCRA-021) work in customer portal sign-in, not public tracking.')}{' '}
                         <Link href={publicRoute('customer.login')}>{t('tracking.first_time_link', null, 'Already invited? Open importer sign in.')}</Link>
                     </p>
+                    <p style={{ marginTop: 8, fontSize: 11 }}><Link href={publicRoute('tracking.guide')} style={{ color: '#94a3b8', textDecoration: 'underline' }}>{t('tracking.guide_link', null, 'How to track guide — shipping marks work in customer portal')}</Link></p>
                 </div>
             </section>
 
@@ -197,11 +287,11 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                         <span className="cb-notfound-icon"><SearchX size={28} /></span>
                         <h2>{t('tracking.notfound_title', null, 'We couldn’t find that package')}</h2>
                         <p>
-                            {t('tracking.notfound_body', { query }, `Nothing is recorded for ${query}. Check the tracking number from your supplier or platform, or the package ID from your shipping company, and try again — or sign in with your phone number to see every shipment registered to you.`)}
+                            {t('tracking.notfound_body', { query }, `Nothing is recorded for ${query}. Check the tracking number from your supplier or platform, or the package ID from your shipping company, and try again. Shipping marks like DCL(AMA-ACCRA-021) work when you sign in to customer portal, not in public tracking. Or sign in with your phone number to see every shipment registered to you.`)}
                         </p>
-                        <div className="cb-row" style={{ marginTop: 8 }}>
+                        <div className="cb-row" style={{ marginTop: 8, flexWrap: 'wrap' }}>
                             <Link className="cb-btn cb-btn-gold" href={publicRoute('customer.login')}>
-                                {t('tracking.notfound_signin', null, 'Sign in instead')} <ArrowRight size={16} />
+                                {t('tracking.notfound_signin', null, 'Sign in with phone / shipping mark')} <ArrowRight size={16} />
                             </Link>
                             <button
                                 className="cb-btn cb-btn-ghost-light"
@@ -210,6 +300,9 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                             >
                                 {t('tracking.notfound_retry', null, 'Try another ID')}
                             </button>
+                            <Link className="cb-btn cb-btn-ghost-light" href={publicRoute('tracking.guide')}>
+                                {t('tracking.notfound_guide', null, 'How to track guide')}
+                            </Link>
                         </div>
                     </div>
                 </div>
@@ -228,13 +321,21 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                         <PublicStatusBadge status={pkg.current_status} />
                                         <PublicMethodBadge method={pkg.shipping_method} />
                                     </div>
+                                    <div style={{ marginTop: 10, display: 'flex', gap: 6, flexWrap: 'wrap' }} className="no-print">
+                                        <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={() => copyText(query, 'tracking')}><Copy size={14} /> {copied==='tracking'?t('tracking.copied', null, 'Copied!'):t('tracking.copy_tracking', null, 'Copy tracking number')}</button>
+                                        <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={() => copyText(pkg.internal_id, 'package')}><Copy size={14} /> {copied==='package'?t('tracking.copied', null, 'Copied!'):t('tracking.copy_package_id', null, 'Copy package ID')}</button>
+                                        <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={shareLink}><Share2 size={14} /> {copied==='link'?t('tracking.link_copied', null, 'Link copied!'):t('tracking.share_link', null, 'Share link')}</button>
+                                        <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={whatsappShare}><MessageCircle size={14} /> {t('tracking.share_whatsapp', null, 'WhatsApp')}</button>
+                                        <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={() => window.print()}><Printer size={14} /> {t('tracking.print', null, 'Print')}</button>
+                                    </div>
                                 </div>
 
                                 <div className="cb-result-eta">
                                     <small>{t('tracking.current_stage', null, 'Current stage')}</small>
                                     <strong>{publicStatusLabel(pkg.current_status)}</strong>
                                     <span>{eta ? `${t('tracking.eta_prefix', null, 'Estimated arrival')} ${eta}` : t('tracking.stage_updates_on', null, 'Stage updates enabled')}</span>
-                                    {aiEta && <small style={{display:'block', marginTop:6, fontSize:11, color: aiEta.is_delayed ? '#dc2626' : '#64748b'}}>{aiEta.is_delayed ? `⚠ Delayed — ${aiEta.days_in_transit} days in transit (expected ${aiEta.avg_date})` : `Predicted ${aiEta.avg_date} (${aiEta.min_date} - ${aiEta.max_date}) · ${aiEta.method.toUpperCase()} · ${aiEta.days_in_transit !== null ? aiEta.days_in_transit+' days' : ''} ${aiEta.source==='historical' ? `· Based on your last ${aiEta.historical_count} shipments` : ''}`}</small>}
+                                    {aiEta && <small style={{display:'block', marginTop:6, fontSize:11, color: aiEta.is_delayed ? '#dc2626' : '#64748b'}}>{aiEta.is_delayed ? `⚠ ${t('tracking.delayed', null, 'Delayed')} — ${aiEta.days_in_transit} ${t('tracking.days_in_transit', null, 'days in transit')} (expected ${aiEta.avg_date})` : `${t('tracking.predicted', null, 'Predicted')} ${aiEta.avg_date} ${aiEta.min_date && aiEta.max_date ? `(${aiEta.min_date} - ${aiEta.max_date})` : ''} · ${aiEta.method?.toUpperCase()} ${aiEta.days_in_transit !== null ? `· ${aiEta.days_in_transit} ${t('tracking.days', null, 'days')}` : ''} ${aiEta.source==='historical' ? `· ${t('tracking.based_on', null, 'Based on last')} ${aiEta.historical_count} ${t('tracking.shipments', null, 'shipments')}` : ''}`}</small>}
+                                    {aiEta?.min_date && aiEta?.max_date && !aiEta.is_delayed && <small style={{ display: 'block', marginTop: 4, fontSize: 10, color: '#94a3b8' }}>{t('tracking.eta_range_note', null, 'Range shows earliest to latest based on history — your package usually lands inside.')}</small>}
                                 </div>
                             </div>
                             {aiEta?.is_delayed && (
@@ -271,9 +372,6 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                                             {publicStatusLabel(item.status)}
                                                             {index === 0 && <span className="cb-now-pill">{t('tracking.current_pill', null, 'Current')}</span>}
                                                         </strong>
-                                                        {/* The note is typed by staff, so it is shown as written —
-                                                            translating warehouse prose is not on offer; the status
-                                                            label above it is. */}
                                                         <p>{item.note || item.location || t('tracking.timeline_note_fallback', null, 'Shipment update recorded')}</p>
                                                         <time dateTime={item.date || undefined}>
                                                             {formatWhen(item.date, true) || t('tracking.timestamp_pending', null, 'Timestamp pending')}
@@ -299,7 +397,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                 <aside className="cb-result-aside">
                                     {pkg.company && (
                                         <div className="brand-chip" style={{ marginBottom: 4 }}>
-                                            {pkg.company.logo_data ? <img className="company-logo-sm" src={pkg.company.logo_data} alt={`${pkg.company.name} logo`} /> : null}
+                                            {pkg.company.logo_data ? <img className="company-logo-sm" src={pkg.company.logo_data} alt={`${pkg.company.name} logo`} style={{ maxHeight: 32, maxWidth: 80, objectFit: 'contain' }} loading="lazy" /> : null}
                                             <strong style={pkg.company.brand_color ? { color: pkg.company.brand_color } : undefined}>{pkg.company.name}</strong>
                                         </div>
                                     )}
@@ -308,7 +406,11 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                         <dl>
                                             <div>
                                                 <dt>{t('tracking.details.package_id', null, 'Package ID')}</dt>
-                                                <dd>{pkg.internal_id}</dd>
+                                                <dd>{pkg.internal_id} <button onClick={() => copyText(pkg.internal_id, 'package')} style={{ marginLeft: 6, background: 'none', border: 'none', cursor: 'pointer' }}><Copy size={12} /></button></dd>
+                                            </div>
+                                            <div>
+                                                <dt>{t('tracking.details.tracking_number', null, 'Tracking number')}</dt>
+                                                <dd>{query} <button onClick={() => copyText(query, 'tracking')} style={{ marginLeft: 6, background: 'none', border: 'none', cursor: 'pointer' }}><Copy size={12} /></button></dd>
                                             </div>
                                             <div>
                                                 <dt>{t('tracking.details.method', null, 'Shipping method')}</dt>
@@ -324,7 +426,11 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                             </div>
                                             <div>
                                                 <dt>{t('tracking.details.eta', null, 'Estimated arrival')}</dt>
-                                                <dd>{eta || t('tracking.values.to_be_published', null, 'To be published')}</dd>
+                                                <dd>{eta || t('tracking.values.to_be_published', null, 'To be published')}{aiEta?.min_date && aiEta?.max_date ? ` (${aiEta.min_date} - ${aiEta.max_date})` : ''}</dd>
+                                            </div>
+                                            <div>
+                                                <dt>{t('tracking.details.shipping_mark', null, 'Shipping mark')}</dt>
+                                                <dd>{pkg.current_shipping_mark || '—'}<br/><small style={{ fontSize: 10, color: '#64748b' }}>{t('tracking.shipping_mark_note', null, 'Bring this + tracking number for collection')}</small></dd>
                                             </div>
                                         </dl>
                                     </div>
@@ -351,11 +457,18 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                                 )}
                                             </div>
                                         )}
+                                        <div style={{ marginTop: 10, display: 'flex', gap: 6, flexWrap: 'wrap' }} className="no-print">
+                                            <Link className="cb-btn cb-btn-ghost-light cb-btn-sm" href={publicRoute('tracking.guide')}><CircleHelp size={12} /> {t('tracking.help.guide', null, 'How to track guide')}</Link>
+                                            <Link className="cb-btn cb-btn-ghost-light cb-btn-sm" href={`${publicRoute('customer.login')}?report=${pkg.internal_id}`}><AlertTriangle size={12} /> {t('tracking.help.report', null, 'Report problem')}</Link>
+                                        </div>
                                     </div>
 
-                                    <Link className="cb-btn cb-btn-ghost-light cb-btn-block" href={publicRoute('customer.login')}>
+                                    <Link className="cb-btn cb-btn-gold cb-btn-block" href={publicRoute('customer.login')}>
                                         {t('tracking.signin_all', null, 'Sign in for all my shipments')} <ArrowRight size={16} />
                                     </Link>
+                                    <small style={{ display: 'block', marginTop: 8, fontSize: 10, color: '#64748b', textAlign: 'center' }}>
+                                        {t('tracking.signin_hint', null, 'Sign in with phone or shipping mark like DCL(AMA-ACCRA-021) + PIN to see all packages and bills.')}
+                                    </small>
                                 </aside>
                             </div>
                         </div>
@@ -373,7 +486,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                 <span className="cb-eyebrow">{t('tracking.explainer.eyebrow', null, 'What you can see')}</span>
                                 <h2 className="cb-h2">{t('tracking.explainer.title', null, 'Every stage, recorded once and shown clearly')}</h2>
                                 <p className="cb-lead">
-                                    {t('tracking.explainer.lead', null, 'Tracking is public so you never have to chase an update. Sign in with your phone number for the full list of shipments registered to you.')}
+                                    {t('tracking.explainer.lead', null, 'Tracking is public so you never have to chase an update. Sign in with your phone number or shipping mark for the full list of shipments registered to you.')}
                                 </p>
                             </div>
                             <div className="cb-journey">

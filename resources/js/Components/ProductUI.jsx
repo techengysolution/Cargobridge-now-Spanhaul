@@ -36,7 +36,7 @@ export function humanStatus(status = '') {
 }
 
 export function StatusBadge({ status }) {
-    const normalized = status.toLowerCase();
+    const normalized = String(status || '').toLowerCase();
     let type = 'neutral';
     if (['verified', 'ready', 'delivered', 'opened', 'read', 'collected', 'released', 'active', 'healthy', 'passed', 'paid'].some(v => normalized.includes(v))) type = 'success';
     if (['transit', 'assigned', 'customs', 'departed', 'arrived', 'sent'].some(v => normalized.includes(v))) type = 'info';

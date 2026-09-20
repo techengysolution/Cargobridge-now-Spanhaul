@@ -13,6 +13,7 @@ use App\Http\Controllers\LoadingScheduleController;
 use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Owner\OwnerActivityController;
+use App\Http\Controllers\Owner\OwnerNotificationsController;
 use App\Http\Controllers\Owner\OwnerAllStaffController;
 use App\Http\Controllers\Owner\OwnerBillingController;
 use App\Http\Controllers\Owner\OwnerCompanyController;
@@ -84,9 +85,9 @@ Route::post('/csp-report', function (\Illuminate\Http\Request $request) {
 // Customer tracking and passwordless portal live on their own simple subdomain.
 Route::domain($customerDomain)->group(function () {
     Route::get('/health', SystemHealthController::class)->name('tracking.health');
-    Route::get('/', [TrackingController::class, 'show'])->name('tracking.home');
-    Route::get('/track/{token?}', [TrackingController::class, 'show'])->name('tracking.show');
-    Route::post('/track/chat', [TrackingController::class, 'chat'])->name('tracking.chat');
+    Route::get('/', [TrackingController::class, 'show'])->middleware('throttle:120,1')->name('tracking.home');
+    Route::get('/track/{token?}', [TrackingController::class, 'show'])->middleware('throttle:120,1')->name('tracking.show');
+    Route::post('/track/chat', [TrackingController::class, 'chat'])->middleware('throttle:20,1')->name('tracking.chat');
     Route::get('/guide', fn () => Inertia::render('Tracking/Guide'))->name('tracking.guide');
 
     // Public marketing page. Kept on the customer host so it inherits the
@@ -173,7 +174,13 @@ Route::domain($ownerDomain)->group(function () {
         Route::get('/sales-enquiries', [OwnerSalesEnquiryController::class, 'index'])->name('owner.sales-enquiries.index');
         Route::put('/sales-enquiries/{salesEnquiry}', [OwnerSalesEnquiryController::class, 'update'])->name('owner.sales-enquiries.update');
         Route::get('/search', OwnerSearchController::class)->name('owner.search');
+        Route::get('/notifications', [OwnerNotificationsController::class, 'index'])->name('owner.notifications.index');
+        Route::post('/notifications/retry', [OwnerNotificationsController::class, 'retry'])->name('owner.notifications.retry');
+        Route::post('/notifications/{notification}/retry', [OwnerNotificationsController::class, 'retryOne'])->name('owner.notifications.retry-one');
         Route::get('/activity', [OwnerActivityController::class, 'index'])->name('owner.activity.index');
+        Route::get('/activity/export', [OwnerActivityController::class, 'export'])->name('owner.activity.export');
+        Route::get('/reports/export/volume', [OwnerReportsController::class, 'exportVolume'])->name('owner.reports.export.volume');
+        Route::get('/reports/export/revenue', [OwnerReportsController::class, 'exportRevenue'])->name('owner.reports.export.revenue');
         Route::get('/monitoring', [OwnerMonitoringController::class, 'index'])->name('owner.monitoring.index');
         Route::put('/monitoring', [OwnerMonitoringController::class, 'update'])->name('owner.monitoring.update');
         Route::post('/monitoring/run', [OwnerMonitoringController::class, 'run'])->name('owner.monitoring.run');

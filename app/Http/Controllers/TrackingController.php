@@ -13,16 +13,25 @@ class TrackingController extends Controller
 {
     public function show(Request $request, ?string $token = null, EtaPredictionService $etaService = null): Response
     {
-        $query = $token ?: trim($request->string('q')->toString());
+        $raw = $token ?: trim($request->string('q')->toString());
+        // Security: limit length, trim, min 4 chars to prevent enumeration of tiny queries (approved)
+        $query = mb_substr(trim($raw), 0, 100);
         $package = null;
         $eta = null;
 
-        if ($query) {
+        if ($query !== '' && mb_strlen($query) >= 4) {
+            // Secure token first (unguessable), then courier tracking number — avoids collision if token equals another package's tracking number
             $package = Package::withoutGlobalScopes()
                 ->with(['company:id,name,support_email,support_phone,brand_color,logo_data', 'histories' => fn ($q) => $q->latest('created_at'), 'batch:id,reference,estimated_arrival_at'])
                 ->where('secure_token', $query)
-                ->orWhere('courier_tracking_number', $query)
                 ->first();
+
+            if (! $package) {
+                $package = Package::withoutGlobalScopes()
+                    ->with(['company:id,name,support_email,support_phone,brand_color,logo_data', 'histories' => fn ($q) => $q->latest('created_at'), 'batch:id,reference,estimated_arrival_at'])
+                    ->where('courier_tracking_number', $query)
+                    ->first();
+            }
 
             if ($package && $etaService) {
                 $eta = $etaService->predictArrival($package);
@@ -63,11 +72,20 @@ class TrackingController extends Controller
     {
         $data = $request->validate([
             'question' => ['required', 'string', 'max:500'],
-            'package_id' => ['nullable', 'string', 'max:100'],
+            'package_id' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9\\-_.]+$/'],
             'current_status' => ['nullable', 'string', 'max:100'],
-            'shipping_method' => ['nullable', 'string', 'max:20'],
+            'shipping_method' => ['nullable', 'in:air,sea'],
             'eta' => ['nullable', 'string', 'max:100'],
         ]);
+
+        // Sanitize question: strip control chars, newlines collapsed, trim
+        $data['question'] = preg_replace('/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]+/u', '', $data['question']);
+        $data['question'] = trim(preg_replace('/\\s+/', ' ', $data['question']));
+
+        // Validate status against known list to prevent prompt injection via fake status
+        if (! empty($data['current_status']) && ! in_array($data['current_status'], Package::STATUSES, true)) {
+            $data['current_status'] = null;
+        }
 
         if (! config('ai.enabled') || ! config('ai.api_key') || config('ai.provider') !== 'gemini') {
             return response()->json(['answer' => null, 'ai_enabled' => false]);
@@ -88,7 +106,7 @@ You are Spanhaul tracking assistant for China-Ghana cargo. Answer customer quest
 Context: {$packageContext}
 Statuses: Expected (registered, not yet received), Received (verified China warehouse, waiting next shipment), Ready to ship (batch loading), In transit (China→Ghana), Arrived Ghana (customs), Ready for collection (bring tracking + shipping mark), Delivered.
 
-Guide: Tracking number is primary ID. Bills in customer portal. SMS needs consent. Share tracking link read-only for others to collect. Courier "delivered" ≠ warehouse verified.
+Guide: Tracking number is primary ID. Bills in customer portal. SMS needs consent. Share tracking link read-only for others to collect. Courier "delivered" ≠ warehouse verified. Shipping marks like DCL(AMA-ACCRA-021) work in customer portal login, not public tracking.
 
 Question: {$data['question']}
 
@@ -111,7 +129,9 @@ PROMPT;
                     if (str_contains($lastError, 'NOT_FOUND') || str_contains($lastError, 'UNAVAILABLE') || in_array($response->status(), [404, 503])) {
                         continue;
                     }
-                    return response()->json(['error' => 'AI error', 'model' => $model, 'details' => $lastError], 500);
+                    // Do not leak raw Gemini body in production — generic error
+                    \Illuminate\Support\Facades\Log::warning('tracking.chat gemini error', ['model' => $model, 'status' => $response->status(), 'body' => mb_substr($lastError, 0, 500)]);
+                    return response()->json(['error' => 'AI temporarily unavailable, try heuristic answers'], 500);
                 }
 
                 $answer = trim($response->json('candidates.0.content.parts.0.text') ?? '');
@@ -124,10 +144,11 @@ PROMPT;
                 ]);
             } catch (\Throwable $e) {
                 $lastError = $e->getMessage();
+                \Illuminate\Support\Facades\Log::warning('tracking.chat exception', ['model' => $model, 'error' => $lastError]);
                 continue;
             }
         }
 
-        return response()->json(['error' => 'All Gemini models failed', 'details' => $lastError], 500);
+        return response()->json(['error' => 'AI temporarily unavailable'], 500);
     }
 }

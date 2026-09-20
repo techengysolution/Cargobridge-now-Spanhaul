@@ -26,6 +26,8 @@ class SystemMonitor
         }
         $checks[] = $this->queueCheck();
         $checks[] = $this->notificationCheck();
+        $checks[] = $this->smsGatewayCheck();
+        $checks[] = $this->paystackCheck();
         $checks[] = $this->backupCheck((string) $settings->backup_path);
         $checks[] = $this->salesSlaCheck();
 
@@ -110,15 +112,49 @@ class SystemMonitor
             $query = DB::table('notifications')->where('created_at', '>=', now()->subDay());
             $total = (clone $query)->count();
             $failed = (clone $query)->where('delivery_status', 'failed')->count();
+            $queued = (clone $query)->where('delivery_status', 'queued')->count();
             $rate = $total > 0 ? round(($failed / $total) * 100, 1) : 0;
+
+            $ok = $failed === 0 && $queued < 100;
+            $detail = $failed === 0
+                ? ($queued > 0 ? "{$total} notification(s), {$queued} queued, none failed" : "{$total} notification(s), none failed")
+                : "{$failed} of {$total} failed ({$rate}%) — {$queued} still queued";
 
             return $this->check(
                 'Notification delivery (24h)',
-                $failed === 0,
-                $failed === 0 ? "{$total} notification(s), none failed" : "{$failed} of {$total} failed ({$rate}%)",
+                $ok,
+                $detail,
             );
         } catch (Throwable) {
             return $this->check('Notification delivery (24h)', false, 'Notification records could not be checked');
+        }
+    }
+
+    private function smsGatewayCheck(): array
+    {
+        try {
+            $configured = app(SmsGatewayService::class)->configured();
+            return $this->check(
+                'SMS gateway',
+                $configured,
+                $configured ? 'Arkesel key set, sender '.config('services.sms.sender_id', 'TECHENGY') : 'ARKESEL_API_KEY missing — SMS queued but not sent'
+            );
+        } catch (Throwable $e) {
+            return $this->check('SMS gateway', false, $e->getMessage());
+        }
+    }
+
+    private function paystackCheck(): array
+    {
+        try {
+            $configured = app(PaystackService::class)->configured();
+            return $this->check(
+                'Paystack',
+                true,
+                $configured ? 'Configured ('.app(PaystackService::class)->mode().')' : 'Not configured — online payments disabled'
+            );
+        } catch (Throwable $e) {
+            return $this->check('Paystack', true, 'Check failed: '.$e->getMessage());
         }
     }
 
@@ -150,11 +186,6 @@ class SystemMonitor
         }
     }
 
-    /**
-     * Sales-enquiry SLA: a new enquiry with no first reply recorded for
-     * longer than the configured window is a money-leak, not a nicety, so it
-     * rides the same monitor (and the same alert email) as disk or queues.
-     */
     private function salesSlaCheck(): array
     {
         try {

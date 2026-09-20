@@ -2,7 +2,6 @@ import OwnerLayout from '@/Layouts/OwnerLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Search, Users } from 'lucide-react';
 import { useState } from 'react';
-import CompanyLogo from '@/Components/CompanyLogo';
 import Pagination from '@/Components/Pagination';
 import { Avatar, PageHeading, StatusBadge } from '@/Components/ProductUI';
 
@@ -32,14 +31,14 @@ export default function Index({ staff, filters, totals }) {
             <PageHeading
                 eyebrow={tu("Platform-wide")}
                 title={tu("All staff")}
-                description={tu("Every staff account across every shipping company.")}
+                description={tu("Every staff account across every shipping company. Company status shown so you don't help disabled companies.")}
             />
 
             <div className="panel list-panel">
                 <div className="list-tabs simple-tools">
                     <div>
                         <h2>{tu("Staff accounts")}</h2>
-                        <p>{totals.all} accounts · {totals.active} active · {totals.disabled} disabled</p>
+                        <p>{totals.all} accounts · {totals.active} active · {totals.disabled} disabled · {Object.entries(totals.by_role||{}).map(([r,c])=>`${r}: ${c}`).join(' · ')}</p>
                     </div>
                 </div>
 
@@ -91,17 +90,22 @@ export default function Index({ staff, filters, totals }) {
                         </thead>
                         <tbody>
                             {staff.data.map((user, index) => (
-                                <tr key={user.id}>
+                                <tr key={user.id} style={user.company?.status==='suspended'?{ opacity: 0.6 }:undefined}>
                                     <td>
                                         <div className="owner-table-company">
                                             <Avatar name={user.name} tone={index % 2 ? 'blue' : 'violet'} />
                                             <span>
                                                 <strong>{user.name}</strong>
-                                                <small>{user.email}</small>
+                                                <small>{user.email}{user.phone?` · ${user.phone}`:''}</small>
                                             </span>
                                         </div>
                                     </td>
-                                    <td>{user.company?.name || '—'}</td>
+                                    <td>
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                            <strong>{user.company?.name || '—'}</strong>
+                                            {user.company && <span style={{ display: 'flex', gap: 4 }}><StatusBadge status={user.company.status} /><small style={{ fontSize: 10 }}>{user.company.slug}</small></span>}
+                                        </div>
+                                    </td>
                                     <td><span className="role-badge">{roleLabel(user.role)}</span></td>
                                     <td>{user.last_login_at ? new Date(user.last_login_at).toLocaleString() : 'Never'}</td>
                                     <td><StatusBadge status={user.is_active ? 'active' : 'suspended'} /></td>

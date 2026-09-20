@@ -118,10 +118,10 @@ export default function Guide() {
                             <StepCard
                                 num="2"
                                 icon={Copy}
-                                title={t('guide.track.task1.step2.title', null, 'Or use your importer code')}
-                                body={t('guide.track.task1.step2.body', null, 'If you registered expected package before, use your internal ID like CGH-260831-001 or your shipping mark like C-0042 or DCL(AMA-ACCRA-021).')}
-                                example="DCL(AMA-ACCRA-021)"
-                                next={t('guide.track.task1.step2.next', null, 'System finds it even without courier number.')}
+                                title={t('guide.track.task1.step2.title', null, 'Or use your importer code in customer portal')}
+                                body={t('guide.track.task1.step2.body', null, 'If you registered expected package before, use your internal ID like CGH-260831-001 in public tracking, or your shipping mark like C-0042 or DCL(AMA-ACCRA-021) when you sign in to customer portal (phone + PIN). Shipping marks work in customer login, not public tracking, for privacy.')}
+                                example="DCL(AMA-ACCRA-021) → customer portal sign-in"
+                                next={t('guide.track.task1.step2.next', null, 'System finds it even without courier number when signed in. Public tracking uses tracking number or package ID or secure link.')}
                             />
                             <StepCard
                                 num="3"
@@ -135,7 +135,7 @@ export default function Guide() {
                         <div className="cb-guide-tip">
                             <ShieldCheck size={18} />
                             <div>
-                                <strong>{t('guide.tip', null, 'Tip:')}</strong> {t('guide.track.task1.tip', null, 'Tracking number comes from supplier or platform you bought from, not from shipping company inventing it. If supplier hasn’t shipped, there’s no tracking yet.')}
+                                <strong>{t('guide.tip', null, 'Tip:')}</strong> {t('guide.track.task1.tip', null, 'Tracking number comes from supplier or platform you bought from, not from shipping company inventing it. If supplier hasn’t shipped, there’s no tracking yet. Public tracking uses courier tracking number, package ID, or secure link /track/{token}. Shipping marks like DCL(AMA-ACCRA-021) work in customer portal sign-in (phone or mark + PIN), not public tracking, for privacy.')}
                             </div>
                         </div>
                     </div>

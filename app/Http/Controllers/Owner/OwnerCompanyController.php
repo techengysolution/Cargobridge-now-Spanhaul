@@ -35,11 +35,12 @@ class OwnerCompanyController extends Controller
             ->withCount(['users', 'customers', 'packages'])
             ->with('subscription:id,company_id,amount,currency,billing_cycle,renews_on,is_active')
             ->when($search !== '', function ($query) use ($search): void {
-                $query->where(function ($inner) use ($search): void {
-                    $inner->where('name', 'like', "%{$search}%")
-                        ->orWhere('slug', 'like', "%{$search}%")
-                        ->orWhere('contact_email', 'like', "%{$search}%")
-                        ->orWhere('contact_name', 'like', "%{$search}%");
+                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
+                $query->where(function ($inner) use ($like): void {
+                    $inner->where('name', 'like', $like)
+                        ->orWhere('slug', 'like', $like)
+                        ->orWhere('contact_email', 'like', $like)
+                        ->orWhere('contact_name', 'like', $like);
                 });
             })
             ->when(in_array($plan, self::PLANS, true), fn ($query) => $query->where('plan', $plan))
@@ -47,6 +48,18 @@ class OwnerCompanyController extends Controller
             ->orderBy('name')
             ->paginate(20)
             ->withQueryString();
+
+        // Enrich with SMS pilot remaining and Paystack status for quick triage (20 extra queries max, owner-only)
+        $gate = app(\App\Services\SmsMessagingGate::class);
+        $companies->getCollection()->transform(function (Company $company) use ($gate): Company {
+            $pilot = $gate->pilotInfo($company);
+            $company->setAttribute('sms_pilot_remaining', $pilot['remaining'] ?? 0);
+            $company->setAttribute('sms_pilot_used', $pilot['used'] ?? 0);
+            $company->setAttribute('sms_pilot_free_limit', $pilot['free_limit'] ?? 100);
+            $company->setAttribute('sms_pilot_app_only', $pilot['app_only'] ?? false);
+            $company->setAttribute('sms_pilot_upgraded', $pilot['upgraded'] ?? false);
+            return $company;
+        });
 
         return Inertia::render('Owner/Companies/Index', [
             'companies' => $companies,
@@ -183,6 +196,18 @@ class OwnerCompanyController extends Controller
                 return $customer;
             });
 
+        $packageMetrics = Package::withoutGlobalScopes()->where('company_id', $company->id)
+            ->selectRaw('current_status, count(*) as total')->groupBy('current_status')->pluck('total', 'current_status');
+
+        // SMS pilot usage for this company
+        $smsPilot = app(\App\Services\SmsMessagingGate::class)->pilotInfo($company);
+        $notificationsSummary = [
+            'total' => \App\Models\Notification::where('company_id', $company->id)->count(),
+            'failed' => \App\Models\Notification::where('company_id', $company->id)->where('delivery_status', 'failed')->count(),
+            'queued' => \App\Models\Notification::where('company_id', $company->id)->where('delivery_status', 'queued')->count(),
+            'delivered_24h' => \App\Models\Notification::where('company_id', $company->id)->where('created_at', '>=', now()->subDay())->whereIn('delivery_status', ['delivered', 'read'])->count(),
+        ];
+
         $response = Inertia::render('Owner/Companies/Show', [
             'company' => [
                 ...$company->loadCount(['users', 'customers', 'packages'])
@@ -190,6 +215,7 @@ class OwnerCompanyController extends Controller
                     ->only([
                         'id', 'name', 'slug', 'status', 'plan', 'staff_limit', 'contact_name',
                         'contact_email', 'contact_phone', 'brand_color', 'logo_data',
+                        'support_email', 'support_phone', 'paystack_connection_status', 'paystack_mode',
                         'users_count', 'customers_count', 'packages_count', 'subscription',
                     ]),
                 'active_admins_count' => $company->users()
@@ -201,8 +227,15 @@ class OwnerCompanyController extends Controller
             'customers' => $customers,
             'recentPackages' => Package::withoutGlobalScopes()->where('company_id', $company->id)
                 ->with('customer:id,name')->latest()->limit(10)->get(),
-            'packageMetrics' => Package::withoutGlobalScopes()->where('company_id', $company->id)
-                ->selectRaw('current_status, count(*) as total')->groupBy('current_status')->pluck('total', 'current_status'),
+            'packageMetrics' => $packageMetrics,
+            'allStatuses' => \App\Models\Package::STATUSES,
+            'exceptionStatuses' => \App\Models\Package::EXCEPTION_STATUSES,
+            'smsPilot' => $smsPilot,
+            'notificationsSummary' => $notificationsSummary,
+            'batchesSummary' => [
+                'total' => \App\Models\ShipmentBatch::where('company_id', $company->id)->count(),
+                'open' => \App\Models\ShipmentBatch::where('company_id', $company->id)->whereNotIn('status', ['closed', 'cancelled'])->count(),
+            ],
             'recentActivity' => $company->activity()->with('user:id,name')->latest()->limit(8)->get(),
         ]);
 

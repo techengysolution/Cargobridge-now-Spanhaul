@@ -2,7 +2,7 @@ import Pagination from '@/Components/Pagination';
 import { PageHeading } from '@/Components/ProductUI';
 import OwnerLayout from '@/Layouts/OwnerLayout';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Building2, Inbox, Mail, Phone, Search } from 'lucide-react';
+import { Building2, Inbox, Mail, Phone, Search, CheckCircle, ExternalLink } from 'lucide-react';
 import { Fragment, useState } from 'react';
 
 const STATUS_LABELS = {
@@ -52,6 +52,13 @@ function EnquiryEditor({ enquiry, statuses, onClose }) {
         });
     };
 
+    const quickContacted = () => {
+        form.setData('status', 'contacted');
+        form.put(route('owner.sales-enquiries.update', enquiry.id), { preserveScroll: true });
+    };
+
+    const mailto = `mailto:${enquiry.work_email}?subject=Re: Spanhaul for ${encodeURIComponent(enquiry.company_name)}&body=${encodeURIComponent(`Hi ${enquiry.contact_name},\n\nThanks for your enquiry about Spanhaul (${enquiry.company_name}).\n\nYou mentioned ${VOLUME_LABELS[enquiry.monthly_shipments] || enquiry.monthly_shipments} shipments per month, currently using ${PROCESS_LABELS[enquiry.current_process] || enquiry.current_process}.\n\nCan we schedule a 15-min call?\n\nBest,\nSpanhaul team\n`)}`;
+
     return (
         <form className="sales-enquiry-editor" onSubmit={save}>
             <div className="sales-enquiry-editor-grid">
@@ -60,6 +67,10 @@ function EnquiryEditor({ enquiry, statuses, onClose }) {
                     <strong>{enquiry.contact_name}{enquiry.role ? ` · ${enquiry.role}` : ''}</strong>
                     <a href={`mailto:${enquiry.work_email}`}><Mail size={15} />{enquiry.work_email}</a>
                     <a href={`tel:${String(enquiry.phone).replace(/[^+\d]/g, '')}`}><Phone size={15} />{enquiry.phone}</a>
+                    <div style={{ marginTop: 8, display: 'flex', gap: 6 }}>
+                        <a className="btn btn-tiny btn-secondary" href={mailto}><Mail size={12} /> Email template</a>
+                        <button type="button" className="btn btn-tiny btn-secondary" onClick={quickContacted}><CheckCircle size={12} /> Mark contacted</button>
+                    </div>
                 </div>
                 <div>
                     <span className="detail-label">{tu("Operation")}</span>
@@ -133,12 +144,12 @@ export default function Index({ enquiries, filters, counts, statuses }) {
             <PageHeading
                 eyebrow={tu("Commercial pipeline")}
                 title={tu("Sales enquiries")}
-                description={tu("Demo and quote requests submitted through the public Spanhaul site.")}
+                description={tu("Demo and quote requests submitted through the public Spanhaul site. Quick actions: email template and mark contacted.")}
             />
 
             <div className="sales-enquiry-stats" aria-label={tu("Sales enquiry totals")}>
                 <div><span>{tu("All enquiries")}</span><strong>{total}</strong></div>
-                <div><span>New</span><strong>{counts.new}</strong></div>
+                <div style={counts.new>0?{ background:'#fef3c7' }:undefined}><span>New</span><strong>{counts.new}</strong>{counts.new>0 && <small> • needs reply</small>}</div>
                 <div><span>{tu("Qualified")}</span><strong>{counts.qualified}</strong></div>
                 <div><span>Won</span><strong>{counts.won}</strong></div>
             </div>
@@ -147,7 +158,7 @@ export default function Index({ enquiries, filters, counts, statuses }) {
                 <div className="list-tabs simple-tools">
                     <div>
                         <h2>{tu("Lead inbox")}</h2>
-                        <p>{tu("Contact details are retained for up to two years after the last activity.")}</p>
+                        <p>{tu("Contact details are retained for up to two years after the last activity.")} Enquiries go to info@techengysolutions.com.</p>
                     </div>
                 </div>
 
@@ -171,13 +182,18 @@ export default function Index({ enquiries, filters, counts, statuses }) {
                         <tbody>
                             {enquiries.data.map(enquiry => (
                                 <Fragment key={enquiry.id}>
-                                    <tr>
+                                    <tr style={enquiry.status==='new'?{ background:'#fffbeb' }:undefined}>
                                         <td><div className="owner-table-company"><span className="sales-company-icon"><Building2 size={17} /></span><span><strong>{enquiry.company_name}</strong><small>{PROCESS_LABELS[enquiry.current_process] || 'Process not supplied'} · {enquiry.utm_source || enquiry.source || 'website'}</small></span></div></td>
-                                        <td><strong>{enquiry.contact_name}</strong><br /><small>{enquiry.work_email}</small></td>
+                                        <td><strong>{enquiry.contact_name}</strong><br /><small>{enquiry.work_email}</small><br/><small>{enquiry.phone}</small></td>
                                         <td>{VOLUME_LABELS[enquiry.monthly_shipments] || enquiry.monthly_shipments}</td>
-                                        <td>{new Date(enquiry.created_at).toLocaleDateString('en-GB')}</td>
+                                        <td>{new Date(enquiry.created_at).toLocaleDateString('en-GB')}<br/><small>{new Date(enquiry.created_at).toLocaleTimeString()}</small></td>
                                         <td><span className={`sales-status sales-status-${enquiry.status}`}>{STATUS_LABELS[enquiry.status]}</span></td>
-                                        <td><button type="button" className="text-button" onClick={() => setOpenId(openId === enquiry.id ? null : enquiry.id)} aria-expanded={openId === enquiry.id}>{openId === enquiry.id ? 'Hide details' : 'Review'}</button></td>
+                                        <td>
+                                            <div style={{ display: 'flex', gap: 4, flexDirection: 'column' }}>
+                                                <button type="button" className="text-button" onClick={() => setOpenId(openId === enquiry.id ? null : enquiry.id)} aria-expanded={openId === enquiry.id}>{openId === enquiry.id ? 'Hide details' : 'Review'}</button>
+                                                <a className="text-button" style={{ fontSize: 11 }} href={`mailto:${enquiry.work_email}`}><Mail size={11} /> Email</a>
+                                            </div>
+                                        </td>
                                     </tr>
                                     {openId === enquiry.id && (
                                         <tr className="sales-editor-row"><td colSpan="6"><EnquiryEditor enquiry={enquiry} statuses={statuses} onClose={() => setOpenId(null)} /></td></tr>

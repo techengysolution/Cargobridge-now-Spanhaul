@@ -1,6 +1,6 @@
 import OwnerLayout from '@/Layouts/OwnerLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Ban, Check, Plus, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, Ban, Check, Plus, RotateCcw, X, Zap, MessageSquare, AlertTriangle } from 'lucide-react';
 import { useState } from 'react';
 import Pagination from '@/Components/Pagination';
 import FormField from '@/Components/FormField';
@@ -37,7 +37,7 @@ const emptyUsage = {
     creditBalance: 0, statements: [], topups: [],
 };
 
-export default function Billing({ company, subscription, billingStatus, payments, summary, usage = emptyUsage }) {
+export default function Billing({ company, smsPilot = {}, subscription, billingStatus, payments, summary, usage = emptyUsage }) {
     const [showPayment, setShowPayment] = useState(false);
     const [showTopup, setShowTopup] = useState(false);
     const ghs = v => `${usage?.current?.currency || 'GHS'} ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -110,6 +110,24 @@ export default function Billing({ company, subscription, billingStatus, payments
                     <strong>{summary.payment_count}{summary.voided_count ? ` (+${summary.voided_count} voided)` : ''}</strong>
                 </div>
             </div>
+
+            {/* SMS Pilot Cap Widget - NEW */}
+            <section className="panel" style={{ padding: 16, marginBottom: 16, borderLeft: smsPilot.app_only ? '4px solid #dc2626' : smsPilot.remaining <= 20 ? '4px solid #f59e0b' : '4px solid #10b981' }}>
+                <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Zap size={18} /><strong>SMS Pilot Cap</strong> {smsPilot.upgraded ? <span className="status-pill paid">Upgraded</span> : <span className="status-pill due_soon">Pilot</span>}</div>
+                    <div style={{ display: 'flex', gap: 16, fontSize: 13 }}>
+                        <span>Free: {smsPilot.free_limit} SMS</span>
+                        <span>Used: {smsPilot.used} / {smsPilot.free_limit}</span>
+                        <span style={{ fontWeight: 600, color: smsPilot.remaining <= 10 ? '#dc2626' : '#111' }}>Remaining: {smsPilot.remaining}</span>
+                        <span>Window ends: {smsPilot.window_ends}</span>
+                    </div>
+                    {smsPilot.app_only && <span style={{ background: '#fee2e2', color: '#991b1b', padding: '4px 8px', borderRadius: 6, fontSize: 12, display: 'flex', alignItems: 'center', gap: 4 }}><AlertTriangle size={14} /> App-only mode — SMS cap exceeded</span>}
+                    <div style={{ marginLeft: 'auto', fontSize: 11, color: '#64748b' }}>Metered via UsageBillingService · same numbers importer sees</div>
+                </div>
+                <div style={{ marginTop: 8, height: 6, background: '#e2e8f0', borderRadius: 3, overflow: 'hidden' }}>
+                    <div style={{ width: `${Math.min(100, Math.round((smsPilot.used / Math.max(1, smsPilot.free_limit)) * 100))}%`, height: '100%', background: smsPilot.app_only ? '#dc2626' : smsPilot.remaining <= 20 ? '#f59e0b' : '#10b981' }} />
+                </div>
+            </section>
 
             <section className="panel">
                 <div className="panel-head border-head">

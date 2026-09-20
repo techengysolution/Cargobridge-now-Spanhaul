@@ -36,7 +36,7 @@ class OwnerMonitoringController extends Controller
         $data = $request->validate([
             'enabled' => ['required', 'boolean'],
             'alert_email' => ['required', 'email', 'max:191'],
-            'backup_path' => ['required', 'string', 'max:500', 'regex:#^/#'],
+            'backup_path' => ['required', 'string', 'max:500', 'regex:#^/(home|backup|var/backups|opt/backups)/#'],
             'alert_cooldown_minutes' => ['required', 'integer', 'min:15', 'max:1440'],
         ]);
 

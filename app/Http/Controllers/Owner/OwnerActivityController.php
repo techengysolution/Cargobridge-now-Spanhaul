@@ -41,4 +41,41 @@ class OwnerActivityController extends Controller
             'companies' => Company::orderBy('name')->get(['id', 'name']),
         ]);
     }
+
+    public function export(Request $request)
+    {
+        $action = (string) $request->query('action');
+        $companyId = (int) $request->query('company');
+
+        $entries = ActivityLog::query()
+            ->with(['user:id,name', 'company:id,name'])
+            ->when($action !== '', fn ($q) => $q->where('action', $action))
+            ->when($companyId > 0, fn ($q) => $q->where('company_id', $companyId))
+            ->latest()
+            ->limit(5000)
+            ->get();
+
+        $headers = ['Time', 'Action', 'Description', 'Company', 'User', 'Subject type', 'Subject ID'];
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, $headers);
+        foreach ($entries as $e) {
+            fputcsv($handle, [
+                $e->created_at?->toDateTimeString(),
+                $e->action,
+                $e->description,
+                $e->company?->name ?? '',
+                $e->user?->name ?? '',
+                $e->subject_type ?? '',
+                $e->subject_id ?? '',
+            ]);
+        }
+        rewind($handle);
+        $content = stream_get_contents($handle);
+        fclose($handle);
+
+        return response($content, 200, [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="activity-'.now()->format('Y-m-d').'.csv"',
+        ]);
+    }
 }

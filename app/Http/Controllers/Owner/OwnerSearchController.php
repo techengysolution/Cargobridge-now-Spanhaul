@@ -34,14 +34,24 @@ class OwnerSearchController extends Controller
         ];
 
         if ($term !== '') {
-            $like = "%{$term}%";
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term);
+        $like = "%{$escaped}%";
 
-            $results['companies'] = Company::query()
+            $companies = Company::query()
                 ->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('slug', 'like', $like))
                 ->withCount(['users', 'customers', 'packages'])
                 ->orderBy('name')
                 ->limit(self::LIMIT)
-                ->get(['id', 'name', 'slug', 'status', 'plan']);
+                ->get(['id', 'name', 'slug', 'status', 'plan', 'paystack_connection_status']);
+
+            // Enrich with SMS remaining for badge
+            $gate = app(\App\Services\SmsMessagingGate::class);
+            $companies->transform(function (Company $company) use ($gate): Company {
+                $pilot = $gate->pilotInfo($company);
+                $company->setAttribute('sms_pilot_remaining', $pilot['remaining'] ?? 0);
+                return $company;
+            });
+            $results['companies'] = $companies;
 
             $results['staff'] = User::query()
                 ->whereNotNull('company_id')
@@ -54,22 +64,25 @@ class OwnerSearchController extends Controller
             $results['customers'] = Customer::withoutGlobalScopes()
                 ->where(fn ($q) => $q->where('name', 'like', $like)
                     ->orWhere('customer_code', 'like', $like)
-                    ->orWhere('phone', 'like', $like))
+                    ->orWhere('phone', 'like', $like)
+                    ->orWhere('shipping_mark', 'like', $like)
+                    ->orWhere('email', 'like', $like))
                 ->with('company:id,name')
                 ->withCount('packages')
                 ->orderBy('name')
                 ->limit(self::LIMIT)
-                ->get(['id', 'name', 'customer_code', 'phone', 'company_id']);
+                ->get(['id', 'name', 'customer_code', 'phone', 'shipping_mark', 'company_id']);
 
             $results['packages'] = Package::withoutGlobalScopes()
                 ->where(fn ($q) => $q->where('courier_tracking_number', 'like', $like)
                     ->orWhere('internal_package_id', 'like', $like)
-                    ->orWhere('shipping_mark', 'like', $like))
+                    ->orWhere('shipping_mark', 'like', $like)
+                    ->orWhere('description', 'like', $like))
                 ->with(['company:id,name', 'customer:id,name'])
                 ->latest()
                 ->limit(self::LIMIT)
                 ->get(['id', 'internal_package_id', 'courier_tracking_number', 'shipping_mark',
-                    'current_status', 'company_id', 'customer_id']);
+                    'description', 'current_status', 'company_id', 'customer_id']);
         }
 
         return Inertia::render('Owner/Search', [

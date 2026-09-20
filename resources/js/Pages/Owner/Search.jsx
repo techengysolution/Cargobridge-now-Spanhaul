@@ -1,6 +1,6 @@
 import OwnerLayout from '@/Layouts/OwnerLayout';
 import { Head, Link, router } from '@inertiajs/react';
-import { Building2, Package, Search as SearchIcon, User, Users } from 'lucide-react';
+import { Building2, Package, Search as SearchIcon, User, Users, Zap, CreditCard } from 'lucide-react';
 import { useState } from 'react';
 import CompanyLogo from '@/Components/CompanyLogo';
 import { Avatar, PageHeading, StatusBadge } from '@/Components/ProductUI';
@@ -10,7 +10,7 @@ import { Avatar, PageHeading, StatusBadge } from '@/Components/ProductUI';
  *
  * The usual trigger is a phone call: someone reads out a tracking number and
  * has no idea which shipping company handles it. So results are grouped by
- * type and every row names its company.
+ * type and every row names its company and shows status badges.
  */
 export default function Search({ term, results, total }) {
     const [query, setQuery] = useState(term || '');
@@ -32,7 +32,7 @@ export default function Search({ term, results, total }) {
             render: (item) => (
                 <div className="primary-cell">
                     <strong>{item.courier_tracking_number || item.internal_package_id}</strong>
-                    <span>{item.courier_tracking_number ? item.internal_package_id : 'No tracking number yet'}{item.shipping_mark ? ` · mark ${item.shipping_mark}` : ''}</span>
+                    <span>{item.courier_tracking_number ? item.internal_package_id : 'No tracking number yet'}{item.shipping_mark ? ` · mark ${item.shipping_mark}` : ''}{item.description ? ` · ${item.description.slice(0,40)}` : ''}</span>
                 </div>
             ),
             meta: (item) => item.customer?.name || 'Unidentified',
@@ -46,7 +46,7 @@ export default function Search({ term, results, total }) {
             render: (item) => (
                 <div className="primary-cell">
                     <strong>{item.name}</strong>
-                    <span>{item.slug}</span>
+                    <span>{item.slug} · {item.paystack_connection_status || 'paystack not set'} · {item.sms_pilot_remaining!==undefined?`${item.sms_pilot_remaining} SMS left`:''}</span>
                 </div>
             ),
             meta: (item) => `${item.packages_count} packages · ${item.customers_count} importers`,
@@ -60,7 +60,7 @@ export default function Search({ term, results, total }) {
             render: (item) => (
                 <div className="primary-cell">
                     <strong>{item.name}</strong>
-                    <span>{item.customer_code}{item.phone ? ` · ${item.phone}` : ''}</span>
+                    <span>{item.customer_code}{item.shipping_mark?` · ${item.shipping_mark}`:''}{item.phone ? ` · ${item.phone}` : ''}</span>
                 </div>
             ),
             meta: (item) => `${item.packages_count} packages`,
@@ -88,7 +88,7 @@ export default function Search({ term, results, total }) {
                 eyebrow={tu("Platform-wide")}
                 title={tu("Search")}
                 description={term
-                    ? `${total} result${total === 1 ? '' : 's'} for “${term}” across every company.`
+                    ? `${total} result${total === 1 ? '' : 's'} for “${term}” across every company. Status badges show if company is suspended.`
                     : 'Find a package, importer, company or staff member without knowing which company it belongs to.'}
             />
 
@@ -109,7 +109,7 @@ export default function Search({ term, results, total }) {
                     <div className="empty-state">
                         <SearchIcon size={30} />
                         <h3>Nothing matched “{term}”</h3>
-                        <p>Try the courier tracking number, the shipping mark written on the carton, or the importer's phone number.</p>
+                        <p>Try the courier tracking number, the shipping mark written on the carton, or the importer's phone number. Search now includes description and shipping marks.</p>
                     </div>
                 )}
 
@@ -136,7 +136,10 @@ export default function Search({ term, results, total }) {
                                         : <Avatar name={item.name || item.internal_package_id} tone={item.id % 2 ? 'blue' : 'green'} />}
                                     <span>{group.render(item)}</span>
                                     <small>{group.meta(item)}</small>
-                                    <small>{item.company?.name || ''}</small>
+                                    <small style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                        <span>{item.company?.name || ''}</span>
+                                        {item.company?.status && <StatusBadge status={item.company.status} />}
+                                    </small>
                                     {group.badge ? group.badge(item) : null}
                                     {group.key === 'companies' && (
                                         <Link className="text-button" href={route('owner.companies.show', item.id)}>Open</Link>

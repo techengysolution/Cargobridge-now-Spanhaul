@@ -1,6 +1,6 @@
 import OwnerLayout from '@/Layouts/OwnerLayout';
 import { Head, Link, router } from '@inertiajs/react';
-import { History } from 'lucide-react';
+import { Download, History } from 'lucide-react';
 import Pagination from '@/Components/Pagination';
 import { Avatar, PageHeading } from '@/Components/ProductUI';
 
@@ -20,6 +20,10 @@ const ACTION_LABEL = {
     'billing.payment_voided': 'Payment voided',
     'billing.payment_restored': 'Payment restored',
     'sales_enquiry.updated': 'Sales enquiry updated',
+    'whatsapp.credentials_updated': 'WhatsApp credentials updated',
+    'whatsapp.readiness_updated': 'WhatsApp readiness updated',
+    'whatsapp.live_activated': 'WhatsApp live activated',
+    'whatsapp.launch_test_accepted': 'WhatsApp launch test accepted',
 };
 
 /**
@@ -37,13 +41,16 @@ export default function Index({ entries, filters, actions, companies }) {
         }, { preserveState: true, preserveScroll: true });
     };
 
+    const exportUrl = route('owner.activity.export', { action: filters.action || undefined, company: filters.company || undefined });
+
     return (
         <OwnerLayout>
             <Head title={tu("Activity log")} />
             <PageHeading
                 eyebrow={tu("Platform-wide")}
                 title={tu("Activity log")}
-                description={tu("Every change made in the control panel, with who made it and when.")}
+                description={tu("Every change made in the control panel, with who made it and when. Export for compliance.")}
+                actions={<a className="btn btn-secondary" href={exportUrl}><Download size={16} /> Export CSV</a>}
             />
 
             <div className="panel list-panel">
@@ -65,6 +72,7 @@ export default function Index({ entries, filters, actions, companies }) {
                     {(filters.action || filters.company) && (
                         <button type="button" className="filter-chip" onClick={() => router.get(route('owner.activity.index'))}>{tu("Clear filters")}</button>
                     )}
+                    <a className="btn btn-tiny btn-secondary" href={exportUrl} style={{ marginLeft: 'auto' }}><Download size={13} /> CSV (5k latest)</a>
                 </div>
 
                 {entries.data.map((entry) => (

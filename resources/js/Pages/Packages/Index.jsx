@@ -41,6 +41,8 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
     const [allMatching, setAllMatching] = useState(false);
     const lastIndex = React.useRef(null);
     const [copied, setCopied] = useState(null);
+    const [prohibitedResults, setProhibitedResults] = useState(null);
+    const [prohibitedLoading, setProhibitedLoading] = useState(false);
 
     // Close the row menu on any outside click / escape.
     useEffect(() => {
@@ -52,6 +54,15 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
     }, []);
 
     const submit = event => { event.preventDefault(); router.get(route('packages.index'), { ...filters, search }, { preserveState: true, replace: true }); };
+    const scanProhibited = async () => {
+        setProhibitedLoading(true);
+        try {
+            const res = await fetch(route('packages.ai-prohibited-scan'), { headers: { 'Accept': 'application/json' } });
+            const data = await res.json();
+            setProhibitedResults(data);
+        } catch {}
+        finally { setProhibitedLoading(false); }
+    };
 
     const openMenu = (event, id) => {
         event.preventDefault(); event.stopPropagation();
@@ -106,8 +117,26 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                 eyebrow={tu("Inventory")}
                 title={tu("Packages")}
                 description={tu("Search, filter and manage every registered item.")}
-                actions={<a className="btn btn-secondary package-export-desktop" href={exportUrl}><Download size={17} />{tu("Export CSV")}</a>}
+                actions={<div style={{display:'flex', gap:8}}><button type="button" className="btn btn-secondary btn-sm" onClick={scanProhibited} disabled={prohibitedLoading}>{prohibitedLoading ? 'Scanning...' : 'AI Prohibited Scan'}</button><a className="btn btn-secondary package-export-desktop" href={exportUrl}><Download size={17} />{tu("Export CSV")}</a></div>}
             />
+            {prohibitedResults && (
+                <div className="panel" style={{marginBottom:12, border: prohibitedResults.flagged > 0 ? '1px solid #fecaca' : '1px solid #bbf7d0', background: prohibitedResults.flagged > 0 ? '#fef2f2' : '#f0fdf4', padding:12}}>
+                    <div style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+                        <div><strong>AI Prohibited Scan</strong> — {prohibitedResults.scanned} scanned, {prohibitedResults.flagged} flagged<br/><small style={{color:'#6b7a8e'}}>Batteries, liquids, weapons, etc. — prevents Ghana customs seizure</small></div>
+                        <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setProhibitedResults(null)}>Close</button>
+                    </div>
+                    {prohibitedResults.results?.length > 0 && (
+                        <div style={{marginTop:10, display:'flex', flexDirection:'column', gap:6}}>
+                            {prohibitedResults.results.map(r => (
+                                <div key={r.package_id} style={{display:'flex', justifyContent:'space-between', background:'#fff', border:'1px solid #e5e7eb', borderRadius:6, padding:'6px 10px', fontSize:11}}>
+                                    <span><strong>{r.tracking}</strong> — {r.risk_level} — {r.message}</span>
+                                    <a href={route('packages.show', r.package_id)} style={{color:'#2563eb'}}>View</a>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
 
             <div className="panel list-panel">
                 <div className="list-tabs">

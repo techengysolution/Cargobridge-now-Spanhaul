@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Package;
 use App\Services\EtaPredictionService;
+use App\Services\ProhibitedItemDetector;
 use App\Models\ShipmentBatch;
 use App\Models\Warehouse;
 use App\Services\PackageWorkflowService;
@@ -372,6 +373,33 @@ class PackageController extends Controller
         $stats = $etaService->getAllMethodStats($company);
         return response()->json([
             'stats' => $stats,
+            'ai_enabled' => (bool) config('ai.enabled'),
+        ]);
+    }
+
+    public function aiProhibitedCheck(\Illuminate\Http\Request $request, Package $package, ProhibitedItemDetector $detector): \Illuminate\Http\JsonResponse
+    {
+        abort_unless($package->company_id === $request->user()->company_id, 403);
+        $result = $detector->check($package);
+        return response()->json(array_merge($result, ['ai_enabled' => (bool) config('ai.enabled')]));
+    }
+
+    public function aiProhibitedScan(\Illuminate\Http\Request $request, ProhibitedItemDetector $detector): \Illuminate\Http\JsonResponse
+    {
+        $company = $request->user()->company;
+        $packages = \App\Models\Package::where('company_id', $company->id)
+            ->whereIn('current_status', ['received_verified_china', 'package_expected'])
+            ->whereNull('consolidation_id')
+            ->latest()
+            ->limit(100)
+            ->get();
+
+        $results = $detector->checkBatch($packages)->filter(fn($r) => $r['risk_level'] !== 'low')->values();
+
+        return response()->json([
+            'scanned' => $packages->count(),
+            'flagged' => $results->count(),
+            'results' => $results,
             'ai_enabled' => (bool) config('ai.enabled'),
         ]);
     }

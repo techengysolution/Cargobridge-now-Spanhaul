@@ -3,7 +3,7 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2, History, MapPin, Pencil, UserCheck, X } from 'lucide-react';
 import { Avatar, humanStatus, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { tu } from '@/Hooks/useI18n';
 
 export default function Show({ package: pkg, warehouses = [], customers = [], eta = null }) {
@@ -223,6 +223,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                     </div>
                 </div>
             )}
+            <ProhibitedCheckWidget pkg={pkg} />
 
             <div className="package-show-grid">
                 <section className="panel package-overview-card">
@@ -275,5 +276,50 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                 </section>
             </div>
         </OperationsLayout>
+    );
+}
+
+function ProhibitedCheckWidget({ pkg }) {
+    const [result, setResult] = useState(null);
+    const [loading, setLoading] = useState(false);
+    const check = async () => {
+        setLoading(true);
+        try {
+            const res = await fetch(route('packages.ai-prohibited-check', pkg.id), {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '', 'Content-Type': 'application/json' },
+                body: JSON.stringify({}),
+            });
+            const data = await res.json();
+            setResult(data);
+        } catch {}
+        finally { setLoading(false); }
+    };
+    useEffect(() => { if (pkg.condition === 'prohibited_hold' || pkg.description) { check(); } }, []);
+    const risk = result?.risk_level;
+    if (!result && !loading) {
+        return (
+            <div className="panel" style={{marginBottom:16, padding:10, display:'flex', gap:8, alignItems:'center'}}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={check} disabled={loading}>{loading ? 'Checking...' : 'AI Prohibited Check'}</button>
+                <span style={{fontSize:11, color:'#6b7a8e'}}>Scan description for batteries, liquids, weapons before Ghana customs</span>
+            </div>
+        );
+    }
+    if (loading) return <div className="panel" style={{marginBottom:16, padding:12, fontSize:12}}>Checking prohibited items...</div>;
+    if (!result) return null;
+    return (
+        <div className="panel" style={{marginBottom:16, padding:12, border: risk==='high' ? '1px solid #fecaca' : risk==='medium' ? '1px solid #fde68a' : '1px solid #bbf7d0', background: risk==='high' ? '#fef2f2' : risk==='medium' ? '#fffbeb' : '#f0fdf4'}}>
+            <div style={{display:'flex', gap:8, alignItems:'center', flexWrap:'wrap'}}>
+                <span style={{fontSize:11, fontWeight:700, padding:'3px 8px', borderRadius:6, background: risk==='high' ? '#dc2626' : risk==='medium' ? '#d97706' : '#16a34a', color:'#fff'}}>{risk==='high' ? '⚠ Prohibited' : risk==='medium' ? 'Review' : '✓ Safe'}</span>
+                <span style={{fontSize:12}}>{result.message}</span>
+            </div>
+            {result.found?.length > 0 && (
+                <div style={{marginTop:8, display:'flex', gap:6, flexWrap:'wrap'}}>
+                    {result.found.map((f,i) => <span key={i} style={{fontSize:10, background:'#fff', border:'1px solid #e5e7eb', borderRadius:4, padding:'2px 6px'}}>{f.category}: {f.keyword}</span>)}
+                </div>
+            )}
+            {result.ai_result?.reason && <div style={{marginTop:6, fontSize:11, color:'#6b7a8e'}}>AI: {result.ai_result.reason}</div>}
+            <div style={{marginTop:8}}><button type="button" className="btn btn-secondary btn-tiny" onClick={check}>Re-check</button></div>
+        </div>
     );
 }

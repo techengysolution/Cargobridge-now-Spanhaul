@@ -244,6 +244,7 @@ Route::domain($staffDomain)->group(function () {
             // Consolidations: several of one importer's packages grouped and
             // charged as a single CBM unit. Visible to every staff role.
             Route::get('/consolidations', [ConsolidationController::class, 'index'])->name('consolidations.index');
+            Route::get('/consolidations/ai-suggest', [ConsolidationController::class, 'aiSuggest'])->name('consolidations.ai-suggest');
             Route::get('/consolidations/{consolidation}', [ConsolidationController::class, 'show'])->name('consolidations.show');
             Route::middleware('staff.role:company_admin,china_warehouse,ghana_operations')
                 ->put('/consolidations/{consolidation}', [ConsolidationController::class, 'update'])

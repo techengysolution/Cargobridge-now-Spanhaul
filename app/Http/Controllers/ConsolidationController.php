@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Consolidation;
 use App\Models\Package;
 use App\Services\ActivityLogger;
+use App\Services\ConsolidationAiService;
 use App\Services\PaystackService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -295,6 +297,27 @@ class ConsolidationController extends Controller
         }
 
         return back()->with('success', $package->courier_tracking_number.' removed from the group.');
+    }
+
+    public function aiSuggest(Request $request, ConsolidationAiService $ai): JsonResponse
+    {
+        $company = $request->user()->company;
+        $suggestions = $ai->suggest($company, 30);
+
+        // Optionally enrich first few with Gemini explanation if enabled
+        if (config('ai.enabled') && $request->boolean('explain')) {
+            $suggestions = $suggestions->map(function ($s) use ($ai) {
+                $s['ai_explanation'] = $ai->explainWithGemini($s);
+                return $s;
+            });
+        }
+
+        return response()->json([
+            'suggestions' => $suggestions,
+            'count' => $suggestions->count(),
+            'total_packages_ready' => \App\Models\Package::where('company_id', $company->id)->whereNull('consolidation_id')->whereNotNull('customer_id')->where('current_status', 'received_verified_china')->count(),
+            'ai_enabled' => (bool) config('ai.enabled'),
+        ]);
     }
 
     /** Ungrouping deletes the consolidation and frees every member package. */

@@ -266,6 +266,7 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/receive/ai-parse', [WarehouseReceiveController::class, 'aiParse'])->name('receive.ai-parse');
                 Route::post('/receive/mark-ocr', [WarehouseReceiveController::class, 'markOcr'])->name('receive.mark-ocr');
                 Route::post('/receive/tracking-ocr', [WarehouseReceiveController::class, 'trackingOcr'])->name('receive.tracking-ocr');
+                Route::post('/receive/{package}/label-photo', [WarehouseReceiveController::class, 'attachLabelPhoto'])->name('receive.label-photo');
                 // Must stay above /receive/{package} or "bulk" is read as an id.
                 Route::post('/receive/bulk', [WarehouseReceiveController::class, 'bulk'])->name('receive.bulk');
                 Route::post('/receive/{package}', [WarehouseReceiveController::class, 'receive'])->name('receive.store');

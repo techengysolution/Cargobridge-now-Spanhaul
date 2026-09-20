@@ -1,13 +1,13 @@
-import { Camera, Check, ScanLine, Upload, X, AlertTriangle, Zap } from 'lucide-react';
+import { Camera, Check, ScanLine, X, AlertTriangle, Zap } from 'lucide-react';
 import { useRef, useState, useEffect } from 'react';
 import { tu } from '@/Hooks/useI18n';
 import { BrowserMultiFormatReader } from '@zxing/library';
 
 /**
  * TrackingLabelScanner — phone-native first, ZXing JS fallback, AI last
- * - Upload IS scanner: BarcodeDetector (native, fast) + ZXing (JS, supports more formats) + AI fallback
+ * - Upload IS scanner: BarcodeDetector (native, fast) + ZXing (JS) + AI fallback
  * - Single button, no permission needed (file input capture=environment)
- * - Fixed for STO 773429255526095 and other couriers (YT, SF, JT, ZTO etc)
+ * - Returns {tracking, photo, method} to parent so photo can be saved as reference
  */
 export default function TrackingLabelScanner({ onDetected }) {
     const [open, setOpen] = useState(false);
@@ -27,7 +27,6 @@ export default function TrackingLabelScanner({ onDetected }) {
         if ('BarcodeDetector' in window) {
             setBarcodeSupported(true);
             try {
-                // No format filter — let browser detect all it supports
                 detectorRef.current = new window.BarcodeDetector();
             } catch {
                 try {
@@ -37,7 +36,6 @@ export default function TrackingLabelScanner({ onDetected }) {
                 } catch { setBarcodeSupported(false); }
             }
         }
-        // ZXing reader for fallback — supports many more formats, pure JS
         try {
             zxingRef.current = new BrowserMultiFormatReader();
         } catch {}
@@ -63,7 +61,6 @@ export default function TrackingLabelScanner({ onDetected }) {
         setScanMethod('');
     };
 
-    // Try native BarcodeDetector on an image element
     const tryNativeBarcode = async (imgElement) => {
         if (!barcodeSupported || !detectorRef.current) return null;
         try {
@@ -73,7 +70,6 @@ export default function TrackingLabelScanner({ onDetected }) {
                     const raw = bc.rawValue || '';
                     const cleaned = raw.replace(/[^A-Z0-9]/gi, '').toUpperCase();
                     if (cleaned.length >= 8 && /\d/.test(cleaned)) {
-                        // Filter phone numbers (11 digits starting 1)
                         if (/^1\d{10}$/.test(cleaned)) continue;
                         return { tracking: cleaned, method: 'native-' + (bc.format || 'barcode') };
                     }
@@ -85,11 +81,9 @@ export default function TrackingLabelScanner({ onDetected }) {
         return null;
     };
 
-    // Try ZXing JS library — more robust for small/blurry Code128
     const tryZxing = async (imgElement) => {
         if (!zxingRef.current) return null;
         try {
-            // ZXing can decode from image element
             const result = await zxingRef.current.decodeFromImageElement(imgElement);
             if (result) {
                 const raw = result.getText() || '';
@@ -100,7 +94,6 @@ export default function TrackingLabelScanner({ onDetected }) {
                 }
             }
         } catch (e) {
-            // ZXing throws when not found — normal
             console.log('ZXing not found', e?.message);
         }
         return null;
@@ -121,23 +114,20 @@ export default function TrackingLabelScanner({ onDetected }) {
         reader.onload = async () => {
             const dataUrl = reader.result;
             try {
-                // Load original high-res for barcode detection
                 const originalImg = new Image();
                 originalImg.src = dataUrl;
                 await new Promise(res => { originalImg.onload = res; originalImg.onerror = res; });
 
-                // Create compressed version for display (keep original for scanning)
                 const canvas = document.createElement('canvas');
-                const maxW = 1920; // higher than before for better barcode res
+                const maxW = 1920;
                 let w = originalImg.width, h = originalImg.height;
                 if (w > maxW) { h = h * (maxW / w); w = maxW; }
                 canvas.width = w; canvas.height = h;
                 const ctx = canvas.getContext('2d');
                 ctx.drawImage(originalImg, 0, 0, w, h);
-                const compressed = canvas.toDataURL('image/jpeg', 0.85); // higher quality for barcode
+                const compressed = canvas.toDataURL('image/jpeg', 0.85);
                 setPhoto(compressed);
 
-                // 1st try: Native BarcodeDetector on ORIGINAL (best quality)
                 let found = await tryNativeBarcode(originalImg);
                 if (found) {
                     setDetected(found.tracking);
@@ -146,7 +136,6 @@ export default function TrackingLabelScanner({ onDetected }) {
                     return;
                 }
 
-                // 2nd try: Native on compressed
                 const compressedImg = new Image();
                 compressedImg.src = compressed;
                 await new Promise(res => { compressedImg.onload = res; compressedImg.onerror = res; });
@@ -158,7 +147,6 @@ export default function TrackingLabelScanner({ onDetected }) {
                     return;
                 }
 
-                // 3rd try: ZXing on original (more formats, handles blurry/small)
                 setScanMethod('zxing');
                 found = await tryZxing(originalImg);
                 if (found) {
@@ -168,7 +156,6 @@ export default function TrackingLabelScanner({ onDetected }) {
                     return;
                 }
 
-                // 4th try: ZXing on compressed
                 found = await tryZxing(compressedImg);
                 if (found) {
                     setDetected(found.tracking);
@@ -177,7 +164,6 @@ export default function TrackingLabelScanner({ onDetected }) {
                     return;
                 }
 
-                // No barcode found — guide user
                 setScanMethod('none');
                 setError(
                     tu('No barcode found with phone scanner.') + ' ' +
@@ -227,7 +213,10 @@ export default function TrackingLabelScanner({ onDetected }) {
     };
 
     const apply = () => {
-        if (detected && onDetected) onDetected(detected);
+        if (detected && onDetected) {
+            // Return object with photo for saving as reference + WhatsApp media
+            onDetected({ tracking: detected, photo: photo, method: scanMethod });
+        }
         close();
     };
 
@@ -267,7 +256,7 @@ export default function TrackingLabelScanner({ onDetected }) {
                                 <label>{tu('Detected tracking (edit if needed)')}</label>
                                 <input value={detected} onChange={e => setDetected(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''))} placeholder="773429255526095" style={{width:'100%', height:42, padding:'0 12px', border:'1px solid #d9e0e8', borderRadius:8, marginTop:6, fontFamily:'monospace', fontSize:14, fontWeight:700}} />
                                 <small style={{fontSize:10, color:'#0a8f63', marginTop:6, display:'block', fontWeight:600}}>
-                                    ✓ {tu('Phone native + ZXing JS — no AI, instant, offline. Tries 4 ways before AI.')}
+                                    ✓ {tu('Phone native + ZXing JS — no AI, instant, offline. Tries 4 ways before AI. Photo will be saved as reference.')}
                                 </small>
                             </div>
 

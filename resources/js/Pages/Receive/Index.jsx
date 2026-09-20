@@ -39,6 +39,8 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
     const [aiLoading, setAiLoading] = useState(false);
     const [aiError, setAiError] = useState(null);
     const [showExample, setShowExample] = useState(false);
+    const [scannedLabelPhoto, setScannedLabelPhoto] = useState(null);
+    const [scannedLabelMethod, setScannedLabelMethod] = useState('');
 
     const matchedForm = useForm({
         warehouse_id: warehouses[0]?.id || '',
@@ -48,6 +50,8 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
         condition: 'good',
         warehouse_location: '',
         internal_notes: '',
+        label_photo: '',
+        label_scan_method: '',
     });
 
     const unknownForm = useForm({
@@ -55,6 +59,8 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
         warehouse_id: warehouses[0]?.id || '',
         actual_weight: '', received_quantity: 1,
         description: '', shipping_mark: '', warehouse_location: 'UNK-01', internal_notes: '',
+        label_photo: '',
+        label_scan_method: '',
     });
 
     const bulkForm = useForm({
@@ -307,12 +313,45 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                             <div style={{display:'flex', alignItems:'center', gap:8, fontSize:11, color:'#6b7a8e', fontWeight:600}}>
                                 <ScanLine size={14} /> {tu("Or scan the courier label (STO/YTO/SF)")} — {tu("like your photo")}
                             </div>
-                            <TrackingLabelScanner onDetected={(trackingNumber) => {
+                            <TrackingLabelScanner onDetected={(result) => {
+                                const trackingNumber = typeof result === 'string' ? result : result.tracking;
+                                const photo = typeof result === 'object' ? result.photo : null;
+                                const method = typeof result === 'object' ? result.method : '';
                                 setQuery(trackingNumber);
-                                router.get(route('receive.index'), { tracking: trackingNumber }, { preserveState: false });
+                                if (photo) {
+                                    setScannedLabelPhoto(photo);
+                                    setScannedLabelMethod(method);
+                                    matchedForm.setData('label_photo', photo);
+                                    matchedForm.setData('label_scan_method', method);
+                                    unknownForm.setData('label_photo', photo);
+                                    unknownForm.setData('label_scan_method', method);
+                                    // If package already matched, attach photo immediately for reference
+                                    if (matchedPackage?.id) {
+                                        fetch(route('receive.label-photo', matchedPackage.id), {
+                                            method: 'POST',
+                                            headers: {
+                                                'Content-Type': 'application/json',
+                                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                                                'Accept': 'application/json',
+                                            },
+                                            body: JSON.stringify({ label_photo: photo, label_scan_method: method, tracking_number: trackingNumber }),
+                                        }).then(r=>r.json()).then(d=>console.log('Label photo attached', d)).catch(()=>{});
+                                    }
+                                }
+                                router.get(route('receive.index'), { tracking: trackingNumber }, { preserveState: true, preserveScroll: true, only: ['tracking','matchedPackage','searched'] });
                             }} />
+                            {scannedLabelPhoto && (
+                                <div style={{display:'flex', gap:10, alignItems:'center', background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:8, padding:8}}>
+                                    <img src={scannedLabelPhoto} alt="Scanned label" style={{width:64, height:64, objectFit:'cover', borderRadius:6, border:'1px solid #d1d5db'}} />
+                                    <div style={{fontSize:11, lineHeight:1.4}}>
+                                        <strong style={{color:'#065f46'}}>{tu('Label photo captured — will be saved as reference')}</strong><br/>
+                                        <span style={{color:'#6b7a8e'}}>{scannedLabelMethod} · {tu('Attached to')} {query} · {tu('Used for WhatsApp when enabled')}</span><br/>
+                                        <button type="button" className="text-button" style={{fontSize:11}} onClick={()=>{setScannedLabelPhoto(null); setScannedLabelMethod(''); matchedForm.setData('label_photo',''); unknownForm.setData('label_photo','');}}>{tu('Remove photo')}</button>
+                                    </div>
+                                </div>
+                            )}
                             <small style={{fontSize:10, color:'#8a95a4', lineHeight:1.5}}>
-                                {tu("Photo shows STO 773429255526095 with barcode. Scanner reads barcode instantly via browser BarcodeDetector, or uses Gemini Vision (gemini-3.5-flash) for OCR. Handwritten Binka is ignored, only tracking kept.")}
+                                {tu("Photo shows STO 773429255526095 with barcode. Scanner reads barcode instantly via browser BarcodeDetector, or uses Gemini Vision (gemini-3.5-flash) for OCR. Handwritten Binka is ignored, only tracking kept. Photo is saved to package as reference and can be attached to WhatsApp automated messages.")}
                             </small>
                         </div>
                     </div>
@@ -346,6 +385,15 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                                     <div><small>{tu("Qty")}</small><strong>{matchedPackage.expected_quantity} {matchedPackage.quantity_unit}</strong></div>
                                 </div>
                             </div>
+                            {scannedLabelPhoto && (
+                                <div className="panel" style={{padding:12, display:'flex', gap:12, alignItems:'center', border:'1px solid #bbf7d0', background:'#f0fdf4'}}>
+                                    <img src={scannedLabelPhoto} alt="Label proof" style={{width:96, height:96, objectFit:'cover', borderRadius:8}} />
+                                    <div style={{fontSize:12, lineHeight:1.5}}>
+                                        <strong>{tu('Courier label photo attached')}</strong><br/>
+                                        <span style={{color:'#6b7a8e'}}>{scannedLabelMethod} · {tu('This photo will be saved to')} {matchedPackage?.courier_tracking_number} {tu('as reference and available for WhatsApp notifications.')}</span>
+                                    </div>
+                                </div>
+                            )}
                             <div className="panel verification-card">
                                 <div className="section-title"><div><span>2</span><h2>{tu("Record physical details")}</h2></div></div>
                                 <div className="form-grid measurement-grid">
@@ -389,6 +437,12 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                                 <span className="unknown-icon"><AlertTriangle size={22} /></span>
                                 <div><span className="eyebrow eyebrow-danger">{tu("No matching registration")}</span><h2>{tu("Save unidentified package")}</h2><p>{tu("No expected package found for")} <strong>{tracking}</strong></p></div>
                             </div>
+                            {scannedLabelPhoto && (
+                                <div style={{marginBottom:12, display:'flex', gap:10, alignItems:'center', background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:8, padding:10}}>
+                                    <img src={scannedLabelPhoto} alt="Label proof" style={{width:80, height:80, objectFit:'cover', borderRadius:6}} />
+                                    <div style={{fontSize:11}}><strong>{tu('Label photo will be saved as reference')}</strong><br/><span style={{color:'#6b7a8e'}}>{scannedLabelMethod}</span></div>
+                                </div>
+                            )}
                             <div className="unknown-fields form-grid">
                                 <FormField label={tu("Warehouse")} required error={unknownForm.errors.warehouse_id}>
                                     <select value={unknownForm.data.warehouse_id} onChange={e => unknownForm.setData('warehouse_id', e.target.value)}>

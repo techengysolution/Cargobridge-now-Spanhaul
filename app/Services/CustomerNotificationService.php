@@ -252,6 +252,7 @@ class CustomerNotificationService
                 'locale' => $locale,
                 'idempotency_scope' => $scope,
                 'sms_message' => $sms,
+                'package_id' => $count === 1 ? $items->first()->id : null,
             ]);
         });
 
@@ -421,6 +422,7 @@ class CustomerNotificationService
                 [
                     'company_id' => $customer->company_id,
                     'customer_id' => $customer->id,
+                    'package_id' => $context['package_id'] ?? null,
                     'shipment_batch_id' => $context['shipment_batch_id'] ?? null,
                     'loading_schedule_id' => $context['loading_schedule_id'] ?? null,
                     'consolidation_id' => $context['consolidation_id'] ?? null,

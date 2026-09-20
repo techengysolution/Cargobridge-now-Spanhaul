@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Package;
+use App\Models\PackageAttachment;
 use App\Models\Warehouse;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use App\Services\CustomerNotificationService;
 use App\Services\PackageWorkflowService;
 use App\Services\PackingListAiParser;
@@ -54,11 +57,76 @@ class WarehouseReceiveController extends Controller
             'condition' => ['required', Rule::in(['good', 'damaged', 'incomplete', 'prohibited_hold'])],
             'warehouse_location' => ['required', 'string', 'max:100'],
             'internal_notes' => ['nullable', 'string', 'max:3000'],
+            'label_photo' => ['nullable', 'string', 'max:10000000'],
+            'label_scan_method' => ['nullable', 'string', 'max:100'],
         ]);
+
+        $labelPhoto = $data['label_photo'] ?? null;
+        $labelMethod = $data['label_scan_method'] ?? null;
+        unset($data['label_photo'], $data['label_scan_method']);
 
         $workflow->receive($package, $data);
 
+        if ($labelPhoto) {
+            $this->storeLabelPhoto($package, $labelPhoto, $labelMethod, $request);
+        }
+
         return redirect()->route('receive.index')->with('success', "{$package->internal_package_id} received and verified. Customer updates were queued.");
+    }
+
+    /**
+     * Attach courier label photo to existing package (for reference and future WhatsApp media)
+     */
+    public function attachLabelPhoto(Request $request, Package $package): JsonResponse|RedirectResponse
+    {
+        $data = $request->validate([
+            'label_photo' => ['required', 'string', 'max:10000000'],
+            'label_scan_method' => ['nullable', 'string', 'max:100'],
+            'tracking_number' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $attachment = $this->storeLabelPhoto($package, $data['label_photo'], $data['label_scan_method'] ?? null, $request);
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'attachment' => $attachment, 'package_id' => $package->id]);
+        }
+
+        return back()->with('success', 'Label photo attached to '.$package->courier_tracking_number.' for reference.');
+    }
+
+    private function storeLabelPhoto(Package $package, ?string $base64Image, ?string $method, Request $request): ?PackageAttachment
+    {
+        if (! $base64Image) return null;
+
+        try {
+            $base64 = $base64Image;
+            if (str_contains($base64, ',')) {
+                $base64 = explode(',', $base64, 2)[1];
+            }
+            $binary = base64_decode($base64, true);
+            if (! $binary) return null;
+
+            $filename = 'label-'.now()->format('Ymd-His').'-'.Str::random(6).'.jpg';
+            $dir = 'package-labels/'.$package->id;
+            $path = $dir.'/'.$filename;
+
+            Storage::disk('public')->put($path, $binary);
+
+            return PackageAttachment::create([
+                'package_id' => $package->id,
+                'disk' => 'public',
+                'path' => $path,
+                'type' => 'label',
+                'original_name' => 'courier-label-'.$package->courier_tracking_number.'.jpg',
+                'mime_type' => 'image/jpeg',
+                'size_bytes' => strlen($binary),
+                'customer_visible' => false,
+                'uploaded_by' => $request->user()->id,
+            ]);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Label photo store failed', ['package' => $package->id, 'error' => $e->getMessage(), 'method' => $method]);
+            return null;
+        }
     }
 
     /**
@@ -444,7 +512,6 @@ class WarehouseReceiveController extends Controller
     }
 
     public function unidentified(Request $request, PackageWorkflowService $workflow): RedirectResponse
-
     {
         $companyId = (int) $request->user()->company_id;
         $data = $request->validate([
@@ -456,11 +523,22 @@ class WarehouseReceiveController extends Controller
             'shipping_mark' => ['nullable', 'string', 'max:100'],
             'warehouse_location' => ['required', 'string', 'max:100'],
             'internal_notes' => ['nullable', 'string', 'max:3000'],
+            'label_photo' => ['nullable', 'string', 'max:10000000'],
+            'label_scan_method' => ['nullable', 'string', 'max:100'],
         ]);
+
+        $labelPhoto = $data['label_photo'] ?? null;
+        $labelMethod = $data['label_scan_method'] ?? null;
+        unset($data['label_photo'], $data['label_scan_method']);
+
         $data['company_id'] = $companyId;
         $data['condition'] = 'unverified';
 
         $package = $workflow->createUnidentified($data);
+
+        if ($labelPhoto) {
+            $this->storeLabelPhoto($package, $labelPhoto, $labelMethod, $request);
+        }
 
         return redirect()->route('receive.index')->with('success', "Unidentified package {$package->internal_package_id} saved to the exceptions queue.");
     }

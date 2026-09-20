@@ -171,6 +171,39 @@ export default function Show({ package: pkg, warehouses = [], customers = [] }) 
                 </form>
             )}
 
+            {/* Label photo attachments — saved when scanning courier label */}
+            {pkg.attachments?.length > 0 && (
+                <section className="panel" style={{marginBottom:16}}>
+                    <div className="panel-head border-head">
+                        <div><h2>{tu("Reference photos")}</h2><p>{tu("Courier label scans saved at receive — proof and for WhatsApp")}</p></div>
+                    </div>
+                    <div style={{display:'flex', gap:12, flexWrap:'wrap', padding:16}}>
+                        {pkg.attachments.filter(a=>a.type==='label' || a.path?.includes('package-labels')).map(att=>(
+                            <div key={att.id} style={{border:'1px solid #e5e7eb', borderRadius:10, overflow:'hidden', width:180}}>
+                                <a href={att.url} target="_blank" rel="noopener noreferrer">
+                                    <img src={att.url} alt={att.original_name} style={{width:'100%', height:180, objectFit:'cover', background:'#f3f4f6'}} />
+                                </a>
+                                <div style={{padding:8, fontSize:11, lineHeight:1.4}}>
+                                    <strong style={{display:'block', fontSize:12}}>{att.type === 'label' ? tu('Courier label') : att.type}</strong>
+                                    <span style={{color:'#6b7a8e'}}>{new Date(att.created_at).toLocaleString()}</span><br/>
+                                    <span style={{color:'#6b7a8e'}}>{att.original_name}</span>
+                                </div>
+                            </div>
+                        ))}
+                        {pkg.attachments.filter(a=>a.type!=='label' && !a.path?.includes('package-labels')).length > 0 && (
+                            <div style={{width:'100%', marginTop:8}}>
+                                <h4 style={{fontSize:12, color:'#6b7a8e', marginBottom:6}}>{tu('Other attachments')}</h4>
+                                <div style={{display:'flex', gap:8, flexWrap:'wrap'}}>
+                                    {pkg.attachments.filter(a=>a.type!=='label' && !a.path?.includes('package-labels')).map(att=>(
+                                        <a key={att.id} href={att.url} target="_blank" rel="noopener noreferrer" style={{fontSize:11, border:'1px solid #e5e7eb', borderRadius:6, padding:'6px 10px', background:'#f9fafb'}}>{att.original_name || att.path}</a>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </section>
+            )}
+
             <div className="package-show-grid">
                 <section className="panel package-overview-card">
                     <div className="show-status-line">

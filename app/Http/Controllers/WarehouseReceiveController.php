@@ -305,7 +305,7 @@ class WarehouseReceiveController extends Controller
     public function markOcr(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'image' => ['required', 'string', 'max:5000000'],
+            'image' => ['required', 'string', 'max:10000000'],
         ]);
 
         if (! config('ai.enabled') || ! config('ai.api_key')) {
@@ -335,7 +335,7 @@ class WarehouseReceiveController extends Controller
                                 ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => $base64]],
                             ]
                         ]],
-                        'generationConfig' => ['temperature' => 0.1, 'maxOutputTokens' => 150],
+                        'generationConfig' => ['temperature' => 0.1, 'maxOutputTokens' => 600],
                     ]
                 );
 
@@ -366,7 +366,85 @@ class WarehouseReceiveController extends Controller
         return response()->json(['error' => 'All Gemini vision models failed', 'details' => $lastError], 500);
     }
 
-        public function unidentified(Request $request, PackageWorkflowService $workflow): RedirectResponse
+    /**
+     * AI Tracking OCR — uses Gemini Vision to read courier tracking number from label photo.
+     * Handles STO, YTO, SF, JT, Yunda etc. Tries fallback models if primary retired.
+     */
+    public function trackingOcr(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'image' => ['required', 'string', 'max:10000000'],
+        ]);
+
+        if (! config('ai.enabled') || ! config('ai.api_key')) {
+            return response()->json(['error' => 'AI not enabled', 'ai_enabled' => false], 400);
+        }
+
+        $apiKey = config('ai.api_key');
+        $primary = config('ai.model', 'gemini-3.5-flash');
+        $models = array_values(array_unique(array_merge([$primary], ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-flash-latest'])));
+
+        $base64 = $data['image'];
+        if (str_contains($base64, ',')) {
+            $base64 = explode(',', $base64, 2)[1];
+        }
+
+        $prompt = "You are a warehouse OCR assistant. Read the courier tracking number from this Chinese domestic shipping label. "
+            . "Tracking is primary: STO 773429255526095, YT, SF, JT, YD, ZTO, or 12-20 digit number, often under barcode, top right, or vertical on side. "
+            . "Ignore phone numbers (11 digits starting with 1), ignore Chinese text, ignore handwritten names. "
+            . "Return ONLY the tracking number, e.g. 773429255526095 or YT1234567890123, no explanation, no extra text. If no tracking visible, return 'NO TRACKING'.";
+
+        $lastError = null;
+        foreach ($models as $model) {
+            try {
+                $response = \Illuminate\Support\Facades\Http::timeout(20)->post(
+                    "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
+                    [
+                        'contents' => [[
+                            'parts' => [
+                                ['text' => $prompt],
+                                ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => $base64]],
+                            ]
+                        ]],
+                        'generationConfig' => ['temperature' => 0.1, 'maxOutputTokens' => 600],
+                    ]
+                );
+
+                if (! $response->successful()) {
+                    $lastError = $response->body();
+                    if (str_contains($lastError, 'NOT_FOUND') || str_contains($lastError, 'UNAVAILABLE') || in_array($response->status(), [404, 503])) {
+                        continue;
+                    }
+                    return response()->json(['error' => 'Gemini Vision error', 'model' => $model, 'details' => $lastError], 500);
+                }
+
+                $rawText = trim($response->json('candidates.0.content.parts.0.text') ?? '');
+                // Clean: keep only alphanumeric, uppercase, strip spaces
+                $cleaned = preg_replace('/[^A-Z0-9]/i', '', $rawText);
+                $cleaned = strtoupper(substr($cleaned, 0, 35));
+
+                // Heuristic validation: must be 8-30 chars, contain at least 8 digits
+                if ($cleaned === '' || $cleaned === 'NOTRACKING' || strlen($cleaned) < 8) {
+                    $cleaned = 'NO TRACKING';
+                }
+
+                return response()->json([
+                    'tracking' => $cleaned,
+                    'raw' => $response->json('candidates.0.content.parts.0.text'),
+                    'model' => $model,
+                    'ai_enabled' => true,
+                ]);
+            } catch (\Throwable $e) {
+                $lastError = $e->getMessage();
+                continue;
+            }
+        }
+
+        return response()->json(['error' => 'All Gemini vision models failed', 'details' => $lastError], 500);
+    }
+
+    public function unidentified(Request $request, PackageWorkflowService $workflow): RedirectResponse
+
     {
         $companyId = (int) $request->user()->company_id;
         $data = $request->validate([

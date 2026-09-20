@@ -19,6 +19,7 @@ import {
 import { Avatar, MethodBadge, PageHeading, PrimaryButton, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import MarkCamera from '@/Components/MarkCamera';
+import TrackingLabelScanner from '@/Components/TrackingLabelScanner';
 import { useMemo, useState } from 'react';
 import { tu } from '@/Hooks/useI18n';
 
@@ -287,21 +288,33 @@ export default function Index({ tracking, matchedPackage, searched, warehouses, 
                 </div>
             )}
 
-            {/* SINGLE TAB */}
+            {/* SINGLE TAB — now with label scanner for STO/YTO/SF stickers */}
             {activeTab === 'single' && (
                 <div className="single-layout">
                     <div className="panel scan-clean-card scan-panel">
                         <div className="scan-clean-head">
                             <span className="scan-symbol"><ScanLine size={20} /></span>
-                            <div><h2>{tu("Verify one package")}</h2><p>{tu("Enter Chinese domestic courier number")}</p></div>
+                            <div><h2>{tu("Verify one package")}</h2><p>{tu("Enter Chinese domestic courier number or scan the sticker")}</p></div>
                         </div>
                         <form className="scan-clean-form" onSubmit={search}>
                             <div className="scan-input-wrap">
                                 <Search size={18} />
-                                <input value={query} onChange={e => setQuery(e.target.value)} placeholder="e.g. YT893472501CN" />
+                                <input value={query} onChange={e => setQuery(e.target.value)} placeholder="e.g. 773429255526095 or YT893472501CN" />
                             </div>
                             <PrimaryButton type="submit" icon={ArrowRight}>{tu("Find package")}</PrimaryButton>
                         </form>
+                        <div style={{marginTop:14, paddingTop:14, borderTop:'1px solid #eef1f5', display:'flex', flexDirection:'column', gap:10}}>
+                            <div style={{display:'flex', alignItems:'center', gap:8, fontSize:11, color:'#6b7a8e', fontWeight:600}}>
+                                <ScanLine size={14} /> {tu("Or scan the courier label (STO/YTO/SF)")} — {tu("like your photo")}
+                            </div>
+                            <TrackingLabelScanner onDetected={(trackingNumber) => {
+                                setQuery(trackingNumber);
+                                router.get(route('receive.index'), { tracking: trackingNumber }, { preserveState: false });
+                            }} />
+                            <small style={{fontSize:10, color:'#8a95a4', lineHeight:1.5}}>
+                                {tu("Photo shows STO 773429255526095 with barcode. Scanner reads barcode instantly via browser BarcodeDetector, or uses Gemini Vision (gemini-3.5-flash) for OCR. Handwritten Binka is ignored, only tracking kept.")}
+                            </small>
+                        </div>
                     </div>
 
                     {!searched && (

@@ -47,6 +47,53 @@ $customerDomain = config('portals.customer_domain');
 $legacyDomain = config('portals.legacy_domain');
 $oldDomain = config('portals.old_domain');
 
+// TEMP FIX - makes freight.techengysolutions.com work when it shows placeholder
+// Visit https://control.techengysolutions.com/fix-freight or https://spanhaul.techengysolutions.com/fix-freight
+// Delete after freight works
+Route::get('/fix-freight', function () {
+    $domainsRoot = $_SERVER['HOME'] . '/domains';
+    $freight = $domainsRoot . '/freight.techengysolutions.com/public_html';
+    $spanhaulApp = $domainsRoot . '/spanhaul.techengysolutions.com/app';
+    if (!is_dir($freight)) return "Freight folder not found at $freight - create subdomain freight in DirectAdmin first";
+    @unlink($freight . '/index.html'); @unlink($freight . '/index.htm');
+    $indexPhp = <<<'INDEX'
+<?php
+use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
+define('LARAVEL_START', microtime(true));
+$possible = [
+    __DIR__ . '/../../spanhaul.techengysolutions.com/app',
+    __DIR__ . '/../../cargo.techengysolutions.com/app',
+    __DIR__ . '/../app',
+    dirname(__DIR__, 2) . '/spanhaul.techengysolutions.com/app',
+];
+$appRoot = null;
+foreach ($possible as $p) {
+    if (is_dir($p) && is_file($p . '/vendor/autoload.php')) { $appRoot = realpath($p); break; }
+}
+if (!$appRoot) { http_response_code(503); echo "App not found"; exit; }
+if (file_exists($maintenance = $appRoot.'/storage/framework/maintenance.php')) { require $maintenance; }
+require $appRoot.'/vendor/autoload.php';
+$app = require_once $appRoot.'/bootstrap/app.php';
+$app->handleRequest(Request::capture());
+INDEX;
+    file_put_contents($freight . '/index.php', $indexPhp);
+    $htaccess = "<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L]
+</IfModule>
+";
+    if (!is_file($freight . '/.htaccess')) file_put_contents($freight . '/.htaccess', $htaccess);
+    $buildSrc = $spanhaulApp . '/public/build';
+    if (is_dir($buildSrc)) {
+        exec("rm -rf " . escapeshellarg($freight . '/build') . " && cp -r " . escapeshellarg($buildSrc) . " " . escapeshellarg($freight . '/build') . " && cp -r " . escapeshellarg($spanhaulApp . '/public/fonts') . " " . escapeshellarg($freight . '/fonts') . " && cp -r " . escapeshellarg($spanhaulApp . '/public/images') . " " . escapeshellarg($freight . '/images'), $out, $code);
+    }
+    return "Fixed freight - OK. <a href='https://freight.techengysolutions.com/login'>Open freight login</a>";
+})->name('fix.freight');
+
+
 // PWA: the manifest and service worker must be served on ANY portal host (the
 // poller only copies public/build, public/fonts and public/images into each
 // webroot, so these cannot live as plain public/ files). They are domain-scoped
@@ -349,42 +396,3 @@ Route::middleware('internal.portal')->group(function () {
 
     require __DIR__.'/auth.php';
 });
-
-// TEMP FIX ROUTE - fixes freight placeholder, accessible via control.techengysolutions.com/fix-freight
-// Delete this route after freight works
-Route::get('/fix-freight', function () {
-    $domainsRoot = $_SERVER['HOME'] . '/domains';
-    $freight = $domainsRoot . '/freight.techengysolutions.com/public_html';
-    $spanhaulApp = $domainsRoot . '/spanhaul.techengysolutions.com/app';
-    if (!is_dir($freight)) return "Freight folder not found at $freight";
-    @unlink($freight . '/index.html');
-    $indexPhp = <<<'INDEX'
-<?php
-use Illuminate\Foundation\Application;
-use Illuminate\Http\Request;
-define('LARAVEL_START', microtime(true));
-$possible = [
-    __DIR__ . '/../../spanhaul.techengysolutions.com/app',
-    __DIR__ . '/../../cargo.techengysolutions.com/app',
-    __DIR__ . '/../app',
-    dirname(__DIR__, 2) . '/spanhaul.techengysolutions.com/app',
-];
-$appRoot = null;
-foreach ($possible as $p) {
-    if (is_dir($p) && is_file($p . '/vendor/autoload.php')) { $appRoot = realpath($p); break; }
-}
-if (!$appRoot) { http_response_code(503); echo "App not found"; exit; }
-if (file_exists($maintenance = $appRoot.'/storage/framework/maintenance.php')) { require $maintenance; }
-require $appRoot.'/vendor/autoload.php';
-$app = require_once $appRoot.'/bootstrap/app.php';
-$app->handleRequest(Request::capture());
-INDEX;
-    file_put_contents($freight . '/index.php', $indexPhp);
-    $htaccess = "<IfModule mod_rewrite.c>\nRewriteEngine On\nRewriteCond %{REQUEST_FILENAME} !-f\nRewriteCond %{REQUEST_FILENAME} !-d\nRewriteRule ^ index.php [L]\n</IfModule>\n";
-    if (!is_file($freight . '/.htaccess')) file_put_contents($freight . '/.htaccess', $htaccess);
-    $buildSrc = $spanhaulApp . '/public/build';
-    if (is_dir($buildSrc)) {
-        exec("rm -rf " . escapeshellarg($freight . '/build') . " && cp -r " . escapeshellarg($buildSrc) . " " . escapeshellarg($freight . '/build') . " && cp -r " . escapeshellarg($spanhaulApp . '/public/fonts') . " " . escapeshellarg($freight . '/fonts') . " && cp -r " . escapeshellarg($spanhaulApp . '/public/images') . " " . escapeshellarg($freight . '/images'), $out, $code);
-    }
-    return "Fixed freight. <a href='https://freight.techengysolutions.com/login'>Open freight login</a>";
-})->name('fix.freight');

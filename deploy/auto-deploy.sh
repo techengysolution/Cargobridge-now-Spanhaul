@@ -113,7 +113,7 @@ wait "$SERVE_PID" 2>/dev/null
 SERVE_PID=""
 [ "$SMOKE" = "200" ] || rollback "HTTP smoke (got $SMOKE on /up)"
 
-"$PHP" artisan view:clear >>"$LOG" 2>&1
+"$PHP" artisan optimize:clear >>"$LOG" 2>&1
 
 # ---- ensure freight.techengysolutions.com has a real index.php (fixes placeholder) ----
 # DirectAdmin creates a placeholder index.html when you add a subdomain. The poller previously

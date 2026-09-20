@@ -9,6 +9,7 @@ use App\Models\Package;
 use App\Models\StatusHistory;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 
 class PackageWorkflowService
@@ -49,13 +50,6 @@ class PackageWorkflowService
     /**
      * Mark a batch of already-registered packages as received from a pasted
      * packing list.
-     *
-     * Only the tracking number is needed: weight, dimensions, condition and
-     * shelf location are filled in later against each package, so a warehouse
-     * can clear a whole day's receipts in one action and customers hear about
-     * it immediately.
-     *
-     * @param  iterable<Package>  $packages
      */
     public function receiveBulk(iterable $packages, int $warehouseId): int
     {
@@ -70,7 +64,6 @@ class PackageWorkflowService
                     'warehouse_id' => $warehouseId,
                     'received_at' => now(),
                     'received_by' => Auth::id(),
-                    // Physical inspection still pending — staff record it later.
                     'condition' => $package->condition ?: 'unverified',
                 ]);
 
@@ -89,10 +82,6 @@ class PackageWorkflowService
         });
     }
 
-    /**
-     * Record a change to a package's details without changing its status.
-     * Keeps an audit trail of who edited what and when.
-     */
     public function updateDetails(Package $package, array $data): Package
     {
         return DB::transaction(function () use ($package, $data): Package {
@@ -121,20 +110,15 @@ class PackageWorkflowService
             $package->update(['current_status' => $newStatus]);
             $this->recordHistory($package, $previous, $newStatus, $location, $note);
             if ($notify) {
-                $this->queueNotifications($package, $eventType);
+                // Map package status to notification event for locale-aware messaging
+                $mappedEvent = $this->eventForStatus($newStatus, $eventType);
+                $this->queueNotifications($package, $mappedEvent);
             }
 
             return $package->fresh();
         });
     }
 
-    /**
-     * Record cargo that physically arrived but no importer registered.
-     *
-     * It is still marked received — nothing that lands in the warehouse may
-     * go unrecorded — but it has no customer yet. Staff match it to its
-     * owner afterwards using the shipping mark.
-     */
     public function createReceivedUnassigned(array $data): Package
     {
         return DB::transaction(function () use ($data): Package {
@@ -153,10 +137,6 @@ class PackageWorkflowService
         });
     }
 
-    /**
-     * Match an unassigned package to its importer once staff know the owner,
-     * then notify that importer their cargo has been received.
-     */
     public function assignToCustomer(Package $package, Customer $customer): Package
     {
         if ($package->company_id !== $customer->company_id) {
@@ -169,9 +149,6 @@ class PackageWorkflowService
             $package->update([
                 'customer_id' => $customer->id,
                 'current_status' => 'received_verified_china',
-                // Preserve a mark read from the physical carton. If staff are
-                // assigning a blank record, start it with the company's
-                // current operational receiver prefix.
                 'shipping_mark' => $package->shipping_mark ?: $customer->currentShippingMark(),
             ]);
             $package->setRelation('customer', $customer);
@@ -229,6 +206,22 @@ class PackageWorkflowService
         ]);
     }
 
+    private function eventForStatus(string $status, string $fallback): string
+    {
+        return match ($status) {
+            'package_expected' => 'package_registered',
+            'received_verified_china' => 'warehouse_receipt',
+            'loaded_for_shipment' => 'package_loaded',
+            'departed_china' => 'package_departed',
+            'in_transit' => 'package_in_transit',
+            'arrived_ghana' => 'package_arrived',
+            'customs_clearance' => 'package_customs',
+            'ready_for_collection' => 'package_ready',
+            'delivered' => 'package_delivered',
+            default => $fallback,
+        };
+    }
+
     private function queueNotifications(Package $package, string $eventType): void
     {
         $customer = $package->customer;
@@ -236,16 +229,16 @@ class PackageWorkflowService
             return;
         }
 
-        $channels = $customer->preferred_channels ?: ['whatsapp'];
+        $locale = $this->localeFor($customer);
+        $channels = $customer->preferred_channels ?: config('services.notifications.default_channels', ['sms']);
+
         foreach ($channels as $channel) {
             if ($channel === 'whatsapp'
                 && ! app(WhatsAppCloudService::class)->configured()
                 && app(SmsGatewayService::class)->configured()) {
-                $channel = 'sms'; // Owner policy: SMS takes priority over WhatsApp while Meta is not connected.
+                $channel = 'sms'; // SMS-first fallback
             }
 
-            // Free-pilot SMS cap: once the allowance is used up and the company
-            // is not upgraded, the update is delivered in-app instead of sent.
             if ($channel === 'sms' && $customer->company && ! app(SmsMessagingGate::class)->allowed($customer->company)) {
                 $channel = 'app';
             }
@@ -253,9 +246,6 @@ class PackageWorkflowService
             $recipient = match ($channel) {
                 'email' => $customer->email,
                 'sms' => $customer->phone ?: $customer->whatsapp_number,
-                // In-app messages are delivered to the customer's own account, so
-                // they still need a stable non-null recipient even though no
-                // external handset/email is addressed.
                 'app' => $customer->email ?: ('customer:'.$customer->id),
                 default => $customer->whatsapp_number ?: $customer->phone,
             };
@@ -263,9 +253,11 @@ class PackageWorkflowService
                 continue;
             }
 
-            $message = $channel === 'sms' ? $this->renderSmsMessage($package, $eventType) : $this->renderMessage($package, $eventType);
-            $key = implode(':', [$package->company_id, $package->id, $eventType, $channel, $package->current_status]);
+            $isSms = $channel === 'sms';
+            $message = $isSms ? $this->renderSmsMessage($package, $eventType, $locale) : $this->renderMessage($package, $eventType, $locale);
+            $key = implode(':', [$package->company_id, $package->id, $eventType, $channel, $package->current_status, $locale]);
             $simulation = config('services.notifications.simulate', true);
+
             $notification = Notification::firstOrCreate(
                 ['idempotency_key' => hash('sha256', $key)],
                 [
@@ -276,6 +268,7 @@ class PackageWorkflowService
                     'channel' => $channel,
                     'recipient' => $recipient,
                     'rendered_message' => $message,
+                    'rendered_locale' => $locale,
                     'template_name' => $channel === 'whatsapp' ? config('services.whatsapp.templates.shipment_update', 'shipment_update') : null,
                     'template_data' => $channel === 'whatsapp' ? ['parameters' => [$message]] : null,
                     'delivery_status' => ($simulation || $channel === 'app') ? 'delivered' : 'queued',
@@ -290,32 +283,101 @@ class PackageWorkflowService
         }
     }
 
-    private function renderMessage(Package $package, string $eventType): string
+    private function localeFor(?Customer $customer): string
+    {
+        $locale = (string) ($customer?->preferred_locale ?? '');
+        $allowed = array_keys((array) config('localization.locales', ['en' => []]));
+
+        return in_array($locale, $allowed, true) ? $locale : (string) config('app.fallback_locale', 'en');
+    }
+
+    private function trans(string $locale, string $key, array $params = []): string
+    {
+        $value = Lang::has($key, $locale) ? trans($key, $params, $locale) : null;
+
+        if (! is_string($value) || $value === $key) {
+            $fallback = trans($key, $params, (string) config('app.fallback_locale', 'en'));
+            $value = is_string($fallback) && $fallback !== $key ? $fallback : $key;
+        }
+
+        return (string) $value;
+    }
+
+    private function trackLink(?string $tracking = null): string
+    {
+        $domain = config('portals.customer_domain') ?: config('app.url', 'spanhaul.com');
+        $domain = str_replace(['https://', 'http://'], '', $domain);
+        $base = 'https://'.$domain;
+
+        return $tracking ? $base.'/?q='.urlencode($tracking) : $base;
+    }
+
+    private function renderMessage(Package $package, string $eventType, string $locale): string
     {
         $name = $package->customer?->name ?? 'Customer';
-        $tracking = $package->courier_tracking_number;
+        $tracking = $package->courier_tracking_number ?: $package->internal_package_id;
+        $weight = $package->actual_weight ? $package->actual_weight.' kg' : '—';
+        $method = strtoupper((string) ($package->shipping_method ?: 'sea'));
+        $date = now()->format('d M Y');
+        $link = $this->trackLink($package->courier_tracking_number);
 
+        // Try localized key first: notifications.package.{event}
+        $key = "notifications.package.{$eventType}";
+        if (Lang::has($key, $locale)) {
+            return $this->trans($locale, $key, [
+                'name' => $name,
+                'tracking' => $tracking,
+                'weight' => $weight,
+                'method' => $method,
+                'date' => $date,
+                'link' => $link,
+            ]);
+        }
+
+        // Fallback to legacy English for any untranslated event
         return match ($eventType) {
-            'package_registered' => "Hello {$name}, your expected package {$tracking} has been registered successfully. We will notify you after physical verification at our China warehouse.",
-            'warehouse_receipt' => "Hello {$name}, your package {$tracking} was received and verified at our China warehouse on ".now()->format('d M Y').". Recorded weight: {$package->actual_weight} kg. Shipping method: ".strtoupper((string) $package->shipping_method).'.',
-            default => "Hello {$name}, your package {$tracking} status is now ".str_replace('_', ' ', $package->current_status).'.',
+            'package_registered' => $this->trans($locale, 'notifications.package.package_registered', ['name' => $name, 'tracking' => $tracking, 'link' => $link]),
+            'warehouse_receipt' => $this->trans($locale, 'notifications.package.warehouse_receipt', ['name' => $name, 'tracking' => $tracking, 'weight' => $weight, 'method' => $method, 'date' => $date, 'link' => $link]),
+            'package_loaded' => $this->trans($locale, 'notifications.package.package_loaded', ['name' => $name, 'tracking' => $tracking, 'method' => $method, 'link' => $link]),
+            'package_departed' => $this->trans($locale, 'notifications.package.package_departed', ['name' => $name, 'tracking' => $tracking, 'method' => $method, 'link' => $link]),
+            'package_in_transit' => $this->trans($locale, 'notifications.package.package_in_transit', ['name' => $name, 'tracking' => $tracking, 'method' => $method, 'link' => $link]),
+            'package_arrived' => $this->trans($locale, 'notifications.package.package_arrived', ['name' => $name, 'tracking' => $tracking, 'link' => $link]),
+            'package_customs' => $this->trans($locale, 'notifications.package.package_customs', ['name' => $name, 'tracking' => $tracking, 'link' => $link]),
+            'package_ready' => $this->trans($locale, 'notifications.package.package_ready', ['name' => $name, 'tracking' => $tracking, 'link' => $link]),
+            'package_delivered' => $this->trans($locale, 'notifications.package.package_delivered', ['name' => $name, 'tracking' => $tracking, 'link' => $link]),
+            default => "Hello {$name}, your package {$tracking} status is now ".str_replace('_', ' ', $package->current_status).". {$link}",
         };
     }
 
-    /** Single-segment SMS variant of the package messages (owner policy: SMS-first). */
-    private function renderSmsMessage(Package $package, string $eventType): string
+    private function renderSmsMessage(Package $package, string $eventType, string $locale): string
     {
         $name = $package->customer?->name ?? 'Customer';
-        $tracking = $package->courier_tracking_number;
-        // Owner rule: shared links prefill the tracking number, so a tap lands the
-        // importer straight on their package instead of an empty search box.
-        $link = $tracking
-            ? 'https://'.config('portals.customer_domain').'/?q='.urlencode($tracking)
-            : 'https://'.config('portals.customer_domain');
+        $tracking = $package->courier_tracking_number ?: $package->internal_package_id;
+        $weight = $package->actual_weight ? $package->actual_weight.' kg' : '';
+        $method = strtoupper((string) ($package->shipping_method ?: 'sea'));
+        $link = $this->trackLink($package->courier_tracking_number);
+
+        $key = "notifications.package.sms_{$eventType}";
+        if (Lang::has($key, $locale)) {
+            return $this->trans($locale, $key, [
+                'name' => $name,
+                'tracking' => $tracking,
+                'weight' => $weight,
+                'method' => $method,
+                'link' => $link,
+            ]);
+        }
 
         return match ($eventType) {
-            'package_registered' => "Hello {$name}, package {$tracking} registered. We'll update you after China checks. {$link}",
-            'warehouse_receipt' => "Hello {$name}, package {$tracking} received at our China warehouse, {$package->actual_weight} kg. {$link}",
+            'package_registered' => $this->trans($locale, 'notifications.package.sms_package_registered', ['tracking' => $tracking, 'link' => $link]),
+            'warehouse_receipt' => $this->trans($locale, 'notifications.package.sms_warehouse_receipt', ['tracking' => $tracking, 'weight' => $weight, 'link' => $link]),
+            'package_loaded' => $this->trans($locale, 'notifications.package.sms_package_loaded', ['tracking' => $tracking, 'method' => $method, 'link' => $link]),
+            'package_departed' => $this->trans($locale, 'notifications.package.sms_package_departed', ['tracking' => $tracking, 'method' => $method, 'link' => $link]),
+            'package_in_transit' => $this->trans($locale, 'notifications.package.sms_package_in_transit', ['tracking' => $tracking, 'link' => $link]),
+            'package_arrived' => $this->trans($locale, 'notifications.package.sms_package_arrived', ['tracking' => $tracking, 'link' => $link]),
+            'package_customs' => $this->trans($locale, 'notifications.package.sms_package_customs', ['tracking' => $tracking, 'link' => $link]),
+            'package_ready' => $this->trans($locale, 'notifications.package.sms_package_ready', ['tracking' => $tracking, 'link' => $link]),
+            'package_delivered' => $this->trans($locale, 'notifications.package.sms_package_delivered', ['tracking' => $tracking, 'link' => $link]),
             default => "Hello {$name}, package {$tracking} is now ".str_replace('_', ' ', $package->current_status).". {$link}",
         };
     }

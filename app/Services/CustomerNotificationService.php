@@ -75,7 +75,7 @@ class CustomerNotificationService
             $sent += $this->createNotifications($customer, $message, 'batch_status_update', [
                 'locale' => $locale,
                 'shipment_batch_id' => $batch->id,
-                'idempotency_scope' => "batch:{$batch->id}:{$batch->status}",
+                'idempotency_scope' => "batch:{$batch->id}:{$batch->status}:{$locale}",
                 'sms_message' => $sms,
             ]);
         });
@@ -143,9 +143,9 @@ class CustomerNotificationService
                         'link' => self::trackLink(),
                     ]);
                     $event = $reminder ? 'loading_schedule_reminder' : 'loading_schedule_published';
-                    $scope = $reminder ? "schedule:{$schedule->id}:reminder:{$schedule->notification_version}" : "schedule:{$schedule->id}:published:{$schedule->notification_version}";
+                    $scope = $reminder ? "schedule:{$schedule->id}:reminder:{$schedule->notification_version}:{$locale}" : "schedule:{$schedule->id}:published:{$schedule->notification_version}:{$locale}";
                     $sent += $this->createNotifications($customer, $message, $event, [
-                'locale' => $locale,
+                        'locale' => $locale,
                         'loading_schedule_id' => $schedule->id,
                         'idempotency_scope' => $scope,
                         'sms_message' => $sms,
@@ -188,9 +188,9 @@ class CustomerNotificationService
                     $message = $this->trans($locale, 'notifications.schedule.cancelled', $params);
                     $sms = $this->trans($locale, 'notifications.schedule.sms_cancelled', $params);
                     $sent += $this->createNotifications($customer, $message, 'loading_schedule_cancelled', [
-                'locale' => $locale,
+                        'locale' => $locale,
                         'loading_schedule_id' => $schedule->id,
-                        'idempotency_scope' => "schedule:{$schedule->id}:cancelled",
+                        'idempotency_scope' => "schedule:{$schedule->id}:cancelled:{$locale}",
                         'sms_message' => $sms,
                     ]);
                 }
@@ -227,7 +227,7 @@ class CustomerNotificationService
                 ? $warehouseName
                 : (string) trans('notifications.receipt.warehouse_default', locale: $locale);
             $when = now()->format('d M Y');
-            $link = self::trackLink($count === 1 ? $numbers : null);
+            $link = self::trackLink($count === 1 ? $tracking->first() : null);
 
             $message = $this->trans($locale, $count === 1 ? 'notifications.receipt.one' : 'notifications.receipt.many', [
                 'name' => $customer->name,
@@ -244,13 +244,12 @@ class CustomerNotificationService
                 'link' => $link,
             ]);
 
-            // Scoped to exactly this set of packages, so pasting the same list
-            // twice never sends a duplicate, but a later paste does notify.
-            $scope = 'bulk_receipt:'.$items->pluck('id')->sort()->values()->implode('-');
+            // Hash the sorted IDs to keep scope short and stable even for 500 rows
+            $idsHash = hash('sha256', $items->pluck('id')->sort()->values()->implode(','));
 
             $sent += $this->createNotifications($customer, $message, 'warehouse_receipt', [
                 'locale' => $locale,
-                'idempotency_scope' => $scope,
+                'idempotency_scope' => "bulk_receipt:{$idsHash}:{$locale}",
                 'sms_message' => $sms,
                 'package_id' => $count === 1 ? $items->first()->id : null,
             ]);
@@ -302,12 +301,12 @@ class CustomerNotificationService
         ]);
 
         return $this->createNotifications($customer, $message, $reminder ? 'payment_reminder' : 'payment_bill', [
-                'locale' => $locale,
+            'locale' => $locale,
             'consolidation_id' => $consolidation->id,
             'template_name' => config('services.whatsapp.templates.payment_update', 'payment_update'),
             'idempotency_scope' => $reminder
-                ? "bill:{$consolidation->id}:reminder:".now()->toDateString()
-                : "bill:{$consolidation->id}:sent:".now()->toDateString(),
+                ? "bill:{$consolidation->id}:reminder:".now()->toDateString().":{$locale}"
+                : "bill:{$consolidation->id}:sent:".now()->toDateString().":{$locale}",
             'sms_message' => $sms,
         ]);
     }
@@ -327,7 +326,7 @@ class CustomerNotificationService
             'locale' => $locale,
             'consolidation_id' => $payment->consolidation_id,
             'template_name' => config('services.whatsapp.templates.payment_update', 'payment_update'),
-            'idempotency_scope' => "payment:{$payment->id}:received",
+            'idempotency_scope' => "payment:{$payment->id}:received:{$locale}",
             'sms_message' => $this->trans($locale, 'notifications.payment.sms_received', $params),
         ]);
     }
@@ -347,7 +346,7 @@ class CustomerNotificationService
             'locale' => $locale,
             'consolidation_id' => $payment->consolidation_id,
             'template_name' => config('services.whatsapp.templates.payment_update', 'payment_update'),
-            'idempotency_scope' => "payment:{$payment->id}:refund-total:".number_format((float) $payment->refunded_amount, 2, '.', ''),
+            'idempotency_scope' => "payment:{$payment->id}:refund-total:".number_format((float) $payment->refunded_amount, 2, '.', '').":{$locale}",
             'sms_message' => $this->trans($locale, 'notifications.payment.sms_refunded', $params),
         ]);
     }
@@ -360,8 +359,8 @@ class CustomerNotificationService
         }
 
         $locale = $this->localeFor($customer);
-        $tracking = $package->courier_tracking_number;
-        $link = self::trackLink($tracking);
+        $tracking = $package->courier_tracking_number ?: $package->internal_package_id;
+        $link = self::trackLink($package->courier_tracking_number);
 
         $message = $this->trans($locale, 'notifications.eta.delayed', [
             'name' => $customer->name,
@@ -379,7 +378,7 @@ class CustomerNotificationService
             'link' => $link,
         ]);
 
-        $scope = "eta_delay:{$package->id}:".now()->format('Y-m-d');
+        $scope = "eta_delay:{$package->id}:".now()->format('Y-m-d').":{$locale}";
 
         return $this->createNotifications($customer, $message, 'eta_delay_alert', [
             'locale' => $locale,
@@ -397,10 +396,10 @@ class CustomerNotificationService
         }
 
         $locale = $this->localeFor($customer);
-        $tracking = $package->courier_tracking_number;
+        $tracking = $package->courier_tracking_number ?: $package->internal_package_id;
         $departedDate = $departedAt->format('d M Y');
         $days = (int) $departedAt->diffInDays(now());
-        $link = self::trackLink($tracking);
+        $link = self::trackLink($package->courier_tracking_number);
 
         $message = $this->trans($locale, 'notifications.transit.delayed', [
             'name' => $customer->name,
@@ -417,8 +416,7 @@ class CustomerNotificationService
             'link' => $link,
         ]);
 
-        // One reminder per departure event
-        $scope = "transit_delay:{$package->id}:{$departedAt->format('Y-m-d')}";
+        $scope = "transit_delay:{$package->id}:{$departedAt->format('Y-m-d')}:{$locale}";
 
         return $this->createNotifications($customer, $message, 'transit_delay_reminder', [
             'locale' => $locale,
@@ -431,7 +429,13 @@ class CustomerNotificationService
     /** Short public link included in SMS texts so importers can check details with zero airtime. */
     private static function trackLink(?string $tracking = null): string
     {
-        $base = 'https://'.config('portals.customer_domain');
+        $domain = config('portals.customer_domain') ?: config('app.url', 'https://spanhaul.com');
+        $domain = preg_replace('#^https?://#', '', (string) $domain);
+        $domain = trim($domain, '/');
+        if ($domain === '') {
+            $domain = 'spanhaul.com';
+        }
+        $base = 'https://'.$domain;
         // Owner rule: shared links prefill the tracking number so a single-package
         // text lands the importer straight on their shipment.
         return $tracking ? $base.'/?q='.urlencode($tracking) : $base;
@@ -493,8 +497,10 @@ class CustomerNotificationService
                 continue;
             }
             $simulation = config('services.notifications.simulate', true);
+            // Idempotency includes locale so changing language triggers fresh message if needed
+            $scope = $context['idempotency_scope'] ?? $event;
             $notification = Notification::firstOrCreate(
-                ['idempotency_key' => hash('sha256', implode(':', [$customer->company_id, $customer->id, $context['idempotency_scope'], $channel]))],
+                ['idempotency_key' => hash('sha256', implode(':', [$customer->company_id, $customer->id, $scope, $channel]))],
                 [
                     'company_id' => $customer->company_id,
                     'customer_id' => $customer->id,

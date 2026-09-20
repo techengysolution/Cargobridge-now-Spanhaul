@@ -140,6 +140,7 @@ Route::domain($customerDomain)->group(function () {
         Route::get('/dashboard', [CustomerPortalController::class, 'dashboard'])->name('customer.dashboard');
         Route::post('/packages', [CustomerPortalController::class, 'registerPackage'])->name('customer.packages.store');
         Route::post('/problems', [CustomerPortalController::class, 'reportProblem'])->name('customer.problems.store');
+        Route::post('/notifications/read', [CustomerPortalController::class, 'markNotificationsRead'])->name('customer.notifications.read');
         Route::post('/bills/{consolidation}/pay', [ImporterPaymentController::class, 'initialize'])->middleware('throttle:5,1')->name('customer.bills.pay');
         Route::post('/logout', [CustomerPortalController::class, 'logout'])->name('customer.logout');
     });

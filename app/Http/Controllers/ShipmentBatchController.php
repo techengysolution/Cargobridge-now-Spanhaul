@@ -307,23 +307,33 @@ class ShipmentBatchController extends Controller
             ]);
 
             $packageStatus = match ($next) {
+                'scheduled' => null, // packages stay received, but importer should know shipment is scheduled
+                'loading' => null,
                 'loaded' => 'loaded_for_shipment',
                 'departed_china' => 'departed_china',
                 'in_transit' => 'in_transit',
                 'arrived_ghana' => 'arrived_ghana',
                 'customs_clearance' => 'customs_clearance',
                 'released' => 'ready_for_collection',
+                'closed' => null, // closed is admin final, packages already ready/delivered
                 default => null,
             };
-            if (! $packageStatus) {
-                return 0;
-            }
 
             $packages = $shipmentBatch->packages()->with('customer')
                 ->whereNotIn('current_status', ['delivered', 'collected', 'cancelled'])->get();
-            $packages->each(fn ($package) => $workflow->transition(
-                $package, $packageStatus, $shipmentBatch->destination, null, 'batch_status_update', false
-            ));
+
+            if ($packageStatus) {
+                $packages->each(fn ($package) => $workflow->transition(
+                    $package, $packageStatus, $shipmentBatch->destination, null, 'batch_status_update', false
+                ));
+            }
+
+            // Always notify importers when batch moves, even if package status unchanged (scheduled/loading)
+            // This ensures importer knows their cargo is being prepared
+            if ($packages->isEmpty()) {
+                // Still return 0 if no packages, but batch history is recorded
+                return 0;
+            }
 
             return $notifications->sendBatchStatus($shipmentBatch->fresh(), $packages);
         });

@@ -53,17 +53,19 @@ class DashboardController extends Controller
             return redirect()->route('owner.dashboard');
         }
 
+        $companyId = $user->company_id;
         $attentionStatuses = ['unidentified_package', 'discrepancy_reported', 'damaged_package'];
         $common = [
             'metrics' => [
-                'expected' => Package::where('current_status', 'package_expected')->count(),
-                'received_today' => Package::whereDate('received_at', today())->count(),
-                'awaiting_shipment' => Package::whereIn('current_status', ['received_verified_china'])->count(),
-                'needs_attention' => Package::whereIn('current_status', $attentionStatuses)->count(),
-                'arrived_ghana' => Package::where('current_status', 'arrived_ghana')->count(),
-                'customs' => Package::where('current_status', 'customs_clearance')->count(),
-                'ready' => Package::where('current_status', 'ready_for_collection')->count(),
-                'failed_notifications' => Notification::where('delivery_status', 'failed')->count(),
+                'expected' => Package::where('company_id', $companyId)->where('current_status', 'package_expected')->count(),
+                'received_today' => Package::where('company_id', $companyId)->whereDate('received_at', today())->count(),
+                'awaiting_shipment' => Package::where('company_id', $companyId)->whereIn('current_status', ['received_verified_china'])->count(),
+                'needs_attention' => Package::where('company_id', $companyId)->whereIn('current_status', $attentionStatuses)->count(),
+                'arrived_ghana' => Package::where('company_id', $companyId)->where('current_status', 'arrived_ghana')->count(),
+                'customs' => Package::where('company_id', $companyId)->where('current_status', 'customs_clearance')->count(),
+                'ready' => Package::where('company_id', $companyId)->where('current_status', 'ready_for_collection')->count(),
+                'failed_notifications' => Notification::where('company_id', $companyId)->where('delivery_status', 'failed')->count(),
+                'queued_notifications' => Notification::where('company_id', $companyId)->where('delivery_status', 'queued')->count(),
             ],
             'recentPackages' => Package::with('customer:id,name,customer_code')
                 ->latest('updated_at')->limit(8)->get()

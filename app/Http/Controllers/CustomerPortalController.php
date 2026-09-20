@@ -321,6 +321,33 @@ class CustomerPortalController extends Controller
             ->filter(fn ($companyId) => $customers->pluck('company_id')->contains($companyId))
             ->values();
 
+        // Fetch richer notification data for importer: include channel, event, read status
+        $updatesQuery = Notification::withoutGlobalScopes()
+            ->whereIn('customer_id', $ids)
+            ->where('event_type', '!=', 'customer_login_code')
+            ->with('package:id,internal_package_id,courier_tracking_number,current_status')
+            ->latest();
+
+        $unreadCount = (clone $updatesQuery)->whereNull('read_at')->count();
+
+        $updates = $updatesQuery->limit(25)->get(['id', 'package_id', 'event_type', 'channel', 'rendered_message', 'rendered_locale', 'delivery_status', 'read_at', 'created_at']);
+
+        // Mark unread as read after fetching - importer has now seen them in portal
+        // This provides read_at tracking for delivery analytics
+        if ($updates->whereNull('read_at')->isNotEmpty()) {
+            Notification::withoutGlobalScopes()
+                ->whereIn('id', $updates->whereNull('read_at')->pluck('id'))
+                ->update(['read_at' => now(), 'delivery_status' => 'read']);
+            // Update collection to reflect read
+            $updates = $updates->map(function ($n) {
+                if (! $n->read_at) {
+                    $n->read_at = now();
+                    $n->delivery_status = 'read';
+                }
+                return $n;
+            });
+        }
+
         return Inertia::render('Customer/Dashboard', [
             'customer' => ['name' => $customers->first()->name, 'phone' => $customers->first()->phone, 'email' => $customers->first()->email],
             'focus' => $focus,
@@ -347,8 +374,6 @@ class CustomerPortalController extends Controller
                 ->whereIn('company_id', $customers->pluck('company_id'))->where('status', 'published')
                 ->where('cargo_cutoff_at', '>', now())->with('company:id,name')
                 ->orderBy('cargo_cutoff_at')->limit(10)->get(),
-            // Customers see only confirmed totals and settlement state — not
-            // internal rates, calculations, staff notes or draft charges.
             'charges' => Consolidation::withoutGlobalScopes()
                 ->whereIn('customer_id', $ids)
                 ->where('status', 'confirmed')
@@ -379,21 +404,28 @@ class CustomerPortalController extends Controller
                 'enabled' => app(PaystackService::class)->configured(),
                 'mode' => app(PaystackService::class)->mode(),
             ],
-            // The app is the update channel for now; WhatsApp links in
-            // later. Every message the system generated for this importer
-            // is listed, newest first, exactly as it would have been sent.
-            'updates' => Notification::withoutGlobalScopes()
-                ->whereIn('customer_id', $ids)
-                ->where('event_type', '!=', 'customer_login_code')
-                ->with('package:id,internal_package_id,courier_tracking_number')
-                ->latest()
-                ->limit(15)
-                ->get(['id', 'package_id', 'rendered_message', 'created_at']),
-            // One aggregate query for the metric tiles instead of three separate
-            // COUNTs, so the dashboard no longer touches the package table 3x just
-            // to show four numbers.
+            'updates' => $updates,
+            'unreadCount' => $unreadCount,
             'metrics' => $this->packageMetrics($ids->all()),
         ]);
+    }
+
+    public function markNotificationsRead(Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $customers = $this->portalCustomers($request);
+        $ids = $customers->pluck('id');
+
+        Notification::withoutGlobalScopes()
+            ->whereIn('customer_id', $ids)
+            ->whereNull('read_at')
+            ->where('event_type', '!=', 'customer_login_code')
+            ->update(['read_at' => now(), 'delivery_status' => 'read']);
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true]);
+        }
+
+        return back();
     }
 
     public function loginWithPin(Request $request): RedirectResponse

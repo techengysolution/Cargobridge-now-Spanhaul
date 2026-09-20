@@ -231,7 +231,22 @@ class CustomerPortalController extends Controller
                 'delivery_status' => $otpLive ? 'queued' : 'delivered',
             ]);
             if ($channel !== 'app') {
-                SendNotificationJob::dispatch($notification->id);
+                // OTP must arrive in seconds, not up to a minute via queue.
+                // Try immediate send; if it fails, fall back to queued job.
+                try {
+                    $gateway = app($channel === 'sms' ? SmsGatewayService::class : WhatsAppCloudService::class);
+                    $ref = $gateway->sendNotification($notification);
+                    $notification->update([
+                        'provider_reference' => $ref,
+                        'delivery_status' => 'sent',
+                        'sent_at' => now(),
+                        'error_message' => null,
+                    ]);
+                } catch (\Throwable $e) {
+                    // Queue as fallback - will retry via scheduler every minute
+                    SendNotificationJob::dispatch($notification->id);
+                    \Illuminate\Support\Facades\Log::warning('Immediate OTP send failed, queued: '.$e->getMessage());
+                }
             }
             if ($channel === 'app' || config('services.customer_portal.preview_code')) {
                 $request->session()->flash('otp_preview', $code);

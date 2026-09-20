@@ -1,0 +1,1 @@
+import{j as s}from"./app-yREqOKnn.js";import{I as o}from"./InputError-B6TO_TJB.js";function x({label:e,error:l,required:a=!1,hint:r="",className:m="",children:n}){return s.jsxs("label",{className:m,children:[s.jsxs("span",{children:[e," ",a&&s.jsx("b",{children:"*"})]}),n,r&&s.jsx("small",{className:"form-hint",children:r}),s.jsx(o,{message:l})]})}export{x as F};

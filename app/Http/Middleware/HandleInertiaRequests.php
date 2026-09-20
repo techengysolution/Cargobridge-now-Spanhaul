@@ -118,12 +118,18 @@ class HandleInertiaRequests extends Middleware
                     && app(WhatsAppCloudService::class)->configured(),
                 'paystack_live' => app(PaystackService::class)->configured(),
             ],
-            'support_preview' => fn () => $request->session()->has('support_owner_id') ? [
-                'type' => 'staff',
-                'staff_name' => $request->session()->get('support_staff_name'),
+            'support_preview' => fn () => $request->session()->has('customer_preview_staff_id') ? [
+                'type' => 'customer',
+                'initiated_by' => 'staff',
+                'staff_name' => $request->session()->get('customer_preview_staff_name'),
+                'chained_owner' => $request->session()->has('support_owner_id'),
             ] : ($request->session()->has('customer_preview_owner_id') ? [
                 'type' => 'customer',
-            ] : null),
+                'initiated_by' => 'owner',
+            ] : ($request->session()->has('support_owner_id') ? [
+                'type' => 'staff',
+                'staff_name' => $request->session()->get('support_staff_name'),
+            ] : null)),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

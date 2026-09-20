@@ -69,4 +69,44 @@ class SupportAccessController extends Controller
 
         return Inertia::location($companyId ? route('owner.companies.show', $companyId) : route('owner.dashboard'));
     }
+
+    // Staff (company_admin) previewing an importer under same company - for training
+    // Works also when owner is already previewing as staff (chained preview)
+    public function customerAsStaff(Request $request, Customer $customer): Response
+    {
+        $user = $request->user();
+        abort_unless($user && $user->company_id === $customer->company_id, 403, 'Customer belongs to different company.');
+        abort_unless($user->isCompanyAdmin() || $user->role === 'company_admin', 403, 'Only company admin can preview importer portal.');
+        $phone = preg_replace('/\D+/', '', $customer->whatsapp_number ?: $customer->phone);
+        abort_if(! $phone, 422, 'The customer does not have a valid phone number.');
+
+        $request->session()->put([
+            'customer_phone_digits' => $phone,
+            'customer_preview_staff_id' => $user->id,
+            'customer_preview_company_id' => $customer->company_id,
+            'customer_preview_staff_name' => $user->name,
+        ]);
+        $this->activity->record('support.previewed_customer_as_staff', $customer,
+            "Staff {$user->name} previewed customer portal as {$customer->name} (".$customer->company?->name.').');
+
+        return Inertia::location(route('customer.dashboard'));
+    }
+
+    public function exitCustomerToStaff(Request $request): Response
+    {
+        $staffId = $request->session()->get('customer_preview_staff_id');
+        $companyId = $request->session()->pull('customer_preview_company_id');
+        $request->session()->forget(['customer_phone_digits', 'customer_preview_staff_id', 'customer_preview_staff_name']);
+
+        if ($staffId) {
+            $staff = User::find($staffId);
+            if ($staff) {
+                Auth::login($staff);
+                $request->session()->regenerate();
+                // Preserve owner preview if it exists (owner -> staff -> customer chain)
+                return Inertia::location(route('customers.index'));
+            }
+        }
+        return Inertia::location(route('dashboard'));
+    }
 }

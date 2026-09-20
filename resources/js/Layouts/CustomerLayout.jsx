@@ -80,8 +80,18 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
             </header>
             {support_preview?.type === 'customer' && (
                 <div className="support-preview-banner customer-preview-banner">
-                    <span>{t('portal.previewing', null, 'You are previewing this customer’s portal.')}</span>
-                    <button type="button" onClick={() => router.post(route('support.exit-customer'))}>{t('portal.return_owner', null, 'Return to owner portal')}</button>
+                    <span>
+                        {support_preview.initiated_by === 'staff'
+                            ? (support_preview.chained_owner
+                                ? `You are previewing this customer’s portal as staff ${support_preview.staff_name || ''} (owner → staff → customer chain for training).`
+                                : `You are previewing this customer’s portal as staff ${support_preview.staff_name || ''}.`)
+                            : t('portal.previewing', null, 'You are previewing this customer’s portal.')}
+                    </span>
+                    {support_preview.initiated_by === 'staff' ? (
+                        <button type="button" onClick={() => router.post(route('support.exit-customer-to-staff'))}>{t('portal.return_staff', null, 'Return to staff portal')}</button>
+                    ) : (
+                        <button type="button" onClick={() => router.post(route('support.exit-customer'))}>{t('portal.return_owner', null, 'Return to owner portal')}</button>
+                    )}
                 </div>
             )}
             <main className="customer-main">{children}</main>

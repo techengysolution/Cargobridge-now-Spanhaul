@@ -195,6 +195,7 @@ Route::domain($customerDomain)->group(function () {
     });
 
     Route::middleware(['auth', 'verified'])->post('/support/exit-customer', [SupportAccessController::class, 'exitCustomer'])->name('support.exit-customer');
+    Route::middleware(['auth', 'verified'])->post('/support/exit-customer-to-staff', [SupportAccessController::class, 'exitCustomerToStaff'])->name('support.exit-customer-to-staff');
 });
 
 // The platform owner has a dedicated control-panel host.
@@ -279,6 +280,7 @@ Route::domain($staffDomain)->group(function () {
                 Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
                 Route::post('/customers/{customer}/toggle', [CustomerController::class, 'toggle'])->name('customers.toggle');
                 Route::post('/customers/{customer}/pin', [CustomerController::class, 'resetPin'])->name('customers.pin.reset');
+                Route::post('/customers/{customer}/preview', [SupportAccessController::class, 'customerAsStaff'])->name('customers.preview');
                 Route::get('/usage-billing', [UsageBillingController::class, 'index'])->name('usage.index');
                 Route::get('/company-settings', [CompanySettingsController::class, 'edit'])->name('company.settings.edit');
                 Route::put('/company-settings', [CompanySettingsController::class, 'update'])->name('company.settings.update');

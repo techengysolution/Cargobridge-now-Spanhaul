@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Check, KeyRound, Mail, MessageCircle, Pencil, Plus, Power, Search, Smartphone, X } from 'lucide-react';
+import { Check, Eye, KeyRound, Mail, MessageCircle, Pencil, Plus, Power, Search, Smartphone, X } from 'lucide-react';
 import { Avatar, PageHeading, PrimaryButton, SecondaryButton } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
@@ -163,6 +163,9 @@ export default function Index({ customers, filters }) {
                                     <td><span className="active-customer"><i />{customer.is_active ? 'Active' : 'Inactive'}</span></td>
                                     <td>
                                         <div className="row-actions">
+                                            <button type="button" className="btn btn-secondary btn-tiny" onClick={() => router.post(route('customers.preview', customer.id))} title={tu("Preview importer portal for training")}>
+                                                <Eye size={14} /> Preview
+                                            </button>
                                             <button type="button" className="btn btn-secondary btn-tiny" onClick={() => { setPinFor(customer); setPinValue(''); }}>
                                                 <KeyRound size={14} /> Set PIN
                                             </button>
@@ -182,6 +185,35 @@ export default function Index({ customers, filters }) {
                             ))}
                         </tbody>
                     </table>
+                </div>
+
+                <div className="mobile-card-list" style={{ gap: 6, marginTop: 12 }}>
+                    {customers.data.map((customer, index) => (
+                        <div key={customer.id} className="mobile-card" style={{ padding: '8px 10px', gap: 4, borderRadius: 10 }} onClick={() => router.post(route('customers.preview', customer.id))}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                                <div style={{ display: 'flex', gap: 6, alignItems: 'center', flex: 1, minWidth: 0 }}>
+                                    <Avatar name={customer.name} tone={index % 2 ? 'blue' : 'violet'} />
+                                    <div style={{ minWidth: 0, flex: 1 }}>
+                                        <strong style={{ display: 'block', fontSize: 12, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{customer.name}</strong>
+                                        <small style={{ fontSize: 9, color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{customer.shipping_mark || customer.customer_code} · {customer.phone}</small>
+                                    </div>
+                                </div>
+                                <span className="active-customer" style={{ fontSize: 9 }}><i />{customer.is_active ? 'Active' : 'Inactive'}</span>
+                            </div>
+                            <div style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 10, color: '#64748b' }}>
+                                <span style={{ whiteSpace: 'nowrap' }}>{customer.location || 'No location'}</span>
+                                <span>·</span>
+                                <span>{customer.packages_count} pkgs</span>
+                                <span>·</span>
+                                <span style={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+                                    {customer.preferred_channels?.includes('sms') && <Smartphone size={11} />}
+                                    {customer.preferred_channels?.includes('whatsapp') && <MessageCircle size={11} />}
+                                    {customer.preferred_channels?.includes('email') && <Mail size={11} />}
+                                </span>
+                                <span style={{ marginLeft: 'auto', background: '#eff6ff', color: '#2563eb', padding: '2px 6px', borderRadius: 999, fontSize: 9, display: 'flex', alignItems: 'center', gap: 3 }}><Eye size={10} /> Preview</span>
+                            </div>
+                        </div>
+                    ))}
                 </div>
             </div>
 

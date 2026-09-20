@@ -115,6 +115,60 @@ SERVE_PID=""
 
 "$PHP" artisan view:clear >>"$LOG" 2>&1
 
+# ---- ensure freight.techengysolutions.com has a real index.php (fixes placeholder) ----
+# DirectAdmin creates a placeholder index.html when you add a subdomain. The poller previously
+# skipped any public_html without index.php, so freight never got its build.
+for D in "$HOME"/domains/*/public_html; do
+    HOST=$(basename "$(dirname "$D")")
+    # If placeholder or missing index.php, install proper Laravel index.php
+    if [ ! -f "$D/index.php" ] || grep -q "placeholder for the subdomain" "$D/index.html" 2>/dev/null || grep -q "placeholder for the subdomain" "$D/index.php" 2>/dev/null; then
+        log "fixing missing/placeholder index.php for $HOST"
+        # Remove placeholder
+        rm -f "$D/index.html" "$D/index.htm"
+        # Install index.php that finds the app in multiple possible locations
+        cat > "$D/index.php" << 'PHPEOF'
+<?php
+use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
+define('LARAVEL_START', microtime(true));
+$possible = [
+    __DIR__ . '/../../spanhaul.techengysolutions.com/app',
+    __DIR__ . '/../../cargo.techengysolutions.com/app',
+    __DIR__ . '/../app',
+    dirname(__DIR__, 2) . '/spanhaul.techengysolutions.com/app',
+    dirname(__DIR__) . '/app',
+];
+$appRoot = null;
+foreach ($possible as $p) {
+    if (is_dir($p) && is_file($p . '/vendor/autoload.php')) { $appRoot = realpath($p); break; }
+}
+if (!$appRoot) { http_response_code(503); echo "App not found"; exit; }
+if (file_exists($maintenance = $appRoot.'/storage/framework/maintenance.php')) { require $maintenance; }
+require $appRoot.'/vendor/autoload.php';
+/** @var Application $app */
+$app = require_once $appRoot.'/bootstrap/app.php';
+$app->handleRequest(Request::capture());
+PHPEOF
+        # Copy .htaccess if missing
+        if [ ! -f "$D/.htaccess" ] && [ -f "$APP/../public_html/.htaccess" ]; then
+            cp "$APP/../public_html/.htaccess" "$D/.htaccess" 2>/dev/null
+        fi
+        if [ ! -f "$D/.htaccess" ] && [ -f "$APP/public/.htaccess" ]; then
+            cp "$APP/public/.htaccess" "$D/.htaccess" 2>/dev/null
+        fi
+        if [ ! -f "$D/.htaccess" ]; then
+            cat > "$D/.htaccess" << 'HTEOF'
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L]
+</IfModule>
+HTEOF
+        fi
+    fi
+done
+
 # ---- webroot sync: atomic swap, previous build kept for rollback ----
 SYNCED=0
 for D in "$HOME"/domains/*/public_html; do

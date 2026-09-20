@@ -7,7 +7,6 @@ use App\Models\Customer;
 use App\Models\Package;
 use App\Models\PackageAttachment;
 use App\Models\Warehouse;
-use App\Services\ProhibitedItemDetector;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use App\Services\CustomerNotificationService;
@@ -70,17 +69,6 @@ class WarehouseReceiveController extends Controller
 
         if ($labelPhoto) {
             $this->storeLabelPhoto($package, $labelPhoto, $labelMethod, $request);
-        }
-
-        // AI prohibited check after receive
-        try {
-            $detector = app(ProhibitedItemDetector::class);
-            $check = $detector->check($package->fresh());
-            if ($check['is_prohibited']) {
-                $package->update(['condition' => 'prohibited_hold', 'internal_notes' => ($package->internal_notes ? $package->internal_notes."\n" : '')."AI flagged: ".implode(', ', collect($check['found'])->pluck('category')->unique()->toArray())." — ".$check['message']]);
-            }
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Prohibited check after receive failed', ['id' => $package->id, 'error' => $e->getMessage()]);
         }
 
         return redirect()->route('receive.index')->with('success', "{$package->internal_package_id} received and verified. Customer updates were queued.");

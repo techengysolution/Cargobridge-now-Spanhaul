@@ -206,11 +206,9 @@ Route::domain($staffDomain)->group(function () {
 
         Route::middleware('company.staff')->group(function () {
             Route::get('/packages', [PackageController::class, 'index'])->name('packages.index');
-            // Keep these static routes above /packages/{package}, otherwise Laravel would try to model-bind words as a package.
+            // Keep this static route above /packages/{package}, otherwise
+            // Laravel would try to model-bind the word "export" as a package.
             Route::get('/packages/export', [PackageController::class, 'export'])->name('packages.export');
-            Route::get('/packages/eta-stats', [PackageController::class, 'etaStats'])->name('packages.eta-stats');
-            Route::get('/packages/ai-prohibited-scan', [PackageController::class, 'aiProhibitedScan'])->name('packages.ai-prohibited-scan');
-            Route::post('/packages/{package}/ai-prohibited-check', [PackageController::class, 'aiProhibitedCheck'])->name('packages.ai-prohibited-check');
             // Expected packages are registered by importers only. Staff
             // receive cargo against those registrations; they never create
             // them and there is no supplier field anywhere in the flow.

@@ -352,6 +352,45 @@ class CustomerNotificationService
         ]);
     }
 
+    public function sendTransitDelayReminder(Package $package, \Carbon\CarbonInterface $departedAt): int
+    {
+        $customer = $package->customer;
+        if (! $customer?->communication_consent) {
+            return 0;
+        }
+
+        $locale = $this->localeFor($customer);
+        $tracking = $package->courier_tracking_number;
+        $departedDate = $departedAt->format('d M Y');
+        $days = (int) $departedAt->diffInDays(now());
+        $link = self::trackLink($tracking);
+
+        $message = $this->trans($locale, 'notifications.transit.delayed', [
+            'name' => $customer->name,
+            'tracking' => $tracking,
+            'departed_date' => $departedDate,
+            'days' => $days,
+            'method' => $package->shipping_method ? strtoupper($package->shipping_method) : 'sea',
+            'link' => $link,
+        ]);
+
+        $sms = $this->trans($locale, 'notifications.transit.sms_delayed', [
+            'tracking' => $tracking,
+            'days' => $days,
+            'link' => $link,
+        ]);
+
+        // One reminder per departure event
+        $scope = "transit_delay:{$package->id}:{$departedAt->format('Y-m-d')}";
+
+        return $this->createNotifications($customer, $message, 'transit_delay_reminder', [
+            'locale' => $locale,
+            'package_id' => $package->id,
+            'idempotency_scope' => $scope,
+            'sms_message' => $sms,
+        ]);
+    }
+
     /** Short public link included in SMS texts so importers can check details with zero airtime. */
     private static function trackLink(?string $tracking = null): string
     {

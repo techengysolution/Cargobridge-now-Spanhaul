@@ -26,6 +26,11 @@ Schedule::command('spanhaul:loading-reminders')
     ->hourly()
     ->withoutOverlapping(10);
 
+// Auto in-transit reminder: packages departed China 25 days ago still not arrived
+Schedule::command('spanhaul:transit-reminders --days=25')
+    ->dailyAt('09:00')
+    ->withoutOverlapping(10);
+
 // Sales contact details are retained only while there is a current business need.
 Schedule::command('model:prune --model="App\\Models\\SalesEnquiry"')
     ->daily()

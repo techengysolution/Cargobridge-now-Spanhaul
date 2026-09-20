@@ -568,5 +568,7 @@
   "How much to pay?": "How much to pay?",
   "Ask about your package…": "Ask about your package…",
   "Open AI assistant": "Open AI assistant",
-  "Heuristic AI — no external API. When AI_ENABLED=true, uses LLM with your package context.": "Heuristic AI — no external API. When AI_ENABLED=true, uses LLM with your package context."
+  "Heuristic AI — no external API. When AI_ENABLED=true, uses LLM with your package context.": "Heuristic AI — no external API. When AI_ENABLED=true, uses LLM with your package context.",
+  "notifications.transit.delayed": "Hello :name, your package :tracking departed China on :departed_date (:days days ago) and is still in transit to Ghana. Method: :method. We are monitoring it — you will receive an update when it arrives in Ghana. Track here: :link",
+  "notifications.transit.sms_delayed": "Update: package :tracking departed :days days ago, still in transit to Ghana. Track: :link"
 }

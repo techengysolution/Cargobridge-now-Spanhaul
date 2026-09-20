@@ -42,6 +42,7 @@ use Inertia\Inertia;
 
 $ownerDomain = config('portals.owner_domain');
 $staffDomain = config('portals.staff_domain');
+$staffLegacyDomain = config('portals.staff_legacy_domain', 'staff.techengysolutions.com');
 $customerDomain = config('portals.customer_domain');
 $legacyDomain = config('portals.legacy_domain');
 $oldDomain = config('portals.old_domain');
@@ -302,6 +303,19 @@ Route::domain($staffDomain)->group(function () {
         });
     });
 });
+
+// Old staff domain (staff.techengysolutions.com) now redirects to freight.techengysolutions.com
+// Keeps bookmarks working during transition. Same health endpoint for deploy poller.
+if ($staffLegacyDomain && $staffLegacyDomain !== $staffDomain) {
+    Route::domain($staffLegacyDomain)->group(function () use ($staffDomain) {
+        Route::get('/health', SystemHealthController::class)->name('staff.legacy.health');
+        Route::get('/{path?}', function (\Illuminate\Http\Request $request, $path = null) use ($staffDomain) {
+            $query = $request->getQueryString() ? '?'.$request->getQueryString() : '';
+            $target = 'https://'.$staffDomain.'/'.ltrim($path ?? '', '/').$query;
+            return redirect()->away($target, 301);
+        })->where('path', '.*');
+    });
+}
 
 // Keep Meta's verified callback on the existing cargo host and redirect all
 // human visitors from that legacy host to the new customer tracking address.

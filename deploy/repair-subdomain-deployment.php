@@ -49,11 +49,11 @@ try {
     copyTree($payload.'/app', $appRoot);
     $steps[] = 'Updated the private CargoBridge application';
 
-    foreach (['control.techengysolutions.com', 'staff.techengysolutions.com', 'track.techengysolutions.com'] as $domain) {
+    foreach (['control.techengysolutions.com', 'freight.techengysolutions.com', 'track.techengysolutions.com'] as $domain) {
         copyTree($payload.'/public', $domainsRoot.'/'.$domain.'/public_html');
     }
     file_put_contents($domainsRoot.'/control.techengysolutions.com/public_html/robots.txt', "User-agent: *\nDisallow: /\n");
-    file_put_contents($domainsRoot.'/staff.techengysolutions.com/public_html/robots.txt', "User-agent: *\nDisallow: /\n");
+    file_put_contents($domainsRoot.'/freight.techengysolutions.com/public_html/robots.txt', "User-agent: *\nDisallow: /\n");
     file_put_contents($domainsRoot.'/track.techengysolutions.com/public_html/robots.txt', "User-agent: *\nDisallow:\n");
     $steps[] = 'Installed public files for control, staff and track';
 
@@ -65,7 +65,7 @@ try {
         'SESSION_SECURE_COOKIE' => 'true',
         'SESSION_SAME_SITE' => 'lax',
         'PORTAL_OWNER_DOMAIN' => 'control.techengysolutions.com',
-        'PORTAL_STAFF_DOMAIN' => 'staff.techengysolutions.com',
+        'PORTAL_STAFF_DOMAIN' => 'freight.techengysolutions.com',
         'PORTAL_CUSTOMER_DOMAIN' => 'track.techengysolutions.com',
         'PORTAL_LEGACY_DOMAIN' => 'cargo.techengysolutions.com',
     ] as $name => $value) { $env = replaceSetting($env, $name, $value); }
@@ -86,7 +86,7 @@ try {
     foreach (['owner.dashboard', 'staff.login', 'customer.login', 'tracking.home'] as $routeName) {
         if (! Illuminate\Support\Facades\Route::has($routeName)) { throw new RuntimeException("Missing route: {$routeName}"); }
     }
-    foreach (['control.techengysolutions.com', 'staff.techengysolutions.com', 'track.techengysolutions.com'] as $domain) {
+    foreach (['control.techengysolutions.com', 'freight.techengysolutions.com', 'track.techengysolutions.com'] as $domain) {
         if (! is_file($domainsRoot.'/'.$domain.'/public_html/build/manifest.json')) { throw new RuntimeException("Missing frontend manifest for {$domain}"); }
     }
     $steps[] = 'Migrated the database and verified all portal routes';

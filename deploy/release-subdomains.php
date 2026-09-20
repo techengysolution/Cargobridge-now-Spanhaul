@@ -26,7 +26,7 @@ try {
 
     $portals = [
         'control.techengysolutions.com',
-        'staff.techengysolutions.com',
+        'freight.techengysolutions.com',
         'track.techengysolutions.com',
     ];
     foreach ($portals as $domain) {
@@ -44,7 +44,7 @@ try {
         'SESSION_SECURE_COOKIE' => 'true',
         'SESSION_SAME_SITE' => 'lax',
         'PORTAL_OWNER_DOMAIN' => 'control.techengysolutions.com',
-        'PORTAL_STAFF_DOMAIN' => 'staff.techengysolutions.com',
+        'PORTAL_STAFF_DOMAIN' => 'freight.techengysolutions.com',
         'PORTAL_CUSTOMER_DOMAIN' => 'track.techengysolutions.com',
         'PORTAL_LEGACY_DOMAIN' => 'cargo.techengysolutions.com',
     ] as $name => $value) {

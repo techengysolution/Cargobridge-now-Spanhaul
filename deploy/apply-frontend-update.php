@@ -60,7 +60,7 @@ try {
 
     $portals = [
         'control.techengysolutions.com',
-        'staff.techengysolutions.com',
+        'freight.techengysolutions.com',
         'track.techengysolutions.com',
         'cargo.techengysolutions.com',
     ];

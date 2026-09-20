@@ -26,6 +26,7 @@
         "vite": "^7.0.7"
     },
     "dependencies": {
+        "@zxing/library": "^0.21.3",
         "lucide-react": "^1.31.0"
     }
 }

@@ -207,12 +207,20 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
             {eta && (
                 <div className="panel" style={{marginBottom:16, border: eta.is_delayed ? '1px solid #fecaca' : '1px solid #dbeafe', background: eta.is_delayed ? '#fef2f2' : '#f0f7ff', padding:14}}>
                     <div style={{display:'flex', gap:10, alignItems:'center', flexWrap:'wrap'}}>
-                        <span style={{fontSize:12, fontWeight:700, background: eta.is_delayed ? '#dc2626' : '#2563eb', color:'#fff', borderRadius:6, padding:'4px 8px'}}>{eta.is_delayed ? '⚠ Delayed' : 'ETA Prediction'}</span>
+                        <span style={{fontSize:12, fontWeight:700, background: eta.is_delayed ? '#dc2626' : '#2563eb', color:'#fff', borderRadius:6, padding:'4px 8px'}}>{eta.is_delayed ? '⚠ Delayed' : 'AI ETA'}</span>
                         <span style={{fontSize:13}}><strong>{eta.method?.toUpperCase()}</strong> · {eta.days_in_transit !== null ? `${eta.days_in_transit} days in transit` : 'Not yet departed'}</span>
                         <span style={{fontSize:12, color:'#475569'}}>Predicted: {eta.avg_date} (range {eta.min_date} - {eta.max_date})</span>
                         {eta.is_delayed && <span style={{fontSize:11, color:'#dc2626', fontWeight:600}}>Past max {eta.max_date} — auto alert will be sent</span>}
                     </div>
-                    {eta.departed_at && <div style={{fontSize:11, color:'#6b7a8e', marginTop:6}}>Departed: {new Date(eta.departed_at).toLocaleDateString()} · Confidence: {eta.confidence}</div>}
+                    <div style={{fontSize:11, color:'#6b7a8e', marginTop:6, display:'flex', gap:12, flexWrap:'wrap'}}>
+                        {eta.departed_at && <span>Departed: {new Date(eta.departed_at).toLocaleDateString()}</span>}
+                        <span>Confidence: {eta.confidence}</span>
+                        {eta.source === 'historical' ? (
+                            <span style={{color:'#0a8f63', fontWeight:600}}>Based on your last {eta.historical_count} {eta.method} shipments (avg {eta.historical_avg} days) — not generic</span>
+                        ) : (
+                            <span>Based on industry norms (air 5-9d, sea 32-42d) — will improve as you ship more</span>
+                        )}
+                    </div>
                 </div>
             )}
 

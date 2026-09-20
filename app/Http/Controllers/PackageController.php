@@ -366,6 +366,16 @@ class PackageController extends Controller
             });
     }
 
+    public function etaStats(\Illuminate\Http\Request $request, \App\Services\EtaPredictionService $etaService): \Illuminate\Http\JsonResponse
+    {
+        $company = $request->user()->company;
+        $stats = $etaService->getAllMethodStats($company);
+        return response()->json([
+            'stats' => $stats,
+            'ai_enabled' => (bool) config('ai.enabled'),
+        ]);
+    }
+
     /**
      * Add or correct a package's details after the fact.
      *

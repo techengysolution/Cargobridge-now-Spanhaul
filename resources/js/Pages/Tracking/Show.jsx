@@ -234,7 +234,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                     <small>{t('tracking.current_stage', null, 'Current stage')}</small>
                                     <strong>{publicStatusLabel(pkg.current_status)}</strong>
                                     <span>{eta ? `${t('tracking.eta_prefix', null, 'Estimated arrival')} ${eta}` : t('tracking.stage_updates_on', null, 'Stage updates enabled')}</span>
-                                    {aiEta && <small style={{display:'block', marginTop:6, fontSize:11, color: aiEta.is_delayed ? '#dc2626' : '#64748b'}}>{aiEta.is_delayed ? `⚠ Delayed — ${aiEta.days_in_transit} days in transit (expected ${aiEta.avg_date})` : `Predicted ${aiEta.avg_date} (${aiEta.min_date} - ${aiEta.max_date}) · ${aiEta.method.toUpperCase()} · ${aiEta.days_in_transit !== null ? aiEta.days_in_transit+' days in transit' : ''}`}</small>}
+                                    {aiEta && <small style={{display:'block', marginTop:6, fontSize:11, color: aiEta.is_delayed ? '#dc2626' : '#64748b'}}>{aiEta.is_delayed ? `⚠ Delayed — ${aiEta.days_in_transit} days in transit (expected ${aiEta.avg_date})` : `Predicted ${aiEta.avg_date} (${aiEta.min_date} - ${aiEta.max_date}) · ${aiEta.method.toUpperCase()} · ${aiEta.days_in_transit !== null ? aiEta.days_in_transit+' days' : ''} ${aiEta.source==='historical' ? `· Based on your last ${aiEta.historical_count} shipments` : ''}`}</small>}
                                 </div>
                             </div>
                             {aiEta?.is_delayed && (

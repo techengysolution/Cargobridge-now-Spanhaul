@@ -473,17 +473,19 @@ await renderPage('/resources/js/Pages/Team/Index.jsx', {
 });
 assert('team page lists staff with role controls', text().includes('Ghana operations') || text().includes('Ghana Desk'));
 
-// The two staff screens changed by the packing-list work.
+// The two staff screens changed by the packing-list work — redesigned 20 Sep to tabbed clean layout
 await renderPage('/resources/js/Pages/Receive/Index.jsx', {
     tracking: '', matchedPackage: null, searched: false,
     warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }],
 });
-assert('receiving desk still renders', q('.scan-panel').length === 1);
-assert('packing-list paste box is present', q('.bulk-textarea').length === 1);
+assert('receiving desk still renders (bulk + single tabs)', q('.bulk-clean-card, .scan-panel, .scan-clean-card, .receive-layout-clean').length >= 1);
+assert('packing-list paste box is present', q('.bulk-textarea, .bulk-textarea-clean').length === 1);
 assert('paste box counts numbers as staff type', (() => {
-    const box = q('.bulk-textarea')[0];
+    const box = q('.bulk-textarea, .bulk-textarea-clean')[0];
     return Boolean(box);
 })());
+assert('new clean tabs exist', q('.receive-tabs').length === 1 && q('.receive-tabs button').length === 2);
+assert('single tab button exists', [...q('.receive-tabs button')].some(b => b.textContent.includes('Single')));
 
 pageAuth.current = { id: 1, name: 'Company Admin', email: 'admin@goldcoast.example', role: 'company_admin' };
 await renderPage('/resources/js/Pages/Packages/Index.jsx', {

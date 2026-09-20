@@ -36,6 +36,14 @@ export default function OperationsLayout({ children }) {
 
     const active = name => route().current(name) || route().current(name.replace('.index', '.*'));
 
+    const bottomNav = [
+        { route: 'dashboard', label: t('staff.nav.home', null, 'Home'), icon: LayoutDashboard },
+        { route: 'packages.index', label: t('staff.nav.packages', null, 'Packages'), icon: Package },
+        ...(isAdmin || isChina ? [{ route: 'receive.index', label: t('staff.nav.fast_receive', null, 'Receive'), icon: ScanLine, primary: true }] : [{ route: 'batches.index', label: t('staff.nav.shipments', null, 'Shipments'), icon: Plane, primary: true }]),
+        { route: 'batches.index', label: t('staff.nav.shipments', null, 'Shipments'), icon: Plane },
+        { route: 'staff.guide', label: t('staff.nav.guide', null, 'Guide'), icon: BookOpen },
+    ];
+
     return <div className="app-shell">
         {sidebarOpen && <div className="sidebar-scrim" onClick={() => setSidebarOpen(false)}/>} 
         <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}>
@@ -48,6 +56,17 @@ export default function OperationsLayout({ children }) {
             <header className="topbar"><button type="button" className="icon-btn menu-button" aria-label={t('staff.open_nav', null, 'Open navigation')} title={t('staff.open_nav', null, 'Open navigation')} onClick={() => setSidebarOpen(true)}><Menu size={22}/></button><form className="global-search" action={route('packages.index')} role="search"><Search size={18}/><input name="search" aria-label={t('staff.search_label', null, 'Search packages, tracking numbers or customers')} placeholder={t('staff.search_placeholder', null, 'Search tracking no., package or customer')}/>{/Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'}</form><LanguageToggle className="app-lang-toggle topbar-lang" /><div className="topbar-actions"><Link className="tracking-preview" aria-label="Open customer tracking" title="Open customer tracking" href={route('tracking.home')}><ExternalLink size={16}/><span>{t('staff.customer_tracking', null, 'Customer tracking')}</span></Link>{isAdmin&&<Link className="icon-btn notification-button" aria-label={t('staff.open_notifications', null, 'Open notifications')} title={t('staff.open_notifications', null, 'Open notifications')} href={route('notifications.index')}><Bell size={19}/></Link>}</div></header>
             {support_preview?.type === 'staff' && <div className="support-preview-banner"><Eye size={17}/><span>{t('staff.previewing', null, 'You are previewing the staff portal as')} <strong>{support_preview.staff_name}</strong>.</span><button onClick={() => router.post(route('support.return-owner'))}>{t('staff.return_owner', null, 'Return to owner portal')}</button></div>}
             <main className="app-content">{children}</main>
+            <nav className="mobile-bottom-nav" aria-label={t('staff.nav.mobile_nav', null, 'Mobile navigation')}>
+                {bottomNav.map(item => {
+                    const Icon = item.icon;
+                    const isActive = active(item.route);
+                    if (item.primary) {
+                        return <Link key={item.route} href={route(item.route)} className={`mobile-bottom-primary ${isActive ? 'active' : ''}`}><span className="mobile-bottom-primary-icon"><Icon size={22}/></span><span>{item.label}</span></Link>;
+                    }
+                    return <Link key={item.route} href={route(item.route)} className={`mobile-bottom-item ${isActive ? 'active' : ''}`}><Icon size={20}/><span>{item.label}</span></Link>;
+                })}
+                <button type="button" className="mobile-bottom-item" onClick={() => setSidebarOpen(true)}><Menu size={20}/><span>{t('staff.nav.more', null, 'More')}</span></button>
+            </nav>
         </div>
         <FlashToast message={toast} onClose={() => setToast('')}/>
     </div>;

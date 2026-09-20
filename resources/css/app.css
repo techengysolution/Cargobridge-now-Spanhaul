@@ -1176,3 +1176,156 @@ tr.row-selected { background: var(--blue-soft); }
 .mark-camera-result { padding: 16px; }
 .mark-detected { margin-top: 12px; }
 .mark-detected label { font-size: 11px; font-weight: 700; color: #475569; }
+
+/* ── Mobile-first staff experience — freight.techengysolutions.com ── */
+.mobile-bottom-nav { display: none; }
+
+@media (max-width: 880px) {
+  .mobile-bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 72px;
+    background: rgba(255,255,255,.97);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid #e2e8f0;
+    z-index: 45;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    justify-content: space-around;
+    align-items: center;
+    box-shadow: 0 -8px 30px rgba(15,23,42,.08);
+  }
+  .mobile-bottom-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: #64748b;
+    font-size: 9px;
+    font-weight: 700;
+    text-decoration: none;
+    background: none;
+    border: 0;
+    padding: 4px 2px;
+    min-height: 44px;
+    border-radius: 10px;
+    transition: .15s ease;
+  }
+  .mobile-bottom-item.active { color: #2563eb; background: #eff6ff; }
+  .mobile-bottom-item svg { width: 20px; height: 20px; }
+  .mobile-bottom-primary {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: #1e40af;
+    font-size: 9.5px;
+    font-weight: 800;
+    text-decoration: none;
+    background: none;
+    border: 0;
+    padding: 2px;
+    min-height: 44px;
+  }
+  .mobile-bottom-primary-icon {
+    width: 48px; height: 48px;
+    display: grid; place-items: center;
+    background: #2563eb;
+    color: white;
+    border-radius: 14px;
+    box-shadow: 0 8px 20px rgba(37,99,235,.35);
+    margin-bottom: 2px;
+    transform: translateY(-8px);
+  }
+  .mobile-bottom-primary.active .mobile-bottom-primary-icon { background: #1d4ed8; box-shadow: 0 10px 24px rgba(37,99,235,.45); }
+  .main-shell { padding-bottom: 80px; }
+  .app-content { padding-bottom: 24px; }
+}
+
+@media (max-width: 680px) {
+  /* Topbar: make search usable on mobile */
+  .topbar { height: 56px; padding: 0 12px; gap: 8px; }
+  .global-search { flex: 1; height: 40px; background: #f1f5f9; border-radius: 10px; border: 0; }
+  .global-search input { font-size: 14px; }
+  .global-search input::placeholder { color: #64748b; }
+  .menu-button { width: 40px; height: 40px; display: grid; place-items: center; background: #f8fafc; border-radius: 10px; }
+
+  /* Metric grid: 2 columns on mobile, not 1 */
+  .metric-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  .metric-card { min-height: 92px; padding: 12px; border-radius: 14px; }
+  .metric-icon { width: 36px; height: 36px; border-radius: 10px; }
+  .metric-copy > strong { font-size: 20px; }
+  .metric-copy > span { font-size: 9.5px; line-height: 1.2; }
+  .metric-copy small { display: none; }
+
+  /* Dashboard: stack panels, make journey scrollable */
+  .dashboard-main-grid { grid-template-columns: 1fr; }
+  .journey-panel { overflow: hidden; }
+  .flow-row { display: flex; gap: 0; overflow-x: auto; padding: 12px 8px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .flow-row::-webkit-scrollbar { display: none; }
+  .flow-stage { min-width: 88px; flex: 0 0 auto; }
+
+  /* Page heading: actions full width, big buttons */
+  .page-heading { gap: 12px; }
+  .page-heading h1 { font-size: 20px; line-height: 1.2; }
+  .page-actions { width: 100%; }
+  .page-actions .btn { height: 44px; font-size: 13px; border-radius: 10px; flex: 1; }
+
+  /* Data tables -> hide on mobile, show cards */
+  .table-wrap { overflow: visible; }
+  .data-table { display: none; }
+  .mobile-card-list { display: flex; flex-direction: column; gap: 10px; }
+  .mobile-card { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .mobile-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .mobile-card strong { font-size: 13px; }
+  .mobile-card small { font-size: 11px; color: #64748b; }
+  .mobile-card-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+  /* List tabs: horizontal scroll */
+  .list-tabs { padding: 12px; }
+  .tab-row { display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 4px; }
+  .tab-row::-webkit-scrollbar { display: none; }
+  .tab-row a { white-space: nowrap; flex: 0 0 auto; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 12px; }
+
+  /* Filter bar: stack */
+  .filter-bar { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; }
+  .filter-bar select, .filter-bar input { height: 40px; font-size: 13px; }
+
+  /* Buttons: minimum 44px for thumb */
+  .btn { min-height: 44px; border-radius: 10px; }
+  .icon-btn { min-width: 40px; min-height: 40px; }
+
+  /* Company overview: recent packages as cards */
+  .recent-panel .panel-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+
+@media (max-width: 380px) {
+  .metric-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .metric-card { padding: 10px; }
+  .mobile-bottom-nav { height: 68px; }
+}
+
+/* Mobile card list - hidden on desktop */
+.mobile-card-list { display: none; }
+@media (max-width: 680px) {
+  .mobile-card-list { display: flex; }
+}
+
+/* Improve tap targets everywhere */
+@media (pointer: coarse) {
+  .nav-item { min-height: 44px; }
+  .btn, .icon-btn, .mobile-bottom-item { min-height: 44px; }
+}
+
+/* Freight branding - make receive button stand out */
+.btn-primary { box-shadow: 0 4px 12px rgba(37,99,235,.25); }
+.mobile-bottom-primary-icon { animation: pulse-receive 2s infinite; }
+@keyframes pulse-receive {
+  0% { box-shadow: 0 8px 20px rgba(37,99,235,.35); }
+  50% { box-shadow: 0 8px 28px rgba(37,99,235,.5); }
+  100% { box-shadow: 0 8px 20px rgba(37,99,235,.35); }
+}

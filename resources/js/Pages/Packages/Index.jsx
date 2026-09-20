@@ -230,6 +230,43 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
                     {!packages.data.length && <div className="empty-state"><Search size={30} /><h3>{tu("No packages found")}</h3><p>{tu("Register a package or try another search.")}</p></div>}
                 </div>
 
+                <div className="mobile-card-list">
+                    {packages.data.map((pkg, i) => (
+                        <div key={pkg.id} className={`mobile-card ${selected.includes(pkg.id) ? 'row-selected' : ''}`} style={{ borderColor: selected.includes(pkg.id) ? '#2563eb' : '#e2e8f0' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flex: 1, minWidth: 0 }}>
+                                    {canManage && <input type="checkbox" aria-label={`Select ${pkg.internal_package_id}`} checked={allMatching || selected.includes(pkg.id)} onChange={event => toggle(pkg.id, i, event.nativeEvent.shiftKey)} style={{ width: 20, height: 20, accentColor: '#2563eb' }} />}
+                                    <div style={{ minWidth: 0, flex: 1 }}>
+                                        <strong style={{ display: 'block', fontSize: 13, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pkg.courier_tracking_number || pkg.internal_package_id}</strong>
+                                        <small style={{ color: '#94a3b8', fontSize: 10 }}>{pkg.courier_tracking_number ? pkg.internal_package_id : 'No tracking yet'} · {dateOnly(pkg.created_at)}</small>
+                                    </div>
+                                </div>
+                                <StatusBadge status={pkg.current_status} />
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#f8fafc', padding: '8px 10px', borderRadius: 8 }}>
+                                <Avatar name={pkg.customer?.name || pkg.shipping_mark || 'Unidentified'} tone={i % 2 ? 'blue' : 'violet'} size="sm" />
+                                <div style={{ minWidth: 0, flex: 1 }}>
+                                    <strong style={{ display: 'block', fontSize: 12, color: '#1e293b' }}>{pkg.customer?.name || pkg.shipping_mark || 'Unidentified'}</strong>
+                                    <small style={{ color: '#64748b', fontSize: 10 }}>{pkg.customer ? `${pkg.current_shipping_mark || pkg.customer.shipping_mark || pkg.customer.customer_code}` : (pkg.shipping_mark ? 'Mark not in system' : 'Needs owner')}</small>
+                                </div>
+                                <MethodBadge method={pkg.shipping_method} />
+                            </div>
+                            {pkg.description && <div style={{ fontSize: 11, color: '#475569', lineHeight: 1.4 }}>{pkg.description}</div>}
+                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', fontSize: 10, color: '#64748b' }}>
+                                <span style={{ background: '#f1f5f9', padding: '3px 8px', borderRadius: 999 }}>{pkg.actual_weight ? `${pkg.actual_weight} kg` : 'No weight'}</span>
+                                <span style={{ background: '#f1f5f9', padding: '3px 8px', borderRadius: 999 }}>{pkg.warehouse_location || pkg.warehouse?.name || 'No location'}</span>
+                                <span style={{ background: '#f1f5f9', padding: '3px 8px', borderRadius: 999 }}>{dateOnly(pkg.received_at) !== '—' ? `Recv ${dateOnly(pkg.received_at)}` : 'Not received'}</span>
+                            </div>
+                            <div style={{ display: 'flex', gap: 6, marginTop: 2 }}>
+                                <button type="button" className="btn btn-secondary" style={{ flex: 1, height: 36, fontSize: 12 }} onClick={() => router.visit(route('packages.show', pkg.id))}>{tu("Open")}</button>
+                                {canManage && <button type="button" className="btn btn-secondary" style={{ height: 36, fontSize: 12 }} onClick={() => setAssignFor(pkg)}><UserCheck size={14} /></button>}
+                                <button type="button" className="btn btn-secondary" style={{ height: 36 }} onClick={event => openMenu(event, pkg.id)}><MoreHorizontal size={16} /></button>
+                            </div>
+                        </div>
+                    ))}
+                    {!packages.data.length && <div className="empty-state"><Search size={30} /><h3>{tu("No packages found")}</h3><p>{tu("Register a package or try another search.")}</p></div>}
+                </div>
+
                 <div className="pagination"><span>{tu("Showing")} {packages.from || 0}–{packages.to || 0} of {packages.total}</span><div>{packages.links.map((link, i) => <button key={i} disabled={!link.url} className={link.active ? 'active' : ''} onClick={() => link.url && router.get(link.url)} dangerouslySetInnerHTML={{ __html: link.label }} />)}</div></div>
             </div>
 

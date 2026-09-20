@@ -16,32 +16,31 @@ log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
 
 cd "$APP" || { log "app dir missing"; exit 1; }
 
-# FIX: Ensure .env has correct staff domain BEFORE any health checks
-# If freight subdomain exists, set PORTAL_STAFF_DOMAIN to freight (handles quoted and unquoted)
+# FIX: Ensure .env has correct staff domain
 if [ -d "$HOME/domains/freight.techengysolutions.com/public_html" ]; then
     if grep -q "PORTAL_STAFF_DOMAIN=.*staff.techengysolutions.com" "$APP/.env" 2>/dev/null; then
         log "updating .env PORTAL_STAFF_DOMAIN staff -> freight"
-        # Replace with or without quotes
         sed -i -E 's/PORTAL_STAFF_DOMAIN=.*staff\.techengysolutions\.com.*/PORTAL_STAFF_DOMAIN=freight.techengysolutions.com/' "$APP/.env"
-        sed -i -E 's/PORTAL_STAFF_DOMAIN="staff\.techengysolutions\.com"/PORTAL_STAFF_DOMAIN=freight.techengysolutions.com/' "$APP/.env"
         if ! grep -q "STAFF_LEGACY_DOMAIN" "$APP/.env"; then
             echo "PORTAL_STAFF_LEGACY_DOMAIN=staff.techengysolutions.com" >> "$APP/.env"
         fi
         "$PHP" artisan config:cache >>"$LOG" 2>&1
-        log ".env updated to freight"
     fi
-    # Clear known-bad flag for b1248d1 so it can be retried (was marked bad due to 404)
     if [ -f "$HOME/deploy/.last-bad-commit" ]; then
-        BAD=$(cat "$HOME/deploy/.last-bad-commit" 2>/dev/null)
-        log "clearing known-bad $BAD to retry freight fix"
+        log "clearing known-bad $(cat $HOME/deploy/.last-bad-commit) to retry"
         rm -f "$HOME/deploy/.last-bad-commit"
     fi
 fi
 
-# FIX: Always ensure freight and other subdomains have real index.php, not placeholder
-for D in "$HOME"/domains/*/public_html; do
-    if [ ! -f "$D/index.php" ] || grep -q "placeholder for the subdomain" "$D/index.html" 2>/dev/null || grep -q "placeholder for the subdomain" "$D/index.php" 2>/dev/null; then
-        HOST=$(basename "$(dirname "$D")")
+# FIX: Ensure all Spanhaul portals have real index.php, not placeholder
+for D in "$HOME"/domains/*techengysolutions.com/public_html; do
+    HOST=$(basename "$(dirname "$D")")
+    # Only fix known Spanhaul hosts
+    case "$HOST" in
+        *freight*|*control*|*track*|*spanhaul*|*cargo*|*staff*) ;;
+        *) continue ;;
+    esac
+    if [ ! -f "$D/index.php" ] || grep -q "placeholder for the subdomain" "$D/index.html" 2>/dev/null; then
         log "fixing placeholder for $HOST (pre-check)"
         rm -f "$D/index.html" "$D/index.htm"
         cat > "$D/index.php" << 'PHPEOF'
@@ -53,7 +52,6 @@ $possible = [
     __DIR__ . '/../../spanhaul.techengysolutions.com/app',
     __DIR__ . '/../../cargo.techengysolutions.com/app',
     __DIR__ . '/../app',
-    dirname(__DIR__, 2) . '/spanhaul.techengysolutions.com/app',
 ];
 $appRoot = null;
 foreach ($possible as $p) {
@@ -92,7 +90,7 @@ REMOTE=$(git rev-parse origin/main)
 
 BADFILE="$HOME/deploy/.last-bad-commit"
 if [ -f "$BADFILE" ] && [ "$(cat "$BADFILE")" = "$REMOTE" ]; then
-    log "skipping known-bad commit ${REMOTE:0:7}"
+    log "skipping known-bad $REMOTE"
     exit 0
 fi
 
@@ -105,7 +103,7 @@ rollback() {
     pkill -f "127.0.0.1:$SMOKE_PORT" 2>/dev/null
     git reset --hard "$LAST_GOOD" -q >>"$LOG" 2>&1
     "$PHP" artisan config:cache >>"$LOG" 2>&1
-    for D in "$HOME"/domains/*/public_html; do
+    for D in "$HOME"/domains/*techengysolutions.com/public_html; do
         [ -d "$D/.build-prev" ] || continue
         rm -rf "$D/.build-failed"
         [ -d "$D/build" ] && mv "$D/build" "$D/.build-failed"
@@ -121,15 +119,10 @@ log "deploy start ${LOCAL:0:7} -> ${REMOTE:0:7}"
 git reset --hard origin/main -q >>"$LOG" 2>&1 || { log "pull failed"; exit 1; }
 
 if [ -f composer.json ] && [ -n "$COMPOSER" ] && [ -f "$COMPOSER" ]; then
-    "$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction -q >>"$LOG" 2>&1 || { if [ -f vendor/autoload.php ]; then log "composer failed but vendor present - continuing"; else rollback "composer"; fi; }
-fi
-
-if command -v npm >/dev/null 2>&1 && [ -f package.json ]; then
-    npm ci --silent >>"$LOG" 2>&1 && npm run build >>"$LOG" 2>&1 || log "npm build skipped"
+    "$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction -q >>"$LOG" 2>&1 || { if [ -f vendor/autoload.php ]; then log "composer failed but vendor present"; else rollback "composer"; fi; }
 fi
 
 [ -f public/build/manifest.json ] || rollback "manifest missing"
-
 "$PHP" artisan config:cache >>"$LOG" 2>&1 || rollback "config:cache"
 "$PHP" artisan migrate --force >>"$LOG" 2>&1 || rollback "migrate"
 "$PHP" artisan about -q >>"$LOG" 2>&1 || rollback "app boot"
@@ -147,38 +140,10 @@ SERVE_PID=""
 
 "$PHP" artisan optimize:clear >>"$LOG" 2>&1
 
-# Ensure freight has index.php again after pull (in case it was overwritten)
-for D in "$HOME"/domains/*/public_html; do
-    if [ ! -f "$D/index.php" ] || grep -q "placeholder for the subdomain" "$D/index.html" 2>/dev/null; then
-        HOST=$(basename "$(dirname "$D")")
-        log "fixing placeholder for $HOST (post-pull)"
-        rm -f "$D/index.html"
-        cat > "$D/index.php" << 'PHPEOF'
-<?php
-use Illuminate\Foundation\Application;
-use Illuminate\Http\Request;
-define('LARAVEL_START', microtime(true));
-$possible = [
-    __DIR__ . '/../../spanhaul.techengysolutions.com/app',
-    __DIR__ . '/../../cargo.techengysolutions.com/app',
-    __DIR__ . '/../app',
-    dirname(__DIR__, 2) . '/spanhaul.techengysolutions.com/app',
-];
-$appRoot = null;
-foreach ($possible as $p) {
-    if (is_dir($p) && is_file($p . '/vendor/autoload.php')) { $appRoot = realpath($p); break; }
-}
-if (!$appRoot) { http_response_code(503); echo "App not found"; exit; }
-if (file_exists($maintenance = $appRoot.'/storage/framework/maintenance.php')) { require $maintenance; }
-require $appRoot.'/vendor/autoload.php';
-$app = require_once $appRoot.'/bootstrap/app.php';
-$app->handleRequest(Request::capture());
-PHPEOF
-    fi
-done
-
 SYNCED=0
-for D in "$HOME"/domains/*/public_html; do
+for D in "$HOME"/domains/*techengysolutions.com/public_html; do
+    HOST=$(basename "$(dirname "$D")")
+    case "$HOST" in *freight*|*control*|*track*|*spanhaul*|*cargo*|*staff*) ;; *) continue ;; esac
     [ -f "$D/index.php" ] || continue
     TMP="$D/.build-new"
     rm -rf "$TMP" "$D/fonts" "$D/images"
@@ -191,13 +156,14 @@ for D in "$HOME"/domains/*/public_html; do
         SYNCED=$((SYNCED+1))
     else
         rm -rf "$TMP"
-        log "manifest missing after copy for $D"
+        log "manifest missing for $D"
     fi
 done
 
-for D in "$HOME"/domains/*/public_html; do
-    [ -f "$D/index.php" ] || continue
+for D in "$HOME"/domains/*techengysolutions.com/public_html; do
     HOST=$(basename "$(dirname "$D")")
+    case "$HOST" in *freight*|*control*|*track*|*spanhaul*|*cargo*|*staff*) ;; *) continue ;; esac
+    [ -f "$D/index.php" ] || continue
     CODE=$(curl -sL -o /dev/null -w '%{http_code}' --max-redirs 2 --max-time 10 "https://$HOST/health" 2>/dev/null)
     if [ "$CODE" = "000" ]; then log "health skip $HOST"; continue; fi
     if [ "$CODE" != "200" ]; then rollback "live health $HOST (got $CODE)"; fi

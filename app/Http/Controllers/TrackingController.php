@@ -100,7 +100,7 @@ PROMPT;
                     "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
                     [
                         'contents' => [['parts' => [['text' => $prompt]]]],
-                        'generationConfig' => ['temperature' => 0.3, 'maxOutputTokens' => 300],
+                        'generationConfig' => ['temperature' => 0.3, 'maxOutputTokens' => 600],
                     ]
                 );
 

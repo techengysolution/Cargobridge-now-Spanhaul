@@ -129,7 +129,7 @@ PROMPT;
                         'contents' => [['parts' => [['text' => $prompt]]]],
                         'generationConfig' => [
                             'temperature' => 0.1,
-                            'maxOutputTokens' => 3000,
+                            'maxOutputTokens' => 4000,
                         ],
                     ]
                 );

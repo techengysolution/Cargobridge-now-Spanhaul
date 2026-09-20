@@ -335,7 +335,7 @@ class WarehouseReceiveController extends Controller
                                 ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => $base64]],
                             ]
                         ]],
-                        'generationConfig' => ['temperature' => 0.1, 'maxOutputTokens' => 100],
+                        'generationConfig' => ['temperature' => 0.1, 'maxOutputTokens' => 150],
                     ]
                 );
 

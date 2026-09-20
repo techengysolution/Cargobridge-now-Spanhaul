@@ -31,6 +31,11 @@ Schedule::command('spanhaul:transit-reminders --days=25')
     ->dailyAt('09:00')
     ->withoutOverlapping(10);
 
+// AI ETA delay alerts: past max arrival still not in Ghana
+Schedule::command('spanhaul:eta-alerts')
+    ->dailyAt('10:00')
+    ->withoutOverlapping(10);
+
 // Sales contact details are retained only while there is a current business need.
 Schedule::command('model:prune --model="App\\Models\\SalesEnquiry"')
     ->daily()

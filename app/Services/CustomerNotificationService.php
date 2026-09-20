@@ -352,6 +352,43 @@ class CustomerNotificationService
         ]);
     }
 
+    public function sendEtaDelayAlert(Package $package, array $eta): int
+    {
+        $customer = $package->customer;
+        if (! $customer?->communication_consent) {
+            return 0;
+        }
+
+        $locale = $this->localeFor($customer);
+        $tracking = $package->courier_tracking_number;
+        $link = self::trackLink($tracking);
+
+        $message = $this->trans($locale, 'notifications.eta.delayed', [
+            'name' => $customer->name,
+            'tracking' => $tracking,
+            'method' => strtoupper($eta['method']),
+            'avg_date' => $eta['avg_date'],
+            'max_date' => $eta['max_date'],
+            'days' => $eta['days_in_transit'] ?? 0,
+            'link' => $link,
+        ]);
+
+        $sms = $this->trans($locale, 'notifications.eta.sms_delayed', [
+            'tracking' => $tracking,
+            'avg_date' => $eta['avg_date'],
+            'link' => $link,
+        ]);
+
+        $scope = "eta_delay:{$package->id}:".now()->format('Y-m-d');
+
+        return $this->createNotifications($customer, $message, 'eta_delay_alert', [
+            'locale' => $locale,
+            'package_id' => $package->id,
+            'idempotency_scope' => $scope,
+            'sms_message' => $sms,
+        ]);
+    }
+
     public function sendTransitDelayReminder(Package $package, \Carbon\CarbonInterface $departedAt): int
     {
         $customer = $package->customer;

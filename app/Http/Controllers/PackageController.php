@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Package;
+use App\Services\EtaPredictionService;
 use App\Models\ShipmentBatch;
 use App\Models\Warehouse;
 use App\Services\PackageWorkflowService;
@@ -302,7 +303,7 @@ class PackageController extends Controller
             ->with('success', 'Matched to '.$customer->name.'. They have been notified their cargo was received.');
     }
 
-    public function show(Request $request, Package $package): Response
+    public function show(Request $request, Package $package, EtaPredictionService $etaService): Response
     {
         $company = $request->user()->company;
         try {
@@ -314,7 +315,6 @@ class PackageController extends Controller
         }
         $this->withCurrentShippingMark($package, $company);
 
-        // Ensure attachments have safe URL without throwing 500
         try {
             $attachments = $package->attachments->map(function ($att) {
                 try {
@@ -329,8 +329,11 @@ class PackageController extends Controller
             \Illuminate\Support\Facades\Log::warning('Attachment URL mapping failed', ['package' => $package->id, 'error' => $e->getMessage()]);
         }
 
+        $eta = $etaService->predictArrival($package);
+
         return Inertia::render('Packages/Show', [
             'package' => $package,
+            'eta' => $eta,
             'warehouses' => Warehouse::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'city']),
             'customers' => $this->customerOptions($company),
             'batches' => ShipmentBatch::where('company_id', (int) $company->id)->whereNotIn('status', ['closed'])->orderByDesc('id')->get(['id', 'reference']),

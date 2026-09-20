@@ -89,7 +89,7 @@ function JourneyRail({ status }) {
     );
 }
 
-export default function Show({ query, searched, package: pkg }) {
+export default function Show({ query, searched, package: pkg, eta: etaPred = null }) {
     const [value, setValue] = useState(query || '');
     const searchInputRef = useRef(null);
     const { locale } = i18nState();
@@ -107,8 +107,9 @@ export default function Show({ query, searched, package: pkg }) {
         router.get(publicRoute('tracking.home'), { q: value }, { preserveState: false, replace: true });
     };
 
-    const eta = pkg?.batch?.estimated_arrival_at ? formatWhen(pkg.batch.estimated_arrival_at) : null;
+    const eta = pkg?.batch?.estimated_arrival_at ? formatWhen(pkg.batch.estimated_arrival_at) : (etaPred?.avg_date || null);
     const company = pkg?.company || null;
+    const aiEta = etaPred;
     const TransitIcon = pkg?.shipping_method === 'sea' ? Ship : Plane;
 
     return (
@@ -233,8 +234,14 @@ export default function Show({ query, searched, package: pkg }) {
                                     <small>{t('tracking.current_stage', null, 'Current stage')}</small>
                                     <strong>{publicStatusLabel(pkg.current_status)}</strong>
                                     <span>{eta ? `${t('tracking.eta_prefix', null, 'Estimated arrival')} ${eta}` : t('tracking.stage_updates_on', null, 'Stage updates enabled')}</span>
+                                    {aiEta && <small style={{display:'block', marginTop:6, fontSize:11, color: aiEta.is_delayed ? '#dc2626' : '#64748b'}}>{aiEta.is_delayed ? `⚠ Delayed — ${aiEta.days_in_transit} days in transit (expected ${aiEta.avg_date})` : `Predicted ${aiEta.avg_date} (${aiEta.min_date} - ${aiEta.max_date}) · ${aiEta.method.toUpperCase()} · ${aiEta.days_in_transit !== null ? aiEta.days_in_transit+' days in transit' : ''}`}</small>}
                                 </div>
                             </div>
+                            {aiEta?.is_delayed && (
+                                <div style={{marginTop:12, background:'#fef2f2', border:'1px solid #fecaca', borderRadius:8, padding:12, fontSize:12, color:'#991b1b'}}>
+                                    <strong>⚠ {t('tracking.delay_notice', null, 'Delay notice')}</strong> — {t('tracking.delay_body', { avg: aiEta.avg_date, days: aiEta.days_in_transit }, `This shipment was expected around ${aiEta.avg_date} and has been in transit for ${aiEta.days_in_transit} days. We are following up with the carrier.`)} 
+                                </div>
+                            )}
 
                             <div className="cb-result-body">
                                 <div className="cb-result-timeline">

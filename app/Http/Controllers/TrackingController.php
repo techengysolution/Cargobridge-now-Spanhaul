@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Package;
+use App\Services\EtaPredictionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -10,27 +11,28 @@ use Inertia\Response;
 
 class TrackingController extends Controller
 {
-    public function show(Request $request, ?string $token = null): Response
+    public function show(Request $request, ?string $token = null, EtaPredictionService $etaService = null): Response
     {
         $query = $token ?: trim($request->string('q')->toString());
         $package = null;
+        $eta = null;
 
         if ($query) {
             $package = Package::withoutGlobalScopes()
                 ->with(['company:id,name,support_email,support_phone,brand_color,logo_data', 'histories' => fn ($q) => $q->latest('created_at'), 'batch:id,reference,estimated_arrival_at'])
-                // Public tracking accepts only the unguessable secure link token
-                // or the courier's tracking number. It must NOT resolve by the
-                // sequential, predictable internal_package_id (CGH-YYMMDD-NNN),
-                // which is scoped per company and would let anyone enumerate
-                // other importers' shipments.
                 ->where('secure_token', $query)
                 ->orWhere('courier_tracking_number', $query)
                 ->first();
+
+            if ($package && $etaService) {
+                $eta = $etaService->predictArrival($package);
+            }
         }
 
         return Inertia::render('Tracking/Show', [
             'query' => $query,
             'searched' => (bool) $query,
+            'eta' => $eta,
             'package' => $package ? [
                 'internal_id' => $package->internal_package_id,
                 'description' => $package->description,

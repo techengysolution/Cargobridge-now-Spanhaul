@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link } from '@inertiajs/react';
-import { AlertTriangle, ArrowRight, ArrowUpRight, Box, CheckCircle2, Clock3, Inbox, MapPin, Package, Plane, ScanLine, Ship, Warehouse, Timer, TrendingUp } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ArrowUpRight, Box, CheckCircle2, Clock3, Inbox, MapPin, Package, Plane, ScanLine, Ship, Warehouse, Timer, TrendingUp, BarChart3 } from 'lucide-react';
 import { MethodBadge, PageHeading, PrimaryButton, StatusBadge } from '@/Components/ProductUI';
 import { i18nState, tu } from '@/Hooks/useI18n';
 import { useEffect, useState } from 'react';
@@ -9,7 +9,39 @@ function MetricCard({ label, value, note, icon: Icon, color, href }) {
     return <Link className="metric-card" href={href}><div className={`metric-icon metric-${color}`}><Icon size={20}/></div><div className="metric-copy"><span>{label}</span><strong>{value}</strong><small><ArrowUpRight size={13}/>{note}</small></div></Link>;
 }
 
-export default function Dashboard({ metrics, recentPackages = [], activeBatches = [] }) {
+function EtaStatsWidget({ etaStats = [] }) {
+    if (!etaStats || !etaStats.length) return null;
+    return (
+        <section className="panel" style={{ padding: 16, marginBottom: 16 }}>
+            <div className="panel-head border-head" style={{ marginBottom: 12 }}>
+                <div>
+                    <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}><BarChart3 size={18} /> {tu("AI ETA — learned from your shipments")}</h2>
+                    <p>{tu("Average transit based on real departed → arrived history. Shows learned vs default.")}</p>
+                </div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+                {etaStats.map(stat => (
+                    <div key={stat.method} style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 12 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                            {stat.method === 'air' ? <Plane size={16} /> : <Ship size={16} />}
+                            <strong>{stat.method.toUpperCase()} freight</strong>
+                            <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 999, background: stat.source === 'historical' ? '#d1fae5' : '#f3f4f6', color: stat.source === 'historical' ? '#065f46' : '#6b7280' }}>
+                                {stat.source === 'historical' ? `learned from ${stat.count}` : 'industry default'}
+                            </span>
+                        </div>
+                        <div style={{ fontSize: 13, lineHeight: 1.5 }}>
+                            <div>Avg: <strong>{stat.avg} days</strong> {stat.source==='historical' && <small>· median {stat.median} · p90 {stat.p90}</small>}</div>
+                            <div>Range: {stat.min} – {stat.max} days</div>
+                            {stat.count > 0 && <div style={{ fontSize: 11, color: '#64748b' }}>{stat.count} historical shipments</div>}
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </section>
+    );
+}
+
+export default function Dashboard({ metrics, recentPackages = [], activeBatches = [], etaStats = [] }) {
     const { locale } = i18nState();
     const today = new Date().toLocaleDateString(locale === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     return <OperationsLayout><Head title={tu("Operations overview")}/>
@@ -26,7 +58,7 @@ export default function Dashboard({ metrics, recentPackages = [], activeBatches 
             </div><div className="journey-footer"><div><span className="big-rate">{tu("Live")}</span><span className="rate-copy"><strong>{tu("Database connected")}</strong><small>{tu("Every operation is now persisted")}</small></span></div><div className="journey-note">{tu("Courier delivery and warehouse verification remain separate.")}</div></div></div>
             <div className="panel active-batches-panel"><div className="panel-head"><div><h2>{tu("Active shipments")}</h2><p>{tu("Air and sea batches")}</p></div></div><div className="batch-mini-list">{activeBatches.length ? activeBatches.slice(0,3).map(batch => <Link className="batch-mini" href={route('batches.index')} key={batch.id}><span className={`batch-mode ${batch.shipping_method==='air'?'batch-mode-blue':'batch-mode-teal'}`}>{batch.shipping_method==='air'?<Plane size={18}/>:<Ship size={18}/>}</span><span className="batch-mini-copy"><strong>{batch.reference}</strong><small>{batch.origin} → {batch.destination}</small></span><StatusBadge status={batch.status}/><span className="batch-mini-meta"><span>{batch.packages_count} {tu("packages")}</span></span></Link>) : <div className="empty-mini"><Package size={28}/><p>{tu("No shipment batches yet.")}</p><Link href={route('batches.index')}>{tu("Create first batch")}</Link></div>}</div></div>
         </section>
-        <EtaStatsWidget />
+        <EtaStatsWidget etaStats={etaStats} />
         <section className="panel recent-panel"><div className="panel-head"><div><h2>{tu("Recent packages")}</h2><p>{tu("Latest database activity")}</p></div><Link className="text-button" href={route('packages.index')}>{tu("View all")} <ArrowRight size={15}/></Link></div><div className="table-wrap"><table className="data-table"><thead><tr><th>{tu("Package")}</th><th>{tu("Customer")}</th><th>{tu("Description")}</th><th>{tu("Method")}</th><th>{tu("Status")}</th><th>{tu("Updated")}</th></tr></thead><tbody>{recentPackages.map(pkg => <tr key={pkg.id} onClick={() => window.location.href = route('packages.show', pkg.id)}><td><div className="primary-cell"><strong>{pkg.tracking || pkg.internal_id}</strong><span>{pkg.tracking ? pkg.internal_id : tu("No tracking number yet")}</span></div></td><td>{pkg.customer}</td><td>{pkg.description}</td><td><MethodBadge method={pkg.method}/></td><td><StatusBadge status={pkg.status}/></td><td className="muted-cell">{pkg.updated_at}</td></tr>)}</tbody></table>{!recentPackages.length&&<div className="empty-state"><Package size={30}/><h3>{tu("No packages yet")}</h3><p>{tu("Register the first expected package to begin.")}</p></div>}</div></section>
     </OperationsLayout>;
 }

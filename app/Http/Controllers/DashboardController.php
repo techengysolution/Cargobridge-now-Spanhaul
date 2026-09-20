@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Notification;
 use App\Models\Package;
 use App\Models\ShipmentBatch;
+use App\Services\EtaPredictionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -12,6 +13,7 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
+    public function __construct(private readonly EtaPredictionService $etaService) {}
     /**
      * Shipments that have left China and are headed to the Ghana receiving
      * warehouse, with their computed arrival date. Batches arriving within two
@@ -54,7 +56,9 @@ class DashboardController extends Controller
         }
 
         $companyId = $user->company_id;
+        $company = $user->company;
         $attentionStatuses = ['unidentified_package', 'discrepancy_reported', 'damaged_package'];
+        $etaStats = $company ? $this->etaService->getAllMethodStats($company) : collect();
         $common = [
             'metrics' => [
                 'expected' => Package::where('company_id', $companyId)->where('current_status', 'package_expected')->count(),
@@ -67,6 +71,7 @@ class DashboardController extends Controller
                 'failed_notifications' => Notification::where('company_id', $companyId)->where('delivery_status', 'failed')->count(),
                 'queued_notifications' => Notification::where('company_id', $companyId)->where('delivery_status', 'queued')->count(),
             ],
+            'etaStats' => $etaStats,
             'recentPackages' => Package::with('customer:id,name,customer_code')
                 ->latest('updated_at')->limit(8)->get()
                 ->map(fn (Package $package) => [

@@ -722,7 +722,7 @@ class WarehouseReceiveController extends Controller
         // Update tracking number with audit note
         $package->update([
             'courier_tracking_number' => $scanned,
-            'internal_notes' => trim(($package->internal_notes ? $package->internal_notes."\n" : '').\"[Correction] Scanned {$scanned} corrected from typed {$originalTracking} on \".now()->toDateTimeString().\" by staff {$request->user()->id}\".($data['internal_notes'] ? \" — {$data['internal_notes']}\" : '')),
+            'internal_notes' => trim(($package->internal_notes ? $package->internal_notes."\n" : '')."[Correction] Scanned {$scanned} corrected from typed {$originalTracking} on ".now()->toDateTimeString()." by staff {$request->user()->id}".($data['internal_notes'] ? " — {$data['internal_notes']}" : '')),
         ]);
 
         // Now receive with remaining data
@@ -736,6 +736,6 @@ class WarehouseReceiveController extends Controller
         }
 
         return redirect()->route('receive.index', ['tracking' => $scanned])
-            ->with('success', \"Corrected {$originalTracking} → {$scanned} and received as {$package->internal_package_id}. Customer updates queued.\");
+            ->with('success', "Corrected {$originalTracking} → {$scanned} and received as {$package->internal_package_id}. Customer updates queued.");
     }
 }

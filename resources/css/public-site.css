@@ -2529,23 +2529,98 @@
 .cb-section-cta .cb-cta-box h2{color:#fff}
 .cb-section-cta .cb-cta-box p{color:#cbd5e1}
 @media(max-width:900px){.cb-guide-grid{grid-template-columns:1fr}.cb-guide-steps-visual{grid-template-columns:1fr}.cb-guide-status-grid{grid-template-columns:1fr}.cb-guide-next-grid{grid-template-columns:1fr}}
-/* AI Tracking Chatbot */
-.ai-chat-fab { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 999px; background: #0f172a; color: #fff; border: 0; box-shadow: 0 8px 24px rgba(15,23,42,.25); font-size: 13px; font-weight: 700; cursor: pointer; }
-.ai-chat-panel { position: fixed; right: 20px; bottom: 20px; z-index: 61; width: min(380px, calc(100vw - 32px)); max-height: min(560px, calc(100vh - 100px)); display: flex; flex-direction: column; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 20px 60px rgba(15,23,42,.2); overflow: hidden; }
-.ai-chat-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
-.ai-chat-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; }
-.ai-chat-close { width: 28px; height: 28px; display: grid; place-items: center; border: 0; background: #fff; border-radius: 6px; color: #64748b; cursor: pointer; }
-.ai-chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-.ai-msg { display: flex; gap: 8px; max-width: 85%; }
-.ai-msg.user { align-self: flex-end; flex-direction: row-reverse; }
-.ai-msg.assistant { align-self: flex-start; }
-.ai-msg-avatar { width: 24px; height: 24px; flex: 0 0 24px; display: grid; place-items: center; border-radius: 50%; background: #0f172a; color: #fff; }
-.ai-msg p { margin: 0; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
-.ai-msg.assistant p { background: #f1f5f9; color: #334155; border-top-left-radius: 4px; }
-.ai-msg.user p { background: #0f172a; color: #fff; border-top-right-radius: 4px; }
-.ai-chat-quick { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 10px; }
-.ai-chat-quick button { padding: 6px 10px; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; font-size: 11px; font-weight: 600; color: #475569; cursor: pointer; }
-.ai-chat-input { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid #e2e8f0; background: #fff; }
-.ai-chat-input input { flex: 1; height: 40px; padding: 0 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; outline: 0; }
-.ai-chat-input button { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 8px; background: #0f172a; color: #fff; cursor: pointer; }
-.ai-chat-footnote { margin: 0; padding: 8px 16px 12px; font-size: 9px; color: #94a3b8; text-align: center; }
+/* ── Tracking result — mobile improvements (I) ──────────────────────
+   Fix: result-head stacking, ETA full-width, share buttons wrapping,
+   facts timeline no overflow, 44px touch targets, <681px breakpoints. */
+@media (max-width: 900px) {
+  .cb-result-body { grid-template-columns: minmax(0, 1fr); }
+  .cb-result-aside { border-left: 0; border-top: 1px solid var(--cb-line); }
+}
+@media (max-width: 680px) {
+  .cb-track-hero { padding-block: 36px 40px; }
+  .cb-track-hero-inner { gap: 16px; }
+  .cb-track-b2b-banner { margin-bottom: 20px; padding: 12px 14px; border-radius: 12px; gap: 10px; }
+  .cb-track-b2b-banner strong { font-size: 13px; }
+  .cb-track-b2b-banner p { font-size: 12px; line-height: 1.45; }
+  .cb-track-search { padding: 10px; border-radius: 16px; gap: 8px; background: rgba(255,255,255,.09); }
+  .cb-track-search > svg { display: none; }
+  .cb-track-search input { width: 100%; height: 48px; font-size: 16px; padding: 0 14px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); }
+  .cb-track-search .cb-btn { width: 100%; min-height: 48px; height: 48px; font-size: 15px; border-radius: 12px; justify-content: center; }
+  .cb-track-hint { font-size: 12px; line-height: 1.5; gap: 6px; }
+  .cb-track-first-time { font-size: 12px; line-height: 1.55; }
+  /* Result card */
+  .cb-result { padding-block: 20px; }
+  .cb-result-card { border-radius: 16px; max-width: 100%; overflow: hidden; }
+  .cb-result-head { flex-direction: column; gap: 16px; padding: 18px 16px; }
+  .cb-result-head > div:first-child { gap: 12px; width: 100%; }
+  .cb-result-head h2 { font-size: 20px; line-height: 1.25; word-break: break-word; }
+  .cb-result-badges { gap: 6px; }
+  .cb-result-badges .cb-status, .cb-result-badges .cb-method { min-height: 28px; font-size: 11px; }
+  .cb-result-eta { min-width: 0; width: 100%; padding: 16px; border-radius: 12px; }
+  .cb-result-eta strong { font-size: 17px; }
+  .cb-result-eta span { font-size: 12px; line-height: 1.5; }
+  .cb-result-body { grid-template-columns: 1fr; gap: 0; }
+  .cb-result-timeline { padding: 18px 16px; }
+  .cb-result-timeline > .cb-row { gap: 10px; align-items: flex-start; flex-direction: column; }
+  .cb-result-timeline h3 { font-size: 11px; }
+  .cb-journey { gap: 0; }
+  .cb-journey-step { padding: 0 0 18px 44px; }
+  .cb-journey-step::before { left: 13px; }
+  .cb-timeline { margin-top: 18px; }
+  .cb-timeline-item { grid-template-columns: 32px 1fr; gap: 12px; padding-bottom: 20px; }
+  .cb-timeline-node { width: 32px; height: 32px; }
+  .cb-timeline-body strong { font-size: 14px; line-height: 1.3; }
+  .cb-timeline-body p { font-size: 13px; line-height: 1.55; }
+  .cb-timeline-body time { font-size: 11px; }
+  .cb-result-aside { padding: 18px 16px; gap: 16px; }
+  .cb-facts h3 { font-size: 11px; }
+  .cb-facts dl { margin-top: 12px; }
+  .cb-facts dl > div { padding: 10px 0; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .cb-facts dt { font-size: 12px; }
+  .cb-facts dd { text-align: left; font-size: 13px; word-break: break-word; }
+  .cb-help-card { padding: 16px; border-radius: 12px; }
+  .cb-help-card strong { font-size: 13px; }
+  .cb-help-card p { font-size: 12px; }
+  .cb-help-contact a { min-height: 44px; font-size: 13px; }
+  /* Share / copy buttons — make them wrap nicely with 44px */
+  .cb-result-head .cb-row.no-print,
+  .cb-result-head > div:first-child > div.no-print {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+  .cb-result-head .cb-btn-sm {
+    min-height: 44px;
+    height: auto;
+    padding: 10px 12px;
+    font-size: 13px;
+    border-radius: 10px;
+    justify-content: center;
+    white-space: normal;
+    line-height: 1.3;
+  }
+  .cb-result-head .cb-btn-sm:last-child,
+  .cb-result-head .cb-btn-sm:nth-last-child(2):nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  /* Not found */
+  .cb-notfound { margin: 20px auto; padding: 24px 18px; border-radius: 16px; }
+  .cb-notfound h2 { font-size: 18px; }
+  .cb-notfound p { font-size: 13px; line-height: 1.6; }
+  .cb-notfound .cb-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .cb-notfound .cb-btn { width: 100%; justify-content: center; min-height: 44px; }
+}
+@media (max-width: 400px) {
+  .cb-track-search input { font-size: 15px; }
+  .cb-result-head .cb-row.no-print,
+  .cb-result-head > div:first-child > div.no-print {
+    grid-template-columns: 1fr;
+  }
+  .cb-result-badges { flex-direction: column; align-items: flex-start; }
+}
+
+/* AI now lives in customer portal — public chatbot removed, keep styles
+   for backward compatibility if any cached bundle still references them. */
+.ai-chat-fab, .ai-chat-panel { display: none !important; }
+

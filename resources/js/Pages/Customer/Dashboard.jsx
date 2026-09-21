@@ -1,5 +1,6 @@
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import FormField from '@/Components/FormField';
+import CustomerAiChatbot from '@/Components/CustomerAiChatbot';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowRight, Box, Check, CheckCircle2, CircleHelp, Clock3, CreditCard, MapPin, MessageCircle, PackagePlus, Pencil, Plane, Plus, Ship, Truck, WalletCards, X, Bell, Smartphone, Mail } from 'lucide-react';
 import { humanStatus, MethodBadge, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
@@ -352,6 +353,8 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                     </form>
                 </div>
             )}
+
+            <CustomerAiChatbot packages={packages} metrics={metrics} customer={customer} companies={companies} />
         </CustomerLayout>
     );
 }

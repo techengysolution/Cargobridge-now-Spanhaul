@@ -192,6 +192,7 @@ Route::domain($customerDomain)->group(function () {
         Route::post('/problems', [CustomerPortalController::class, 'reportProblem'])->name('customer.problems.store');
         Route::post('/notifications/read', [CustomerPortalController::class, 'markNotificationsRead'])->name('customer.notifications.read');
         Route::post('/bills/{consolidation}/pay', [ImporterPaymentController::class, 'initialize'])->middleware('throttle:5,1')->name('customer.bills.pay');
+        Route::post('/chat', [CustomerPortalController::class, 'chat'])->middleware('throttle:20,1')->name('customer.chat');
         Route::post('/logout', [CustomerPortalController::class, 'logout'])->name('customer.logout');
     });
 

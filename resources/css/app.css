@@ -1330,3 +1330,200 @@ tr.row-selected { background: var(--blue-soft); }
   50% { box-shadow: 0 8px 28px rgba(37,99,235,.5); }
   100% { box-shadow: 0 8px 20px rgba(37,99,235,.35); }
 }
+
+/* ── Receive — mobile improvements after scan (G/H) ─────────────────
+   Target: page that follows after a package has been scanned.
+   Issues fixed: horizontal overflow, tiny touch targets, cramped grids,
+   suggestion cards not stacking, correction form hard to use on phone. */
+.receive-layout-clean,
+.receive-main,
+.single-layout,
+.matched-stack,
+.panel {
+  min-width: 0;
+  max-width: 100%;
+}
+.matched-stack code,
+.bulk-chips span,
+.customer-address-block,
+.ai-table code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+@media (max-width: 680px) {
+  /* Top tabs already full width, ensure 44px */
+  .receive-tabs button { min-height: 44px; font-size: 14px; }
+  /* Single scan card */
+  .single-layout { max-width: 100%; }
+  .scan-clean-card { padding: 14px; border-radius: 12px; }
+  .scan-clean-head { gap: 10px; margin-bottom: 14px; }
+  .scan-clean-head h2 { font-size: 15px; }
+  .scan-clean-head p { font-size: 12px; line-height: 1.4; }
+  .scan-input-wrap { height: 48px; border-radius: 10px; }
+  .scan-input-wrap input { font-size: 16px; }
+  .scan-clean-form .btn { min-height: 48px; font-size: 14px; border-radius: 10px; }
+  .receive-idle-clean { padding: 28px 14px; }
+  /* Matched banner */
+  .match-banner { padding: 12px 14px; border-radius: 10px; gap: 10px; flex-wrap: wrap; }
+  .match-banner strong { font-size: 12px; }
+  .match-banner small { font-size: 11px; }
+  /* Package match card — stack head */
+  .package-match-card { padding: 14px; border-radius: 12px; }
+  .match-head { flex-direction: column; align-items: flex-start; gap: 10px; padding-bottom: 12px; }
+  .match-head h2 { font-size: 16px; line-height: 1.25; }
+  .match-head p { font-size: 11px; word-break: break-all; }
+  /* Details grid — single column on phone */
+  .matched-details { grid-template-columns: 1fr; gap: 14px; padding-top: 14px; }
+  .matched-details > div { gap: 4px; }
+  .matched-details small { font-size: 11px; }
+  .matched-details strong { font-size: 13px; }
+  .matched-customer { gap: 10px; }
+  .matched-customer > span em { font-size: 11px; line-height: 1.4; word-break: break-word; }
+  /* Verification card */
+  .verification-card { padding: 14px; border-radius: 12px; }
+  .section-title { margin-bottom: 14px; }
+  .section-title h2 { font-size: 15px; }
+  /* Form grids — single column, 44px inputs */
+  .form-grid { grid-template-columns: 1fr; gap: 14px; }
+  .measurement-grid { grid-template-columns: 1fr; }
+  .form-grid label > span, .notes-field > span { font-size: 12px; }
+  .form-grid input, .form-grid select, .form-grid textarea,
+  .notes-field textarea,
+  .bulk-warehouse-select select,
+  .scan-input-wrap input {
+    min-height: 44px;
+    height: auto;
+    padding: 10px 12px;
+    font-size: 14px;
+    border-radius: 8px;
+  }
+  .form-grid textarea, .notes-field textarea { min-height: 88px; padding-top: 12px; }
+  .form-grid input[type=\"number\"] { font-size: 16px; }
+  .input-with-unit { min-height: 44px; height: 48px; }
+  .input-with-unit input { height: 46px; font-size: 16px; }
+  .condition-options { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .condition-options button { min-height: 44px; font-size: 12px; padding: 10px; border-radius: 8px; }
+  /* Confirm card */
+  .confirm-card { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; border-radius: 10px; }
+  .confirm-actions { justify-content: stretch; }
+  .confirm-actions .btn { flex: 1; min-height: 44px; }
+  /* Unknown / suggestion panels */
+  .unknown-clean-card { padding: 14px; border-radius: 12px; }
+  .unknown-clean-head { gap: 10px; margin-bottom: 14px; }
+  .unknown-clean-head h2 { font-size: 16px; }
+  .unknown-clean-head p { font-size: 12px; line-height: 1.5; word-break: break-word; }
+  /* Suggestion list — ensure cards stack, buttons full width */
+  .receive-suggestion-panel { border-radius: 12px; }
+  .receive-suggestion-panel > div:first-child { flex-wrap: wrap; }
+  .receive-suggestion-card { border-radius: 10px; }
+  .receive-suggestion-card > div { flex-direction: column; gap: 12px; }
+  .receive-suggestion-actions { width: 100%; display: flex; gap: 8px; }
+  .receive-suggestion-actions .btn { flex: 1; min-height: 44px; justify-content: center; }
+  /* Correction form inside suggestion */
+  .receive-correction-form { padding: 14px; border-radius: 10px; }
+  .receive-correction-form h4 { font-size: 14px; line-height: 1.35; }
+  .receive-correction-form p { font-size: 12px; line-height: 1.5; }
+  .receive-correction-form code { font-size: 11px; word-break: break-all; }
+  .form-actions { flex-direction: column-reverse; gap: 8px; }
+  .form-actions .btn { width: 100%; min-height: 44px; justify-content: center; }
+  /* Bulk */
+  .bulk-clean-card { border-radius: 12px; }
+  .bulk-clean-head { padding: 14px; }
+  .bulk-textarea-wrap { padding: 14px 14px 0; }
+  .bulk-textarea-clean { min-height: 140px; font-size: 14px; }
+  .ai-assist-bar { margin: 12px 14px 0; padding: 12px; border-radius: 10px; }
+  .bulk-clean-footer { padding: 14px; }
+  /* Warehouse chip in heading */
+  .warehouse-chip { height: 44px; }
+  /* Label photo preview */
+  .receive-label-preview { flex-direction: column; align-items: flex-start; }
+  .receive-label-preview img { width: 100%; max-width: 280px; height: auto; aspect-ratio: 4/3; }
+  /* Prevent sticky topbar covering content on scroll */
+  .topbar { position: sticky; top: 0; z-index: 31; }
+}
+@media (max-width: 440px) {
+  .condition-options { grid-template-columns: 1fr; }
+  .matched-details { gap: 12px; }
+  .form-grid { gap: 12px; }
+}
+
+/* ── Customer portal AI chatbot ──────────────────────────────────── */
+.customer-ai-fab { position: fixed; right: 18px; bottom: 18px; z-index: 60; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #0b1728; color: #fff; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 10px 30px rgba(11,23,40,.25); font-size: 13px; font-weight: 700; cursor: pointer; }
+.customer-ai-fab:hover { background: #11243b; transform: translateY(-1px); }
+.customer-ai-panel { position: fixed; right: 18px; bottom: 18px; z-index: 61; width: min(400px, calc(100vw - 24px)); max-height: min(580px, calc(100vh - 90px)); display: flex; flex-direction: column; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 20px 60px rgba(15,23,42,.22); overflow: hidden; }
+.customer-ai-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+.customer-ai-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; }
+.customer-ai-close { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: #fff; border-radius: 8px; color: #64748b; cursor: pointer; }
+.customer-ai-messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.customer-ai-msg { display: flex; gap: 8px; max-width: 86%; }
+.customer-ai-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+.customer-ai-msg.assistant { align-self: flex-start; }
+.customer-ai-avatar { width: 26px; height: 26px; flex: 0 0 26px; display: grid; place-items: center; border-radius: 50%; background: #0b1728; color: #fff; }
+.customer-ai-msg p { margin: 0; padding: 10px 13px; border-radius: 12px; font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.customer-ai-msg.assistant p { background: #f1f5f9; color: #334155; border-top-left-radius: 4px; }
+.customer-ai-msg.user p { background: #0b1728; color: #fff; border-top-right-radius: 4px; }
+.customer-ai-quick { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 14px 10px; }
+.customer-ai-quick button { min-height: 32px; padding: 6px 10px; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; font-size: 11px; font-weight: 600; color: #475569; cursor: pointer; }
+.customer-ai-quick button:hover { background: #f8fafc; border-color: #cbd5e1; }
+.customer-ai-input { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid #e2e8f0; background: #fff; }
+.customer-ai-input input { flex: 1; min-height: 44px; padding: 0 12px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 14px; outline: 0; }
+.customer-ai-input button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: #0b1728; color: #fff; cursor: pointer; flex: 0 0 auto; }
+.customer-ai-footnote { margin: 0; padding: 8px 14px 12px; font-size: 10px; color: #94a3b8; text-align: center; line-height: 1.4; }
+@media (max-width: 680px) {
+  .customer-ai-fab { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); min-height: 48px; padding: 0 18px; }
+  .customer-ai-panel { right: 12px; left: 12px; width: auto; bottom: 12px; max-height: min(72vh, 560px); border-radius: 16px; }
+}
+
+/* ── Customer portal — mobile improvements for importer view ──────── */
+@media (max-width: 680px) {
+  .customer-welcome{margin-bottom:18px; gap:14px}
+  .customer-welcome h1{font-size:22px; line-height:1.2}
+  .customer-welcome p{font-size:12px; line-height:1.5}
+  .customer-welcome>button{width:100%; justify-content:center; min-height:44px; font-size:13px; border-radius:10px}
+  .customer-warehouse-card{border-radius:12px}
+  .customer-section-head{min-height:0; padding:14px 16px}
+  .customer-section-head h2{font-size:14px}
+  .customer-section-head p{font-size:11px; line-height:1.45}
+  .customer-warehouse-row{flex-direction:column; gap:12px; padding:12px 14px}
+  .customer-warehouse-row>div{min-width:0; width:100%}
+  .customer-warehouse-row .customer-address-block{font-size:12px; padding:10px}
+  .customer-warehouse-row button{width:100%; min-height:44px; justify-content:center; border-radius:8px; font-size:13px}
+  .customer-metric-grid{gap:10px}
+  .customer-metric-grid>div{min-height:0; padding:12px; border-radius:12px; grid-template-columns:36px 1fr}
+  .customer-metric-grid strong{font-size:18px}
+  .customer-metric-grid p{font-size:11px}
+  .customer-packages-card{border-radius:12px}
+  .customer-package-list{padding:0 14px}
+  .customer-package-row{min-height:0; padding:14px 0; gap:10px; align-items:flex-start; flex-wrap:wrap}
+  .customer-package-mode{width:40px; height:40px; border-radius:10px}
+  .customer-package-main{gap:4px}
+  .customer-package-main strong{font-size:13px}
+  .customer-package-main p{font-size:12px; line-height:1.45; word-break:break-word}
+  .customer-package-main>div{gap:8px; flex-wrap:wrap}
+  .customer-package-batch{font-size:11px !important; line-height:1.4}
+  .customer-package-row>div:last-child{display:flex; gap:8px; width:100%; justify-content:flex-end; margin-top:4px}
+  .customer-package-row>div:last-child .icon-btn,
+  .customer-package-row>div:last-child a{width:44px; height:44px; min-width:44px; min-height:44px; border-radius:10px; display:grid; place-items:center; background:#f8fafc; border:1px solid #e2e8f0}
+  .customer-loading-section{border-radius:12px}
+  .customer-loading-scroll{padding:10px; gap:8px}
+  .customer-loading-scroll article{padding:10px; border-radius:10px}
+  .customer-finance-card{border-radius:12px}
+  .customer-charge-list{padding:0 14px}
+  .customer-charge-list article{padding:12px 0; gap:10px}
+  .customer-charge-list dl{margin:0; gap:8px; grid-template-columns:repeat(3,1fr)}
+  .customer-charge-list dt{font-size:10px}
+  .customer-charge-list dd{font-size:11px; text-align:left}
+  .customer-updates-card{border-radius:12px}
+  .customer-update-row{flex-direction:column; gap:8px; padding:12px 0}
+  .customer-update-row>span{white-space:normal; font-size:11px}
+  .customer-rollout-banner{border-radius:12px; padding:12px 14px; gap:10px; grid-template-columns:auto 1fr}
+  .customer-focus-bar{gap:6px; margin-top:12px}
+  .customer-focus-bar button{min-height:36px; padding:6px 12px; font-size:12px; border-radius:999px}
+}
+@media (max-width: 440px) {
+  .customer-package-row{flex-direction:column; align-items:flex-start; gap:10px; padding:14px 0}
+  .customer-package-main>span{flex-direction:column; align-items:flex-start}
+  .customer-warehouse-row{padding:12px 14px}
+  .customer-warehouse-row .customer-address-block{font-size:12px; padding:10px}
+}
+

@@ -394,12 +394,12 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                                 router.get(route('receive.index'), { tracking: trackingNumber }, { preserveState: true, preserveScroll: true, only: ['tracking','matchedPackage','searched','suggestions'] });
                             }} />
                             {scannedLabelPhoto && (
-                                <div style={{display:'flex', gap:10, alignItems:'center', background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:8, padding:8}}>
-                                    <img src={scannedLabelPhoto} alt="Scanned label" style={{width:64, height:64, objectFit:'cover', borderRadius:6, border:'1px solid #d1d5db'}} />
-                                    <div style={{fontSize:11, lineHeight:1.4}}>
+                                <div className="receive-label-preview" style={{display:'flex', gap:10, alignItems:'center', background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:10, padding:10}}>
+                                    <img src={scannedLabelPhoto} alt="Scanned label" style={{width:64, height:64, objectFit:'cover', borderRadius:6, border:'1px solid #d1d5db', flex:'0 0 auto'}} />
+                                    <div style={{fontSize:11, lineHeight:1.4, minWidth:0}}>
                                         <strong style={{color:'#065f46'}}>{tu('Photo saved with this package')}</strong><br/>
-                                        <span style={{color:'#6b7a8e'}}>{tu('Attached to')} {query}</span><br/>
-                                        <button type="button" className="text-button" style={{fontSize:11}} onClick={()=>{setScannedLabelPhoto(null); setScannedLabelMethod(''); matchedForm.setData('label_photo',''); unknownForm.setData('label_photo',''); correctForm.setData('label_photo','');}}>{tu('Remove photo')}</button>
+                                        <span style={{color:'#6b7a8e', wordBreak:'break-all'}}>{tu('Attached to')} {query}</span><br/>
+                                        <button type="button" className="text-button" style={{fontSize:12, minHeight:32}} onClick={()=>{setScannedLabelPhoto(null); setScannedLabelMethod(''); matchedForm.setData('label_photo',''); unknownForm.setData('label_photo',''); correctForm.setData('label_photo','');}}>{tu('Remove photo')}</button>
                                     </div>
                                 </div>
                             )}
@@ -436,11 +436,11 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                                 </div>
                             </div>
                             {scannedLabelPhoto && (
-                                <div className="panel" style={{padding:12, display:'flex', gap:12, alignItems:'center', border:'1px solid #bbf7d0', background:'#f0fdf4'}}>
-                                    <img src={scannedLabelPhoto} alt="Label proof" style={{width:96, height:96, objectFit:'cover', borderRadius:8}} />
-                                    <div style={{fontSize:12, lineHeight:1.5}}>
+                                <div className="panel receive-label-preview" style={{padding:12, display:'flex', gap:12, alignItems:'center', border:'1px solid #bbf7d0', background:'#f0fdf4', borderRadius:10}}>
+                                    <img src={scannedLabelPhoto} alt="Label proof" style={{width:96, height:96, objectFit:'cover', borderRadius:8, flex:'0 0 auto'}} />
+                                    <div style={{fontSize:12, lineHeight:1.5, minWidth:0}}>
                                         <strong>{tu('Label photo attached')}</strong><br/>
-                                        <span style={{color:'#6b7a8e'}}>{tu('Saved with')} {matchedPackage?.courier_tracking_number}</span>
+                                        <span style={{color:'#6b7a8e', wordBreak:'break-all'}}>{tu('Saved with')} {matchedPackage?.courier_tracking_number}</span>
                                     </div>
                                 </div>
                             )}
@@ -484,36 +484,36 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                     {searched && !matchedPackage && (
                         <>
                             {suggestions.length > 0 && (
-                                <div className="panel" style={{border:'2px solid #f59e0b', background:'#fffbeb'}}>
-                                    <div style={{display:'flex', gap:12, alignItems:'flex-start', marginBottom:12}}>
-                                        <span style={{background:'#fef3c7', borderRadius:8, padding:8, display:'inline-flex'}}><Sparkles size={20} color="#d97706" /></span>
-                                        <div style={{flex:1}}>
-                                            <h3 style={{margin:0, fontSize:15, fontWeight:700, color:'#92400e'}}>{tu("Did you mean?")} {suggestions.length} {suggestions.length===1 ? tu("close match") : tu("close matches")} {tu("for")} <code style={{background:'#fef3c7', padding:'2px 6px', borderRadius:4}}>{tracking}</code></h3>
-                                            <p style={{margin:'4px 0 0', fontSize:12, color:'#a16207'}}>{tu("A single missing or extra digit is common. The scan is the label. The typed Expected may have a typo.")}</p>
+                                <div className="panel receive-suggestion-panel" style={{border:'2px solid #f59e0b', background:'#fffbeb', padding:16}}>
+                                    <div style={{display:'flex', gap:12, alignItems:'flex-start', marginBottom:14}}>
+                                        <span style={{background:'#fef3c7', borderRadius:8, padding:8, display:'inline-flex', flex:'0 0 auto'}}><Sparkles size={20} color="#d97706" /></span>
+                                        <div style={{flex:1, minWidth:0}}>
+                                            <h3 style={{margin:0, fontSize:15, fontWeight:700, color:'#92400e', lineHeight:1.3}}>{tu("Did you mean?")} {suggestions.length} {suggestions.length===1 ? tu("close match") : tu("close matches")} {tu("for")} <code style={{background:'#fef3c7', padding:'2px 6px', borderRadius:4, wordBreak:'break-all'}}>{tracking}</code></h3>
+                                            <p style={{margin:'6px 0 0', fontSize:12, color:'#a16207', lineHeight:1.5}}>{tu("A single missing or extra digit is common. The scan is the label. The typed Expected may have a typo.")}</p>
                                         </div>
                                     </div>
 
-                                    <div style={{display:'flex', flexDirection:'column', gap:10}}>
+                                    <div style={{display:'flex', flexDirection:'column', gap:12}}>
                                         {suggestions.map(s => (
-                                            <div key={s.id} style={{background:'#fff', border:'1px solid #fde68a', borderRadius:10, padding:12, display:'flex', flexDirection:'column', gap:8}}>
+                                            <div key={s.id} className="receive-suggestion-card" style={{background:'#fff', border:'1px solid #fde68a', borderRadius:10, padding:14, display:'flex', flexDirection:'column', gap:10}}>
                                                 <div style={{display:'flex', justifyContent:'space-between', gap:12, flexWrap:'wrap'}}>
-                                                    <div>
+                                                    <div style={{flex:1, minWidth:220}}>
                                                         <div style={{display:'flex', gap:8, alignItems:'center', flexWrap:'wrap'}}>
                                                             <strong style={{fontSize:13}}>{s.internal_package_id}</strong>
                                                             <StatusBadge status="package_expected" />
-                                                            {s.is_one_char_off && <span style={{background:'#dcfce7', color:'#166534', fontSize:10, padding:'2px 6px', borderRadius:10, fontWeight:700}}>1 digit off</span>}
+                                                            {s.is_one_char_off && <span style={{background:'#dcfce7', color:'#166534', fontSize:10, padding:'3px 8px', borderRadius:999, fontWeight:700}}>1 digit off</span>}
                                                             <span style={{fontSize:11, color:'#6b7280'}}>dist {s.distance}</span>
                                                         </div>
-                                                        <div style={{marginTop:6, fontSize:12, lineHeight:1.4}}>
-                                                            <div><span style={{color:'#6b7280'}}>Scanned (label):</span> <code style={{background:'#f3f4f6', padding:'2px 6px', borderRadius:4, fontWeight:700}}>{s.scanned}</code> <span style={{color:'#6b7280'}}>({s.scanned.length} digits)</span></div>
-                                                            <div><span style={{color:'#6b7280'}}>Expected (typed):</span> <code style={{background:'#fef3c7', padding:'2px 6px', borderRadius:4}}>{s.courier_tracking_number}</code> <span style={{color:'#6b7280'}}>({s.courier_tracking_number.length} digits)</span></div>
-                                                            {s.hint && <div style={{marginTop:4, color:'#b45309', fontSize:11}}><Info size={12} style={{display:'inline', verticalAlign:'middle'}} /> {s.hint}</div>}
-                                                            <div style={{marginTop:6}}><strong>{s.customer_name}</strong> <small style={{color:'#6b7280'}}>({s.customer_code})</small> · {s.description || '—'} · {s.expected_quantity} cartons · <MethodBadge method={s.shipping_method} /></div>
+                                                        <div style={{marginTop:8, fontSize:12, lineHeight:1.5}}>
+                                                            <div style={{display:'flex', flexWrap:'wrap', gap:6, alignItems:'center'}}><span style={{color:'#6b7280', fontSize:11}}>Scanned (label):</span> <code style={{background:'#f3f4f6', padding:'3px 8px', borderRadius:6, fontWeight:700, fontSize:12, wordBreak:'break-all'}}>{s.scanned}</code> <span style={{color:'#6b7280', fontSize:11}}>({s.scanned.length} digits)</span></div>
+                                                            <div style={{display:'flex', flexWrap:'wrap', gap:6, alignItems:'center', marginTop:6}}><span style={{color:'#6b7280', fontSize:11}}>Expected (typed):</span> <code style={{background:'#fef3c7', padding:'3px 8px', borderRadius:6, fontSize:12, wordBreak:'break-all'}}>{s.courier_tracking_number}</code> <span style={{color:'#6b7280', fontSize:11}}>({s.courier_tracking_number.length} digits)</span></div>
+                                                            {s.hint && <div style={{marginTop:8, color:'#b45309', fontSize:11, lineHeight:1.5, background:'#fffbeb', padding:'6px 8px', borderRadius:6, border:'1px dashed #fcd34d'}}><Info size={12} style={{display:'inline', verticalAlign:'middle', marginRight:4}} /> {s.hint}</div>}
+                                                            <div style={{marginTop:8, display:'flex', flexWrap:'wrap', gap:6, alignItems:'center'}}><strong>{s.customer_name}</strong> <small style={{color:'#6b7280'}}>({s.customer_code})</small> <span style={{color:'#9ca3af'}}>·</span> <span>{s.description || '—'}</span> <span style={{color:'#9ca3af'}}>·</span> <span>{s.expected_quantity} cartons</span> <MethodBadge method={s.shipping_method} /></div>
                                                         </div>
                                                     </div>
-                                                    <div style={{display:'flex', gap:8, alignItems:'flex-start'}}>
-                                                        <Link href={route('packages.show', s.id)} className="btn btn-secondary btn-sm">{tu("View")}</Link>
-                                                        <button type="button" className="btn btn-primary btn-sm" onClick={()=>startCorrection(s)}><Edit3 size={14} /> {tu("Correct & Receive")}</button>
+                                                    <div className="receive-suggestion-actions" style={{display:'flex', gap:8, alignItems:'flex-start', flexWrap:'wrap'}}>
+                                                        <Link href={route('packages.show', s.id)} className="btn btn-secondary" style={{minHeight:44}}>{tu("View")}</Link>
+                                                        <button type="button" className="btn btn-primary" style={{minHeight:44}} onClick={()=>startCorrection(s)}><Edit3 size={14} /> {tu("Correct & Receive")}</button>
                                                     </div>
                                                 </div>
                                             </div>
@@ -521,37 +521,37 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                                     </div>
 
                                     {correcting && (
-                                        <form onSubmit={submitCorrection} style={{marginTop:16, background:'#fff', border:'1px solid #e5e7eb', borderRadius:12, padding:16}}>
-                                            <h4 style={{margin:'0 0 8px', fontSize:14, fontWeight:700}}><CheckCircle2 size={16} style={{display:'inline', verticalAlign:'middle'}} /> {tu("Correct")} {correcting.internal_package_id} {tu("and receive")}</h4>
-                                            <p style={{margin:'0 0 12px', fontSize:12, color:'#6b7280'}}>{tu("This will update")} <code>{correcting.courier_tracking_number}</code> → <code style={{fontWeight:700}}>{tracking}</code> {tu("and mark as received. The old number is kept in internal notes.")}</p>
+                                        <form onSubmit={submitCorrection} className="panel receive-correction-form" style={{marginTop:16, background:'#fff', border:'1px solid #e5e7eb', borderRadius:12, padding:16}}>
+                                            <h4 style={{margin:'0 0 8px', fontSize:14, fontWeight:700, lineHeight:1.3}}><CheckCircle2 size={16} style={{display:'inline', verticalAlign:'middle', marginRight:6}} /> {tu("Correct")} {correcting.internal_package_id} {tu("and receive")}</h4>
+                                            <p style={{margin:'0 0 12px', fontSize:12, color:'#6b7280', lineHeight:1.5}}>{tu("This will update")} <code style={{wordBreak:'break-all'}}>{correcting.courier_tracking_number}</code> → <code style={{fontWeight:700, wordBreak:'break-all'}}>{tracking}</code> {tu("and mark as received. The old number is kept in internal notes.")}</p>
 
                                             {scannedLabelPhoto && (
-                                                <div style={{marginBottom:12, display:'flex', gap:10, alignItems:'center', background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:8, padding:10}}>
-                                                    <img src={scannedLabelPhoto} alt="Label proof" style={{width:80, height:80, objectFit:'cover', borderRadius:6}} />
+                                                <div className="receive-label-preview" style={{marginBottom:12, display:'flex', gap:10, alignItems:'center', background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:8, padding:10}}>
+                                                    <img src={scannedLabelPhoto} alt="Label proof" style={{width:80, height:80, objectFit:'cover', borderRadius:6, flex:'0 0 auto'}} />
                                                     <div style={{fontSize:11}}><strong>{tu('Photo will be saved with package')}</strong></div>
                                                 </div>
                                             )}
 
                                             <div className="form-grid measurement-grid">
                                                 <FormField label={tu("Scanned tracking (label)")} required error={correctForm.errors.scanned_tracking}>
-                                                    <input value={correctForm.data.scanned_tracking} onChange={e=>correctForm.setData('scanned_tracking', e.target.value)} />
+                                                    <input value={correctForm.data.scanned_tracking} onChange={e=>correctForm.setData('scanned_tracking', e.target.value)} style={{minHeight:44}} />
                                                 </FormField>
                                                 <FormField label={tu("China warehouse")} required error={correctForm.errors.warehouse_id}>
-                                                    <select value={correctForm.data.warehouse_id} onChange={e=>correctForm.setData('warehouse_id', e.target.value)}>
+                                                    <select value={correctForm.data.warehouse_id} onChange={e=>correctForm.setData('warehouse_id', e.target.value)} style={{minHeight:44}}>
                                                         {warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
                                                     </select>
                                                 </FormField>
                                                 <FormField label={tu("Actual weight (kg)")} required error={correctForm.errors.actual_weight}>
-                                                    <input type="number" step="0.01" value={correctForm.data.actual_weight} onChange={e=>correctForm.setData('actual_weight', e.target.value)} />
+                                                    <input type="number" step="0.01" value={correctForm.data.actual_weight} onChange={e=>correctForm.setData('actual_weight', e.target.value)} style={{minHeight:44}} />
                                                 </FormField>
                                                 <FormField label={tu("Quantity received")} required error={correctForm.errors.received_quantity}>
-                                                    <input type="number" min="1" value={correctForm.data.received_quantity} onChange={e=>correctForm.setData('received_quantity', e.target.value)} />
+                                                    <input type="number" min="1" value={correctForm.data.received_quantity} onChange={e=>correctForm.setData('received_quantity', e.target.value)} style={{minHeight:44}} />
                                                 </FormField>
                                                 <FormField label={tu("Storage location")} required error={correctForm.errors.warehouse_location}>
-                                                    <input value={correctForm.data.warehouse_location} onChange={e=>correctForm.setData('warehouse_location', e.target.value)} placeholder={tu("e.g. A-04")} />
+                                                    <input value={correctForm.data.warehouse_location} onChange={e=>correctForm.setData('warehouse_location', e.target.value)} placeholder={tu("e.g. A-04")} style={{minHeight:44}} />
                                                 </FormField>
                                                 <FormField label={tu("Condition")} required error={correctForm.errors.condition}>
-                                                    <select value={correctForm.data.condition} onChange={e=>correctForm.setData('condition', e.target.value)}>
+                                                    <select value={correctForm.data.condition} onChange={e=>correctForm.setData('condition', e.target.value)} style={{minHeight:44}}>
                                                         <option value="good">{tu("Good condition")}</option>
                                                         <option value="damaged">{tu("Damaged")}</option>
                                                         <option value="incomplete">{tu("Incomplete")}</option>
@@ -559,12 +559,12 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                                                     </select>
                                                 </FormField>
                                                 <FormField label={tu("Internal note")} className="span-2" error={correctForm.errors.internal_notes}>
-                                                    <textarea value={correctForm.data.internal_notes} onChange={e=>correctForm.setData('internal_notes', e.target.value)} />
+                                                    <textarea value={correctForm.data.internal_notes} onChange={e=>correctForm.setData('internal_notes', e.target.value)} style={{minHeight:88}} />
                                                 </FormField>
                                             </div>
-                                            <div className="form-actions" style={{display:'flex', gap:8, marginTop:12}}>
-                                                <button type="button" className="btn btn-secondary" onClick={()=>setCorrecting(null)}>{tu("Cancel")}</button>
-                                                <PrimaryButton type="submit" icon={CheckCircle2} disabled={correctForm.processing}>{correctForm.processing ? tu("Receiving…") : tu("Correct and receive")}</PrimaryButton>
+                                            <div className="form-actions" style={{display:'flex', gap:8, marginTop:14, flexWrap:'wrap'}}>
+                                                <button type="button" className="btn btn-secondary" style={{minHeight:44, flex:'1 1 120px'}} onClick={()=>setCorrecting(null)}>{tu("Cancel")}</button>
+                                                <PrimaryButton type="submit" icon={CheckCircle2} disabled={correctForm.processing} style={{minHeight:44, flex:'2 1 200px'}}>{correctForm.processing ? tu("Receiving…") : tu("Correct and receive")}</PrimaryButton>
                                             </div>
                                         </form>
                                     )}
@@ -577,8 +577,8 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                                     <div><span className="eyebrow eyebrow-danger">{tu("No matching registration")}</span><h2>{tu("Save unidentified package")}</h2><p>{tu("No expected package found for")} <strong>{tracking}</strong> {suggestions.length>0 && <span style={{color:'#6b7280'}}>— {tu("check suggestions above first")}</span>}</p></div>
                                 </div>
                                 {scannedLabelPhoto && (
-                                    <div style={{marginBottom:12, display:'flex', gap:10, alignItems:'center', background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:8, padding:10}}>
-                                        <img src={scannedLabelPhoto} alt="Label proof" style={{width:80, height:80, objectFit:'cover', borderRadius:6}} />
+                                    <div className="receive-label-preview" style={{marginBottom:12, display:'flex', gap:10, alignItems:'center', background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:8, padding:10}}>
+                                        <img src={scannedLabelPhoto} alt="Label proof" style={{width:80, height:80, objectFit:'cover', borderRadius:6, flex:'0 0 auto'}} />
                                         <div style={{fontSize:11}}><strong>{tu('Photo will be saved with package')}</strong></div>
                                     </div>
                                 )}

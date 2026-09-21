@@ -778,6 +778,93 @@ class CustomerPortalController extends Controller
         return back()->with('success', 'Your problem report was sent to the shipping team.');
     }
 
+    /**
+     * AI Assistant for importer portal — moved from public tracking site.
+     * Heuristic + Gemini when AI_ENABLED=true. Uses customer's packages context,
+     * throttled 20/min, max 500 chars question, sanitized.
+     */
+    public function chat(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $data = $request->validate([
+            'question' => ['required', 'string', 'max:500'],
+            'packages_count' => ['nullable', 'integer', 'min:0', 'max:10000'],
+            'metrics' => ['nullable', 'array'],
+        ]);
+
+        $data['question'] = preg_replace('/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]+/u', '', $data['question']);
+        $data['question'] = trim(preg_replace('/\\s+/', ' ', $data['question']));
+
+        if (! config('ai.enabled') || ! config('ai.api_key') || config('ai.provider') !== 'gemini') {
+            return response()->json(['answer' => null, 'ai_enabled' => false]);
+        }
+
+        $apiKey = config('ai.api_key');
+        $primary = config('ai.model', 'gemini-3.5-flash');
+        $models = array_values(array_unique(array_merge([$primary], ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-flash-latest'])));
+
+        $customers = $this->portalCustomers($request);
+        $ids = $customers->pluck('id');
+        $packagesCount = Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->count();
+        $recentPackages = Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->with('batch:id,reference,estimated_arrival_at')->latest()->limit(3)->get();
+        $packageContext = '';
+        if ($recentPackages->isNotEmpty()) {
+            $packageContext = $recentPackages->map(fn ($p) => "{$p->internal_package_id} ({$p->current_status}, {$p->shipping_method}".($p->batch ? ", batch {$p->batch->reference} ETA ".($p->batch->estimated_arrival_at?->toDateString() ?? 'pending') : '').")")->implode('; ');
+            $packageContext = "Customer has {$packagesCount} packages. Recent: {$packageContext}. ";
+        } else {
+            $packageContext = "Customer has {$packagesCount} packages. ";
+        }
+
+        $prompt = <<<PROMPT
+You are Spanhaul importer portal assistant for China-Ghana cargo. Answer in same language asked (English, Chinese, etc.). Concise, friendly, accurate, no hallucination.
+
+Context: {$packageContext}
+Statuses: package_expected (registered, not yet received China), received (verified China warehouse), ready_to_ship/batch assigned, in_transit (China→Ghana), arrived Ghana, ready_for_collection (bring tracking + shipping mark), delivered/collected.
+
+Guide: Tracking number primary ID. Shipping mark e.g. C-0042 or DCL(AMA-ACCRA-021) on carton helps auto-match. Warehouse address in portal "Where to send your goods" — give full block to supplier. Bills in portal Bills & payments, Paystack when company enables. SMS + portal updates both with ?q=TRACKING link. Courier delivered ≠ warehouse verified. Expected packages editable via pencil to fix typo (e.g. 43522492298732 vs 435322492298732 — 1 digit off common). Share tracking link read-only for collector.
+
+Question: {$data['question']}
+
+Answer in 2-4 sentences, helpful, no markdown, no personal data beyond context given:
+PROMPT;
+
+        $lastError = null;
+        foreach ($models as $model) {
+            try {
+                $response = \Illuminate\Support\Facades\Http::timeout(15)->post(
+                    "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
+                    [
+                        'contents' => [['parts' => [['text' => $prompt]]]],
+                        'generationConfig' => ['temperature' => 0.3, 'maxOutputTokens' => 600],
+                    ]
+                );
+
+                if (! $response->successful()) {
+                    $lastError = $response->body();
+                    if (str_contains($lastError, 'NOT_FOUND') || str_contains($lastError, 'UNAVAILABLE') || in_array($response->status(), [404, 503])) {
+                        continue;
+                    }
+                    \Illuminate\Support\Facades\Log::warning('customer.chat gemini error', ['model' => $model, 'status' => $response->status(), 'body' => mb_substr($lastError, 0, 500)]);
+                    return response()->json(['error' => 'AI temporarily unavailable, try heuristic answers'], 500);
+                }
+
+                $answer = trim($response->json('candidates.0.content.parts.0.text') ?? '');
+
+                return response()->json([
+                    'answer' => $answer,
+                    'ai_enabled' => true,
+                    'provider' => 'gemini',
+                    'model' => $model,
+                ]);
+            } catch (\Throwable $e) {
+                $lastError = $e->getMessage();
+                \Illuminate\Support\Facades\Log::warning('customer.chat exception', ['model' => $model, 'error' => $lastError]);
+                continue;
+            }
+        }
+
+        return response()->json(['error' => 'AI temporarily unavailable'], 500);
+    }
+
     public function logout(Request $request): RedirectResponse
     {
         $request->session()->forget(['customer_phone_digits', 'customer_id', 'customer_needs_pin', 'otp_phone', 'otp_issued', 'otp_preview']);

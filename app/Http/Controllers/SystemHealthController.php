@@ -70,8 +70,28 @@ class SystemHealthController extends Controller
                 $logFile = $appRoot . '/storage/logs/laravel.log';
                 if (@is_file($logFile)) {
                     $content = @file_get_contents($logFile);
-                    $tail = $content ? substr($content, -8000) : 'empty';
                     $out[] = "log size " . strlen($content ?? '');
+                    // Find last ERROR entry
+                    if ($content) {
+                        $lines = explode("\n", $content);
+                        $lastErrorIdx = -1;
+                        for ($i = count($lines) - 1; $i >= 0; $i--) {
+                            if (str_contains($lines[$i], '.ERROR') || str_contains($lines[$i], 'production.ERROR') || str_contains($lines[$i], 'local.ERROR')) {
+                                $lastErrorIdx = $i;
+                                break;
+                            }
+                        }
+                        if ($lastErrorIdx >= 0) {
+                            $start = max(0, $lastErrorIdx - 2);
+                            $end = min(count($lines), $lastErrorIdx + 30);
+                            $slice = array_slice($lines, $start, $end - $start);
+                            $tail = implode("\n", $slice);
+                            // Also get last 8000 chars for full stack
+                            $tail .= "\n\n---LAST 8000---\n" . substr($content, -8000);
+                        } else {
+                            $tail = substr($content, -8000);
+                        }
+                    }
                 } else {
                     $out[] = "log not found";
                 }
@@ -84,14 +104,26 @@ class SystemHealthController extends Controller
                     $out[] = "vite error: $viteError";
                 }
 
-                // Try rendering login view without vite to see error
+                // Try to get actual exception by calling the login controller directly
                 $loginError = '';
                 try {
-                    \Inertia\Inertia::render('Auth/Login');
+                    $req = \Illuminate\Http\Request::create('/login', 'GET');
+                    $req->headers->set('Host', 'freight.techengysolutions.com');
+                    $controller = new \App\Http\Controllers\Auth\AuthenticatedSessionController();
+                    // Don't call, just check if class loads
+                    $out[] = "Auth controller exists";
                 } catch (Throwable $le) {
                     $loginError = $le->getMessage();
-                    $out[] = "login render error: " . substr($loginError, 0, 1000);
+                    $out[] = "login check error: " . substr($loginError, 0, 2000);
                 }
+
+                // Check .env and key
+                $out[] = "APP_KEY set? " . (config('app.key') ? 'yes len ' . strlen(config('app.key')) : 'NO');
+                $out[] = "APP_DEBUG: " . (config('app.debug') ? 'true' : 'false');
+                $out[] = "APP_ENV: " . config('app.env');
+                // Check storage permissions
+                $out[] = "storage writable? " . (is_writable($appRoot . '/storage') ? 'yes' : 'no');
+                $out[] = "bootstrap/cache writable? " . (is_writable($appRoot . '/bootstrap/cache') ? 'yes' : 'no');
 
                 $domainsRoot = $home . '/domains';
                 $out[] = "domainsRoot: $domainsRoot exists? " . (@is_dir($domainsRoot) ? 'yes' : 'no');

@@ -24,7 +24,7 @@ const CHINA_BULK_STATUSES = new Set(['received_verified_china', 'loaded_for_ship
 
 const dateOnly = value => (value ? new Date(value).toLocaleDateString() : '—');
 
-export default function Index({ packages, filters, awaitingOwner = 0, customers = [], batches = [] }) {
+export default function Index({ packages, filters, awaitingOwner = 0, tabCounts = {}, customers = [], batches = [] }) {
     const { auth, errors = {} } = usePage().props;
     const role = auth.user?.role;
     const canManage = role === 'company_admin' || role === 'china_warehouse';
@@ -112,13 +112,13 @@ export default function Index({ packages, filters, awaitingOwner = 0, customers 
             <div className="panel list-panel">
                 <div className="list-tabs">
                     <div className="tab-row">
-                        <Link className={!filters.status && !filters.awaiting_owner ? 'active' : ''} href={route('packages.index')}>{tu("All packages")}</Link>
-                        <Link className={filters.status === 'package_expected' ? 'active' : ''} href={route('packages.index', { status: 'package_expected' })}>{t('statuses.package_expected', null, 'Expected')}</Link>
-                        <Link className={filters.status === 'received_verified_china' ? 'active' : ''} href={route('packages.index', { status: 'received_verified_china' })}>{t('statuses.received_verified_china', null, 'Received')}</Link>
-                        <Link className={filters.status === 'in_transit' ? 'active' : ''} href={route('packages.index', { status: 'in_transit' })}>{t('statuses.in_transit', null, 'In transit')}</Link>
-                        <Link className={filters.status === 'arrived_ghana' ? 'active' : ''} href={route('packages.index', { status: 'arrived_ghana' })}>{t('statuses.arrived_ghana', null, 'Arrived Ghana')}</Link>
-                        <Link className={filters.status === 'delivered' ? 'active' : ''} href={route('packages.index', { status: 'delivered' })}>{t('statuses.delivered', null, 'Delivered')}</Link>
-                        <Link className={filters.awaiting_owner ? 'active' : ''} href={route('packages.index', { awaiting_owner: 1 })}>{tu("Awaiting owner")}{awaitingOwner > 0 ? <b>{awaitingOwner}</b> : null}</Link>
+                        <Link className={!filters.status && !filters.awaiting_owner ? 'active' : ''} href={route('packages.index')}>{tu("All packages")}<b>{tabCounts.all ?? 0}</b></Link>
+                        <Link className={filters.status === 'package_expected' ? 'active' : ''} href={route('packages.index', { status: 'package_expected' })}>{t('statuses.package_expected', null, 'Expected')}<b>{tabCounts.package_expected ?? 0}</b></Link>
+                        <Link className={filters.status === 'received_verified_china' ? 'active' : ''} href={route('packages.index', { status: 'received_verified_china' })}>{t('statuses.received_verified_china', null, 'Received')}<b>{tabCounts.received_verified_china ?? 0}</b></Link>
+                        <Link className={filters.status === 'in_transit' ? 'active' : ''} href={route('packages.index', { status: 'in_transit' })}>{t('statuses.in_transit', null, 'In transit')}<b>{tabCounts.in_transit ?? 0}</b></Link>
+                        <Link className={filters.status === 'arrived_ghana' ? 'active' : ''} href={route('packages.index', { status: 'arrived_ghana' })}>{t('statuses.arrived_ghana', null, 'Arrived Ghana')}<b>{tabCounts.arrived_ghana ?? 0}</b></Link>
+                        <Link className={filters.status === 'delivered' ? 'active' : ''} href={route('packages.index', { status: 'delivered' })}>{t('statuses.delivered', null, 'Delivered')}<b>{tabCounts.delivered ?? 0}</b></Link>
+                        <Link className={filters.awaiting_owner ? 'active' : ''} href={route('packages.index', { awaiting_owner: 1 })}>{tu("Awaiting owner")}<b>{awaitingOwner}</b></Link>
                     </div>
                     <div className="list-tools">
                         <form className="table-search" onSubmit={submit} role="search"><Search size={17} /><input aria-label={tu("Search packages")} value={search} onChange={event => setSearch(event.target.value)} placeholder={tu("Search packages")} /></form>

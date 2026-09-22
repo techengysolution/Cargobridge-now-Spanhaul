@@ -32,10 +32,27 @@ class PackageController extends Controller
 
         $awaitingOwner = Package::whereNull('customer_id')->where('current_status', 'received_verified_china')->count();
 
+        // One grouped count feeds every status tab so staff see the totals
+        // up front, the same way the awaiting-owner badge always has.
+        $perStatus = Package::query()
+            ->selectRaw('current_status, count(*) as aggregate')
+            ->groupBy('current_status')
+            ->pluck('aggregate', 'current_status');
+
+        $tabCounts = [
+            'all' => (int) $perStatus->sum(),
+            'package_expected' => (int) $perStatus->get('package_expected', 0),
+            'received_verified_china' => (int) $perStatus->get('received_verified_china', 0),
+            'in_transit' => (int) $perStatus->get('in_transit', 0),
+            'arrived_ghana' => (int) $perStatus->get('arrived_ghana', 0),
+            'delivered' => (int) $perStatus->get('delivered', 0),
+        ];
+
         return Inertia::render('Packages/Index', [
             'packages' => $packages,
             'filters' => $request->only('search', 'status', 'method', 'awaiting_owner', 'from', 'to'),
             'awaitingOwner' => $awaitingOwner,
+            'tabCounts' => $tabCounts,
             'customers' => $this->customerOptions($company),
             'batches' => ShipmentBatch::where('company_id', (int) $request->user()->company_id)->whereNotIn('status', ['closed'])->orderByDesc('id')->get(['id', 'reference']),
         ]);

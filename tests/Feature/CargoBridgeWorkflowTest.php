@@ -36,6 +36,40 @@ class CargoBridgeWorkflowTest extends TestCase
         $this->get(route('receive.index'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('Receive/Index'));
     }
 
+    public function test_package_status_tabs_show_totals(): void
+    {
+        $customer = Customer::firstOrFail();
+
+        foreach (['in_transit', 'in_transit', 'delivered', 'arrived_ghana'] as $index => $status) {
+            Package::create([
+                'company_id' => $customer->company_id,
+                'customer_id' => $customer->id,
+                'secure_token' => (string) Str::uuid(),
+                'internal_package_id' => 'TAB-COUNT-'.$index,
+                'courier_tracking_number' => 'TAB-COUNT-'.$index,
+                'description' => 'Tab count fixture',
+                'expected_quantity' => 1,
+                'current_status' => $status,
+            ]);
+        }
+
+        $this->actingAs($this->admin);
+
+        $count = fn (?string $status) => $status === null
+            ? Package::count()
+            : Package::where('current_status', $status)->count();
+
+        $this->get(route('packages.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tabCounts.all', $count(null))
+                ->where('tabCounts.package_expected', $count('package_expected'))
+                ->where('tabCounts.received_verified_china', $count('received_verified_china'))
+                ->where('tabCounts.in_transit', $count('in_transit'))
+                ->where('tabCounts.arrived_ghana', $count('arrived_ghana'))
+                ->where('tabCounts.delivered', $count('delivered')));
+    }
+
     public function test_expected_package_registration_creates_history_and_idempotent_notifications(): void
     {
         $customer = Customer::firstOrFail();

@@ -494,8 +494,17 @@ class PackingListReceiveTest extends TestCase
         $this->assertNull($two->customer_id, 'an unmatched mark stays unassigned');
         $this->assertSame('C-9999', $two->shipping_mark, 'the mark is kept for later manual matching');
 
-        $this->assertSame(1, Notification::where('customer_id', $known->id)->where('event_type', 'warehouse_receipt')->where('channel', 'whatsapp')->count(),
-            'the matched importer is notified once');
+        // One notification, on the channel the platform really uses for an
+        // importer with no stated preference: the configured default (sms, per
+        // the SMS-first policy of 4 Sep 2026 — this line used to expect
+        // 'whatsapp', which the fallback had already replaced).
+        $receipts = Notification::where('customer_id', $known->id)->where('event_type', 'warehouse_receipt')->get();
+        $this->assertCount(1, $receipts, 'the matched importer is notified once');
+        $this->assertSame(
+            config('services.notifications.default_channels')[0],
+            $receipts->first()->channel,
+            'no channel preference means the configured default channel',
+        );
     }
 
     public function test_registered_importer_wins_over_a_pasted_mark(): void

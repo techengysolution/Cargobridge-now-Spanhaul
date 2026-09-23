@@ -93,7 +93,10 @@ class SmsNotificationTest extends TestCase
 
         app(PackageWorkflowService::class)->transition($package, 'in_transit', 'Accra');
 
-        $notification = Notification::where('package_id', $package->id)->where('event_type', 'status_update')->firstOrFail();
+        // The status→event map (ca5d766) names an in-transit transition
+        // package_in_transit; 'status_update' is only the fallback for bulk
+        // staff updates that carry no mapped event.
+        $notification = Notification::where('package_id', $package->id)->where('event_type', 'package_in_transit')->firstOrFail();
         $this->assertSame('sms', $notification->channel);
         $this->assertSame('sent', $notification->fresh()->delivery_status);
         $this->assertLessThanOrEqual(160, strlen($notification->rendered_message), 'SMS text must fit one segment where possible');

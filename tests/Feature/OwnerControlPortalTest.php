@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\CompanySubscription;
+use App\Models\Notification;
 use App\Models\Package;
 use App\Models\Payment;
 use App\Models\User;
@@ -651,41 +652,92 @@ class OwnerControlPortalTest extends TestCase
     // Platform health is measured, not asserted
     // ---------------------------------------------------------------------
 
+    /**
+     * The dashboard's health panel is a list of labelled checks. Read them by
+     * label: the 20 Sep 2026 additions (SMS gateway, Paystack) sit *before*
+     * WhatsApp / updates / login codes, so every hard-coded index below
+     * silently re-pointed at a different check and these tests then failed for
+     * the wrong reason. Labels cannot drift like that.
+     */
+    private function dashboardHealth(): array
+    {
+        $response = $this->actingAs($this->owner)->get(route('owner.dashboard'));
+        $response->assertOk()->assertInertia(fn (Assert $page) => $page->component('Owner/Dashboard'));
+
+        return $response->viewData('page')['props']['health'];
+    }
+
+    private function healthCheck(array $health, string $label): array
+    {
+        $check = collect($health['checks'])->firstWhere('label', $label);
+        $this->assertNotNull($check, "the owner dashboard has no '{$label}' check; it lists: "
+            .collect($health['checks'])->pluck('label')->implode(', '));
+
+        return $check;
+    }
+
+    /**
+     * The paid/credentialled channels, switched on. Tests then perturb one thing
+     * at a time instead of inheriting whatever the developer machine's .env held.
+     * (Values are placeholders, never real credentials.)
+     */
+    private function configurePaidChannels(): void
+    {
+        $this->fakeWhatsAppCredentials();
+        config(['services.sms.api_key' => 'test-key-not-a-credential']);
+        config(['services.paystack.enabled' => true]);
+        config(['services.paystack.secret_key' => 'sk_test_not_a_credential']);
+        config(['services.paystack.live_approved' => false]);
+    }
+
+    /**
+     * The seeder plants one deliberately failed notification (so the owner
+     * portal's failed-row controls have something real to act on). Any test
+     * that asserts "nothing is wrong" has to start from a clean board.
+     */
+    private function establishHealthyPlatform(): void
+    {
+        $this->configurePaidChannels();
+        Notification::withoutGlobalScopes()->where('delivery_status', 'failed')
+            ->update(['delivery_status' => 'delivered', 'delivered_at' => now()]);
+    }
+
     public function test_dashboard_treats_in_app_updates_as_the_normal_state(): void
     {
         // The owner's decision: the app carries updates for now, WhatsApp is
         // linked later. That state is operational, not a warning.
-        // Order: 0 database, 1 WhatsApp link, 2 updates channel, 3 login
-        // codes, 4 queue, 5 failed jobs.
-        $this->fakeWhatsAppCredentials();
+        $this->establishHealthyPlatform();
         config(['services.notifications.simulate' => true]);
         config(['services.customer_portal.preview_code' => true]);
 
-        $this->actingAs($this->owner)->get(route('owner.dashboard'))->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Owner/Dashboard')
-                ->where('health.state', 'operational')
-                ->where('health.checks.1.detail', 'Credentials saved — complete the WhatsApp launch gates')
-                ->where('health.checks.2.detail', 'In the app for now; WhatsApp can be linked later')
-                ->where('health.checks.3.ok', true));
+        $health = $this->dashboardHealth();
+
+        $this->assertSame('operational', $health['state']);
+        $this->assertSame('All checks passing', $health['summary']);
+        $this->assertSame('Credentials saved — complete the WhatsApp launch gates', $this->healthCheck($health, 'WhatsApp link')['detail']);
+        $this->assertSame('In the app for now; WhatsApp can be linked later', $this->healthCheck($health, 'Updates channel')['detail']);
+        $this->assertTrue($this->healthCheck($health, 'Login codes')['ok']);
+        $this->assertTrue($this->healthCheck($health, 'SMS gateway (Arkesel)')['ok'], 'a configured gateway is the normal state');
+        $this->assertFalse($this->healthCheck($health, 'SMS gateway (Arkesel)')['warning'], 'a configured gateway is not a decision for the owner');
     }
 
     public function test_dashboard_warns_when_codes_stay_on_screen_after_whatsapp_goes_live(): void
     {
-        $this->fakeWhatsAppCredentials();
+        $this->establishHealthyPlatform();
         config(['services.notifications.simulate' => false]);
         config(['services.customer_portal.preview_code' => true]);
 
-        $this->actingAs($this->owner)->get(route('owner.dashboard'))->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Owner/Dashboard')
-                ->where('health.state', 'warning')
-                ->where('health.checks.3.warning', true));
+        $health = $this->dashboardHealth();
+
+        $this->assertSame('warning', $health['state']);
+        $this->assertSame('1 check needs a decision', $health['summary']);
+        $this->assertTrue($this->healthCheck($health, 'Login codes')['warning']);
+        $this->assertSame('Still on screen although WhatsApp is live — switch preview off', $this->healthCheck($health, 'Login codes')['detail']);
     }
 
     public function test_dashboard_reports_a_stale_queue_as_needing_attention(): void
     {
-        $this->fakeWhatsAppCredentials();
+        $this->establishHealthyPlatform();
         config(['services.notifications.simulate' => false]);
         config(['services.customer_portal.preview_code' => false]);
 
@@ -697,24 +749,43 @@ class OwnerControlPortalTest extends TestCase
             'created_at' => now()->subHour()->timestamp,
         ]);
 
-        $this->actingAs($this->owner)->get(route('owner.dashboard'))->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Owner/Dashboard')
-                ->where('health.state', 'attention')
-                ->where('health.checks.4.ok', false)
-                ->where('health.summary', '1 check needs attention'));
+        $health = $this->dashboardHealth();
+
+        $this->assertSame('attention', $health['state']);
+        $this->assertSame('1 check needs attention', $health['summary']);
+        $this->assertFalse($this->healthCheck($health, 'Notification queue')['ok']);
     }
 
     public function test_dashboard_reports_a_healthy_platform_when_nothing_is_wrong(): void
     {
-        $this->fakeWhatsAppCredentials();
+        $this->establishHealthyPlatform();
         config(['services.notifications.simulate' => false]);
         config(['services.customer_portal.preview_code' => false]);
 
-        $this->actingAs($this->owner)->get(route('owner.dashboard'))->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Owner/Dashboard')
-                ->where('health.state', 'operational')
-                ->where('health.summary', 'All checks passing'));
+        $health = $this->dashboardHealth();
+
+        $this->assertSame('operational', $health['state']);
+        $this->assertSame('All checks passing', $health['summary']);
+        $this->assertTrue(
+            collect($health['checks'])->every(fn (array $check) => $check['ok'] && ! $check['warning']),
+            'not green: '.collect($health['checks'])
+                ->reject(fn (array $check) => $check['ok'] && ! $check['warning'])->pluck('label')->implode(', '),
+        );
+    }
+
+    public function test_dashboard_flags_failed_notifications_as_a_decision_for_the_owner(): void
+    {
+        $this->establishHealthyPlatform();
+        config(['services.notifications.simulate' => false]);
+        config(['services.customer_portal.preview_code' => false]);
+
+        Notification::withoutGlobalScopes()->firstOrFail()->update(['delivery_status' => 'failed']);
+
+        $health = $this->dashboardHealth();
+
+        $this->assertSame('warning', $health['state']);
+        $this->assertSame('1 check needs a decision', $health['summary']);
+        $this->assertFalse($this->healthCheck($health, 'Failed notifications')['ok']);
+        $this->assertStringContainsString('1 failed', $this->healthCheck($health, 'Failed notifications')['detail']);
     }
 }

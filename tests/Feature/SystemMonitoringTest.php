@@ -38,6 +38,10 @@ class SystemMonitoringTest extends TestCase
                 'Customer portal' => 'https://track.example/health',
             ],
             'mail.default' => 'array',
+            // Production has the Arkesel key set; without it the monitor's SMS
+            // gateway check fails and this suite would measure the wrong world.
+            // (Placeholder value, never a real credential.)
+            'services.sms.api_key' => 'test-key-not-a-credential',
         ]);
         MonitorSetting::current()->update([
             'alert_email' => 'operator@example.com',
@@ -69,8 +73,19 @@ class SystemMonitoringTest extends TestCase
 
         $this->assertSame('healthy', $run->status, json_encode($run->checks, JSON_PRETTY_PRINT));
         $this->assertSame(0, $run->failure_count);
-        $this->assertCount(8, $run->checks); // +1 sales-enquiry SLA check, 13 Sep 2026
+        // database + 3 portals + queue + notifications + SMS gateway + Paystack
+        // + backup + sales-enquiry SLA (13 Sep 2026). The SMS/Paystack pair
+        // landed 20 Sep 2026, after this test was last touched.
+        $this->assertCount(10, $run->checks);
         $this->assertTrue(collect($run->checks)->every(fn ($check) => $check['ok']));
+        $this->assertEqualsCanonicalizing(
+            ['Database', 'Owner portal HTTPS', 'Staff portal HTTPS', 'Customer portal HTTPS', 'Queue freshness',
+                'Notification delivery (24h)', 'SMS gateway', 'Paystack', 'Database/site backup', 'Sales enquiry first reply'],
+            collect($run->checks)->pluck('label')->all(),
+        );
+        $this->assertStringContainsString('Arkesel key set', (string) collect($run->checks)->firstWhere('label', 'SMS gateway')['detail']);
+        $this->assertStringContainsString('Not configured', (string) collect($run->checks)->firstWhere('label', 'Paystack')['detail'],
+            'Paystack stays deliberately off until the account is verified — that is a notice, not a failure');
     }
 
     public function test_monitor_records_failures_and_alert_delivery_problem(): void
@@ -80,7 +95,11 @@ class SystemMonitoringTest extends TestCase
         $run = app(SystemMonitor::class)->run();
 
         $this->assertSame('attention', $run->status);
-        $this->assertSame(3, $run->failure_count);
+        $this->assertSame(3, $run->failure_count, 'only the three portal checks fail: the SMS gateway is configured in setUp');
+        $this->assertSame(
+            ['Owner portal HTTPS', 'Staff portal HTTPS', 'Customer portal HTTPS'],
+            collect($run->checks)->where('ok', false)->pluck('label')->values()->all(),
+        );
         $this->assertStringContainsString('real mail transport', $run->alert_error);
         $this->assertDatabaseHas('activity_logs', ['action' => 'monitor.attention']);
     }

@@ -1127,6 +1127,8 @@ const STAFF_UI_FILES = [
     'resources/js/Pages/Dashboard.jsx',
     'resources/js/Pages/Batches/Index.jsx',
     'resources/js/Pages/Staff/GhanaDashboard.jsx',
+    // The China receiving desk's camera — used daily by Chinese-speaking staff.
+    'resources/js/Components/TrackingLabelScanner.jsx',
 ];
 const uiSlug = text => (String(text).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 56) || 'x');
 const wanted = new Set();

@@ -1479,5 +1479,21 @@
   "ui.remove_photo": "移除照片",
   "ui.saved_with": "保存于",
   "ui.scanned_tracking_label": "扫描单号（标签）",
-  "ui.this_will_update": "这将更新"
+  "ui.this_will_update": "这将更新",
+  "ui.no_barcode_found": "未找到条码。",
+  "ui.move_closer_good_light_fill_screen_with_barcode": "请靠近一些，保持光线充足，让条码填满画面。",
+  "ui.scan_failed_try_again_with_clearer_photo": "扫描失败。请用更清晰的照片重试。",
+  "ui.could_not_read_tracking_type_manually": "无法识别单号。请手动输入。",
+  "ui.ai_scan_failed": "AI 扫描失败",
+  "ui.scan_label": "扫描标签",
+  "ui.scan_courier_label": "扫描快递标签",
+  "ui.no_image": "尚无图片",
+  "ui.reading": "正在识别…",
+  "ui.scanning": "正在扫描…",
+  "ui.tracking_number": "快递单号",
+  "ui.photo_will_be_saved_with_package_as_reference": "照片将随包裹保存，作为参考凭证。",
+  "ui.scan_another": "再扫一个",
+  "ui.use_this_number": "使用此单号",
+  "ui.try_ai_scan": "试用 AI 扫描",
+  "ui.loading_photo": "正在加载照片…"
 }

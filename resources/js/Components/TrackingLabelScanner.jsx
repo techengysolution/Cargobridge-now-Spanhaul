@@ -225,7 +225,7 @@ export default function TrackingLabelScanner({ onDetected }) {
                             {photo && <img src={photo} alt="Label" style={{width:'100%', borderRadius:8, maxHeight:360, objectFit:'contain', background:'#000'}} />}
                             {!photo && (
                                 <div style={{width:'100%', height:200, background:'#f1f5f9', borderRadius:8, display:'grid', placeItems:'center', color:'#64748b', fontSize:12}}>
-                                    {loading ? tu('Loading…') : tu('No image')}
+                                    {loading ? tu('Loading photo…') : tu('No image')}
                                 </div>
                             )}
 

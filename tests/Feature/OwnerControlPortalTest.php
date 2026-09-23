@@ -659,12 +659,17 @@ class OwnerControlPortalTest extends TestCase
      * silently re-pointed at a different check and these tests then failed for
      * the wrong reason. Labels cannot drift like that.
      */
-    private function dashboardHealth(): array
+    private function dashboardProps(): array
     {
         $response = $this->actingAs($this->owner)->get(route('owner.dashboard'));
         $response->assertOk()->assertInertia(fn (Assert $page) => $page->component('Owner/Dashboard'));
 
-        return $response->viewData('page')['props']['health'];
+        return $response->viewData('page')['props'];
+    }
+
+    private function dashboardHealth(): array
+    {
+        return $this->dashboardProps()['health'];
     }
 
     private function healthCheck(array $health, string $label): array
@@ -773,19 +778,74 @@ class OwnerControlPortalTest extends TestCase
         );
     }
 
-    public function test_dashboard_flags_failed_notifications_as_a_decision_for_the_owner(): void
+    public function test_dashboard_flags_recent_failed_notifications_as_a_decision(): void
     {
         $this->establishHealthyPlatform();
         config(['services.notifications.simulate' => false]);
         config(['services.customer_portal.preview_code' => false]);
 
-        Notification::withoutGlobalScopes()->firstOrFail()->update(['delivery_status' => 'failed']);
+        $id = Notification::withoutGlobalScopes()->value('id');
+        DB::table('notifications')->where('id', $id)
+            ->update(['delivery_status' => 'failed', 'created_at' => now()->subHour()]);
 
-        $health = $this->dashboardHealth();
+        $props = $this->dashboardProps();
+        $health = $props['health'];
 
-        $this->assertSame('warning', $health['state']);
+        $this->assertSame('warning', $health['state'], 'a failure inside the window is a decision for the owner');
         $this->assertSame('1 check needs a decision', $health['summary']);
         $this->assertFalse($this->healthCheck($health, 'Failed notifications')['ok']);
-        $this->assertStringContainsString('1 failed', $this->healthCheck($health, 'Failed notifications')['detail']);
+        $this->assertSame(
+            '1 failed in the last 24 hours — retry in Notifications log',
+            $this->healthCheck($health, 'Failed notifications')['detail'],
+        );
+        $this->assertSame(1, $props['metrics']['failed_notifications'], 'the tile judges the same window as the panel');
+    }
+
+    public function test_dashboard_ignores_failures_older_than_the_notification_window(): void
+    {
+        $this->establishHealthyPlatform();
+        config(['services.notifications.simulate' => false]);
+        config(['services.customer_portal.preview_code' => false]);
+
+        $id = Notification::withoutGlobalScopes()->value('id');
+        DB::table('notifications')->where('id', $id)
+            ->update(['delivery_status' => 'failed', 'created_at' => now()->subHours(30)]);
+
+        $props = $this->dashboardProps();
+        $health = $props['health'];
+
+        // The regression this guards: counting every failure ever made the
+        // panel read "needs a decision" for ever, long after the incident.
+        $this->assertSame('operational', $health['state']);
+        $this->assertTrue($this->healthCheck($health, 'Failed notifications')['ok']);
+        $this->assertSame('None in the last 24 hours', $this->healthCheck($health, 'Failed notifications')['detail']);
+        $this->assertSame(0, $props['metrics']['failed_notifications'], 'the tile must not contradict the panel');
+        $this->assertSame(
+            1,
+            Notification::withoutGlobalScopes()->where('delivery_status', 'failed')->count(),
+            'the stale row is still in the log, ready to retry',
+        );
+    }
+
+    public function test_dashboard_and_monitor_judge_delivery_over_the_same_window(): void
+    {
+        $this->establishHealthyPlatform();
+        config(['services.notifications.simulate' => false]);
+        config(['services.customer_portal.preview_code' => false]);
+
+        $id = Notification::withoutGlobalScopes()->value('id');
+        DB::table('notifications')->where('id', $id)
+            ->update(['delivery_status' => 'failed', 'created_at' => now()->subHours(30)]);
+
+        $panel = $this->dashboardHealth();
+        $run = app(\App\Services\SystemMonitor::class)->run(false);
+
+        $panelCheck = $this->healthCheck($panel, 'Failed notifications');
+        $monitorCheck = collect($run->checks)->firstWhere('label', 'Notification delivery (24h)');
+
+        $this->assertNotNull($monitorCheck);
+        $this->assertTrue($panelCheck['ok'], 'the panel ignores the stale failure');
+        $this->assertTrue($monitorCheck['ok'], 'so must the monitoring run — one window, two readers');
+        $this->assertStringContainsString('none failed', (string) $monitorCheck['detail']);
     }
 }

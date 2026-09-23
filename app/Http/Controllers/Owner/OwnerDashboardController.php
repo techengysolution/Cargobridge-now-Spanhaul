@@ -21,9 +21,23 @@ class OwnerDashboardController extends Controller
     /** A queue job older than this means the scheduler is not draining it. */
     private const QUEUE_STALE_SECONDS = 900;
 
+    /**
+     * Delivery is judged over the same window as SystemMonitor's notification
+     * check (config/monitoring.php), so the tile, the health panel and the
+     * monitoring page can never disagree about the same day's failures.
+     */
+    private function notificationWindowHours(): int
+    {
+        return max(1, (int) config('monitoring.notification_window_hours', 24));
+    }
+
     public function __invoke(): Response
     {
-        $failedNotifications = \App\Models\Notification::where('delivery_status', 'failed')->count();
+        // Failures inside the shared window (older ones stay in the
+        // Notifications log, where they can still be retried).
+        $failedNotifications = \App\Models\Notification::where('delivery_status', 'failed')
+            ->where('created_at', '>=', now()->subHours($this->notificationWindowHours()))
+            ->count();
         $queuedNotifications = \App\Models\Notification::where('delivery_status', 'queued')->count();
         $collectedThisMonth = \App\Models\Payment::where('is_void', false)
             ->whereBetween('paid_on', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
@@ -182,9 +196,12 @@ class OwnerDashboardController extends Controller
             'detail' => $failed === 0 ? 'None' : "{$failed} needing attention — check monitoring page",
         ];
 
+        $windowHours = $this->notificationWindowHours();
         $failedNotifs = 0;
         try {
-            $failedNotifs = \App\Models\Notification::where('delivery_status', 'failed')->count();
+            $failedNotifs = \App\Models\Notification::where('delivery_status', 'failed')
+                ->where('created_at', '>=', now()->subHours($windowHours))
+                ->count();
         } catch (Throwable) {
             $failedNotifs = 0;
         }
@@ -192,7 +209,12 @@ class OwnerDashboardController extends Controller
             'label' => 'Failed notifications',
             'ok' => $failedNotifs === 0,
             'warning' => $failedNotifs > 0,
-            'detail' => $failedNotifs === 0 ? 'None in last period' : "{$failedNotifs} failed — retry in Notifications log",
+            // The window is named in the copy, so the panel's number and the
+            // Notifications log's total can be read as the different questions
+            // they are.
+            'detail' => $failedNotifs === 0
+                ? "None in the last {$windowHours} hours"
+                : "{$failedNotifs} failed in the last {$windowHours} hours — retry in Notifications log",
         ];
 
         $failing = collect($checks)->where('ok', false)->where('warning', false)->count();

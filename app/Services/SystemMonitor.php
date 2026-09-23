@@ -108,8 +108,10 @@ class SystemMonitor
 
     private function notificationCheck(): array
     {
+        $hours = max(1, (int) config('monitoring.notification_window_hours', 24));
+
         try {
-            $query = DB::table('notifications')->where('created_at', '>=', now()->subDay());
+            $query = DB::table('notifications')->where('created_at', '>=', now()->subHours($hours));
             $total = (clone $query)->count();
             $failed = (clone $query)->where('delivery_status', 'failed')->count();
             $queued = (clone $query)->where('delivery_status', 'queued')->count();
@@ -121,12 +123,12 @@ class SystemMonitor
                 : "{$failed} of {$total} failed ({$rate}%) — {$queued} still queued";
 
             return $this->check(
-                'Notification delivery (24h)',
+                'Notification delivery ('.$hours.'h)',
                 $ok,
                 $detail,
             );
         } catch (Throwable) {
-            return $this->check('Notification delivery (24h)', false, 'Notification records could not be checked');
+            return $this->check('Notification delivery ('.$hours.'h)', false, 'Notification records could not be checked');
         }
     }
 

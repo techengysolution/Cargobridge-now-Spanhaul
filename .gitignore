@@ -36,3 +36,8 @@ Thumbs.db
 .env.bak*
 .env.pre-*
 .env.*.bak
+
+# The resident developer's key directory (private halves of the GitHub push key
+# and the server login key) lives in the workspace so a new session can work
+# without the owner. It must never reach GitHub.
+/keys/

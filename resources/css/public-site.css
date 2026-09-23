@@ -201,6 +201,11 @@
   gap: 11px;
   text-decoration: none;
   min-width: 0;
+  /* The brand lockup must never be the element that gives way: when it was
+     allowed to shrink, the CHINA · GHANA tagline spilled out of the logo box
+     and the first nav link started on top of it (seen on the marketing pages
+     at 1280–1920px). The header now takes its space from .cb-nav instead. */
+  flex: 0 0 auto;
 }
 
 .spanhaul-horizontal-lockup {
@@ -394,7 +399,10 @@
   .cb-header-cta { margin-left: 0; }
 }
 
-@media (max-width: 680px) {
+/* The tagline is the first thing to go when the header runs out of room:
+   marketing pages carry an extra "Book workflow review" button, and below
+   ~1300px the brand lockup, nav and CTA no longer fit on one line. */
+@media (max-width: 1300px) {
   .cb-logo-tagline { display: none; }
 }
 
@@ -1902,7 +1910,7 @@
 .customer-focus-bar form{display:inline;}
 .customer-focus-bar button{border:1px solid #d7dfe9;background:#fff;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;color:#40506a;cursor:pointer;}
 .customer-focus-bar button.active{background:#0b1728;color:#f2b33d;border-color:#0b1728;}
-.cb-logo-tagline{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#8593a7;}
+.cb-logo-tagline{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#8593a7;flex:0 0 auto;}
 .cb-logo-on-light .cb-logo-tagline{color:#5b6b80;}
 
 /* ── 19. Marketing and sales pages ───────────────────────────────── */

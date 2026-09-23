@@ -16,6 +16,7 @@ use App\Services\PackageWorkflowService;
 use App\Services\PaystackService;
 use App\Services\SmsGatewayService;
 use App\Services\WhatsAppCloudService;
+use App\Support\GhanaPhone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -87,7 +88,16 @@ class CustomerPortalController extends Controller
             'pin_confirmation' => ['nullable', 'same:pin'],
         ]);
 
-        $digits = $this->digits($data['phone']);
+        // A number that cannot receive an SMS must never be stored silently:
+        // the importer would wait for a code that can never arrive.
+        $canonicalPhone = GhanaPhone::canonical($data['phone']);
+        if ($canonicalPhone === null) {
+            return back()->withErrors([
+                'phone' => 'Enter a valid Ghana mobile number, for example 024 000 0000 or +233 24 000 0000.',
+            ])->withInput();
+        }
+
+        $digits = $canonicalPhone;
         $existingElsewhere = $this->customersForPhone($digits)->get();
         $alreadyHere = $existingElsewhere->firstWhere('company_id', $company->id);
         $pinOwner = $existingElsewhere->first(fn ($customer) => filled($customer->pin_hash));
@@ -154,8 +164,8 @@ class CustomerPortalController extends Controller
                 'customer_code' => 'C-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT),
                 'name' => $data['name'],
                 'location' => $data['location'],
-                'phone' => $request->input('phone'),
-                'whatsapp_number' => $request->input('phone'),
+                'phone' => $canonicalPhone,
+                'whatsapp_number' => $canonicalPhone,
                 'communication_consent' => true,
                 'consent_recorded_at' => now(),
                 'is_active' => true,
@@ -180,8 +190,11 @@ class CustomerPortalController extends Controller
     public function requestCode(Request $request): RedirectResponse
     {
         $data = $request->validate(['phone' => ['required', 'string', 'max:60']]);
-        $digits = (string) ($this->resolveIdentifier($data['phone']) ?? '');
-        $customer = $digits !== '' ? $this->customersForPhone($digits)->first() : null;
+        $typed = (string) ($this->resolveIdentifier($data['phone']) ?? '');
+        // Store the code and the session under the canonical form so a number
+        // typed as 024… in one step and +233… in the next stays the same person.
+        $digits = GhanaPhone::canonical($typed) ?? $typed;
+        $customer = $typed !== '' ? $this->customersForPhone($typed)->first() : null;
 
         $whatsappLive = $this->whatsappIsLive();
         $smsLive = $this->smsIsLive();
@@ -556,7 +569,13 @@ class CustomerPortalController extends Controller
 
         $remembered = $this->rememberPhone((string) $request->cookie('importer_remember'));
 
-        return $remembered !== '' && $remembered === $digits;
+        if ($remembered === '') {
+            return false;
+        }
+
+        // Compare canonically: a cookie written before the phone formats were
+        // unified must not cost the importer an extra code on every sign-in.
+        return (GhanaPhone::canonical($remembered) ?? $remembered) === (GhanaPhone::canonical($digits) ?? $digits);
     }
 
     /**
@@ -905,12 +924,25 @@ PROMPT;
 
     private function customersForPhone(string $digits)
     {
+        $variants = GhanaPhone::variants($digits);
+        if ($variants === []) {
+            $variants = [$this->digits($digits)];
+        }
+
         return Customer::withoutGlobalScopes()->with('company')
             ->where('is_active', true)
             ->whereHas('company', fn ($q) => $q->where('status', 'active'))
-            ->where(function ($query) use ($digits) {
-                $query->whereRaw("REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', '') = ?", [$digits])
-                    ->orWhereRaw("REPLACE(REPLACE(REPLACE(whatsapp_number, ' ', ''), '-', ''), '+', '') = ?", [$digits]);
+            ->where(function ($query) use ($variants) {
+                foreach (['phone', 'whatsapp_number'] as $column) {
+                    $query->orWhere(function ($inner) use ($column, $variants) {
+                        foreach ($variants as $variant) {
+                            $inner->orWhereRaw(
+                                "REPLACE(REPLACE(REPLACE({$column}, ' ', ''), '-', ''), '+', '') = ?",
+                                [$variant]
+                            );
+                        }
+                    });
+                }
             });
     }
 

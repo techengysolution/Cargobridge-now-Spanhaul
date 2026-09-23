@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Customer;
 use App\Models\CustomerInvite;
 use App\Models\Package;
+use App\Support\GhanaPhone;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -50,7 +51,7 @@ class CustomerAccessModelsTest extends TestCase
 
         return Customer::withoutGlobalScopes()
             ->where('company_id', $company->id)
-            ->where('phone', $phone)->firstOrFail();
+            ->where('phone', GhanaPhone::canonical($phone))->firstOrFail();
     }
 
     public function test_the_special_id_a_company_gave_works_for_sign_in(): void
@@ -85,12 +86,12 @@ class CustomerAccessModelsTest extends TestCase
             $second->id,
             Customer::withoutGlobalScopes()
                 ->where('company_id', $second->id)
-                ->where('phone', '+233 24 000 8002')
+                ->where('phone', GhanaPhone::canonical('+233 24 000 8002'))
                 ->firstOrFail()->company_id
         );
         $this->assertSame('Accra', Customer::withoutGlobalScopes()
             ->where('company_id', $second->id)
-            ->where('phone', '+233 24 000 8002')
+            ->where('phone', GhanaPhone::canonical('+233 24 000 8002'))
             ->firstOrFail()->location);
 
         // And she is signed in, straight into the portal.

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Notification;
 use Illuminate\Support\Facades\Http;
+use App\Support\GhanaPhone;
 use RuntimeException;
 
 /**
@@ -31,13 +32,21 @@ class SmsGatewayService
             throw new RuntimeException('SMS provider is not configured (set ARKESEL_API_KEY in .env).');
         }
 
-        $to = preg_replace('/\D+/', '', $recipient);
-        if (str_starts_with($to, '00')) {
-            $to = substr($to, 2);
+        // One canonical Ghana form, however the number was entered or stored.
+        $to = GhanaPhone::canonical($recipient);
+
+        if ($to === null) {
+            // Not a Ghana mobile: keep the previous generic behaviour so other
+            // destinations still work.
+            $to = preg_replace('/\D+/', '', $recipient);
+            if (str_starts_with($to, '00')) {
+                $to = substr($to, 2);
+            }
+            if (str_starts_with($to, '0')) {
+                $to = '233'.substr($to, 1);
+            }
         }
-        if (str_starts_with($to, '0')) {
-            $to = '233'.substr($to, 1); // Ghana local format to international
-        }
+
         if (! $to || strlen($to) < 9) {
             throw new RuntimeException('The SMS recipient number is invalid.');
         }

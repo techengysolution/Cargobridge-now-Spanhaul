@@ -355,7 +355,7 @@ class CompanySelfServiceTest extends TestCase
             'pin' => '4821', 'pin_confirmation' => '4821',
         ])->assertRedirect();
 
-        $customer = Customer::where('phone', '+233 24 777 0001')->firstOrFail();
+        $customer = Customer::where('phone', \App\Support\GhanaPhone::canonical('+233 24 777 0001'))->firstOrFail();
         $this->assertSame($company->id, $customer->company_id, 'the importer is linked to the inviting company');
         $this->assertSame('Accra', $customer->location);
         $this->assertMatchesRegularExpression('/^TCL\(HAZEL-ACCRA-\d{3,}\)$/', $customer->shipping_mark);

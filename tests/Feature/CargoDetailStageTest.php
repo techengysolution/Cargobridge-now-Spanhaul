@@ -1,0 +1,200 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\Company;
+use App\Models\Package;
+use App\Models\User;
+use App\Models\Warehouse;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+/**
+ * Where a company records cargo details.
+ *
+ * Some offices weigh and measure each carton in China as it arrives; others do it
+ * when the cargo reaches Ghana, and the China desk only logs what came in. The
+ * company chooses, and both halves have to work: the receiving desk must not
+ * demand numbers that office does not take, and the Ghana desk must be able to
+ * record them later so the bill still has a volume to charge on.
+ */
+class CargoDetailStageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+    }
+
+    private function company(): Company
+    {
+        return Company::firstOrFail();
+    }
+
+    private function staff(Company $company, string $role): User
+    {
+        return User::create([
+            'company_id' => $company->id,
+            'name' => ucfirst($role).' Tester',
+            'email' => $role.'.'.Str::random(6).'@carrier.test',
+            'password' => bcrypt('password'),
+            'role' => $role,
+            'email_verified_at' => now(),
+        ]);
+    }
+
+    private function package(Company $company, array $overrides = []): Package
+    {
+        return Package::create(array_merge([
+            'company_id' => $company->id,
+            'secure_token' => Str::uuid()->toString(),
+            'internal_package_id' => 'CGH-DET-'.Str::random(5),
+            'courier_tracking_number' => (string) random_int(43000000000000, 43999999999999),
+            'shipping_mark' => 'GT(DET-01)',
+            'expected_quantity' => 3,
+            'current_status' => 'package_expected',
+        ], $overrides));
+    }
+
+    // ------------------------------------------------------- the receiving desk
+
+    public function test_a_company_that_measures_in_ghana_receives_a_carton_without_weights(): void
+    {
+        $company = $this->company();
+        $company->update(['cargo_detail_stage' => 'ghana']);
+        $warehouse = Warehouse::query()->where('company_id', $company->id)->firstOrFail();
+        $package = $this->package($company);
+
+        $this->actingAs($this->staff($company, 'china_warehouse'))
+            ->post(route('receive.store', $package), ['warehouse_id' => $warehouse->id])
+            ->assertSessionHasNoErrors();
+
+        $package->refresh();
+        $this->assertSame('received_verified_china', $package->current_status, 'the carton is received and the importer notified');
+        $this->assertNull($package->actual_weight, 'no weight was invented at the desk');
+        $this->assertNull($package->length_cm);
+        $this->assertNull($package->warehouse_location);
+        $this->assertSame('unverified', $package->condition, 'nobody has opened the carton yet');
+    }
+
+    public function test_a_company_that_measures_in_china_is_still_asked_for_the_numbers(): void
+    {
+        $company = $this->company();
+        $warehouse = Warehouse::query()->where('company_id', $company->id)->firstOrFail();
+        $package = $this->package($company);
+
+        $this->actingAs($this->staff($company, 'china_warehouse'))
+            ->post(route('receive.store', $package), ['warehouse_id' => $warehouse->id])
+            ->assertSessionHasErrors(['actual_weight', 'received_quantity', 'condition', 'warehouse_location']);
+
+        $this->assertSame('package_expected', $package->fresh()->current_status, 'and nothing was received');
+    }
+
+    // ----------------------------------------------------------- the Ghana desk
+
+    public function test_the_worklist_shows_only_arrived_cartons_missing_details(): void
+    {
+        $company = $this->company();
+        $company->update(['cargo_detail_stage' => 'ghana']);
+
+        $waiting = $this->package($company, ['current_status' => 'arrived_ghana', 'received_at' => now()->subDays(3)]);
+        $this->package($company, [
+            'current_status' => 'arrived_ghana', 'received_at' => now()->subDays(2),
+            'actual_weight' => 12.5, 'length_cm' => 60, 'width_cm' => 40, 'height_cm' => 40,
+        ]);
+        // Still in China: not this desk's work yet.
+        $this->package($company, ['current_status' => 'received_verified_china']);
+
+        $response = $this->actingAs($this->staff($company, 'ghana_operations'))
+            ->get(route('packages.details'))
+            ->assertOk();
+
+        $props = $response->viewData('page')['props'];
+        $this->assertSame(1, $props['waiting']);
+        $this->assertCount(1, $props['rows']);
+        $this->assertSame($waiting->internal_package_id, $props['rows'][0]['internal_package_id']);
+        $this->assertSame(3, $props['rows'][0]['arrived_days_ago']);
+    }
+
+    public function test_recording_details_fills_in_the_volume_without_moving_the_cargo(): void
+    {
+        $company = $this->company();
+        $company->update(['cargo_detail_stage' => 'ghana']);
+        $package = $this->package($company, ['current_status' => 'arrived_ghana', 'received_at' => now()]);
+
+        $this->assertSame(0.0, (float) $package->cbm, 'nothing to bill on until the carton is measured');
+
+        $this->actingAs($this->staff($company, 'ghana_operations'))
+            ->post(route('packages.details.store', $package), [
+                'received_quantity' => 2,
+                'actual_weight' => 18.5,
+                'length_cm' => 60, 'width_cm' => 40, 'height_cm' => 50,
+                'warehouse_location' => 'A-12',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $package->refresh();
+        $this->assertSame('arrived_ghana', $package->current_status, 'measuring a carton does not move it');
+        $this->assertSame('18.50', (string) $package->actual_weight);
+        $this->assertSame('A-12', $package->warehouse_location);
+        // 0.6 × 0.4 × 0.5 = 0.12 CBM per carton, two cartons.
+        $this->assertSame(0.24, round($package->cbm, 3));
+    }
+
+    public function test_a_china_warehouse_role_cannot_work_the_ghana_desk(): void
+    {
+        $company = $this->company();
+        $this->actingAs($this->staff($company, 'china_warehouse'))
+            ->get(route('packages.details'))
+            ->assertForbidden();
+    }
+
+    public function test_another_companys_carton_cannot_be_edited_through_the_worklist(): void
+    {
+        $company = $this->company();
+        $other = Company::create([
+            'name' => 'Other Carrier', 'slug' => 'other-'.Str::random(5),
+            'contact_name' => 'O', 'contact_email' => 'o@carrier.test', 'contact_phone' => '+233 20 000 3333',
+            'status' => 'active', 'plan' => 'pilot', 'staff_limit' => 5, 'activated_at' => now(),
+        ]);
+        $theirPackage = $this->package($other, ['current_status' => 'arrived_ghana', 'received_at' => now()]);
+
+        // Another company's carton is not merely refused, it is not found: the
+        // model's company scope hides it, so nothing leaks about who owns it.
+        $this->actingAs($this->staff($company, 'ghana_operations'))
+            ->post(route('packages.details.store', $theirPackage), ['actual_weight' => 5])
+            ->assertNotFound();
+
+        $this->assertNull($theirPackage->fresh()->actual_weight);
+    }
+
+    // --------------------------------------------------------------- the choice
+
+    public function test_the_company_saves_where_it_records_details(): void
+    {
+        $company = $this->company();
+        $admin = $this->staff($company, 'company_admin');
+
+        $this->actingAs($admin)
+            ->put(route('company.settings.update'), ['cargo_detail_stage' => 'ghana'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('ghana', $company->fresh()->cargo_detail_stage);
+
+        $this->actingAs($admin)
+            ->put(route('company.settings.update'), ['cargo_detail_stage' => 'nowhere'])
+            ->assertSessionHasErrors('cargo_detail_stage');
+        $this->assertSame('ghana', $company->fresh()->cargo_detail_stage, 'the old answer stands');
+
+        $this->actingAs($admin)
+            ->put(route('company.settings.update'), ['cargo_detail_stage' => 'both'])
+            ->assertSessionHasNoErrors();
+        $this->assertTrue($company->fresh()->recordsDetailsInChina());
+        $this->assertTrue($company->fresh()->recordsDetailsInGhana());
+    }
+}

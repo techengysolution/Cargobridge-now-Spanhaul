@@ -180,19 +180,31 @@ class WarehouseReceiveController extends Controller
 
     public function receive(Request $request, Package $package, PackageWorkflowService $workflow): RedirectResponse
     {
+        // Companies that weigh and measure on arrival in Ghana do not have the
+        // numbers yet at this desk, so asking for them here would block a
+        // perfectly good receipt. Their office fills them in at /cargo-details.
+        $detailsHere = $request->user()->company->recordsDetailsInChina();
+        $required = $detailsHere ? 'required' : 'nullable';
+
         $data = $request->validate([
             'warehouse_id' => ['required', Rule::exists('warehouses', 'id')->where('company_id', $request->user()->company_id)],
-            'actual_weight' => ['required', 'numeric', 'gt:0'],
-            'received_quantity' => ['required', 'integer', 'min:1'],
+            'actual_weight' => [$required, 'numeric', 'gt:0'],
+            'received_quantity' => [$required, 'integer', 'min:1'],
             'length_cm' => ['nullable', 'numeric', 'min:0'],
             'width_cm' => ['nullable', 'numeric', 'min:0'],
             'height_cm' => ['nullable', 'numeric', 'min:0'],
-            'condition' => ['required', Rule::in(['good', 'damaged', 'incomplete', 'prohibited_hold'])],
-            'warehouse_location' => ['required', 'string', 'max:100'],
+            'condition' => [$required, Rule::in(['good', 'damaged', 'incomplete', 'prohibited_hold'])],
+            'warehouse_location' => [$required, 'string', 'max:100'],
             'internal_notes' => ['nullable', 'string', 'max:3000'],
             'label_photo' => ['nullable', 'string', 'max:10000000'],
             'label_scan_method' => ['nullable', 'string', 'max:100'],
         ]);
+
+        // A carton received without an inspection still has a condition: nobody
+        // has looked inside it yet. The bulk desk already records it this way.
+        if (! $detailsHere) {
+            $data['condition'] ??= 'unverified';
+        }
 
         $labelPhoto = $data['label_photo'] ?? null;
         $labelMethod = $data['label_scan_method'] ?? null;

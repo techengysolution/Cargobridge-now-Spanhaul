@@ -1528,5 +1528,17 @@
   "ui.scan_another": "再扫一个",
   "ui.use_this_number": "使用此单号",
   "ui.try_ai_scan": "试用 AI 扫描",
-  "ui.loading_photo": "正在加载照片…"
+  "ui.loading_photo": "正在加载照片…",
+"staff.nav.cargo_details": "待录明细",
+"ui.where_you_record_cargo_details": "货物明细录入地点",
+"ui.where_cartons_are_weighed_and_measured": "在何处称重与测量纸箱",
+"ui.in_china_at_the_receiving_desk": "在中国，收货台",
+"ui.in_ghana_when_the_cargo_arrives": "在加纳，货物到达时",
+"ui.both_china_starts_it_ghana_completes_it": "两地：中国先录，加纳补全",
+"ui.the_receiving_desk_asks_for_weight_and_measurements": "收货台会要求填写重量与尺寸，与现在相同。",
+"ui.your_china_warehouse_logs_each_carton_and_stops_there": "中国仓库只登记纸箱，不再测量；加纳团队在货到时称重测量，之后再开具账单。",
+"ui.china_records_what_it_can_and_ghana_fills_in_the_rest": "中国先录入可获取的信息，加纳补齐其余部分。",
+"ui.cargo_details_to_record": "待录入货物明细",
+"ui.ghana_arrival": "加纳到货",
+"ui.weight_and_measurements_are_what_a_bill_is_worked_ou": "重量与尺寸是计费依据。请选择团队录入这些信息的地点，各页面会相应调整。"
 }

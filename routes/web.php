@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\CargoDetailController;
 use App\Http\Controllers\CompanyPaystackController;
 use App\Http\Controllers\CompanyReportController;
 use App\Http\Controllers\CompanySettingsController;
@@ -323,6 +324,11 @@ Route::domain($staffDomain)->group(function () {
                 ->put('/consolidations/{consolidation}', [ConsolidationController::class, 'update'])
                 ->name('consolidations.update');
             Route::middleware('staff.role:company_admin,ghana_operations')->group(function () {
+                // Cargo details recorded on arrival in Ghana, for the companies
+                // that weigh and measure there instead of in China.
+                Route::get('/cargo-details', [CargoDetailController::class, 'index'])->name('packages.details');
+                Route::post('/cargo-details/{package}', [CargoDetailController::class, 'store'])->name('packages.details.store');
+
                 Route::get('/consolidations/{consolidation}/bill', [DocumentController::class, 'bill'])->name('documents.bill');
                 Route::get('/payments/{payment}/receipt', [DocumentController::class, 'receipt'])->name('documents.receipt');
                 Route::post('/consolidations/{consolidation}/send-bill', [ImporterBillingController::class, 'send'])->name('consolidations.bill.send');

@@ -1,0 +1,121 @@
+import { tu } from '@/Hooks/useI18n';
+import OperationsLayout from '@/Layouts/OperationsLayout';
+import { PageHeading } from '@/Components/ProductUI';
+import { Head, useForm } from '@inertiajs/react';
+import { Ruler } from 'lucide-react';
+
+/**
+ * Cargo details recorded on arrival in Ghana.
+ *
+ * Some offices weigh and measure each carton in China; others only do it when
+ * the cargo lands here. This is the desk for the second way: every arrived
+ * carton still missing a weight or a measurement, in one list, with the numbers
+ * to type straight into the row. Recording them does not move cargo — it only
+ * tells the system what the carton is, so the importer's bill and record end up
+ * complete.
+ *
+ * The volume column updates as the numbers are typed, because that figure is
+ * what the importer is billed on and seeing it change is how the person with the
+ * tape measure knows the measurement landed.
+ */
+function DetailRow({ row }) {
+    const form = useForm({
+        received_quantity: row.cartons ?? row.expected_cartons ?? '',
+        actual_weight: row.actual_weight ?? '',
+        length_cm: row.length_cm ?? '',
+        width_cm: row.width_cm ?? '',
+        height_cm: row.height_cm ?? '',
+        warehouse_location: row.warehouse_location ?? '',
+    });
+
+    const { data, setData, errors } = form;
+    const cartons = Number(data.received_quantity || 0);
+    const volume = ['length_cm', 'width_cm', 'height_cm'].every(key => Number(data[key]) > 0)
+        ? (Number(data.length_cm) * Number(data.width_cm) * Number(data.height_cm) / 1_000_000) * (cartons || 1)
+        : null;
+
+    const save = () => form.post(route('packages.details.store', row.id), { preserveScroll: true, preserveState: true });
+    const field = (key, label, extra = {}) => (
+        <input
+            className="input"
+            type="number"
+            step="0.01"
+            min="0"
+            aria-label={label}
+            value={data[key]}
+            onChange={event => setData(key, event.target.value)}
+            {...extra}
+        />
+    );
+
+    return <tr>
+        <td>
+            <strong>{row.internal_package_id}</strong>
+            <small className="cell-note">{row.courier_tracking_number}{row.shipping_mark ? ` · ${row.shipping_mark}` : ''}</small>
+        </td>
+        <td>
+            {row.importer || <span className="muted">—</span>}
+            {row.customer_code ? <small className="cell-note">{row.customer_code}</small> : null}
+        </td>
+        <td className="num">{row.arrived_days_ago === null ? '—' : `${row.arrived_days_ago} ${tu("days")}`}</td>
+        <td className="num" style={{ width: '5.5rem' }}>{field('received_quantity', tu("Cartons"))}</td>
+        <td className="num" style={{ width: '6.5rem' }}>{field('actual_weight', tu("Actual weight (kg)"))}</td>
+        <td className="num" style={{ width: '15rem' }}>
+            <div className="detail-measures">
+                {field('length_cm', tu("Length (cm)"), { placeholder: 'L' })}
+                {field('width_cm', tu("Width (cm)"), { placeholder: 'W' })}
+                {field('height_cm', tu("Height (cm)"), { placeholder: 'H' })}
+            </div>
+            {errors.length_cm || errors.width_cm || errors.height_cm ? <small className="field-error">{errors.length_cm || errors.width_cm || errors.height_cm}</small> : null}
+        </td>
+        <td className="num">{volume === null ? <span className="muted">—</span> : `${volume.toFixed(3)} CBM`}</td>
+        <td style={{ width: '8rem' }}>{field('warehouse_location', tu("Location"))}</td>
+        <td className="num" style={{ width: '6.5rem' }}>
+            <button type="button" className="btn btn-secondary" disabled={form.processing} onClick={save}>
+                {form.processing ? '…' : tu("Save details")}
+            </button>
+        </td>
+    </tr>;
+}
+
+export default function Details({ company, rows = [], waiting = 0 }) {
+    return <OperationsLayout>
+        <Head title={tu("Cargo details to record")} />
+        <PageHeading eyebrow={tu("Ghana arrival")} title={tu("Cargo details to record")}
+            description={`${company.name} — {"Weigh and measure cartons that arrived without details, so bills and importer records are complete."}`} />
+
+        <section className="panel">
+            <div className="panel-head border-head">
+                <div>
+                    <h2><Ruler size={17} /> {waiting === 1 ? '1 carton is waiting for details' : `${waiting} cartons are waiting for details`}</h2>
+                    <p>{"Recording a weight or a measurement does not change a package's status. It only completes what the importer will be billed on."}</p>
+                </div>
+            </div>
+
+            {rows.length === 0
+                ? <p className="empty-note">{"Every arrived carton has its details recorded. Nothing is waiting."}</p>
+                : <div className="table-wrap">
+                    <table className="data-table">
+                        <thead>
+                            <tr>
+                                <th>{tu("Package")}</th>
+                                <th>{tu("Importer")}</th>
+                                <th className="num">{tu("Arrived")}</th>
+                                <th className="num">{tu("Cartons")}</th>
+                                <th className="num">{tu("Actual weight (kg)")}</th>
+                                <th className="num">{tu("Length (cm)")} × {tu("Width (cm)")} × {tu("Height (cm)")}</th>
+                                <th className="num">CBM</th>
+                                <th>{tu("Location")}</th>
+                                <th />
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rows.map(row => <DetailRow key={row.id} row={row} />)}
+                        </tbody>
+                    </table>
+                </div>}
+
+            {waiting > rows.length ? <p className="empty-note">{`${waiting - rows.length} more are waiting — save these and the next page loads.`}</p> : null}
+        </section>
+    </OperationsLayout>;
+}

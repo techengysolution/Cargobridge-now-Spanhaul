@@ -591,5 +591,6 @@
   "notifications.package.package_ready": "READY FOR COLLECTION: Hello :name, your package :tracking is ready for collection in Ghana. Please contact your shipping company to arrange pickup. Bring your tracking number and shipping mark. Track: :link",
   "notifications.package.sms_package_ready": "READY FOR COLLECTION: :tracking ready in Ghana. Contact your shipper to pick up. :link",
   "notifications.package.package_delivered": "Hello :name, your package :tracking has been delivered/collected. Thank you for using our service! Track: :link",
-  "notifications.package.sms_package_delivered": "Delivered: :tracking collected. Thank you! :link"
+  "notifications.package.sms_package_delivered": "Delivered: :tracking collected. Thank you! :link",
+"staff.nav.cargo_details": "Cargo details"
 }

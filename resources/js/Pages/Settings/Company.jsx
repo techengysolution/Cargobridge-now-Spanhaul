@@ -144,6 +144,12 @@ export default function Company({ company, warehouses = [], invites = [], invite
 
     const saveAddress = event => { event.preventDefault(); addressForm.put(route('company.settings.update'), { preserveScroll: true }); };
     const saveContact = event => { event.preventDefault(); contactForm.put(route('company.settings.update'), { preserveScroll: true }); };
+    // Where this company's team records cargo details. It is one switch, because
+    // it is one way of working: some offices measure in China as cartons arrive,
+    // others only when the cargo reaches Ghana.
+    const workflowForm = useForm({ cargo_detail_stage: company.cargo_detail_stage || 'china' });
+    const saveWorkflow = event => { event.preventDefault(); workflowForm.put(route('company.settings.update'), { preserveScroll: true }); };
+
     const saveBranding = event => { event.preventDefault(); brandingForm.put(route('company.settings.update'), { preserveScroll: true }); };
     const addWarehouse = event => {
         event.preventDefault();
@@ -255,6 +261,34 @@ export default function Company({ company, warehouses = [], invites = [], invite
                     </div>
                 </form>
             </div>
+
+            <form className="panel settings-card" onSubmit={saveWorkflow}>
+                <div className="panel-head border-head">
+                    <div>
+                        <h2>{tu("Where you record cargo details")}</h2>
+                        <p>{tu("Weight and measurements are what a bill is worked out from. Say where your team records them and the screens follow.")}</p>
+                    </div>
+                </div>
+                <div className="form-grid">
+                    <FormField label={tu("Where cartons are weighed and measured")} className="span-2" error={workflowForm.errors.cargo_detail_stage}>
+                        <select value={workflowForm.data.cargo_detail_stage} onChange={e => workflowForm.setData('cargo_detail_stage', e.target.value)}>
+                            <option value="china">{tu("In China, at the receiving desk")}</option>
+                            <option value="ghana">{tu("In Ghana, when the cargo arrives")}</option>
+                            <option value="both">{tu("Both — China starts it, Ghana completes it")}</option>
+                        </select>
+                    </FormField>
+                </div>
+                <p className="form-note">
+                    {workflowForm.data.cargo_detail_stage === 'china'
+                        ? tu("The receiving desk asks for weight and measurements, as it does today.")
+                        : workflowForm.data.cargo_detail_stage === 'ghana'
+                            ? tu("Your China warehouse logs each carton and stops there. Your Ghana team weighs and measures it on arrival, and bills are prepared after that.")
+                            : tu("China records what it can, and Ghana fills in whatever is still missing.")}
+                </p>
+                <div className="form-actions">
+                    <button type="submit" className="btn btn-primary" disabled={workflowForm.processing}>{tu("Save details")}</button>
+                </div>
+            </form>
 
             <form className="panel settings-card" onSubmit={saveBranding}>
                 <div className="panel-head border-head">

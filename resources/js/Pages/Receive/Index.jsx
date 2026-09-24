@@ -34,6 +34,11 @@ function parseTrackingNumbers(text = '') {
 
 export default function Index({ tracking, matchedPackage, searched, suggestions = [], warehouses, awaitingOwner = [] }) {
     const { bulk_result: bulkResult } = usePage().props;
+
+    // Companies that weigh and measure on arrival in Ghana do not have the
+    // numbers at this desk, so the desk does not ask for them: the carton is
+    // logged here and measured later at Cargo details.
+    const detailsInGhana = usePage().props.auth?.company?.cargo_detail_stage === 'ghana';
     const [query, setQuery] = useState(tracking || '');
     const [activeTab, setActiveTab] = useState(searched ? 'single' : 'bulk');
     const [aiPreview, setAiPreview] = useState(null);
@@ -446,32 +451,35 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                             )}
                             <div className="panel verification-card">
                                 <div className="section-title"><div><span>2</span><h2>{tu("Record physical details")}</h2></div></div>
-                                <div className="form-grid measurement-grid">
+                                                                {detailsInGhana && (
+                                    <p className="form-note">{"Your company records weight and measurements when the cargo reaches Ghana. Receive the carton here with its tracking number; the details are recorded later on the Cargo details page."}</p>
+                                )}
+<div className="form-grid measurement-grid">
                                     <FormField label={tu("China warehouse")} required error={matchedForm.errors.warehouse_id}>
                                         <select value={matchedForm.data.warehouse_id} onChange={e => matchedForm.setData('warehouse_id', e.target.value)}>
                                             {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
                                         </select>
                                     </FormField>
-                                    <FormField label={tu("Actual weight (kg)")} required error={matchedForm.errors.actual_weight}>
+                                    {!detailsInGhana && <><FormField label={tu("Actual weight (kg)")} required error={matchedForm.errors.actual_weight}>
                                         <input type="number" step="0.01" value={matchedForm.data.actual_weight} onChange={e => matchedForm.setData('actual_weight', e.target.value)} />
-                                    </FormField>
-                                    <FormField label={tu("Quantity received")} required error={matchedForm.errors.received_quantity}>
+                                    </FormField></>}
+                                    {!detailsInGhana && <><FormField label={tu("Quantity received")} required error={matchedForm.errors.received_quantity}>
                                         <input type="number" min="1" value={matchedForm.data.received_quantity} onChange={e => matchedForm.setData('received_quantity', e.target.value)} />
-                                    </FormField>
-                                    <FormField label={tu("Length (cm)")}><input type="number" step="0.1" value={matchedForm.data.length_cm} onChange={e => matchedForm.setData('length_cm', e.target.value)} /></FormField>
-                                    <FormField label={tu("Width (cm)")}><input type="number" step="0.1" value={matchedForm.data.width_cm} onChange={e => matchedForm.setData('width_cm', e.target.value)} /></FormField>
-                                    <FormField label={tu("Height (cm)")}><input type="number" step="0.1" value={matchedForm.data.height_cm} onChange={e => matchedForm.setData('height_cm', e.target.value)} /></FormField>
-                                    <FormField label={tu("Storage location")} required error={matchedForm.errors.warehouse_location}>
+                                    </FormField></>}
+                                    {!detailsInGhana && <><FormField label={tu("Length (cm)")}><input type="number" step="0.1" value={matchedForm.data.length_cm} onChange={e => matchedForm.setData('length_cm', e.target.value)} /></FormField></>}
+                                    {!detailsInGhana && <><FormField label={tu("Width (cm)")}><input type="number" step="0.1" value={matchedForm.data.width_cm} onChange={e => matchedForm.setData('width_cm', e.target.value)} /></FormField></>}
+                                    {!detailsInGhana && <><FormField label={tu("Height (cm)")}><input type="number" step="0.1" value={matchedForm.data.height_cm} onChange={e => matchedForm.setData('height_cm', e.target.value)} /></FormField></>}
+                                    {!detailsInGhana && <><FormField label={tu("Storage location")} required error={matchedForm.errors.warehouse_location}>
                                         <input value={matchedForm.data.warehouse_location} onChange={e => matchedForm.setData('warehouse_location', e.target.value)} placeholder={tu("e.g. A-04")} />
-                                    </FormField>
-                                    <FormField label={tu("Condition")} required error={matchedForm.errors.condition}>
+                                    </FormField></>}
+                                    {!detailsInGhana && <><FormField label={tu("Condition")} required error={matchedForm.errors.condition}>
                                         <select value={matchedForm.data.condition} onChange={e => matchedForm.setData('condition', e.target.value)}>
                                             <option value="good">{tu("Good condition")}</option>
                                             <option value="damaged">{tu("Damaged")}</option>
                                             <option value="incomplete">{tu("Incomplete")}</option>
                                             <option value="prohibited_hold">{tu("Prohibited / hold")}</option>
                                         </select>
-                                    </FormField>
+                                    </FormField></>}
                                     <FormField label={tu("Internal note")} className="span-2">
                                         <textarea value={matchedForm.data.internal_notes} onChange={e => matchedForm.setData('internal_notes', e.target.value)} placeholder={tu("Optional warehouse note")} />
                                     </FormField>

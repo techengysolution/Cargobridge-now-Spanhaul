@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { BarChart3, Bell, BookOpen, Boxes, Building2, CalendarDays, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, UsersRound, WalletCards, X } from 'lucide-react';
+import { BarChart3, Bell, BookOpen, Boxes, Building2, CalendarDays, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, UsersRound, WalletCards, X , Ruler } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import LanguageToggle from '@/Components/LanguageToggle';
 import { Avatar, FlashToast, Logo, humanStatus } from '@/Components/ProductUI';
@@ -15,6 +15,9 @@ export default function OperationsLayout({ children }) {
     const role = auth.user?.role;
     const isAdmin = role === 'company_admin';
     const isChina = role === 'china_warehouse';
+    const isGhana = role === 'ghana_operations';
+    // Companies that weigh and measure on arrival get the desk for it.
+    const recordsDetailsInGhana = ['ghana', 'both'].includes(auth.company?.cargo_detail_stage);
     useEffect(() => {
         const message = flash?.success || flash?.error;
         if (message) { setToast(message); setToastTone(flash?.error ? 'error' : 'success'); const timer = setTimeout(() => setToast(''), 4600); return () => clearTimeout(timer); }
@@ -24,6 +27,7 @@ export default function OperationsLayout({ children }) {
         const workspace = [
             { route: 'dashboard', label: role === 'ghana_operations' ? t('staff.nav.ghana_overview', null, 'Ghana overview') : role === 'china_warehouse' ? t('staff.nav.warehouse_overview', null, 'Warehouse overview') : t('staff.nav.company_overview', null, 'Company overview'), icon: LayoutDashboard },
             ...(isAdmin || isChina ? [{ route: 'receive.index', label: t('staff.nav.fast_receive', null, 'Fast receive'), icon: ScanLine }] : []),
+            ...(recordsDetailsInGhana && (isAdmin || isGhana) ? [{ route: 'packages.details', label: t('staff.nav.cargo_details', null, 'Cargo details'), icon: Ruler }] : []),
             { route: 'packages.index', label: t('staff.nav.packages', null, 'Packages'), icon: Package },
             { route: 'schedules.index', label: t('staff.nav.loading_dates', null, 'Loading dates'), icon: CalendarDays },
             { route: 'batches.index', label: t('staff.nav.shipments', null, 'Shipments'), icon: Plane },

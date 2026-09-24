@@ -210,7 +210,7 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                                     <option value="USD">USD — US dollar</option>
                                 </select>
                             </FormField>
-                            <FormField label={quotedInDollars ? "Rate per CBM (USD)" : "Rate per CBM"} error={form.errors.rate_per_cbm}>
+                            <FormField label={quotedInDollars ? tu("Rate per CBM (USD)") : tu("Rate per CBM")} error={form.errors.rate_per_cbm}>
                                 <input
                                     type="number" step="0.01" min="0" disabled={!canPrice}
                                     value={form.data.rate_per_cbm}

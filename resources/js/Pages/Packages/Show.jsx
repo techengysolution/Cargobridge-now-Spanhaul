@@ -188,7 +188,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                                     <img src={att.url} alt={att.original_name} style={{width:'100%', height:180, objectFit:'cover', background:'#f3f4f6'}} />
                                 </a>
                                 <div style={{padding:8, fontSize:11, lineHeight:1.4}}>
-                                    <strong style={{display:'block', fontSize:12}}>{att.type === 'label' ? tu('Courier label') : att.type}</strong>
+                                    <strong style={{display:'block', fontSize:12}}>{att.type === 'label' ? tu('Courier label') : (att.type === 'cargo_detail' ? tu('Cargo photo') : att.type)}</strong>
                                     <span style={{color:'#6b7a8e'}}>{new Date(att.created_at).toLocaleString()}</span><br/>
                                     <span style={{color:'#6b7a8e'}}>{att.original_name}</span>
                                 </div>

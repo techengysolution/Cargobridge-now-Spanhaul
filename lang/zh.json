@@ -1547,5 +1547,10 @@
 "ui.dollars_per_cbm_at_your_own_rate": "美元／立方米，按您自己的汇率换算",
 "ui.your_rate_ghs_per_usd_1_00": "您的汇率（每 1 美元兑塞地）",
 "ui.rate_per_cbm_usd": "每立方米费率（美元）",
-"ui.a_bill_keeps_the_rate_it_was_priced_with_so_an_old": "账单会保留计价当日的汇率，之后汇率变动不会改变旧账单。"
+"ui.a_bill_keeps_the_rate_it_was_priced_with_so_an_old": "账单会保留计价当日的汇率，之后汇率变动不会改变旧账单。",
+"ui.add_photo": "添加照片",
+"ui.no_photo_yet": "暂无照片",
+"ui.photos": "照片",
+"ui.cargo_photo": "货件照片",
+"ui.bills_can_be_quoted_in_cedis_per_cbm_or_in_dollars_conve": "账单可按每立方米塞地计价，也可按美元计价后以您实际使用的汇率换算。账单会保留计价当日的汇率，汇率变动不会改变已开出的账单。"
 }

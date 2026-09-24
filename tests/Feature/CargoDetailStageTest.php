@@ -10,7 +10,9 @@ use App\Models\User;
 use App\Models\Warehouse;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
@@ -196,5 +198,87 @@ class CargoDetailStageTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertTrue($company->fresh()->recordsDetailsInChina());
         $this->assertTrue($company->fresh()->recordsDetailsInGhana());
+    }
+
+    // ------------------------------------------------------------- the photos
+
+    public function test_a_carton_can_be_photographed_while_it_is_measured(): void
+    {
+        Storage::fake('public');
+        $company = $this->company();
+        $company->update(['cargo_detail_stage' => 'ghana']);
+        $package = $this->package($company, ['current_status' => 'arrived_ghana', 'received_at' => now()]);
+
+        $photo = 'data:image/jpeg;base64,'.base64_encode(random_bytes(4096));
+
+        $this->actingAs($this->staff($company, 'ghana_operations'))
+            ->postJson(route('packages.details.photo', $package), ['photo' => $photo])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('photos', 1);
+
+        $attachment = $package->attachments()->where('type', 'cargo_detail')->firstOrFail();
+        $this->assertTrue(Storage::disk('public')->exists($attachment->path), 'the image is stored');
+        $this->assertSame(4096, (int) $attachment->size_bytes);
+        $this->assertFalse($attachment->customer_visible, 'warehouse photos stay staff material');
+
+        // A photo records a carton; it does not move it.
+        $this->assertSame('arrived_ghana', $package->fresh()->current_status);
+    }
+
+    public function test_a_file_that_is_not_a_photo_is_refused(): void
+    {
+        Storage::fake('public');
+        $company = $this->company();
+        $company->update(['cargo_detail_stage' => 'ghana']);
+        $package = $this->package($company, ['current_status' => 'arrived_ghana', 'received_at' => now()]);
+
+        $this->actingAs($this->staff($company, 'ghana_operations'))
+            ->postJson(route('packages.details.photo', $package), ['photo' => 'not-an-image'])
+            ->assertStatus(422);
+
+        $this->assertSame(0, $package->attachments()->count());
+    }
+
+    public function test_another_companys_carton_cannot_be_photographed(): void
+    {
+        Storage::fake('public');
+        $company = $this->company();
+        $company->update(['cargo_detail_stage' => 'ghana']);
+        $other = Company::create([
+            'name' => 'Other Carrier', 'slug' => 'other-'.Str::random(5),
+            'contact_name' => 'O', 'contact_email' => 'o@carrier.test', 'contact_phone' => '+233 20 000 3333',
+            'status' => 'active', 'plan' => 'pilot', 'staff_limit' => 5, 'activated_at' => now(),
+        ]);
+        $theirPackage = $this->package($other, ['current_status' => 'arrived_ghana', 'received_at' => now()]);
+
+        $this->actingAs($this->staff($company, 'ghana_operations'))
+            ->postJson(route('packages.details.photo', $theirPackage), [
+                'photo' => 'data:image/jpeg;base64,'.base64_encode(random_bytes(4096)),
+            ])
+            ->assertNotFound();
+
+        $this->assertSame(0, $theirPackage->attachments()->count());
+    }
+
+    public function test_the_worklist_says_which_cartons_already_have_a_photo(): void
+    {
+        Storage::fake('public');
+        $company = $this->company();
+        $company->update(['cargo_detail_stage' => 'ghana']);
+        $package = $this->package($company, ['current_status' => 'arrived_ghana', 'received_at' => now()]);
+
+        $this->actingAs($this->staff($company, 'ghana_operations'))
+            ->postJson(route('packages.details.photo', $package), [
+                'photo' => 'data:image/jpeg;base64,'.base64_encode(random_bytes(4096)),
+            ])
+            ->assertOk();
+
+        $this->actingAs($this->staff($company, 'ghana_operations'))
+            ->get(route('packages.details'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Packages/Details')
+                ->where('rows.0.id', $package->id)
+                ->where('rows.0.photos', 1));
     }
 }

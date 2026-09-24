@@ -275,7 +275,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
                             <div className="panel-head border-head">
                                 <div>
                                     <h2>{tu("How you price your importers")}</h2>
-                                    <p>{"Bills can be quoted in cedis per CBM, or in dollars converted at the rate you actually buy at. A bill keeps the rate it was priced with, so changing your rate never moves an old bill."}</p>
+                                    <p>{tu("Bills can be quoted in cedis per CBM, or in dollars converted at the rate you actually buy at. A bill keeps the rate it was priced with, so changing your rate never moves an old bill.")}</p>
                                 </div>
                             </div>
                             <div className="form-grid">

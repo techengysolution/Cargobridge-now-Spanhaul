@@ -328,6 +328,7 @@ Route::domain($staffDomain)->group(function () {
                 // that weigh and measure there instead of in China.
                 Route::get('/cargo-details', [CargoDetailController::class, 'index'])->name('packages.details');
                 Route::post('/cargo-details/{package}', [CargoDetailController::class, 'store'])->name('packages.details.store');
+                Route::post('/cargo-details/{package}/photo', [CargoDetailController::class, 'storePhoto'])->name('packages.details.photo');
 
                 Route::get('/consolidations/{consolidation}/bill', [DocumentController::class, 'bill'])->name('documents.bill');
                 Route::get('/payments/{payment}/receipt', [DocumentController::class, 'receipt'])->name('documents.receipt');

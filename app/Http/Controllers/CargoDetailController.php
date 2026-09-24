@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Package;
+use App\Models\PackageAttachment;
 use App\Services\PackageWorkflowService;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -83,6 +87,7 @@ class CargoDetailController extends Controller
                     ? (int) $package->received_at->startOfDay()->diffInDays(now()->startOfDay())
                     : null,
                 'volume_hint' => $package->cbm > 0 ? round($package->cbm, 3) : null,
+                'photos' => (int) $package->attachments()->where('type', self::PHOTO_TYPE)->count(),
             ])->all(),
         ]);
     }
@@ -114,6 +119,68 @@ class CargoDetailController extends Controller
         $workflow->updateDetails($package, $data);
 
         return back()->with('success', "{$package->internal_package_id} details saved.");
+    }
+
+    /** The attachment type used for cartons photographed in the warehouse. */
+    private const PHOTO_TYPE = 'cargo_detail';
+
+    /**
+     * Photograph a carton as it is measured.
+     *
+     * A photo settles the arguments a tape measure cannot: which carton was
+     * weighed, how it was packed, whether the corner was already dented. It is
+     * stored against the package like the courier labels are, and like those it
+     * is staff material — the importer's own photos are their supplier's job.
+     */
+    public function storePhoto(Request $request, Package $package): JsonResponse|RedirectResponse
+    {
+        $this->authorizeCompany($request, $package);
+
+        $data = $request->validate([
+            'photo' => ['required', 'string', 'max:14000000'],
+        ]);
+
+        $base64 = $data['photo'];
+        if (str_contains($base64, ',')) {
+            $base64 = explode(',', $base64, 2)[1];
+        }
+
+        $binary = base64_decode($base64, true);
+
+        if ($binary === false || strlen($binary) < 100) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'That photo could not be read. Please take it again.'], 422);
+            }
+
+            return back()->with('error', 'That photo could not be read. Please take it again.');
+        }
+
+        $path = self::PHOTO_TYPE.'/'.$package->id.'/cargo-'.now()->format('Ymd-His').'-'.Str::random(6).'.jpg';
+
+        Storage::disk('public')->put($path, $binary);
+
+        $attachment = PackageAttachment::create([
+            'package_id' => $package->id,
+            'disk' => 'public',
+            'path' => $path,
+            'type' => self::PHOTO_TYPE,
+            'original_name' => 'cargo-photo-'.$package->internal_package_id.'.jpg',
+            'mime_type' => 'image/jpeg',
+            'size_bytes' => strlen($binary),
+            'customer_visible' => false,
+            'uploaded_by' => $request->user()->id,
+        ]);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'package_id' => $package->id,
+                'attachment' => ['id' => $attachment->id, 'url' => $attachment->safeUrl()],
+                'photos' => $package->attachments()->where('type', self::PHOTO_TYPE)->count(),
+            ]);
+        }
+
+        return back()->with('success', 'Photo saved for '.$package->internal_package_id.'.');
     }
 
     /** Statuses where a carton is physically in Ghana and can be measured. */

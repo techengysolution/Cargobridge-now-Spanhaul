@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { tu } from '@/Hooks/useI18n';
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { PageHeading } from '@/Components/ProductUI';
-import { Head, useForm } from '@inertiajs/react';
-import { Ruler } from 'lucide-react';
+import { Head, router, useForm } from '@inertiajs/react';
+import { Camera, Ruler } from 'lucide-react';
 
 /**
  * Cargo details recorded on arrival in Ghana.
@@ -34,7 +35,25 @@ function DetailRow({ row }) {
         ? (Number(data.length_cm) * Number(data.width_cm) * Number(data.height_cm) / 1_000_000) * (cartons || 1)
         : null;
 
+    // Photos already on this carton, and whether one is on its way up.
+    const [photos, setPhotos] = useState(row.photos ?? 0);
+    const [uploading, setUploading] = useState(false);
+
     const save = () => form.post(route('packages.details.store', row.id), { preserveScroll: true, preserveState: true });
+
+    /** A phone camera and a file both end up as one image on the package. */
+    const uploadPhoto = (file, input) => {
+        const reader = new FileReader();
+        setUploading(true);
+        reader.onload = () => router.post(route('packages.details.photo', row.id), { photo: reader.result }, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => setPhotos(count => count + 1),
+            onFinish: () => { setUploading(false); if (input) input.value = ''; },
+        });
+        reader.onerror = () => { setUploading(false); if (input) input.value = ''; };
+        reader.readAsDataURL(file);
+    };
     const field = (key, label, extra = {}) => (
         <input
             className="input"
@@ -70,6 +89,26 @@ function DetailRow({ row }) {
         </td>
         <td className="num">{volume === null ? <span className="muted">—</span> : `${volume.toFixed(3)} CBM`}</td>
         <td style={{ width: '8rem' }}>{field('warehouse_location', tu("Location"))}</td>
+        <td style={{ width: '9rem' }}>
+            <div className="detail-photo">
+                <label className="btn btn-secondary">
+                    <Camera size={14} /> {uploading ? '…' : tu("Add photo")}
+                    <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        hidden
+                        onChange={event => {
+                            const file = event.target.files?.[0];
+                            if (file) uploadPhoto(file, event.target);
+                        }}
+                    />
+                </label>
+                <small className="cell-note">
+                    {photos === 0 ? tu("No photo yet") : `${photos} ${tu("photos")}`}
+                </small>
+            </div>
+        </td>
         <td className="num" style={{ width: '6.5rem' }}>
             <button type="button" className="btn btn-secondary" disabled={form.processing} onClick={save}>
                 {form.processing ? '…' : tu("Save details")}
@@ -106,6 +145,7 @@ export default function Details({ company, rows = [], waiting = 0 }) {
                                 <th className="num">{tu("Length (cm)")} × {tu("Width (cm)")} × {tu("Height (cm)")}</th>
                                 <th className="num">CBM</th>
                                 <th>{tu("Location")}</th>
+                                <th>{tu("Photos")}</th>
                                 <th />
                             </tr>
                         </thead>

@@ -119,9 +119,11 @@ class CompanyReportController extends Controller
     {
         $row = Consolidation::query()
             ->where('company_id', $company->id)
-            ->selectRaw('currency, count(*) as usage')
+            // 'usage' is a reserved word in MySQL: SQLite accepted it and the
+            // test bed said the page was fine while production returned a 500.
+            ->selectRaw('currency, count(*) as currency_usage')
             ->groupBy('currency')
-            ->orderByDesc('usage')
+            ->orderByDesc('currency_usage')
             ->first();
 
         return $row?->currency ?: 'GHS';

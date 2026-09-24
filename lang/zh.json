@@ -1558,5 +1558,6 @@
   "ui.details_recorded": "详情登记",
   "ui.ghana_desk": "加纳仓",
   "ui.china_desk": "中国仓",
-  "ui.waiting_to_be_measured": "待称重测量"
+  "ui.waiting_to_be_measured": "待称重测量",
+  "ui.at_least_8_characters": "至少 8 个字符"
 }

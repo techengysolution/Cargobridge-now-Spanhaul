@@ -13,6 +13,16 @@ class User extends Authenticatable
     /** One password policy for every owner-created and company-created staff account. */
     public const PASSWORD_RULES = ['required', 'string', 'min:12'];
 
+    /**
+     * The first password for a shipping company's own administrator account.
+     *
+     * It is set by the platform when a company is onboarded and handed to that
+     * company's administrator, who changes it after signing in. Eight characters
+     * is the floor here so a company can be set up with a password its staff can
+     * actually type on a phone; the rule for staff accounts is untouched.
+     */
+    public const COMPANY_PASSWORD_RULES = ['required', 'string', 'min:8'];
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 

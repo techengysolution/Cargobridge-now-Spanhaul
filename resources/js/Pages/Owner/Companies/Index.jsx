@@ -212,11 +212,11 @@ export default function Index({ companies, filters, totals }) {
                                 </FormField>
                                 <FormField label={tu("Temporary password")} required error={form.errors.admin_password} className="span-2">
                                     <PasswordInput
-                                        minLength={12}
+                                        minLength={8}
                                         value={form.data.admin_password}
                                         onChange={(event) => form.setData('admin_password', event.target.value)}
                                         autoComplete="new-password"
-                                        placeholder={tu("At least 12 characters")}
+                                        placeholder={tu("At least 8 characters")}
                                     />
                                 </FormField>
                             </div>

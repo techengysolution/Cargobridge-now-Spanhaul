@@ -55,7 +55,35 @@ class MultiPortalAccessTest extends TestCase
         $this->assertDatabaseHas('warehouses', ['company_id' => $company->id, 'country_code' => 'CN']);
     }
 
-    public function test_owner_company_creation_rejects_a_short_initial_admin_password(): void
+    /**
+     * The company administrator's first password needs eight characters — enough
+     * to hand over to a new shipping company without inventing a passphrase, and
+     * the floor is enforced on the server, not just in the form.
+     */
+    public function test_owner_company_creation_accepts_an_eight_character_admin_password(): void
+    {
+        $owner = User::where('role', 'system_admin')->firstOrFail();
+
+        $this->actingAs($owner)->post(route('owner.companies.store'), [
+            'name' => 'Eight Character Freight',
+            'contact_name' => 'Ama Boateng',
+            'contact_email' => 'contact@eight-character.example',
+            'contact_phone' => '+233240000002',
+            'plan' => 'pilot',
+            'staff_limit' => 8,
+            'admin_name' => 'Eight Character Admin',
+            'admin_email' => 'admin@eight-character.example',
+            'admin_password' => 'freight8',
+        ])->assertSessionHasNoErrors();
+
+        $company = Company::where('name', 'Eight Character Freight')->firstOrFail();
+        $admin = User::where('email', 'admin@eight-character.example')->firstOrFail();
+
+        $this->assertSame($company->id, $admin->company_id);
+        $this->assertTrue(Hash::check('freight8', $admin->password), 'the password typed is the one that signs them in');
+    }
+
+    public function test_owner_company_creation_rejects_a_seven_character_initial_admin_password(): void
     {
         $owner = User::where('role', 'system_admin')->firstOrFail();
 
@@ -63,12 +91,12 @@ class MultiPortalAccessTest extends TestCase
             'name' => 'Short Password Freight',
             'contact_name' => 'Ama Boateng',
             'contact_email' => 'contact@short-password.example',
-            'contact_phone' => '+233240000002',
+            'contact_phone' => '+233240000003',
             'plan' => 'pilot',
             'staff_limit' => 8,
             'admin_name' => 'Short Password Admin',
             'admin_email' => 'admin@short-password.example',
-            'admin_password' => 'short123',
+            'admin_password' => 'short12',
         ])->assertSessionHasErrors('admin_password');
 
         $this->assertDatabaseMissing('companies', ['name' => 'Short Password Freight']);

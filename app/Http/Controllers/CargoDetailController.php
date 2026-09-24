@@ -116,7 +116,8 @@ class CargoDetailController extends Controller
             return back()->with('error', 'Nothing was entered for that carton.');
         }
 
-        $workflow->updateDetails($package, $data);
+        // This screen exists for the office that measures on arrival.
+        $workflow->updateDetails($package, $data, 'ghana');
 
         return back()->with('success', "{$package->internal_package_id} details saved.");
     }

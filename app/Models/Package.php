@@ -35,7 +35,7 @@ class Package extends Model
     ];
     use BelongsToCompany, HasFactory;
 
-    protected $fillable = ['company_id', 'customer_id', 'warehouse_id', 'shipment_batch_id', 'consolidation_id', 'secure_token', 'internal_package_id', 'courier_tracking_number', 'shipping_mark', 'supplier', 'description', 'expected_quantity', 'received_quantity', 'quantity_unit', 'shipping_method', 'declared_value', 'declared_currency', 'actual_weight', 'length_cm', 'width_cm', 'height_cm', 'condition', 'current_status', 'warehouse_location', 'customer_notes', 'internal_notes', 'expected_at', 'received_at', 'completed_at', 'received_by'];
+    protected $fillable = ['company_id', 'customer_id', 'warehouse_id', 'shipment_batch_id', 'consolidation_id', 'secure_token', 'internal_package_id', 'courier_tracking_number', 'shipping_mark', 'supplier', 'description', 'expected_quantity', 'received_quantity', 'quantity_unit', 'shipping_method', 'declared_value', 'declared_currency', 'actual_weight', 'length_cm', 'width_cm', 'height_cm', 'condition', 'current_status', 'warehouse_location', 'details_completed_at', 'details_source', 'details_completed_by', 'customer_notes', 'internal_notes', 'expected_at', 'received_at', 'completed_at', 'received_by'];
 
     /**
          * Volume in cubic metres. Dimensions are per carton in centimetres;
@@ -77,7 +77,7 @@ class Package extends Model
 
     protected function casts(): array
     {
-        return ['expected_at' => 'datetime', 'received_at' => 'datetime', 'completed_at' => 'datetime', 'declared_value' => 'decimal:2', 'actual_weight' => 'decimal:2'];
+        return ['expected_at' => 'datetime', 'received_at' => 'datetime', 'completed_at' => 'datetime', 'details_completed_at' => 'datetime', 'declared_value' => 'decimal:2', 'actual_weight' => 'decimal:2'];
     }
 
     public function company(): BelongsTo { return $this->belongsTo(Company::class); }
@@ -87,6 +87,34 @@ class Package extends Model
     public function consolidation(): BelongsTo
     {
         return $this->belongsTo(Consolidation::class);
+    }
+
+    /** The person who finished the weight and measurements, when it is known. */
+    public function detailsCompletedBy(): BelongsTo { return $this->belongsTo(User::class, 'details_completed_by'); }
+
+    /**
+     * Weight plus all three measurements. A bill is calculated from these four
+     * numbers, so a carton missing any of them is not priced yet.
+     */
+    public function hasCompleteMeasurements(): bool
+    {
+        return $this->actual_weight !== null
+            && $this->length_cm !== null
+            && $this->width_cm !== null
+            && $this->height_cm !== null;
+    }
+
+    /**
+     * Whether a received carton is still waiting to be weighed and measured.
+     *
+     * Only meaningful once the carton has actually arrived: an expected package
+     * has nothing to measure yet, and flagging it would be noise on every list.
+     */
+    public function detailsPending(): bool
+    {
+        return $this->received_at !== null
+            && $this->details_completed_at === null
+            && ! $this->hasCompleteMeasurements();
     }
 
     public function histories(): HasMany { return $this->hasMany(StatusHistory::class)->latest('created_at'); }

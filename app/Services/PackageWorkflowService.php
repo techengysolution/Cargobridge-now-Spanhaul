@@ -82,10 +82,26 @@ class PackageWorkflowService
         });
     }
 
-    public function updateDetails(Package $package, array $data): Package
+    /**
+     * Save what a desk recorded against a carton.
+     *
+     * The first desk to complete the weight and all three measurements owns the
+     * numbers: that moment, that desk and that person are stamped once and never
+     * rewritten, so a later correction from the other office edits the figures
+     * without taking credit for the weighing.
+     */
+    public function updateDetails(Package $package, array $data, ?string $source = null): Package
     {
-        return DB::transaction(function () use ($package, $data): Package {
-            $package->fill($data)->save();
+        return DB::transaction(function () use ($package, $data, $source): Package {
+            $package->fill($data);
+
+            if ($package->details_completed_at === null && $package->hasCompleteMeasurements()) {
+                $package->details_completed_at = now();
+                $package->details_source = $source;
+                $package->details_completed_by = Auth::id();
+            }
+
+            $package->save();
 
             $this->recordHistory(
                 $package,

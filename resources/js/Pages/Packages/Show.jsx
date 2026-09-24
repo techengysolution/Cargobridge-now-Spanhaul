@@ -255,6 +255,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                         <div><span>{tu("Condition")}</span><strong>{pkg.condition ? humanStatus(pkg.condition) : 'Not inspected'}</strong></div>
                         <div><span>{tu("Warehouse")}</span><strong>{pkg.warehouse?.name || 'Not received'}</strong></div>
                         <div><span>{tu("Storage location")}</span><strong>{pkg.warehouse_location || '—'}</strong></div>
+                        <div><span>{tu("Details recorded")}</span><strong>{detailsStamp(pkg)}</strong></div>
                     </div>
                 </section>
 
@@ -280,4 +281,27 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
             </div>
         </OperationsLayout>
     );
+}
+
+/**
+ * Who finished the weight and measurements, and when.
+ *
+ * A carton that has arrived but has not been measured says so, because the
+ * person reading this page is usually the one who has to fetch the tape
+ * measure. The desk is only shown when the record knows which one it was:
+ * cartons measured before this was recorded keep their date and stay silent
+ * about the rest.
+ */
+function detailsStamp(pkg) {
+    if (pkg.details_completed_at) {
+        const desk = pkg.details_source === 'ghana' ? tu('Ghana desk')
+            : pkg.details_source === 'china' ? tu('China desk')
+            : null;
+
+        return [pkg.details_completed_by_name, new Date(pkg.details_completed_at).toLocaleDateString(), desk]
+            .filter(Boolean)
+            .join(' · ');
+    }
+
+    return pkg.received_at ? tu('Waiting to be measured') : '—';
 }

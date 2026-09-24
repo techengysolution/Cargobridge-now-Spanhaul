@@ -324,12 +324,16 @@ class PackageController extends Controller
     {
         $company = $request->user()->company;
         try {
-            $package->load(['customer', 'warehouse', 'batch', 'histories', 'attachments']);
+            $package->load(['customer', 'warehouse', 'batch', 'histories', 'attachments', 'detailsCompletedBy:id,name']);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Package show load failed', ['id' => $package->id, 'error' => $e->getMessage()]);
             $package->load(['customer', 'warehouse', 'batch', 'histories']);
             $package->setRelation('attachments', collect());
         }
+        // The page names the person who completed the measurements; the raw id
+        // is of no use to anyone reading the screen.
+        $package->setAttribute('details_completed_by_name', $package->detailsCompletedBy?->name);
+
         $this->withCurrentShippingMark($package, $company);
 
         try {
@@ -425,7 +429,11 @@ class PackageController extends Controller
             'internal_notes' => ['nullable', 'string', 'max:3000'],
         ]);
 
-        $workflow->updateDetails($package, $data);
+        // This screen is the registering desk's, so it names China when the China
+        // warehouse typed the numbers in. A company administrator entering them
+        // from somewhere else still gets the person and the date stamped, with
+        // the desk left blank rather than guessed at.
+        $workflow->updateDetails($package, $data, $request->user()->isChinaWarehouseStaff() ? 'china' : null);
 
         return redirect()->route('packages.show', $package)->with('success', 'Package details saved.');
     }

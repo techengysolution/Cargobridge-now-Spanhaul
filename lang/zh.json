@@ -1554,5 +1554,9 @@
 "ui.cargo_photo": "货件照片",
 "ui.bills_can_be_quoted_in_cedis_per_cbm_or_in_dollars_conve": "账单可按每立方米塞地计价，也可按美元计价后以您实际使用的汇率换算。账单会保留计价当日的汇率，汇率变动不会改变已开出的账单。",
   "staff.nav.scan": "扫描",
-  "staff.nav.scan_hint": "用相机扫描快递面单"
+  "staff.nav.scan_hint": "用相机扫描快递面单",
+  "ui.details_recorded": "详情登记",
+  "ui.ghana_desk": "加纳仓",
+  "ui.china_desk": "中国仓",
+  "ui.waiting_to_be_measured": "待称重测量"
 }

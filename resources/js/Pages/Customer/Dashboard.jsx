@@ -23,7 +23,7 @@ const copyText = async text => {
 
 export default function Dashboard({ customer, companies, packages, loadingSchedules, metrics, updates = [], charges = [], paystack = { enabled: false }, focus = null, recent = [], unreadCount = 0 }) {
     const activeCompany = focus ? companies.find(c => c.company_id === focus) : companies[0];
-    const brandColor = activeCompany?.brand_color || '#2563eb';
+    const brandColor = activeCompany?.brand_color || '#C1511C';
     const [registerOpen, setRegisterOpen] = useState(false);
     const [copied, setCopied] = useState(null);
     const [problemOpen, setProblemOpen] = useState(false);
@@ -123,7 +123,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
             <section className="customer-rollout-banner">
                 <MessageCircle size={19} />
                 <div>
-                    <strong>Every update lands here and by SMS {unreadCount > 0 && <span style={{ background: '#ef4444', color: '#fff', padding: '2px 8px', borderRadius: 12, fontSize: 11, marginLeft: 6 }}>{unreadCount} new</span>}</strong>
+                    <strong>Every update lands here and by SMS {unreadCount > 0 && <span style={{ background: '#ef4444', color: '#fff', padding: '2px 8px', borderRadius: 12, fontSize: 14.5, marginLeft: 6 }}>{unreadCount} new</span>}</strong>
                     <p>Shipment, bill and payment changes arrive in this portal and as text messages with tracking link ?q=TRACKING; WhatsApp adds itself automatically once Meta approves the templates.</p>
                 </div>
                 <CreditCard size={19} />
@@ -202,21 +202,21 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
             )}
 
             <section className="customer-packages-card">
-                <div className="customer-section-head"><div><h2>Your packages</h2><p>Updates from every shipping company linked to your phone. {packages.filter(p=>p.current_status==='package_expected').length>0 && <small style={{color:'#6b7280'}}>— Tap pencil to fix a typo before warehouse receives.</small>}</p></div></div>
+                <div className="customer-section-head"><div><h2>Your packages</h2><p>Updates from every shipping company linked to your phone. {packages.filter(p=>p.current_status==='package_expected').length>0 && <small style={{color:'#6F767D'}}>— Tap pencil to fix a typo before warehouse receives.</small>}</p></div></div>
                 <div className="customer-package-list">
                     {packages.map(pkg => (
                         <div className="customer-package-row" key={pkg.id} style={{position:'relative'}}>
                             <span className={`customer-package-mode ${pkg.shipping_method}`}>{pkg.shipping_method === 'air' ? <Plane size={20} /> : <Ship size={20} />}</span>
                             <div className="customer-package-main">
                                 <span><strong>{pkg.description || 'Package'}</strong><StatusBadge status={pkg.current_status} /></span>
-                                <p className="brand-chip">{pkg.company?.logo_data && <img className="company-logo-sm" src={pkg.company.logo_data} alt="" />}{pkg.courier_tracking_number || pkg.internal_package_id} · {pkg.company?.name} <small style={{color:'#9ca3af'}}>({pkg.courier_tracking_number?.length || 0} digits)</small></p>
+                                <p className="brand-chip">{pkg.company?.logo_data && <img className="company-logo-sm" src={pkg.company.logo_data} alt="" />}{pkg.courier_tracking_number || pkg.internal_package_id} · {pkg.company?.name} <small style={{color:'#8B9299'}}>({pkg.courier_tracking_number?.length || 0} digits)</small></p>
                                 {pkg.batch ? <p className="customer-package-batch"><Truck size={13} />On shipment <strong>{pkg.batch.reference}</strong>{pkg.batch.estimated_arrival_at && <span> · estimated arrival {new Date(pkg.batch.estimated_arrival_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>}</p> : <p className="customer-package-batch waiting"><Clock3 size={13} />{pkg.current_status==='package_expected' ? 'Waiting for China warehouse scan — you can still edit the number' : 'Not yet assigned to a shipment'}</p>}
                                 <div><MethodBadge method={pkg.shipping_method} />{pkg.actual_weight && <span>{pkg.actual_weight} kg</span>}{pkg.expected_quantity && <span>{pkg.expected_quantity} cartons</span>}</div>
                             </div>
                             <span className="customer-package-date"><small>Updated</small>{new Date(pkg.updated_at).toLocaleDateString()}</span>
                             <div style={{display:'flex', gap:6, alignItems:'center'}}>
                                 {pkg.current_status==='package_expected' && (
-                                    <button type="button" className="icon-btn" aria-label={`Edit ${pkg.internal_package_id}`} title="Fix typo / edit" onClick={()=>openEdit(pkg)} style={{background:'#fff', border:'1px solid #e5e7eb', borderRadius:8, padding:6}}>
+                                    <button type="button" className="icon-btn" aria-label={`Edit ${pkg.internal_package_id}`} title="Fix typo / edit" onClick={()=>openEdit(pkg)} style={{background:'#fff', border:'1px solid #E4DDD1', borderRadius:8, padding:6}}>
                                         <Pencil size={16} />
                                     </button>
                                 )}
@@ -248,11 +248,11 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                                     </FormField>
                                 )}
                                 {companies.length <= 1 && register.errors.customer_id && (
-                                    <p className="form-error span-2" role="alert" style={{ color: '#dc2626', fontSize: 13 }}>{register.errors.customer_id}</p>
+                                    <p className="form-error span-2" role="alert" style={{ color: '#A33A32', fontSize: 16 }}>{register.errors.customer_id}</p>
                                 )}
                                 <FormField label="Chinese tracking number" required error={register.errors.courier_tracking_number} className="span-2">
                                     <input value={register.data.courier_tracking_number} onChange={e => register.setData('courier_tracking_number', e.target.value)} placeholder="e.g. 435322492298732 — copy from under barcode" autoFocus />
-                                    <small style={{color:'#6b7280', fontSize:11, marginTop:4, display:'block'}}>Tip: 15 digits for Yunda. If you typed 14, you missed a digit. Copy, don’t memorize.</small>
+                                    <small style={{color:'#6F767D', fontSize: 14.5, marginTop:4, display:'block'}}>Tip: 15 digits for Yunda. If you typed 14, you missed a digit. Copy, don’t memorize.</small>
                                 </FormField>
                                 <FormField label="Description" required error={register.errors.description} className="span-2">
                                     <input value={register.data.description} onChange={e => register.setData('description', e.target.value)} placeholder="What goods are expected?" />
@@ -293,7 +293,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                             <div className="form-grid">
                                 <FormField label="Chinese tracking number" required error={editForm.errors.courier_tracking_number} className="span-2">
                                     <input value={editForm.data.courier_tracking_number} onChange={e => editForm.setData('courier_tracking_number', e.target.value)} placeholder="Copy from under barcode, e.g. 435322492298732" autoFocus />
-                                    <small style={{color:'#b45309', fontSize:11, marginTop:4, display:'block'}}>
+                                    <small style={{color:'#A5761B', fontSize: 14.5, marginTop:4, display:'block'}}>
                                         Current saved: {editingPackage.courier_tracking_number} — If label shows 435322492298732 (15 digits) but you saved 43522492298732 (14 digits), you missed a 3 after 435. Paste the 15-digit number.
                                     </small>
                                 </FormField>
@@ -326,12 +326,12 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
 
             {updates.length > 0 && (
                 <section className="customer-updates-card">
-                    <div className="customer-section-head"><div><h2><Bell size={16} style={{ display: 'inline', marginRight: 6 }} />Updates {unreadCount > 0 && <span style={{ background: '#ef4444', color: '#fff', padding: '2px 8px', borderRadius: 12, fontSize: 11 }}>{unreadCount} new</span>}</h2><p>Your latest notifications — SMS + in-app, in your own language ({updates[0]?.rendered_locale || 'en'}). Each includes tracking link ?q=TRACKING.</p></div></div>
+                    <div className="customer-section-head"><div><h2><Bell size={16} style={{ display: 'inline', marginRight: 6 }} />Updates {unreadCount > 0 && <span style={{ background: '#ef4444', color: '#fff', padding: '2px 8px', borderRadius: 12, fontSize: 14.5 }}>{unreadCount} new</span>}</h2><p>Your latest notifications — SMS + in-app, in your own language ({updates[0]?.rendered_locale || 'en'}). Each includes tracking link ?q=TRACKING.</p></div></div>
                     <div className="customer-update-list">
                         {updates.map(u => (
-                            <div className="customer-update-row" key={u.id} style={{ opacity: u.read_at ? 0.85 : 1, borderLeft: u.read_at ? '3px solid #e2e8f0' : '3px solid #3b82f6' }}>
+                            <div className="customer-update-row" key={u.id} style={{ opacity: u.read_at ? 0.85 : 1, borderLeft: u.read_at ? '3px solid #E4DDD1' : '3px solid #3b82f6' }}>
                                 <div style={{ flex: 1 }}><p style={{ fontWeight: u.read_at ? 400 : 600 }}>{u.rendered_message}</p><small style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 4 }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>{u.channel === 'sms' ? <Smartphone size={12} /> : u.channel === 'whatsapp' ? <MessageCircle size={12} /> : u.channel === 'app' ? <Bell size={12} /> : <Mail size={12} />} {u.channel}</span>· {humanStatus(u.event_type)} · {u.package?.internal_package_id || ''}{u.package?.courier_tracking_number ? ` · ${u.package.courier_tracking_number}` : ''} {u.package?.current_status && <StatusBadge status={u.package.current_status} />}</small></div>
-                                <span style={{ fontSize: 11, whiteSpace: 'nowrap' }}>{new Date(u.created_at).toLocaleDateString()} {new Date(u.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                <span style={{ fontSize: 14.5, whiteSpace: 'nowrap' }}>{new Date(u.created_at).toLocaleDateString()} {new Date(u.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                             </div>
                         ))}
                     </div>

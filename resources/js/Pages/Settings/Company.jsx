@@ -83,7 +83,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
         support_phone: company.support_phone || '',
     });
     const brandingForm = useForm({
-        brand_color: company.brand_color || '#2563eb',
+        brand_color: company.brand_color || '#C1511C',
         logo_data: company.logo_data || '',
     });
     const [logoProcessing, setLogoProcessing] = useState(false);
@@ -338,7 +338,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
                         <input type="color" value={brandingForm.data.brand_color} onChange={event => brandingForm.setData('brand_color', event.target.value)} style={{ height: 42, width: '100%', border: '1px solid var(--line-strong)', borderRadius: 8, background: '#fff' }} />
                     </FormField>
                     <div className="span-2 brand-chip" style={{ padding: '0 0 6px' }}>
-                        {brandingForm.data.logo_data ? <img className="company-logo-sm" src={brandingForm.data.logo_data} alt="logo preview" /> : <span className="join-logo-fallback" style={{ background: brandingForm.data.brand_color, width: 34, height: 34, fontSize: 13 }}>{company.name.split(' ').map(w => w[0]).slice(0,2).join('')}</span>}
+                        {brandingForm.data.logo_data ? <img className="company-logo-sm" src={brandingForm.data.logo_data} alt="logo preview" /> : <span className="join-logo-fallback" style={{ background: brandingForm.data.brand_color, width: 34, height: 34, fontSize: 16 }}>{company.name.split(' ').map(w => w[0]).slice(0,2).join('')}</span>}
                         <strong style={{ color: brandingForm.data.brand_color }}>{company.name}</strong>
                     </div>
                     <FormField label={tu("Importer invite link")} className="span-2">

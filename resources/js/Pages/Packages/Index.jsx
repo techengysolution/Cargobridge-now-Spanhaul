@@ -232,12 +232,12 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
 
                 <div className="mobile-card-list" style={{ gap: 6 }}>
                     {packages.data.map((pkg, i) => (
-                        <div key={pkg.id} className={`mobile-card ${selected.includes(pkg.id) ? 'row-selected' : ''}`} style={{ borderColor: selected.includes(pkg.id) ? '#2563eb' : '#e2e8f0', padding: '8px 10px', gap: 4, borderRadius: 10 }} onClick={() => router.visit(route('packages.show', pkg.id))}>
+                        <div key={pkg.id} className={`mobile-card ${selected.includes(pkg.id) ? 'row-selected' : ''}`} style={{ borderColor: selected.includes(pkg.id) ? '#C1511C' : '#E4DDD1', padding: '8px 10px', gap: 4, borderRadius: 10 }} onClick={() => router.visit(route('packages.show', pkg.id))}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
                                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', flex: 1, minWidth: 0 }}>
-                                    {canManage && <input type="checkbox" aria-label={`Select ${pkg.internal_package_id}`} checked={allMatching || selected.includes(pkg.id)} onChange={event => { event.stopPropagation(); toggle(pkg.id, i, event.nativeEvent.shiftKey); }} onClick={e => e.stopPropagation()} style={{ width: 16, height: 16, accentColor: '#2563eb', flex: '0 0 16px' }} />}
-                                    <strong style={{ fontSize: 12, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1 }}>{pkg.courier_tracking_number || pkg.internal_package_id}</strong>
-                                    <span style={{ fontSize: 10, color: '#94a3b8', whiteSpace: 'nowrap' }}>{pkg.actual_weight ? `${pkg.actual_weight}kg` : ''}</span>
+                                    {canManage && <input type="checkbox" aria-label={`Select ${pkg.internal_package_id}`} checked={allMatching || selected.includes(pkg.id)} onChange={event => { event.stopPropagation(); toggle(pkg.id, i, event.nativeEvent.shiftKey); }} onClick={e => e.stopPropagation()} style={{ width: 16, height: 16, accentColor: '#C1511C', flex: '0 0 16px' }} />}
+                                    <strong style={{ fontSize: 15, color: '#16212A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1 }}>{pkg.courier_tracking_number || pkg.internal_package_id}</strong>
+                                    <span style={{ fontSize: 13, color: '#8B9299', whiteSpace: 'nowrap' }}>{pkg.actual_weight ? `${pkg.actual_weight}kg` : ''}</span>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
                                     <MethodBadge method={pkg.shipping_method} />
@@ -247,13 +247,13 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                             <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                                 <Avatar name={pkg.customer?.name || pkg.shipping_mark || 'Unidentified'} tone={i % 2 ? 'blue' : 'violet'} size="sm" />
                                 <div style={{ minWidth: 0, flex: 1, display: 'flex', gap: 4, alignItems: 'baseline', overflow: 'hidden' }}>
-                                    <strong style={{ fontSize: 11, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pkg.customer?.name || pkg.shipping_mark || 'Unidentified'}</strong>
-                                    <small style={{ fontSize: 9, color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pkg.customer?.shipping_mark || pkg.shipping_mark || ''} {pkg.customer?.customer_code ? `· ${pkg.customer.customer_code}` : ''}</small>
+                                    <strong style={{ fontSize: 14.5, color: '#16212A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pkg.customer?.name || pkg.shipping_mark || 'Unidentified'}</strong>
+                                    <small style={{ fontSize: 12, color: '#8B9299', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pkg.customer?.shipping_mark || pkg.shipping_mark || ''} {pkg.customer?.customer_code ? `· ${pkg.customer.customer_code}` : ''}</small>
                                 </div>
-                                <small style={{ fontSize: 9, color: '#94a3b8', whiteSpace: 'nowrap' }}>{dateOnly(pkg.created_at)}</small>
+                                <small style={{ fontSize: 12, color: '#8B9299', whiteSpace: 'nowrap' }}>{dateOnly(pkg.created_at)}</small>
                             </div>
                             {(pkg.description || pkg.warehouse_location) && (
-                                <div style={{ fontSize: 10, color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: 1.2 }}>
+                                <div style={{ fontSize: 13, color: '#6F767D', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: 1.2 }}>
                                     {pkg.description ? pkg.description.slice(0, 60) : ''}{pkg.description && pkg.warehouse_location ? ' · ' : ''}{pkg.warehouse_location || pkg.warehouse?.name || ''}
                                 </div>
                             )}

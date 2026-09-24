@@ -30,7 +30,7 @@ export default function SetPin({ status }) {
                         your phone number alone is never enough to open your shipments.
                     </p>
 
-                    {status && <p style={{ fontSize: 13, color: '#0b6b52', marginBottom: 10 }}>{status}</p>}
+                    {status && <p style={{ fontSize: 16, color: '#0b6b52', marginBottom: 10 }}>{status}</p>}
 
                     <form onSubmit={submit} className="join-form">
                         <FormField label="Your PIN (4–8 digits)" required error={form.errors.pin}>

@@ -22,18 +22,18 @@ function EtaStatsWidget({ etaStats = [] }) {
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
                 {etaStats.map(stat => (
-                    <div key={stat.method} style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 12 }}>
+                    <div key={stat.method} style={{ border: '1px solid #E4DDD1', borderRadius: 8, padding: 12 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                             {stat.method === 'air' ? <Plane size={16} /> : <Ship size={16} />}
                             <strong>{stat.method.toUpperCase()} freight</strong>
-                            <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 999, background: stat.source === 'historical' ? '#d1fae5' : '#f3f4f6', color: stat.source === 'historical' ? '#065f46' : '#6b7280' }}>
+                            <span style={{ fontSize: 13, padding: '2px 6px', borderRadius: 999, background: stat.source === 'historical' ? '#E6F1EB' : '#F0ECE3', color: stat.source === 'historical' ? '#16714F' : '#6F767D' }}>
                                 {stat.source === 'historical' ? `learned from ${stat.count}` : 'industry default'}
                             </span>
                         </div>
-                        <div style={{ fontSize: 13, lineHeight: 1.5 }}>
+                        <div style={{ fontSize: 16, lineHeight: 1.5 }}>
                             <div>Avg: <strong>{stat.avg} days</strong> {stat.source==='historical' && <small>· median {stat.median} · p90 {stat.p90}</small>}</div>
                             <div>Range: {stat.min} – {stat.max} days</div>
-                            {stat.count > 0 && <div style={{ fontSize: 11, color: '#64748b' }}>{stat.count} historical shipments</div>}
+                            {stat.count > 0 && <div style={{ fontSize: 14.5, color: '#6F767D' }}>{stat.count} historical shipments</div>}
                         </div>
                     </div>
                 ))}

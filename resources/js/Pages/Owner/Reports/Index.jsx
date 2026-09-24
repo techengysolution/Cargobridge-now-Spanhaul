@@ -95,7 +95,7 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                                         <Link className="text-button" href={route('owner.companies.show', row.id)}>
                                             {row.name}
                                         </Link>
-                                        <br/><small style={{ color: row.status==='active'?'#065f46':'#991b1b' }}>{row.status}</small>
+                                        <br/><small style={{ color: row.status==='active'?'#16714F':'#8E2F28' }}>{row.status}</small>
                                     </td>
                                     <td><span className="plan-badge">{row.plan}</span></td>
                                     {row.packages_by_month.map((value, index) => <Cell key={periods[index]} value={value} />)}
@@ -175,7 +175,7 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                     </div>
                     <div className="panel">
                         <span>{tu("Accounts overdue")}</span>
-                        <strong style={{ color: revenue.overdue_count>0?'#dc2626':'#111' }}>{revenue.overdue_count}</strong>
+                        <strong style={{ color: revenue.overdue_count>0?'#A33A32':'#111' }}>{revenue.overdue_count}</strong>
                     </div>
                     <div className="panel">
                         <span>{tu("Accounts with a subscription")}</span>
@@ -200,7 +200,7 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                         </thead>
                         <tbody>
                             {revenue.companies.map((row) => (
-                                <tr key={row.company_id} style={row.status==='overdue'?{ background:'#fef2f2' }:undefined}>
+                                <tr key={row.company_id} style={row.status==='overdue'?{ background:'#F7E9E7' }:undefined}>
                                     <td><strong>{row.name}</strong></td>
                                     <td><span className="plan-badge">{row.plan}</span></td>
                                     <td className="num">{money(row.amount, row.currency)}</td>

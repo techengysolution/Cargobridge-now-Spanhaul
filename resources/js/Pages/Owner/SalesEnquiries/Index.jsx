@@ -149,7 +149,7 @@ export default function Index({ enquiries, filters, counts, statuses }) {
 
             <div className="sales-enquiry-stats" aria-label={tu("Sales enquiry totals")}>
                 <div><span>{tu("All enquiries")}</span><strong>{total}</strong></div>
-                <div style={counts.new>0?{ background:'#fef3c7' }:undefined}><span>New</span><strong>{counts.new}</strong>{counts.new>0 && <small> • needs reply</small>}</div>
+                <div style={counts.new>0?{ background:'#F8F0DD' }:undefined}><span>New</span><strong>{counts.new}</strong>{counts.new>0 && <small> • needs reply</small>}</div>
                 <div><span>{tu("Qualified")}</span><strong>{counts.qualified}</strong></div>
                 <div><span>Won</span><strong>{counts.won}</strong></div>
             </div>
@@ -182,7 +182,7 @@ export default function Index({ enquiries, filters, counts, statuses }) {
                         <tbody>
                             {enquiries.data.map(enquiry => (
                                 <Fragment key={enquiry.id}>
-                                    <tr style={enquiry.status==='new'?{ background:'#fffbeb' }:undefined}>
+                                    <tr style={enquiry.status==='new'?{ background:'#F8F0DD' }:undefined}>
                                         <td><div className="owner-table-company"><span className="sales-company-icon"><Building2 size={17} /></span><span><strong>{enquiry.company_name}</strong><small>{PROCESS_LABELS[enquiry.current_process] || 'Process not supplied'} · {enquiry.utm_source || enquiry.source || 'website'}</small></span></div></td>
                                         <td><strong>{enquiry.contact_name}</strong><br /><small>{enquiry.work_email}</small><br/><small>{enquiry.phone}</small></td>
                                         <td>{VOLUME_LABELS[enquiry.monthly_shipments] || enquiry.monthly_shipments}</td>
@@ -191,7 +191,7 @@ export default function Index({ enquiries, filters, counts, statuses }) {
                                         <td>
                                             <div style={{ display: 'flex', gap: 4, flexDirection: 'column' }}>
                                                 <button type="button" className="text-button" onClick={() => setOpenId(openId === enquiry.id ? null : enquiry.id)} aria-expanded={openId === enquiry.id}>{openId === enquiry.id ? 'Hide details' : 'Review'}</button>
-                                                <a className="text-button" style={{ fontSize: 11 }} href={`mailto:${enquiry.work_email}`}><Mail size={11} /> Email</a>
+                                                <a className="text-button" style={{ fontSize: 14.5 }} href={`mailto:${enquiry.work_email}`}><Mail size={11} /> Email</a>
                                             </div>
                                         </td>
                                     </tr>

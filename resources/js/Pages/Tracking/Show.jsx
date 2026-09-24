@@ -85,7 +85,7 @@ function JourneyRail({ status }) {
                     key={stage.key}
                 >
                     <span className="cb-journey-node">
-                        {i <= current ? <Check size={14} /> : <span style={{ fontSize: 11, fontWeight: 800 }}>{i + 1}</span>}
+                        {i <= current ? <Check size={14} /> : <span style={{ fontSize: 14.5, fontWeight: 800 }}>{i + 1}</span>}
                     </span>
                     <div>
                         <h4>{stage.label}</h4>
@@ -260,9 +260,9 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
 
                     {recent.length > 0 && !searched && (
                         <div style={{ marginTop: 12, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <small style={{ color: '#94a3b8', fontSize: 11 }}>{t('tracking.recent', null, 'Recent:')}</small>
+                            <small style={{ color: '#8B9299', fontSize: 14.5 }}>{t('tracking.recent', null, 'Recent:')}</small>
                             {recent.map(q => (
-                                <button key={q} type="button" onClick={() => { setValue(q); router.get(publicRoute('tracking.home'), { q }, { preserveState: false }); }} style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)', color: '#e2e8f0', padding: '2px 8px', borderRadius: 999, fontSize: 11 }}>{q}</button>
+                                <button key={q} type="button" onClick={() => { setValue(q); router.get(publicRoute('tracking.home'), { q }, { preserveState: false }); }} style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)', color: '#E4DDD1', padding: '2px 8px', borderRadius: 999, fontSize: 14.5 }}>{q}</button>
                             ))}
                         </div>
                     )}
@@ -275,7 +275,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                         {t('tracking.first_time', null, 'First time here? Your shipping company can send you a private invitation link so you can set a PIN. Shipping marks like DCL(AMA-ACCRA-021) work in customer portal sign-in, not public tracking.')}{' '}
                         <Link href={publicRoute('customer.login')}>{t('tracking.first_time_link', null, 'Already invited? Open importer sign in.')}</Link>
                     </p>
-                    <p style={{ marginTop: 8, fontSize: 11 }}><Link href={publicRoute('tracking.guide')} style={{ color: '#94a3b8', textDecoration: 'underline' }}>{t('tracking.guide_link', null, 'How to track guide — shipping marks work in customer portal')}</Link></p>
+                    <p style={{ marginTop: 8, fontSize: 14.5 }}><Link href={publicRoute('tracking.guide')} style={{ color: '#8B9299', textDecoration: 'underline' }}>{t('tracking.guide_link', null, 'How to track guide — shipping marks work in customer portal')}</Link></p>
                 </div>
             </section>
 
@@ -333,12 +333,12 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                     <small>{t('tracking.current_stage', null, 'Current stage')}</small>
                                     <strong>{publicStatusLabel(pkg.current_status)}</strong>
                                     <span>{eta ? `${t('tracking.eta_prefix', null, 'Estimated arrival')} ${eta}` : t('tracking.stage_updates_on', null, 'Stage updates enabled')}</span>
-                                    {aiEta && <small style={{display:'block', marginTop:6, fontSize:11, color: aiEta.is_delayed ? '#dc2626' : '#64748b'}}>{aiEta.is_delayed ? `⚠ ${t('tracking.delayed', null, 'Delayed')} — ${aiEta.days_in_transit} ${t('tracking.days_in_transit', null, 'days in transit')} (expected ${aiEta.avg_date})` : `${t('tracking.predicted', null, 'Predicted')} ${aiEta.avg_date} ${aiEta.min_date && aiEta.max_date ? `(${aiEta.min_date} - ${aiEta.max_date})` : ''} · ${aiEta.method?.toUpperCase()} ${aiEta.days_in_transit !== null ? `· ${aiEta.days_in_transit} ${t('tracking.days', null, 'days')}` : ''} ${aiEta.source==='historical' ? `· ${t('tracking.based_on', null, 'Based on last')} ${aiEta.historical_count} ${t('tracking.shipments', null, 'shipments')}` : ''}`}</small>}
-                                    {aiEta?.min_date && aiEta?.max_date && !aiEta.is_delayed && <small style={{ display: 'block', marginTop: 4, fontSize: 10, color: '#94a3b8' }}>{t('tracking.eta_range_note', null, 'Range shows earliest to latest based on history — your package usually lands inside.')}</small>}
+                                    {aiEta && <small style={{display:'block', marginTop:6, fontSize: 14.5, color: aiEta.is_delayed ? '#A33A32' : '#6F767D'}}>{aiEta.is_delayed ? `⚠ ${t('tracking.delayed', null, 'Delayed')} — ${aiEta.days_in_transit} ${t('tracking.days_in_transit', null, 'days in transit')} (expected ${aiEta.avg_date})` : `${t('tracking.predicted', null, 'Predicted')} ${aiEta.avg_date} ${aiEta.min_date && aiEta.max_date ? `(${aiEta.min_date} - ${aiEta.max_date})` : ''} · ${aiEta.method?.toUpperCase()} ${aiEta.days_in_transit !== null ? `· ${aiEta.days_in_transit} ${t('tracking.days', null, 'days')}` : ''} ${aiEta.source==='historical' ? `· ${t('tracking.based_on', null, 'Based on last')} ${aiEta.historical_count} ${t('tracking.shipments', null, 'shipments')}` : ''}`}</small>}
+                                    {aiEta?.min_date && aiEta?.max_date && !aiEta.is_delayed && <small style={{ display: 'block', marginTop: 4, fontSize: 13, color: '#8B9299' }}>{t('tracking.eta_range_note', null, 'Range shows earliest to latest based on history — your package usually lands inside.')}</small>}
                                 </div>
                             </div>
                             {aiEta?.is_delayed && (
-                                <div style={{marginTop:12, background:'#fef2f2', border:'1px solid #fecaca', borderRadius:8, padding:12, fontSize:12, color:'#991b1b'}}>
+                                <div style={{marginTop:12, background:'#F7E9E7', border:'1px solid #E3C6C2', borderRadius:8, padding:12, fontSize: 15, color:'#8E2F28'}}>
                                     <strong>⚠ {t('tracking.delay_notice', null, 'Delay notice')}</strong> — {t('tracking.delay_body', { avg: aiEta.avg_date, days: aiEta.days_in_transit }, `This shipment was expected around ${aiEta.avg_date} and has been in transit for ${aiEta.days_in_transit} days. We are following up with the carrier.`)} 
                                 </div>
                             )}
@@ -429,7 +429,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                             </div>
                                             <div>
                                                 <dt>{t('tracking.details.shipping_mark', null, 'Shipping mark')}</dt>
-                                                <dd>{pkg.current_shipping_mark || '—'}<br/><small style={{ fontSize: 10, color: '#64748b' }}>{t('tracking.shipping_mark_note', null, 'Bring this + tracking number for collection')}</small></dd>
+                                                <dd>{pkg.current_shipping_mark || '—'}<br/><small style={{ fontSize: 13, color: '#6F767D' }}>{t('tracking.shipping_mark_note', null, 'Bring this + tracking number for collection')}</small></dd>
                                             </div>
                                         </dl>
                                     </div>
@@ -465,7 +465,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                     <Link className="cb-btn cb-btn-gold cb-btn-block" href={publicRoute('customer.login')}>
                                         {t('tracking.signin_all', null, 'Sign in for all my shipments')} <ArrowRight size={16} />
                                     </Link>
-                                    <small style={{ display: 'block', marginTop: 8, fontSize: 10, color: '#64748b', textAlign: 'center' }}>
+                                    <small style={{ display: 'block', marginTop: 8, fontSize: 13, color: '#6F767D', textAlign: 'center' }}>
                                         {t('tracking.signin_hint', null, 'Sign in with phone or shipping mark like DCL(AMA-ACCRA-021) + PIN to see all packages and bills.')}
                                     </small>
                                 </aside>
@@ -492,7 +492,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                 {stageDefinitions().map((stage, i) => (
                                     <div className={`cb-journey-step ${i < 2 ? 'done' : i === 2 ? 'now' : ''}`} key={stage.key}>
                                         <span className="cb-journey-node">
-                                            {i <= 2 ? <Check size={14} /> : <span style={{ fontSize: 11, fontWeight: 800 }}>{i + 1}</span>}
+                                            {i <= 2 ? <Check size={14} /> : <span style={{ fontSize: 14.5, fontWeight: 800 }}>{i + 1}</span>}
                                         </span>
                                         <div>
                                             <h4>{stage.label}</h4>

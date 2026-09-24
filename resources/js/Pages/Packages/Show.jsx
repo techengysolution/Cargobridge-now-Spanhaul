@@ -183,23 +183,23 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                     </div>
                     <div style={{display:'flex', gap:12, flexWrap:'wrap', padding:16}}>
                         {pkg.attachments.filter(a=>a.type==='label' || a.path?.includes('package-labels')).map(att=>(
-                            <div key={att.id} style={{border:'1px solid #e5e7eb', borderRadius:10, overflow:'hidden', width:180}}>
+                            <div key={att.id} style={{border:'1px solid #E4DDD1', borderRadius:10, overflow:'hidden', width:180}}>
                                 <a href={att.url} target="_blank" rel="noopener noreferrer">
-                                    <img src={att.url} alt={att.original_name} style={{width:'100%', height:180, objectFit:'cover', background:'#f3f4f6'}} />
+                                    <img src={att.url} alt={att.original_name} style={{width:'100%', height:180, objectFit:'cover', background:'#F0ECE3'}} />
                                 </a>
-                                <div style={{padding:8, fontSize:11, lineHeight:1.4}}>
-                                    <strong style={{display:'block', fontSize:12}}>{att.type === 'label' ? tu('Courier label') : (att.type === 'cargo_detail' ? tu('Cargo photo') : att.type)}</strong>
-                                    <span style={{color:'#6b7a8e'}}>{new Date(att.created_at).toLocaleString()}</span><br/>
-                                    <span style={{color:'#6b7a8e'}}>{att.original_name}</span>
+                                <div style={{padding:8, fontSize: 14.5, lineHeight:1.4}}>
+                                    <strong style={{display:'block', fontSize: 15}}>{att.type === 'label' ? tu('Courier label') : (att.type === 'cargo_detail' ? tu('Cargo photo') : att.type)}</strong>
+                                    <span style={{color:'#6F767D'}}>{new Date(att.created_at).toLocaleString()}</span><br/>
+                                    <span style={{color:'#6F767D'}}>{att.original_name}</span>
                                 </div>
                             </div>
                         ))}
                         {pkg.attachments.filter(a=>a.type!=='label' && !a.path?.includes('package-labels')).length > 0 && (
                             <div style={{width:'100%', marginTop:8}}>
-                                <h4 style={{fontSize:12, color:'#6b7a8e', marginBottom:6}}>{tu('Other attachments')}</h4>
+                                <h4 style={{fontSize: 15, color:'#6F767D', marginBottom:6}}>{tu('Other attachments')}</h4>
                                 <div style={{display:'flex', gap:8, flexWrap:'wrap'}}>
                                     {pkg.attachments.filter(a=>a.type!=='label' && !a.path?.includes('package-labels')).map(att=>(
-                                        <a key={att.id} href={att.url} target="_blank" rel="noopener noreferrer" style={{fontSize:11, border:'1px solid #e5e7eb', borderRadius:6, padding:'6px 10px', background:'#f9fafb'}}>{att.original_name || att.path}</a>
+                                        <a key={att.id} href={att.url} target="_blank" rel="noopener noreferrer" style={{fontSize: 14.5, border:'1px solid #E4DDD1', borderRadius:6, padding:'6px 10px', background:'#f9fafb'}}>{att.original_name || att.path}</a>
                                     ))}
                                 </div>
                             </div>
@@ -209,14 +209,14 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
             )}
 
             {eta && (
-                <div className="panel" style={{marginBottom:16, border: eta.is_delayed ? '1px solid #fecaca' : '1px solid #dbeafe', background: eta.is_delayed ? '#fef2f2' : '#f0f7ff', padding:14}}>
+                <div className="panel" style={{marginBottom:16, border: eta.is_delayed ? '1px solid #E3C6C2' : '1px solid #FBEEE7', background: eta.is_delayed ? '#F7E9E7' : '#f0f7ff', padding:14}}>
                     <div style={{display:'flex', gap:10, alignItems:'center', flexWrap:'wrap'}}>
-                        <span style={{fontSize:12, fontWeight:700, background: eta.is_delayed ? '#dc2626' : '#2563eb', color:'#fff', borderRadius:6, padding:'4px 8px'}}>{eta.is_delayed ? '⚠ Delayed' : 'AI ETA'}</span>
-                        <span style={{fontSize:13}}><strong>{eta.method?.toUpperCase()}</strong> · {eta.days_in_transit !== null ? `${eta.days_in_transit} days in transit` : 'Not yet departed'}</span>
-                        <span style={{fontSize:12, color:'#475569'}}>Predicted: {eta.avg_date} (range {eta.min_date} - {eta.max_date})</span>
-                        {eta.is_delayed && <span style={{fontSize:11, color:'#dc2626', fontWeight:600}}>Past max {eta.max_date} — auto alert will be sent</span>}
+                        <span style={{fontSize: 15, fontWeight:700, background: eta.is_delayed ? '#A33A32' : '#C1511C', color:'#fff', borderRadius:6, padding:'4px 8px'}}>{eta.is_delayed ? '⚠ Delayed' : 'AI ETA'}</span>
+                        <span style={{fontSize: 16}}><strong>{eta.method?.toUpperCase()}</strong> · {eta.days_in_transit !== null ? `${eta.days_in_transit} days in transit` : 'Not yet departed'}</span>
+                        <span style={{fontSize: 15, color:'#4A5560'}}>Predicted: {eta.avg_date} (range {eta.min_date} - {eta.max_date})</span>
+                        {eta.is_delayed && <span style={{fontSize: 14.5, color:'#A33A32', fontWeight:600}}>Past max {eta.max_date} — auto alert will be sent</span>}
                     </div>
-                    <div style={{fontSize:11, color:'#6b7a8e', marginTop:6, display:'flex', gap:12, flexWrap:'wrap'}}>
+                    <div style={{fontSize: 14.5, color:'#6F767D', marginTop:6, display:'flex', gap:12, flexWrap:'wrap'}}>
                         {eta.departed_at && <span>Departed: {new Date(eta.departed_at).toLocaleDateString()}</span>}
                         <span>Confidence: {eta.confidence}</span>
                         {eta.source === 'historical' ? (

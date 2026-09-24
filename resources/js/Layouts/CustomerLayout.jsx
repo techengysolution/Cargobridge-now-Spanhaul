@@ -16,7 +16,7 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
     // branding, the portal header carries the company logo + name + colour so
     // the importer recognises their company; otherwise Spanhaul branding stays.
     const company = customer_portal?.company || null;
-    const brandColor = company?.brand_color || '#2563eb';
+    const brandColor = company?.brand_color || '#C1511C';
     const companyInitials = company?.name
         ?.split(' ').map((value) => value[0]).slice(0, 2).join('').toUpperCase() || '';
 

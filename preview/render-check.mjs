@@ -1173,7 +1173,11 @@ assert('the top-bar control is not inside the cluster hidden on small screens',
 assert('a mobile rule re-shows the control explicitly',
     appCss.includes('.topbar .topbar-lang.app-lang-toggle { display: inline-flex !important; }'));
 assert('the light-portal variant sets its own colours (never white-on-white)',
-    /\.app-lang-toggle \.lang-option \{ color: #172235/.test(appCss));
+    /* Palette-agnostic on purpose. The point of the rule is that the light portal
+       names a dark ink instead of inheriting white; pinning a literal hex (as this
+       check first did) only guarantees it breaks the next time the palette moves.
+       Accepts either a literal colour or the house token that carries it. */
+    /\.app-lang-toggle \.lang-option \{ color: (?:var\(--[\w-]+, )?#(?!fff\b|ffffff\b)[0-9a-f]{3,6}/i.test(appCss));
 
 /* ── 10. Dead-link audit across every public page ──────────────────────
    A link that goes nowhere is a bug. For each public page we collect

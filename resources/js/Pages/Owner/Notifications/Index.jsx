@@ -22,7 +22,7 @@ export default function Index({ notifications, filters, companies, totals }) {
             <Head title="Platform notifications" />
             <PageHeading eyebrow="Communication center" title="Platform notifications" description="All importer messages platform-wide — SMS, WhatsApp, in-app. Filter by company, status, channel. Retry failures." actions={<button className="btn btn-primary" onClick={retryFiltered}><RefreshCw size={16} /> Retry filtered ({totals.failed} failed)</button>} />
 
-            <div style={{ background: '#fef3c7', border: '1px solid #fcd34d', padding: '8px 12px', borderRadius: 8, marginBottom: 12, fontSize: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div style={{ background: '#F8F0DD', border: '1px solid #C08A22', padding: '8px 12px', borderRadius: 8, marginBottom: 12, fontSize: 15, display: 'flex', gap: 8, alignItems: 'center' }}>
                 <AlertTriangle size={16} /> <span><strong>Privacy:</strong> Messages may contain login codes (OTP) and tracking links. Do not share screenshots externally. Only platform owner can see full message content.</span>
             </div>
 
@@ -47,18 +47,18 @@ export default function Index({ notifications, filters, companies, totals }) {
                         <thead><tr><th>Company</th><th>Recipient</th><th>Event</th><th>Channel</th><th>Message</th><th>Package</th><th>Created</th><th>Status</th><th /></tr></thead>
                         <tbody>
                             {notifications.data.map(item => (
-                                <tr key={item.id} style={item.delivery_status==='failed'?{ background:'#fef2f2' }:undefined}>
+                                <tr key={item.id} style={item.delivery_status==='failed'?{ background:'#F7E9E7' }:undefined}>
                                     <td><strong>{item.company?.name}</strong></td>
                                     <td>{item.customer?.name}<br/><small>{item.recipient?.slice(0,18)}</small></td>
                                     <td>{item.event_type}<br/><small>{item.rendered_locale}</small></td>
                                     <td><span className={`channel-icon ${item.channel}`}>{item.channel === 'whatsapp' ? <MessageCircle size={13}/> : item.channel === 'sms' ? <Smartphone size={13}/> : item.channel === 'app' ? <Bell size={13}/> : <Mail size={13}/>} {item.channel}</span></td>
                                     <td style={{ maxWidth: 300 }}>
-                                        <button onClick={() => setExpanded(expanded===item.id?null:item.id)} className="text-button" style={{ fontSize: 11 }}>{expanded===item.id?'Hide':'View'}</button>
-                                        {expanded===item.id ? <div style={{ fontSize: 11, whiteSpace: 'pre-wrap', background: '#f8fafc', padding: 6, borderRadius: 4, marginTop: 4 }}>{item.rendered_message}</div> : <small style={{ display: 'block', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.rendered_message?.slice(0,70)}</small>}
+                                        <button onClick={() => setExpanded(expanded===item.id?null:item.id)} className="text-button" style={{ fontSize: 14.5 }}>{expanded===item.id?'Hide':'View'}</button>
+                                        {expanded===item.id ? <div style={{ fontSize: 14.5, whiteSpace: 'pre-wrap', background: '#FAF8F4', padding: 6, borderRadius: 4, marginTop: 4 }}>{item.rendered_message}</div> : <small style={{ display: 'block', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.rendered_message?.slice(0,70)}</small>}
                                     </td>
                                     <td>{item.package ? <span>{item.package.internal_package_id}<br/><small>{item.package.courier_tracking_number}</small></span> : '—'}</td>
                                     <td><small>{new Date(item.created_at).toLocaleString()}</small>{item.read_at && <><br/><small>Read {new Date(item.read_at).toLocaleDateString()}</small></>}</td>
-                                    <td><StatusBadge status={item.delivery_status} />{item.error_message && <small style={{ display: 'block', color: '#dc2626', maxWidth: 120 }}>{item.error_message.slice(0,60)}</small>}</td>
+                                    <td><StatusBadge status={item.delivery_status} />{item.error_message && <small style={{ display: 'block', color: '#A33A32', maxWidth: 120 }}>{item.error_message.slice(0,60)}</small>}</td>
                                     <td>
                                         {(item.delivery_status==='failed' || item.delivery_status==='queued') && (
                                             <button className="preview-account" onClick={() => { if(window.confirm(`Retry notification #${item.id}?`)) router.post(route('owner.notifications.retry-one', item.id)); }}><RefreshCw size={12} />Retry</button>

@@ -133,8 +133,8 @@ function RouteArc() {
         <svg className="cb-route-arc" viewBox="0 0 460 420" fill="none" aria-hidden="true" focusable="false">
             <defs>
                 <linearGradient id="cbArc" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#f2b33d" stopOpacity=".15" />
-                    <stop offset="45%" stopColor="#f2b33d" stopOpacity=".85" />
+                    <stop offset="0%" stopColor="#C08A22" stopOpacity=".15" />
+                    <stop offset="45%" stopColor="#C08A22" stopOpacity=".85" />
                     <stop offset="100%" stopColor="#12b98c" stopOpacity=".25" />
                 </linearGradient>
             </defs>
@@ -145,8 +145,8 @@ function RouteArc() {
                 strokeDasharray="5 7"
                 strokeLinecap="round"
             />
-            <circle cx="18" cy="336" r="5" fill="#f2b33d" />
-            <circle cx="18" cy="336" r="11" stroke="#f2b33d" strokeOpacity=".35" />
+            <circle cx="18" cy="336" r="5" fill="#C08A22" />
+            <circle cx="18" cy="336" r="11" stroke="#C08A22" strokeOpacity=".35" />
             <circle cx="442" cy="122" r="5" fill="#12b98c" />
             <circle cx="442" cy="122" r="11" stroke="#12b98c" strokeOpacity=".35" />
             <circle cx="232" cy="96" r="3.5" fill="#fff" fillOpacity=".55" />

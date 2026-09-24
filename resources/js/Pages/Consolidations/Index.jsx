@@ -51,10 +51,10 @@ export default function Index({ consolidations, filters }) {
                 }
             />
 
-            {error && <div className="panel" style={{background:'#fef2f2', border:'1px solid #fecaca', padding:12, marginBottom:12, fontSize:12}}><AlertTriangle size={14} /> {error}</div>}
+            {error && <div className="panel" style={{background:'#F7E9E7', border:'1px solid #E3C6C2', padding:12, marginBottom:12, fontSize: 15}}><AlertTriangle size={14} /> {error}</div>}
 
             {suggestions && (
-                <div className="panel" style={{marginBottom:16, border:'1px solid #dbeafe', background:'#f0f7ff'}}>
+                <div className="panel" style={{marginBottom:16, border:'1px solid #FBEEE7', background:'#f0f7ff'}}>
                     <div className="panel-head border-head">
                         <div>
                             <h2><Sparkles size={16} /> {tu('AI Consolidation Suggestions')} — {suggestions.count} {tu('importers ready')}</h2>
@@ -63,36 +63,36 @@ export default function Index({ consolidations, filters }) {
                         <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSuggestions(null)}>{tu('Close')}</button>
                     </div>
                     {suggestions.suggestions.length === 0 ? (
-                        <div style={{padding:20, textAlign:'center', color:'#6b7a8e', fontSize:13}}>
+                        <div style={{padding:20, textAlign:'center', color:'#6F767D', fontSize: 16}}>
                             <Package size={24} style={{marginBottom:8}} />
                             <div>{tu('No groups ready — need at least 2 packages of same importer in Received status')}</div>
                         </div>
                     ) : (
                         <div style={{display:'flex', flexDirection:'column', gap:10, padding:12}}>
                             {suggestions.suggestions.map((s, idx) => (
-                                <div key={idx} style={{border:'1px solid #e5e7eb', borderRadius:10, background:'#fff', padding:12, display:'flex', gap:12, flexWrap:'wrap'}}>
+                                <div key={idx} style={{border:'1px solid #E4DDD1', borderRadius:10, background:'#fff', padding:12, display:'flex', gap:12, flexWrap:'wrap'}}>
                                     <div style={{flex:1, minWidth:240}}>
                                         <div style={{display:'flex', gap:8, alignItems:'center', flexWrap:'wrap'}}>
                                             <strong>{s.customer_name}</strong>
-                                            <span style={{fontSize:11, background:'#f3f4f6', borderRadius:4, padding:'2px 6px'}}>{s.customer_code}</span>
+                                            <span style={{fontSize: 14.5, background:'#F0ECE3', borderRadius:4, padding:'2px 6px'}}>{s.customer_code}</span>
                                             <MethodBadge method={s.shipping_method} />
-                                            <span style={{fontSize:10, padding:'2px 6px', borderRadius:4, background: s.confidence==='high' ? '#dcfce7' : s.confidence==='medium' ? '#fef9c3' : '#fee2e2', color: s.confidence==='high' ? '#065f46' : '#92400e'}}>{s.confidence}</span>
+                                            <span style={{fontSize: 13, padding:'2px 6px', borderRadius:4, background: s.confidence==='high' ? '#dcfce7' : s.confidence==='medium' ? '#fef9c3' : '#F1D9D6', color: s.confidence==='high' ? '#16714F' : '#8A6116'}}>{s.confidence}</span>
                                         </div>
-                                        <div style={{fontSize:11, color:'#6b7a8e', marginTop:6, lineHeight:1.4}}>
+                                        <div style={{fontSize: 14.5, color:'#6F767D', marginTop:6, lineHeight:1.4}}>
                                             <Calculator size={12} /> {s.count} packages · {s.total_cbm} CBM · {s.total_weight} kg<br/>
                                             {s.reason}
-                                            {s.ai_explanation && <><br/><em style={{color:'#2563eb'}}>AI: {s.ai_explanation}</em></>}
+                                            {s.ai_explanation && <><br/><em style={{color:'#C1511C'}}>AI: {s.ai_explanation}</em></>}
                                         </div>
                                         <div style={{display:'flex', gap:4, flexWrap:'wrap', marginTop:8}}>
-                                            {s.tracking_numbers.slice(0,8).map(t => <code key={t} style={{fontSize:10, background:'#f9fafb', border:'1px solid #e5e7eb', borderRadius:4, padding:'2px 6px'}}>{t}</code>)}
-                                            {s.tracking_numbers.length > 8 && <span style={{fontSize:10, color:'#6b7a8e'}}>+{s.tracking_numbers.length-8} more</span>}
+                                            {s.tracking_numbers.slice(0,8).map(t => <code key={t} style={{fontSize: 13, background:'#f9fafb', border:'1px solid #E4DDD1', borderRadius:4, padding:'2px 6px'}}>{t}</code>)}
+                                            {s.tracking_numbers.length > 8 && <span style={{fontSize: 13, color:'#6F767D'}}>+{s.tracking_numbers.length-8} more</span>}
                                         </div>
                                     </div>
                                     <div style={{display:'flex', flexDirection:'column', gap:6, alignItems:'flex-end', justifyContent:'center'}}>
                                         <button type="button" className="btn btn-primary btn-sm" onClick={() => createFromSuggestion(s)} style={{display:'inline-flex', alignItems:'center', gap:6}}>
                                             <Check size={14} /> {tu('Group as')} CONS-{s.customer_code}
                                         </button>
-                                        <small style={{fontSize:10, color:'#6b7a8e'}}>{s.package_ids.length} IDs</small>
+                                        <small style={{fontSize: 13, color:'#6F767D'}}>{s.package_ids.length} IDs</small>
                                     </div>
                                 </div>
                             ))}

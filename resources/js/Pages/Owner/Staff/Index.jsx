@@ -103,7 +103,7 @@ export default function Index({ staff, filters, totals }) {
                                     <td>
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                                             <strong>{user.company?.name || '—'}</strong>
-                                            {user.company && <span style={{ display: 'flex', gap: 4 }}><StatusBadge status={user.company.status} /><small style={{ fontSize: 10 }}>{user.company.slug}</small></span>}
+                                            {user.company && <span style={{ display: 'flex', gap: 4 }}><StatusBadge status={user.company.status} /><small style={{ fontSize: 13 }}>{user.company.slug}</small></span>}
                                         </div>
                                     </td>
                                     <td><span className="role-badge">{roleLabel(user.role)}</span></td>

@@ -112,20 +112,20 @@ export default function Billing({ company, smsPilot = {}, subscription, billingS
             </div>
 
             {/* SMS Pilot Cap Widget - NEW */}
-            <section className="panel" style={{ padding: 16, marginBottom: 16, borderLeft: smsPilot.app_only ? '4px solid #dc2626' : smsPilot.remaining <= 20 ? '4px solid #f59e0b' : '4px solid #10b981' }}>
+            <section className="panel" style={{ padding: 16, marginBottom: 16, borderLeft: smsPilot.app_only ? '4px solid #A33A32' : smsPilot.remaining <= 20 ? '4px solid #C08A22' : '4px solid #1E8A63' }}>
                 <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Zap size={18} /><strong>SMS Pilot Cap</strong> {smsPilot.upgraded ? <span className="status-pill paid">Upgraded</span> : <span className="status-pill due_soon">Pilot</span>}</div>
-                    <div style={{ display: 'flex', gap: 16, fontSize: 13 }}>
+                    <div style={{ display: 'flex', gap: 16, fontSize: 16 }}>
                         <span>Free: {smsPilot.free_limit} SMS</span>
                         <span>Used: {smsPilot.used} / {smsPilot.free_limit}</span>
-                        <span style={{ fontWeight: 600, color: smsPilot.remaining <= 10 ? '#dc2626' : '#111' }}>Remaining: {smsPilot.remaining}</span>
+                        <span style={{ fontWeight: 600, color: smsPilot.remaining <= 10 ? '#A33A32' : '#111' }}>Remaining: {smsPilot.remaining}</span>
                         <span>Window ends: {smsPilot.window_ends}</span>
                     </div>
-                    {smsPilot.app_only && <span style={{ background: '#fee2e2', color: '#991b1b', padding: '4px 8px', borderRadius: 6, fontSize: 12, display: 'flex', alignItems: 'center', gap: 4 }}><AlertTriangle size={14} /> App-only mode — SMS cap exceeded</span>}
-                    <div style={{ marginLeft: 'auto', fontSize: 11, color: '#64748b' }}>Metered via UsageBillingService · same numbers importer sees</div>
+                    {smsPilot.app_only && <span style={{ background: '#F1D9D6', color: '#8E2F28', padding: '4px 8px', borderRadius: 6, fontSize: 15, display: 'flex', alignItems: 'center', gap: 4 }}><AlertTriangle size={14} /> App-only mode — SMS cap exceeded</span>}
+                    <div style={{ marginLeft: 'auto', fontSize: 14.5, color: '#6F767D' }}>Metered via UsageBillingService · same numbers importer sees</div>
                 </div>
-                <div style={{ marginTop: 8, height: 6, background: '#e2e8f0', borderRadius: 3, overflow: 'hidden' }}>
-                    <div style={{ width: `${Math.min(100, Math.round((smsPilot.used / Math.max(1, smsPilot.free_limit)) * 100))}%`, height: '100%', background: smsPilot.app_only ? '#dc2626' : smsPilot.remaining <= 20 ? '#f59e0b' : '#10b981' }} />
+                <div style={{ marginTop: 8, height: 6, background: '#E4DDD1', borderRadius: 3, overflow: 'hidden' }}>
+                    <div style={{ width: `${Math.min(100, Math.round((smsPilot.used / Math.max(1, smsPilot.free_limit)) * 100))}%`, height: '100%', background: smsPilot.app_only ? '#A33A32' : smsPilot.remaining <= 20 ? '#C08A22' : '#1E8A63' }} />
                 </div>
             </section>
 
@@ -307,7 +307,7 @@ export default function Billing({ company, smsPilot = {}, subscription, billingS
                                     <input value={topupForm.data.reference} onChange={event => topupForm.setData('reference', event.target.value)} placeholder={tu("MoMo / bank ref")} />
                                 </FormField>
                                 <FormField label={null} className="span-2">
-                                    <label className="cb-check" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10, color: '#526075', cursor: 'pointer' }}>
+                                    <label className="cb-check" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#526075', cursor: 'pointer' }}>
                                         <input type="checkbox" checked={topupForm.data.is_annual} onChange={event => topupForm.setData('is_annual', event.target.checked)} />
                                         Annual prepay — add the +{Math.round((usage.pricing?.topup_bonus || 0.1) * 100)}% bonus (pay a full year up front)
                                     </label>

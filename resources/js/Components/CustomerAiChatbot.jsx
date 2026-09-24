@@ -148,15 +148,15 @@ export default function CustomerAiChatbot({ packages = [], metrics = {}, custome
             {open && (
                 <div className="customer-ai-panel">
                     <div className="customer-ai-head">
-                        <span className="customer-ai-title"><Bot size={18} /> {t('customer.ai.title', null, 'Shipment Assistant')} <small style={{marginLeft:6, background:'#f3b340', color:'#172235', padding:'2px 6px', borderRadius:999, fontSize:8}}>{t('customer.ai.prototype', null, 'Prototype')}</small></span>
+                        <span className="customer-ai-title"><Bot size={18} /> {t('customer.ai.title', null, 'Shipment Assistant')} <small style={{marginLeft:6, background:'#C08A22', color:'#16212A', padding:'2px 6px', borderRadius:999, fontSize: 11}}>{t('customer.ai.prototype', null, 'Prototype')}</small></span>
                         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                            <small style={{ fontSize: 10, color: count >= MAX_QUESTIONS ? '#dc2626' : '#64748b' }}>{count}/{MAX_QUESTIONS}</small>
+                            <small style={{ fontSize: 13, color: count >= MAX_QUESTIONS ? '#A33A32' : '#6F767D' }}>{count}/{MAX_QUESTIONS}</small>
                             <button className="customer-ai-close" onClick={clearChat} title={t('customer.ai.clear', null, 'Clear chat')}><Trash2 size={14} /></button>
                             <button className="customer-ai-close" onClick={() => setOpen(false)}><X size={16} /></button>
                         </div>
                     </div>
                     {count >= 8 && (
-                        <div style={{ background: '#fef3c7', borderBottom: '1px solid #fcd34d', padding: '6px 10px', fontSize: 11, display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <div style={{ background: '#F8F0DD', borderBottom: '1px solid #C08A22', padding: '6px 10px', fontSize: 14.5, display: 'flex', gap: 6, alignItems: 'center' }}>
                             <AlertTriangle size={12} /> {count >= MAX_QUESTIONS ? t('customer.ai.limit_reached', null, 'Limit reached — refresh to continue') : t('customer.ai.limit_warning', { remaining: MAX_QUESTIONS - count }, `${MAX_QUESTIONS - count} questions left in this session`)}
                         </div>
                     )}

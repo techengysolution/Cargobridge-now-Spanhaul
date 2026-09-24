@@ -88,7 +88,7 @@ export default function Login({ status, whatsappLive = false, otpLive = false })
                         <span className="cb-eyebrow">{t('login.secure', null, 'Sign in securely')}</span>
                         <h1 className="cb-h2">{t('login.headline', null, 'Enter your phone number')}</h1>
                         <p>{t('login.sub', null, 'Your phone number (or the special ID a company gave you) plus your PIN — that’s the whole sign-in.')}</p>
-                        <p style={{ fontSize: 12.5, color: '#69768a', marginTop: 12 }}>
+                        <p style={{ fontSize: 15.5, color: '#6F767D', marginTop: 12 }}>
                             {t('login.invite_hint', null, 'First time here? Ask your shipping company for your invite link — you’ll link your phone number and choose your PIN.')}
                         </p>
                     </div>

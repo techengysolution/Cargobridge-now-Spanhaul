@@ -67,8 +67,8 @@ export default function Monitoring({ settings, latest, history = [], healthUrls 
                         <article className={`panel ${check.ok ? 'ok' : 'failed'}`} key={`${check.label}-${index}`} style={{ position: 'relative' }}>
                             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                                 {check.ok ? <CheckCircle2 size={19} /> : <TriangleAlert size={19} />}
-                                <div style={{ flex: 1 }}><strong>{check.label}</strong><span style={{ display: 'block', fontSize: 12, marginTop: 2 }}>{check.detail}</span>
-                                    <span style={{ display: 'flex', gap: 6, marginTop: 6, fontSize: 11, color: '#64748b', background: '#f8fafc', padding: '6px 8px', borderRadius: 6 }}><Wrench size={12} style={{ flexShrink: 0, marginTop: 2 }} />{help}</span>
+                                <div style={{ flex: 1 }}><strong>{check.label}</strong><span style={{ display: 'block', fontSize: 15, marginTop: 2 }}>{check.detail}</span>
+                                    <span style={{ display: 'flex', gap: 6, marginTop: 6, fontSize: 14.5, color: '#6F767D', background: '#FAF8F4', padding: '6px 8px', borderRadius: 6 }}><Wrench size={12} style={{ flexShrink: 0, marginTop: 2 }} />{help}</span>
                                 </div>
                             </div>
                         </article>
@@ -84,7 +84,7 @@ export default function Monitoring({ settings, latest, history = [], healthUrls 
                         <div className="form-grid monitor-settings-grid">
                             <FormField label={tu("Accountable operator email")} required error={form.errors.alert_email}><input type="email" value={form.data.alert_email} onChange={event => form.setData('alert_email', event.target.value)} /></FormField>
                             <FormField label={tu("Alert cooldown (minutes)")} required error={form.errors.alert_cooldown_minutes}><input type="number" min="15" max="1440" value={form.data.alert_cooldown_minutes} onChange={event => form.setData('alert_cooldown_minutes', event.target.value)} /></FormField>
-                            <FormField label={tu("DirectAdmin backup folder")} required error={form.errors.backup_path} className="span-2"><input value={form.data.backup_path} onChange={event => form.setData('backup_path', event.target.value)} placeholder="/home/user/backups or /backup" /><small style={{ fontSize: 11, color: '#64748b' }}>Must start with /home/, /backup/, /var/backups/ or /opt/backups/ for safety.</small></FormField>
+                            <FormField label={tu("DirectAdmin backup folder")} required error={form.errors.backup_path} className="span-2"><input value={form.data.backup_path} onChange={event => form.setData('backup_path', event.target.value)} placeholder="/home/user/backups or /backup" /><small style={{ fontSize: 14.5, color: '#6F767D' }}>Must start with /home/, /backup/, /var/backups/ or /opt/backups/ for safety.</small></FormField>
                         </div>
                         <div className={`monitor-mail-state ${mailerReady ? 'ok' : 'warning'}`}>
                             <Mail size={17} /><span><strong>{mailerReady ? 'Outgoing email is configured' : 'Outgoing alert email needs configuration'}</strong><small>{mailerReady ? 'Failure alerts can leave the server.' : 'Checks and owner-panel alerts still work, but a real SMTP/mail transport must be configured for external email.'}</small></span>

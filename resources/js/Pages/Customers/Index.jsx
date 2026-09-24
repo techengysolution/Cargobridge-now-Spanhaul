@@ -194,13 +194,13 @@ export default function Index({ customers, filters }) {
                                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', flex: 1, minWidth: 0 }}>
                                     <Avatar name={customer.name} tone={index % 2 ? 'blue' : 'violet'} />
                                     <div style={{ minWidth: 0, flex: 1 }}>
-                                        <strong style={{ display: 'block', fontSize: 12, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{customer.name}</strong>
-                                        <small style={{ fontSize: 9, color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{customer.shipping_mark || customer.customer_code} · {customer.phone}</small>
+                                        <strong style={{ display: 'block', fontSize: 15, color: '#16212A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{customer.name}</strong>
+                                        <small style={{ fontSize: 12, color: '#8B9299', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{customer.shipping_mark || customer.customer_code} · {customer.phone}</small>
                                     </div>
                                 </div>
-                                <span className="active-customer" style={{ fontSize: 9 }}><i />{customer.is_active ? 'Active' : 'Inactive'}</span>
+                                <span className="active-customer" style={{ fontSize: 12 }}><i />{customer.is_active ? 'Active' : 'Inactive'}</span>
                             </div>
-                            <div style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 10, color: '#64748b' }}>
+                            <div style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 13, color: '#6F767D' }}>
                                 <span style={{ whiteSpace: 'nowrap' }}>{customer.location || 'No location'}</span>
                                 <span>·</span>
                                 <span>{customer.packages_count} pkgs</span>
@@ -210,7 +210,7 @@ export default function Index({ customers, filters }) {
                                     {customer.preferred_channels?.includes('whatsapp') && <MessageCircle size={11} />}
                                     {customer.preferred_channels?.includes('email') && <Mail size={11} />}
                                 </span>
-                                <span style={{ marginLeft: 'auto', background: '#eff6ff', color: '#2563eb', padding: '2px 6px', borderRadius: 999, fontSize: 9, display: 'flex', alignItems: 'center', gap: 3 }}><Eye size={10} /> Preview</span>
+                                <span style={{ marginLeft: 'auto', background: '#eff6ff', color: '#C1511C', padding: '2px 6px', borderRadius: 999, fontSize: 12, display: 'flex', alignItems: 'center', gap: 3 }}><Eye size={10} /> Preview</span>
                             </div>
                         </div>
                     ))}

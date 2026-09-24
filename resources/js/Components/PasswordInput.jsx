@@ -25,7 +25,7 @@ export default function PasswordInput({ bare = false, className = '', isFocused 
             ref={inputRef}
             type={visible ? 'text' : 'password'}
             className={
-                'rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 ' +
+                'rounded-md border-gray-300 shadow-sm focus:border-brand-500 focus:ring-brand-500 ' +
                 className
             }
         />

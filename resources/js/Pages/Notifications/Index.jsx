@@ -15,15 +15,15 @@ export default function Index({ notifications, health, isSimulation }) {
             <PageHeading eyebrow={tu("Messages")} title={tu("Customer messages")} description={tu("See what messages were sent to importers when packages move.")} />
 
             {isSimulation && (
-                <div className="notification-health panel" style={{ borderLeft: '4px solid #f59e0b' }}>
-                    <div className="health-copy"><span className="health-icon" style={{ background: '#fef3c7' }}><Zap size={20} color="#d97706" /></span><div><strong>{tu("Test mode - no real SMS sent")}</strong><p>{tu("Messages are saved but not sent. Owner can turn on real SMS after setup.")}</p></div></div>
+                <div className="notification-health panel" style={{ borderLeft: '4px solid #C08A22' }}>
+                    <div className="health-copy"><span className="health-icon" style={{ background: '#F8F0DD' }}><Zap size={20} color="#A5761B" /></span><div><strong>{tu("Test mode - no real SMS sent")}</strong><p>{tu("Messages are saved but not sent. Owner can turn on real SMS after setup.")}</p></div></div>
                     <div className="health-metrics"><div><strong>{health.sent}</strong><span>{tu("Sent")}</span></div><div><strong>{rate}%</strong><span>{tu("Delivered")}</span></div><div><strong>{health.failed}</strong><span>{tu("Need retry")}</span></div></div>
                 </div>
             )}
 
             {!isSimulation && (
-                <div className="notification-health panel" style={{ borderLeft: '4px solid #10b981' }}>
-                    <div className="health-copy"><span className="health-icon" style={{ background: '#d1fae5' }}><Zap size={20} color="#059669" /></span><div><strong>{tu("Live - real messages sending")}</strong><p>{tu("SMS and WhatsApp are sending to customers. If a message fails, you can retry it below.")}</p></div></div>
+                <div className="notification-health panel" style={{ borderLeft: '4px solid #1E8A63' }}>
+                    <div className="health-copy"><span className="health-icon" style={{ background: '#E6F1EB' }}><Zap size={20} color="#059669" /></span><div><strong>{tu("Live - real messages sending")}</strong><p>{tu("SMS and WhatsApp are sending to customers. If a message fails, you can retry it below.")}</p></div></div>
                     <div className="health-metrics"><div><strong>{health.sent}</strong><span>{tu("Sent")}</span></div><div><strong>{rate}%</strong><span>{tu("Delivered")}</span></div><div><strong>{health.failed}</strong><span>{tu("Need retry")}</span></div></div>
                 </div>
             )}
@@ -41,7 +41,7 @@ export default function Index({ notifications, health, isSimulation }) {
                                     <td><span className={`channel-icon ${item.channel}`}>{item.channel === 'whatsapp' ? <MessageCircle size={15} /> : item.channel === 'sms' ? <Smartphone size={15} /> : <Bell size={15} />} {item.channel}</span></td>
                                     <td style={{ maxWidth: 320 }}>
                                         <button onClick={() => setExpanded(expanded === item.id ? null : item.id)} className="link-id" style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Eye size={13} /> {expanded === item.id ? 'Hide' : 'View'}</button>
-                                        {expanded === item.id && <div style={{ marginTop: 6, padding: 8, background: '#f8fafc', borderRadius: 6, fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{item.rendered_message}</div>}
+                                        {expanded === item.id && <div style={{ marginTop: 6, padding: 8, background: '#FAF8F4', borderRadius: 6, fontSize: 15, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{item.rendered_message}</div>}
                                         {expanded !== item.id && <small className="muted-cell" style={{ display: 'block', maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.rendered_message?.slice(0, 80)}</small>}
                                     </td>
                                     <td>{item.package ? <Link className="link-id" href={route('packages.show', item.package.id)}>{item.package.internal_package_id}<br/><small>{item.package.courier_tracking_number}</small></Link> : '—'}</td>
@@ -56,7 +56,7 @@ export default function Index({ notifications, health, isSimulation }) {
                         {notifications.data.map(item => (
                             <div key={item.id} className="mobile-card">
                                 <div className="mobile-card-top"><div><strong>{item.customer?.name}</strong><small style={{display:'block'}}>{humanStatus(item.event_type)}</small></div><StatusBadge status={item.delivery_status} /></div>
-                                <div style={{fontSize:12, background:'#f8fafc', padding:8, borderRadius:6}}>{item.rendered_message?.slice(0,120)}</div>
+                                <div style={{fontSize: 15, background:'#FAF8F4', padding:8, borderRadius:6}}>{item.rendered_message?.slice(0,120)}</div>
                                 <div className="mobile-card-meta"><span>{item.channel}</span><small>{new Date(item.created_at).toLocaleDateString()}</small>{item.delivery_status === 'failed' && <button className="btn btn-secondary" style={{marginLeft:'auto', height:32}} onClick={() => router.post(route('notifications.retry', item.id))}>Retry</button>}</div>
                             </div>
                         ))}
@@ -73,8 +73,8 @@ export default function Index({ notifications, health, isSimulation }) {
             </div>
 
             <div className="panel" style={{ marginTop: 16, padding: 16 }}>
-                <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{tu("How messages work - simple")}</h3>
-                <ul style={{ fontSize: 13, lineHeight: 1.6, color: '#475569', margin: 0, paddingLeft: 18 }}>
+                <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>{tu("How messages work - simple")}</h3>
+                <ul style={{ fontSize: 16, lineHeight: 1.6, color: '#4A5560', margin: 0, paddingLeft: 18 }}>
                     <li><strong>{tu("When we send:")}</strong> {tu("Expected → Received in China → Shipped → Arrived Ghana → Ready for collection → Delivered. Customer gets SMS in their language.")}</li>
                     <li><strong>{tu("If one fails:")}</strong> {tu("Tap Retry. System will send again. No duplicate if you tap twice.")}</li>
                     <li><strong>{tu("Bulk receive:")}</strong> {tu("Paste many tracking numbers at once. Each customer gets one message with all their packages.")}</li>

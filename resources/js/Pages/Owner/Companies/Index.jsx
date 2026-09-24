@@ -127,12 +127,12 @@ export default function Index({ companies, filters, totals }) {
                                     </td>
                                     <td>{company.users_count} / {company.staff_limit}</td>
                                     <td>
-                                        <span title={`Used ${company.sms_pilot_used}/${company.sms_pilot_free_limit}, ${company.sms_pilot_remaining} left`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, padding: '2px 6px', borderRadius: 4, background: company.sms_pilot_app_only ? '#fee2e2' : company.sms_pilot_remaining <= 10 ? '#fef3c7' : '#d1fae5', color: company.sms_pilot_app_only ? '#991b1b' : company.sms_pilot_remaining <= 10 ? '#92400e' : '#065f46' }}>
+                                        <span title={`Used ${company.sms_pilot_used}/${company.sms_pilot_free_limit}, ${company.sms_pilot_remaining} left`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 15, padding: '2px 6px', borderRadius: 4, background: company.sms_pilot_app_only ? '#F1D9D6' : company.sms_pilot_remaining <= 10 ? '#F8F0DD' : '#E6F1EB', color: company.sms_pilot_app_only ? '#8E2F28' : company.sms_pilot_remaining <= 10 ? '#8A6116' : '#16714F' }}>
                                             <Zap size={12} />{company.sms_pilot_remaining} left {company.sms_pilot_app_only && <AlertTriangle size={12} />}
                                         </span>
                                     </td>
                                     <td>
-                                        <span style={{ fontSize: 11, padding: '2px 6px', borderRadius: 4, background: company.paystack_connection_status === 'connected' ? '#d1fae5' : '#f3f4f6', color: company.paystack_connection_status === 'connected' ? '#065f46' : '#6b7280' }}>
+                                        <span style={{ fontSize: 14.5, padding: '2px 6px', borderRadius: 4, background: company.paystack_connection_status === 'connected' ? '#E6F1EB' : '#F0ECE3', color: company.paystack_connection_status === 'connected' ? '#16714F' : '#6F767D' }}>
                                             <CreditCard size={11} style={{ display: 'inline', marginRight: 3 }} />{company.paystack_connection_status || 'not set'}{company.paystack_mode ? ` · ${company.paystack_mode}` : ''}
                                         </span>
                                     </td>

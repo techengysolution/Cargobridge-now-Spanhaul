@@ -124,13 +124,13 @@ export default function MarkCamera({ onDetected }) {
                                 <img src={photo} alt="Captured mark" style={{width:'100%', borderRadius:8}} />
                                 <div className="mark-detected">
                                     <label>{tu("Detected mark (edit if needed)")}</label>
-                                    <input value={detected} onChange={e => setDetected(e.target.value)} placeholder="C-0042" style={{width:'100%', height:40, padding:'0 10px', border:'1px solid #d9e0e8', borderRadius:7, marginTop:6}} />
+                                    <input value={detected} onChange={e => setDetected(e.target.value)} placeholder="C-0042" style={{width:'100%', height:40, padding:'0 10px', border:'1px solid #DCD4C6', borderRadius:7, marginTop:6}} />
                                 </div>
                                 <div style={{display:'flex', gap:8, marginTop:12}}>
                                     <button className="btn btn-secondary" onClick={() => { setPhoto(null); setDetected(''); }} style={{flex:1}}>{tu("Retake")}</button>
                                     <button className="btn btn-primary" onClick={apply} style={{flex:1}}><Check size={14} /> {tu("Use this mark")}</button>
                                 </div>
-                                <p style={{fontSize:10, color:'#64748b', marginTop:10, lineHeight:1.5}}>{tu("Prototype: heuristic detection. With AI_ENABLED=true, uses Vision LLM for real OCR. Image never leaves device in prototype.")}</p>
+                                <p style={{fontSize: 13, color:'#6F767D', marginTop:10, lineHeight:1.5}}>{tu("Prototype: heuristic detection. With AI_ENABLED=true, uses Vision LLM for real OCR. Image never leaves device in prototype.")}</p>
                             </div>
                         )}
                     </div>

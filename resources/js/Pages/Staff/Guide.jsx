@@ -27,15 +27,15 @@ export default function Guide() {
                         { icon: MapPin, label: 'Ghana', active: false },
                     ].map((s,i) => (
                         <div key={s.label} style={{flex:'0 0 auto', display:'flex', alignItems:'center', gap:8}}>
-                            <div style={{width:36, height:36, borderRadius:8, display:'grid', placeItems:'center', background: s.active ? '#dcfce7' : '#f1f5f9', color: s.active ? '#15803d' : '#64748b'}}>
+                            <div style={{width:36, height:36, borderRadius:8, display:'grid', placeItems:'center', background: s.active ? '#dcfce7' : '#F0ECE3', color: s.active ? '#16714F' : '#6F767D'}}>
                                 <s.icon size={16} />
                             </div>
-                            <div style={{fontSize:11, fontWeight:700}}>{s.label}</div>
-                            {i<4 && <ArrowRight size={12} style={{color:'#cbd5e1', margin:'0 4px'}} />}
+                            <div style={{fontSize: 14.5, fontWeight:700}}>{s.label}</div>
+                            {i<4 && <ArrowRight size={12} style={{color:'#CFC6B6', margin:'0 4px'}} />}
                         </div>
                     ))}
                 </div>
-                <div style={{marginTop:10, fontSize:11, color:'#64748b', display:'flex', gap:6, alignItems:'center'}}>
+                <div style={{marginTop:10, fontSize: 14.5, color:'#6F767D', display:'flex', gap:6, alignItems:'center'}}>
                     <CheckCircle2 size={14} style={{color:'#16a34a'}} /> {t('guide.overview.tip', null, 'Record only what you physically see. Courier “delivered” ≠ warehouse verified.')}
                 </div>
             </section>
@@ -49,13 +49,13 @@ export default function Guide() {
 
             {tab==='receive' && (
                 <section className="panel" style={{padding:18}}>
-                    <h2 style={{fontSize:15, margin:'0 0 8px'}}>{t('guide.task1.title', null, 'Receive packages — China warehouse')}</h2>
-                    <ol style={{margin:'0 0 0 18px', padding:0, fontSize:13, lineHeight:1.7}}>
+                    <h2 style={{fontSize: 17, margin:'0 0 8px'}}>{t('guide.task1.title', null, 'Receive packages — China warehouse')}</h2>
+                    <ol style={{margin:'0 0 0 18px', padding:0, fontSize: 16, lineHeight:1.7}}>
                         <li><strong>{t('guide.receive.step1', null, 'Bulk:')}</strong> {t('guide.receive.step1d', null, 'Paste tracking + mark from Excel. One per line. Example: YT893472501CN + C-0042')}</li>
                         <li><strong>{t('guide.receive.step2', null, 'Single:')}</strong> {t('guide.receive.step2d', null, 'Search tracking or Scan label (barcode). Verify weight, location, condition.')}</li>
                         <li><strong>{t('guide.receive.step3', null, 'Confirm:')}</strong> {t('guide.receive.step3d', null, 'Tap Confirm — customer gets SMS instantly.')}</li>
                     </ol>
-                    <div style={{marginTop:12, padding:10, background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8, fontFamily:'monospace', fontSize:12}}>
+                    <div style={{marginTop:12, padding:10, background:'#FAF8F4', border:'1px solid #E4DDD1', borderRadius:8, fontFamily:'monospace', fontSize: 15}}>
                         YT893472501CN {'\t'} C-0042<br/>CN000... {'\t'} C-0007
                     </div>
                     <div style={{marginTop:12, display:'flex', gap:8}}>
@@ -67,14 +67,14 @@ export default function Guide() {
 
             {tab==='ship' && (
                 <section className="panel" style={{padding:18}}>
-                    <h2 style={{fontSize:15, margin:'0 0 8px'}}>{t('guide.task2.title', null, 'Shipments — move cargo')}</h2>
-                    <ol style={{margin:'0 0 0 18px', padding:0, fontSize:13, lineHeight:1.7}}>
+                    <h2 style={{fontSize: 17, margin:'0 0 8px'}}>{t('guide.task2.title', null, 'Shipments — move cargo')}</h2>
+                    <ol style={{margin:'0 0 0 18px', padding:0, fontSize: 16, lineHeight:1.7}}>
                         <li>{t('guide.ship.step1', null, 'Batches → Create batch (Air/Sea), add packages.')}</li>
                         <li>{t('guide.ship.step2', null, 'Advance stage: Loaded → In transit → Arrived Ghana → Ready for collection → Delivered.')}</li>
                         <li>{t('guide.ship.step3', null, 'Each stage notifies customer automatically (SMS + app, in their language).')}</li>
                     </ol>
-                    <div style={{marginTop:12, display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))', gap:8, fontSize:11}}>
-                        <div style={{padding:8, background:'#f0fdf4', borderRadius:6}}><strong>Received</strong><br/><small>Verified in China</small></div>
+                    <div style={{marginTop:12, display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))', gap:8, fontSize: 14.5}}>
+                        <div style={{padding:8, background:'#E6F1EB', borderRadius:6}}><strong>Received</strong><br/><small>Verified in China</small></div>
                         <div style={{padding:8, background:'#eff6ff', borderRadius:6}}><strong>In transit</strong><br/><small>On the way</small></div>
                         <div style={{padding:8, background:'#fefce8', borderRadius:6}}><strong>Ready</strong><br/><small>Collect in Ghana</small></div>
                     </div>
@@ -86,8 +86,8 @@ export default function Guide() {
 
             {tab==='help' && (
                 <section className="panel" style={{padding:18}}>
-                    <h2 style={{fontSize:15, margin:'0 0 8px'}}>{t('guide.task.help', null, 'Common questions')}</h2>
-                    <div style={{display:'flex', flexDirection:'column', gap:10, fontSize:13, lineHeight:1.6}}>
+                    <h2 style={{fontSize: 17, margin:'0 0 8px'}}>{t('guide.task.help', null, 'Common questions')}</h2>
+                    <div style={{display:'flex', flexDirection:'column', gap:10, fontSize: 16, lineHeight:1.6}}>
                         <div><strong>Shipping mark?</strong> {t('guide.help.mark', null, 'Code on carton like C-0042. Links package to importer automatically.')}</div>
                         <div><strong>Camera blocked?</strong> {t('guide.help.camera', null, 'Tap Reset permissions → Scan label again → Allow. Or use Upload photo — scans barcode without camera.')}</div>
                         <div><strong>No owner?</strong> {t('guide.help.owner', null, 'Go to Packages → Awaiting owner → Match to importer by name on carton.')}</div>

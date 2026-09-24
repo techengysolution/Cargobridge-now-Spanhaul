@@ -235,19 +235,19 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                         <div className="mark-camera-result">
                             {photo && <img src={photo} alt="Label" style={{width:'100%', borderRadius:8, maxHeight:360, objectFit:'contain', background:'#000'}} />}
                             {!photo && (
-                                <div style={{width:'100%', height:200, background:'#f1f5f9', borderRadius:8, display:'grid', placeItems:'center', color:'#64748b', fontSize:12}}>
+                                <div style={{width:'100%', height:200, background:'#F0ECE3', borderRadius:8, display:'grid', placeItems:'center', color:'#6F767D', fontSize: 15}}>
                                     {loading ? tu('Loading photo…') : tu('No image')}
                                 </div>
                             )}
 
-                            {loading && <div style={{marginTop:10, fontSize:12, color:'#55657d'}}>{usingAI ? tu('Reading…') : tu('Scanning…')}</div>}
-                            {detected && <div style={{marginTop:8, fontSize:12, color:'#0a8f63', fontWeight:600}}>✓ {detected}</div>}
-                            {error && <div className="ai-error-clean" style={{marginTop:10, fontSize:12, whiteSpace:'pre-wrap'}}><AlertTriangle size={14} /> {error}</div>}
+                            {loading && <div style={{marginTop:10, fontSize: 15, color:'#55657d'}}>{usingAI ? tu('Reading…') : tu('Scanning…')}</div>}
+                            {detected && <div style={{marginTop:8, fontSize: 15, color:'#0a8f63', fontWeight:600}}>✓ {detected}</div>}
+                            {error && <div className="ai-error-clean" style={{marginTop:10, fontSize: 15, whiteSpace:'pre-wrap'}}><AlertTriangle size={14} /> {error}</div>}
 
                             <div className="mark-detected" style={{marginTop:12}}>
                                 <label>{tu('Tracking number')}</label>
-                                <input value={detected} onChange={e => setDetected(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''))} placeholder="e.g. 773429255526095" style={{width:'100%', height:42, padding:'0 12px', border:'1px solid #d9e0e8', borderRadius:8, marginTop:6, fontFamily:'monospace', fontSize:14, fontWeight:700}} />
-                                <small style={{fontSize:11, color:'#6b7a8e', marginTop:6, display:'block'}}>
+                                <input value={detected} onChange={e => setDetected(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''))} placeholder="e.g. 773429255526095" style={{width:'100%', height:42, padding:'0 12px', border:'1px solid #DCD4C6', borderRadius:8, marginTop:6, fontFamily:'monospace', fontSize: 16, fontWeight:700}} />
+                                <small style={{fontSize: 14.5, color:'#6F767D', marginTop:6, display:'block'}}>
                                     {tu('Photo will be saved with package as reference.')}
                                 </small>
                             </div>

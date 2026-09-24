@@ -9,7 +9,7 @@ import FormField from '@/Components/FormField';
    rather than an error wall. */
 export default function Join({ company, expired = false, token = null }) {
     const form = useForm({ name: '', phone: '', location: '', pin: '', pin_confirmation: '' });
-    const brand = company.brand_color || '#2563eb';
+    const brand = company.brand_color || '#C1511C';
 
     const submit = event => {
         event.preventDefault();

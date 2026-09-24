@@ -42,6 +42,28 @@ class Package extends Model
          * the carton count is the received quantity when known, otherwise the
          * expected quantity, otherwise one.
          */
+    /**
+     * The same volume rule as getCbmAttribute(), as SQL, for reports that
+     * group thousands of rows and cannot load them into PHP.
+     *
+     * It is written here — beside the accessor — on purpose: the two must
+     * always agree, and a test sums a fixture both ways to prove they do.
+     * Two differences from ordinary arithmetic had to be handled:
+     *   - the carton count follows `?:` (0 falls through to the expected
+     *     quantity), not `??`, so zero is not a valid carton count;
+     *   - dividing by 1000000.0 keeps SQLite from doing integer division,
+     *     which would report every carton as zero volume.
+     */
+    public static function volumeExpression(string $table = ''): string
+    {
+        $prefix = $table === '' ? '' : $table.'.';
+        $cartons = "case when coalesce({$prefix}received_quantity, 0) > 0 then {$prefix}received_quantity"
+            ." when coalesce({$prefix}expected_quantity, 0) > 0 then {$prefix}expected_quantity else 1 end";
+
+        return "case when {$prefix}length_cm is null or {$prefix}width_cm is null or {$prefix}height_cm is null then 0"
+            ." else ({$prefix}length_cm * {$prefix}width_cm * {$prefix}height_cm) / 1000000.0 * ({$cartons}) end";
+    }
+
     public function getCbmAttribute(): float
     {
         if (! $this->length_cm || ! $this->width_cm || ! $this->height_cm) {

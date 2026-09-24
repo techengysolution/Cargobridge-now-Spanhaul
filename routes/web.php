@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\CompanyPaystackController;
+use App\Http\Controllers\CompanyReportController;
 use App\Http\Controllers\CompanySettingsController;
 use App\Http\Controllers\ConsolidationController;
 use App\Http\Controllers\CustomerController;
@@ -285,6 +286,10 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/customers/{customer}/pin', [CustomerController::class, 'resetPin'])->name('customers.pin.reset');
                 Route::post('/customers/{customer}/preview', [SupportAccessController::class, 'customerAsStaff'])->name('customers.preview');
                 Route::get('/usage-billing', [UsageBillingController::class, 'index'])->name('usage.index');
+                // The company's own books: volume, money in, money outstanding
+                // and how long it has been outstanding.
+                Route::get('/reports', [CompanyReportController::class, 'index'])->name('reports.index');
+                Route::get('/reports/export', [CompanyReportController::class, 'export'])->name('reports.export');
                 Route::get('/company-settings', [CompanySettingsController::class, 'edit'])->name('company.settings.edit');
                 Route::put('/company-settings', [CompanySettingsController::class, 'update'])->name('company.settings.update');
                 Route::post('/company-settings/invites', [CompanySettingsController::class, 'storeInvite'])->name('company.invites.store');

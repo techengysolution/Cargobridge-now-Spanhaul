@@ -67,35 +67,46 @@ class SystemMonitoringTest extends TestCase
 
     public function test_monitor_checks_portals_queue_notifications_and_backup(): void
     {
-        Http::fake(['*/health' => Http::response(['status' => 'ok', 'service' => 'spanhaul'])]);
+        Http::fake([
+            '*/health' => Http::response(['status' => 'ok', 'service' => 'spanhaul']),
+            // The gateway check now also reads the messaging balance, so a
+            // healthy account has to be part of the fixture.
+            '*/sms/api*' => Http::response(['balance' => 1200, 'user' => 'Tester', 'country' => 'Ghana']),
+        ]);
 
         $run = app(SystemMonitor::class)->run(false);
 
         $this->assertSame('healthy', $run->status, json_encode($run->checks, JSON_PRETTY_PRINT));
         $this->assertSame(0, $run->failure_count);
         // database + 3 portals + queue + notifications + SMS gateway + Paystack
-        // + backup + sales-enquiry SLA (13 Sep 2026). The SMS/Paystack pair
-        // landed 20 Sep 2026, after this test was last touched.
-        $this->assertCount(10, $run->checks);
+        // + backup + sales-enquiry SLA (13 Sep 2026) + company credit
+        // (24 Sep 2026). The SMS/Paystack pair landed 20 Sep 2026, after this
+        // test was last touched.
+        $this->assertCount(11, $run->checks);
         $this->assertTrue(collect($run->checks)->every(fn ($check) => $check['ok']));
         $this->assertEqualsCanonicalizing(
             ['Database', 'Owner portal HTTPS', 'Staff portal HTTPS', 'Customer portal HTTPS', 'Queue freshness',
-                'Notification delivery (24h)', 'SMS gateway', 'Paystack', 'Database/site backup', 'Sales enquiry first reply'],
+                'Notification delivery (24h)', 'SMS gateway', 'Company credit', 'Paystack', 'Database/site backup',
+                'Sales enquiry first reply'],
             collect($run->checks)->pluck('label')->all(),
         );
         $this->assertStringContainsString('Arkesel key set', (string) collect($run->checks)->firstWhere('label', 'SMS gateway')['detail']);
+        $this->assertStringContainsString('1200 credits left', (string) collect($run->checks)->firstWhere('label', 'SMS gateway')['detail']);
         $this->assertStringContainsString('Not configured', (string) collect($run->checks)->firstWhere('label', 'Paystack')['detail'],
             'Paystack stays deliberately off until the account is verified — that is a notice, not a failure');
     }
 
     public function test_monitor_records_failures_and_alert_delivery_problem(): void
     {
-        Http::fake(['*/health' => Http::response(['status' => 'unavailable'], 503)]);
+        Http::fake([
+            '*/health' => Http::response(['status' => 'unavailable'], 503),
+            '*/sms/api*' => Http::response(['balance' => 1200, 'user' => 'Tester']),
+        ]);
 
         $run = app(SystemMonitor::class)->run();
 
         $this->assertSame('attention', $run->status);
-        $this->assertSame(3, $run->failure_count, 'only the three portal checks fail: the SMS gateway is configured in setUp');
+        $this->assertSame(3, $run->failure_count, 'only the three portal checks fail: the SMS gateway is configured and funded in this test');
         $this->assertSame(
             ['Owner portal HTTPS', 'Staff portal HTTPS', 'Customer portal HTTPS'],
             collect($run->checks)->where('ok', false)->pluck('label')->values()->all(),

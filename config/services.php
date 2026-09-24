@@ -47,6 +47,16 @@ return [
         'api_key' => env('ARKESEL_API_KEY'),
         'sender_id' => env('SMS_SENDER_ID', 'TECHENGY'),
         'base_url' => env('ARKESEL_BASE_URL', 'https://sms.arkesel.com/sms/api'),
+
+        // Message credits left in the account before somebody is warned. One
+        // credit sends one update to a Ghanaian number, so these are "how many
+        // more customer updates can go out" — not money. The warning line is
+        // set high enough to act on: a quiet week can still use a few hundred.
+        'balance_warning' => (float) env('SMS_BALANCE_WARNING', 200),
+        'balance_critical' => (float) env('SMS_BALANCE_CRITICAL', 50),
+        // How often the balance is asked of the provider (the monitor runs far
+        // more often than this on purpose, and reads the stored figure).
+        'balance_refresh_minutes' => (int) env('SMS_BALANCE_REFRESH_MINUTES', 180),
     ],
 
     'customer_portal' => [

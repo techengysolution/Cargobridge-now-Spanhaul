@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\MoneySafetyService;
+use App\Services\SmsGatewayService;
 use App\Services\UsageBillingService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,13 +17,24 @@ use Inertia\Response;
  */
 class UsageBillingController extends Controller
 {
-    public function __construct(private readonly UsageBillingService $billing) {}
+    public function __construct(
+        private readonly UsageBillingService $billing,
+        private readonly MoneySafetyService $moneySafety,
+        private readonly SmsGatewayService $sms,
+    ) {}
 
     public function index(Request $request): Response
     {
+        $company = $request->user()->company;
+
         return Inertia::render('Usage/Index', [
-            'company' => $request->user()->company->only(['id', 'name']),
-            'usage' => $this->billing->portalPayload($request->user()->company),
+            'company' => $company->only(['id', 'name']),
+            'usage' => $this->billing->portalPayload($company),
+            'warnings' => $this->moneySafety->warnings($company),
+            // What the platform last read from the messaging account. Shown
+            // read-only: the shipping company does not own that account, it
+            // only needs to know whether its customers are still being reached.
+            'smsAccount' => $this->sms->balanceStatus(),
         ]);
     }
 }

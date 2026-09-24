@@ -2,6 +2,7 @@ import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link } from '@inertiajs/react';
 import { AlertTriangle, ArrowRight, ArrowUpRight, Box, CheckCircle2, Clock3, Inbox, MapPin, Package, Plane, ScanLine, Ship, Warehouse, Timer, TrendingUp, BarChart3 } from 'lucide-react';
 import { MethodBadge, PageHeading, PrimaryButton, StatusBadge } from '@/Components/ProductUI';
+import WarningStrip from '@/Components/WarningStrip';
 import { i18nState, tu } from '@/Hooks/useI18n';
 import { useEffect, useState } from 'react';
 
@@ -41,11 +42,15 @@ function EtaStatsWidget({ etaStats = [] }) {
     );
 }
 
-export default function Dashboard({ metrics, recentPackages = [], activeBatches = [], etaStats = [] }) {
+export default function Dashboard({ metrics, recentPackages = [], activeBatches = [], etaStats = [], warnings = [] }) {
     const { locale } = i18nState();
     const today = new Date().toLocaleDateString(locale === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     return <OperationsLayout><Head title={tu("Operations overview")}/>
         <PageHeading eyebrow={today} title={tu("Operations overview")} description={tu("Monitor today’s movement between China and Ghana.")} actions={<PrimaryButton icon={ScanLine} onClick={() => window.location.href = route('receive.index')}>{tu("Receive package")}</PrimaryButton>}/>
+
+            {/* Money safety first: if text updates are about to stop, that is
+                more urgent than any count on this page. */}
+            <WarningStrip warnings={warnings} title={tu("Before it costs you")} />
         <section className="metric-grid">
             <MetricCard label={tu("Packages expected")} value={metrics.expected} note={tu("Ready for warehouse matching")} icon={Box} color="blue" href={route('packages.index', {status:'package_expected'})}/>
             <MetricCard label={tu("Received today")} value={metrics.received_today} note={tu("Physical verification complete")} icon={CheckCircle2} color="green" href={route('packages.index')}/>

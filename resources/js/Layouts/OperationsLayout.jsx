@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Bell, BookOpen, Boxes, Building2, CalendarDays, UsersRound, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, WalletCards, X } from 'lucide-react';
+import { BarChart3, Bell, BookOpen, Boxes, Building2, CalendarDays, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, UsersRound, WalletCards, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import LanguageToggle from '@/Components/LanguageToggle';
 import { Avatar, FlashToast, Logo, humanStatus } from '@/Components/ProductUI';
@@ -29,7 +29,7 @@ export default function OperationsLayout({ children }) {
             { route: 'batches.index', label: t('staff.nav.shipments', null, 'Shipments'), icon: Plane },
             { route: 'consolidations.index', label: t('staff.nav.bills', null, 'Bills & consolidations'), icon: Boxes },
         ];
-        const manage = isAdmin ? [{ route: 'customers.index', label: t('staff.nav.customers', null, 'Customers'), icon: Users }, { route: 'team.index', label: t('staff.nav.team', null, 'Team & staff'), icon: UsersRound }, { route: 'notifications.index', label: t('staff.nav.notifications', null, 'Notifications'), icon: Bell }, { route: 'usage.index', label: t('staff.nav.usage', null, 'Usage & billing'), icon: WalletCards }, { route: 'company.settings.edit', label: t('staff.nav.settings', null, 'Company settings'), icon: Building2 }] : [];
+        const manage = isAdmin ? [{ route: 'customers.index', label: t('staff.nav.customers', null, 'Customers'), icon: Users }, { route: 'team.index', label: t('staff.nav.team', null, 'Team & staff'), icon: UsersRound }, { route: 'notifications.index', label: t('staff.nav.notifications', null, 'Notifications'), icon: Bell }, { route: 'usage.index', label: t('staff.nav.usage', null, 'Usage & billing'), icon: WalletCards }, { route: 'reports.index', label: t('staff.nav.reports', null, 'Reports'), icon: BarChart3 }, { route: 'company.settings.edit', label: t('staff.nav.settings', null, 'Company settings'), icon: Building2 }] : [];
         const help = [{ route: 'staff.guide', label: t('staff.nav.guide', null, 'Guide'), icon: BookOpen }];
         return [{ label: t('staff.workspace', null, 'WORKSPACE'), items: workspace }, ...(manage.length ? [{ label: t('staff.manage', null, 'MANAGE'), items: manage }] : []), { label: t('staff.help', null, 'HELP'), items: help }];
     }, [role]);

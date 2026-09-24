@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ActivityLog;
+use App\Models\Company;
 use App\Models\MonitorSetting;
 use App\Models\SystemMonitorRun;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,7 @@ class SystemMonitor
         $checks[] = $this->queueCheck();
         $checks[] = $this->notificationCheck();
         $checks[] = $this->smsGatewayCheck();
+        $checks[] = $this->usageCreditCheck();
         $checks[] = $this->paystackCheck();
         $checks[] = $this->backupCheck((string) $settings->backup_path);
         $checks[] = $this->salesSlaCheck();
@@ -135,14 +137,87 @@ class SystemMonitor
     private function smsGatewayCheck(): array
     {
         try {
-            $configured = app(SmsGatewayService::class)->configured();
+            $service = app(SmsGatewayService::class);
+
+            if (! $service->configured()) {
+                return $this->check('SMS gateway', false, 'ARKESEL_API_KEY missing — SMS queued but not sent');
+            }
+
+            // Ask the provider for the balance at most every few hours; every
+            // other run reads the stored figure. A balance that cannot be read
+            // right now is not a failure of the gateway — the key is set and
+            // messages are going out — so it is reported, not alarmed on.
+            $unread = null;
+            try {
+                $service->refreshBalance();
+            } catch (Throwable $e) {
+                $unread = $e->getMessage();
+            }
+
+            $status = $service->balanceStatus();
+
+            if ($status['state'] === 'unknown') {
+                return $this->check(
+                    'SMS gateway',
+                    true,
+                    'Arkesel key set, sender '.config('services.sms.sender_id', 'TECHENGY')
+                        .($unread ? ' — balance unreadable right now: '.mb_substr($unread, 0, 120) : ' — balance not read yet'),
+                );
+            }
+
+            $balance = (int) $status['balance'];
+            $age = $status['age_hours'];
+            $when = $age === null ? '' : ($age < 1 ? ' (just now)' : " (read {$age}h ago)");
+
+            if ($status['state'] === 'ok') {
+                return $this->check('SMS gateway', true, "Arkesel key set, sender ".config('services.sms.sender_id', 'TECHENGY').", {$balance} credits left{$when}");
+            }
+
+            // Low or critical: this is the moment to top up, before importer
+            // updates start failing. Raising it now is the whole point.
             return $this->check(
                 'SMS gateway',
-                $configured,
-                $configured ? 'Arkesel key set, sender '.config('services.sms.sender_id', 'TECHENGY') : 'ARKESEL_API_KEY missing — SMS queued but not sent'
+                false,
+                "Only {$balance} message credits left{$when} — below the {$status['warning_at']} warning line. "
+                    .'Top up at sms.arkesel.com so customer updates keep sending.',
             );
         } catch (Throwable $e) {
             return $this->check('SMS gateway', false, $e->getMessage());
+        }
+    }
+
+    /**
+     * Companies whose prepaid credit is spent or about to be.
+     *
+     * A company that has never prepaid is not reported: it is on the pilot or
+     * statement path and has no credit to run out of. Only a company that is
+     * actually running dry — and every day it stays dry makes the warning
+     * harder to act on — is worth interrupting the owner for.
+     */
+    private function usageCreditCheck(): array
+    {
+        try {
+            $billing = app(UsageBillingService::class);
+            $flagged = [];
+
+            foreach (Company::query()->where('status', 'active')->orderBy('name')->get() as $company) {
+                $health = $billing->creditHealth($company);
+                if (in_array($health['state'], ['low', 'exhausted'], true)) {
+                    $flagged[] = $company->name.' — '.$health['state']
+                        .' ('.$health['currency'].' '.number_format($health['balance'], 2).' left, month tracking '
+                        .number_format($health['projected_month'], 2).')';
+                }
+            }
+
+            return $this->check(
+                'Company credit',
+                $flagged === [],
+                $flagged === []
+                    ? 'No prepaid company is running low'
+                    : count($flagged).' company/companies need a top-up: '.implode('; ', array_slice($flagged, 0, 3)),
+            );
+        } catch (Throwable $e) {
+            return $this->check('Company credit', false, $e->getMessage());
         }
     }
 

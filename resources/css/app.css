@@ -1526,3 +1526,46 @@ tr.row-selected { background: var(--blue-soft); }
   .customer-warehouse-row .customer-address-block{font-size:12px; padding:10px}
 }
 
+/* ---------- money-safety warnings ---------- */
+.warning-strip { margin-bottom: 16px; border: 1px solid #f0c36d; background: #fffaf0; border-radius: 10px; padding: 12px 14px; }
+.warning-strip-head { display: flex; align-items: center; gap: 8px; color: #8a5a00; font-size: 12px; }
+.warning-strip ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.warning-strip li { display: flex; gap: 9px; align-items: flex-start; padding: 10px 11px; border-radius: 8px; background: #fff; border-left: 3px solid #d9a13b; }
+.warning-strip li.critical { border-left-color: #c0392b; background: #fff5f4; }
+.warning-strip li svg { flex: 0 0 auto; margin-top: 2px; color: #b7791f; }
+.warning-strip li.critical svg { color: #c0392b; }
+.warning-strip li strong { display: block; font-size: 12.5px; color: #21324a; }
+.warning-strip li p { margin: 2px 0 0; font-size: 11px; line-height: 1.55; color: #5a6c85; }
+
+/* ---------- company reports ---------- */
+.report-period { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 11px; color: var(--muted); }
+.report-period-choice { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; font-weight: 600; color: #40506a; text-decoration: none; background: #fff; }
+.report-period-choice.active { border-color: var(--brand-blue, #1d4ed8); background: #eef2ff; color: #1d4ed8; }
+.report-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.report-card { position: relative; border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 14px; display: flex; flex-direction: column; gap: 2px; }
+.report-card > span:not(.report-icon) { font-size: 9px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.report-card strong { font-size: 17px; color: #1d2f49; font-variant-numeric: tabular-nums; }
+.report-card small { font-size: 9.5px; color: var(--muted); }
+.report-icon { position: absolute; top: 12px; right: 12px; color: #a9b5c6; }
+.report-card.outstanding { border-color: #f0c36d; background: #fffaf0; }
+.report-card.outstanding .report-icon { color: #c98b12; }
+.report-total { font-size: 11px; font-weight: 600; color: #40506a; font-variant-numeric: tabular-nums; }
+.report-bars { display: flex; flex-direction: column; gap: 3px; }
+.report-bars .bar { display: block; height: 7px; border-radius: 999px; }
+.report-bars .bar.billed { background: #93b4f5; }
+.report-bars .bar.collected { background: #2f9e6b; }
+.report-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 500; color: var(--muted); }
+.report-legend i { display: inline-block; width: 10px; height: 7px; border-radius: 999px; }
+.report-legend i.billed { background: #93b4f5; }
+.report-legend i.collected { background: #2f9e6b; }
+.ageing-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 0 16px 16px; }
+.ageing-card { border: 1px solid var(--line); border-radius: 9px; padding: 12px; display: flex; flex-direction: column; gap: 3px; }
+.ageing-card span { font-size: 9.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.ageing-card strong { font-size: 15px; color: #1d2f49; font-variant-numeric: tabular-nums; }
+.ageing-card small { font-size: 9.5px; color: var(--muted); }
+.ageing-card.overdue { border-color: #e2a6a0; background: #fff5f4; }
+.ageing-card.overdue strong { color: #b3352b; }
+.report-foot { display: flex; align-items: center; gap: 7px; font-size: 10.5px; color: var(--muted); margin-top: 4px; }
+@media (max-width: 900px) {
+    .report-cards, .ageing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -3,13 +3,14 @@ import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head } from '@inertiajs/react';
 import { MessageCircle, Package, Smartphone, WalletCards } from 'lucide-react';
 import { PageHeading, StatusBadge } from '@/Components/ProductUI';
+import WarningStrip from '@/Components/WarningStrip';
 
 /**
  * The shipping company's own view of platform usage and billing. Read-only:
  * the live counts, the running estimate at the published unit prices, issued
  * statements and prepaid credit. Issuing and top-ups happen in the control portal.
  */
-export default function Index({ company, usage }) {
+export default function Index({ company, usage, warnings = [], smsAccount = null }) {
     const { pricing, current, creditBalance, statements, topups, pilot } = usage;
     const money = v => `${current.currency} ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const tiers = Object.entries(pricing.rebates || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
@@ -19,6 +20,16 @@ export default function Index({ company, usage }) {
         <Head title="Usage & billing" />
         <PageHeading eyebrow="Platform billing" title="Usage & billing"
             description={`Live platform usage for ${company.name} — the same counts and unit prices Techengy bills on. Nothing here is estimated by hand.`} />
+
+        <WarningStrip warnings={warnings} title={tu("Before it costs you")} />
+
+        {smsAccount && smsAccount.state !== 'unknown' && (
+            <div className={`usage-note ${smsAccount.state === 'ok' ? '' : smsAccount.state === 'low' ? 'amber' : 'amber'}`}>
+                <strong>{tu("Customer text updates.")}</strong> {Number(smsAccount.balance).toLocaleString()} message credits left on the sending account
+                {smsAccount.age_hours !== null ? ` (last checked ${smsAccount.age_hours < 1 ? 'just now' : `${smsAccount.age_hours}h ago`})` : ''}.
+                {smsAccount.state !== 'ok' && ` ${tu("TechEngy has been alerted.")}`}
+            </div>
+        )}
 
         {pilot && (
             pilot.upgraded

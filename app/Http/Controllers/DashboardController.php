@@ -6,6 +6,7 @@ use App\Models\Notification;
 use App\Models\Package;
 use App\Models\ShipmentBatch;
 use App\Services\EtaPredictionService;
+use App\Services\MoneySafetyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -13,7 +14,10 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __construct(private readonly EtaPredictionService $etaService) {}
+    public function __construct(
+        private readonly EtaPredictionService $etaService,
+        private readonly MoneySafetyService $moneySafety,
+    ) {}
     /**
      * Shipments that have left China and are headed to the Ghana receiving
      * warehouse, with their computed arrival date. Batches arriving within two
@@ -71,6 +75,10 @@ class DashboardController extends Controller
                 'failed_notifications' => Notification::where('company_id', $companyId)->where('delivery_status', 'failed')->count(),
                 'queued_notifications' => Notification::where('company_id', $companyId)->where('delivery_status', 'queued')->count(),
             ],
+            // Money-safety warnings are for the people who can act on them:
+            // company administrators. Operations staff get an empty list and
+            // never see a banner they cannot do anything about.
+            'warnings' => $user->isCompanyAdmin() && $company ? $this->moneySafety->warnings($company) : [],
             'etaStats' => $etaStats,
             'recentPackages' => Package::with('customer:id,name,customer_code')
                 ->latest('updated_at')->limit(8)->get()

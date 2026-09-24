@@ -166,6 +166,49 @@ class UsageBillingService
     }
 
     /**
+     * Is this company's prepaid credit about to run out?
+     *
+     * Only a company that prepays can run out of credit. A company with no
+     * top-ups is on the pilot/statement path — it is billed after the fact and
+     * has nothing to run out of — so it is never flagged here. That keeps the
+     * warning worth reading instead of firing at every new account.
+     *
+     * "Low" compares what is left against what this month is on track to cost
+     * (month-to-date run rate projected to the end of the month). Comparing
+     * against the month-to-date figure alone would call a company safe on the
+     * 2nd of the month and broke on the 28th.
+     */
+    public function creditHealth(Company $company): array
+    {
+        $balance = $this->creditBalance($company);
+        $prepaid = (float) $company->creditTopups()->sum('amount') > 0;
+
+        $periodStart = now()->startOfMonth();
+        $monthToDate = (float) $this->estimate($company, $periodStart, now())['total'];
+        $daysElapsed = max(1, (int) $periodStart->diffInDays(now()) + 1);
+        $projected = round($monthToDate / $daysElapsed * (int) $periodStart->daysInMonth, 2);
+
+        $state = 'ok';
+        if ($prepaid) {
+            if ($balance <= 0) {
+                $state = 'exhausted';
+            } elseif ($balance < $projected) {
+                $state = 'low';
+            }
+        }
+
+        return [
+            'state' => $state,
+            'prepaid' => $prepaid,
+            'balance' => $balance,
+            'month_to_date' => $monthToDate,
+            'projected_month' => $projected,
+            'shortfall' => max(0, round($projected - $balance, 2)),
+            'currency' => $this->currency(),
+        ];
+    }
+
+    /**
      * Record prepaid usage credit.
      *
      * The "Prepay Bonus" applies only to a full-year prepay: choose the annual

@@ -500,8 +500,8 @@ button:disabled { cursor: not-allowed; opacity: .45; }
   display: grid;
   place-items: center;
   border-radius: 5px;
-  background: #fff4dc;
-  color: #c98f14;
+  background: #FBEEE7;
+  color: #9E3F12;
 }
 
 .bulk-head-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -728,7 +728,7 @@ tr.row-muted { opacity: .58; }
   gap: 6px;
   margin: 5px 0 0 !important;
   font-size: 15px !important;
-  color: #2f6fed;
+  color: #1B6670;
 }
 
 .customer-package-batch strong { font-weight: 800; }
@@ -1489,7 +1489,7 @@ tr.row-selected { background: var(--blue-soft); }
 }
 
 /* ── Customer portal AI chatbot ──────────────────────────────────── */
-.customer-ai-fab { position: fixed; right: 18px; bottom: 18px; z-index: 60; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #101B21; color: #fff; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 10px 30px rgba(11,23,40,.25); font-size: 16px; font-weight: 700; cursor: pointer; }
+.customer-ai-fab { position: fixed; right: 18px; bottom: 18px; z-index: 60; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #101B21; color: #fff; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 10px 30px rgba(16, 27, 33,.25); font-size: 16px; font-weight: 700; cursor: pointer; }
 .customer-ai-fab:hover { background: #11243b;  }
 .customer-ai-panel { position: fixed; right: 18px; bottom: 18px; z-index: 61; width: min(400px, calc(100vw - 24px)); max-height: min(580px, calc(100vh - 90px)); display: flex; flex-direction: column; background: #fff; border: 1px solid #E4DDD1; border-radius: 16px; box-shadow: 0 20px 60px rgba(15,23,42,.22); overflow: hidden; }
 .customer-ai-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid #E4DDD1; background: #FAF8F4; }

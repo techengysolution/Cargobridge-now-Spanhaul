@@ -1,0 +1,347 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\Company;
+use App\Models\Consolidation;
+use App\Models\Customer;
+use App\Models\ImporterPayment;
+use App\Models\Package;
+use App\Models\ShipmentBatch;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+/**
+ * Printable paperwork: the importer's bill, a payment receipt, the load
+ * manifest and the carton labels.
+ *
+ * The point of these tests is not that HTML exists — it is that the right
+ * person can print it, the wrong person cannot, another company's paperwork is
+ * invisible, and the figures on the page come from the package records rather
+ * than from a guess.
+ */
+class PrintableDocumentsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+    }
+
+    private function staff(string $role = 'company_admin', ?Company $company = null): User
+    {
+        $company ??= Company::firstOrFail();
+
+        return User::create([
+            'company_id' => $company->id,
+            'name' => 'Staff '.$role,
+            'email' => 'staff.'.$role.'.'.Str::random(6).'@carrier.test',
+            'password' => bcrypt('password'),
+            'role' => $role,
+            'email_verified_at' => now(),
+        ]);
+    }
+
+    private function secondCompany(): Company
+    {
+        return Company::create([
+            'name' => 'Second Carrier', 'slug' => 'second-carrier-'.Str::random(4),
+            'contact_name' => 'S', 'contact_email' => 's@carrier.test', 'contact_phone' => '+233 20 000 2222',
+            'status' => 'active', 'plan' => 'pilot', 'staff_limit' => 5, 'activated_at' => now(),
+        ]);
+    }
+
+    /** An importer with cartons, a consolidation and a payment against it. */
+    private function billedImporter(Company $company): array
+    {
+        $customer = Customer::create([
+            'company_id' => $company->id,
+            'customer_code' => 'C-9001',
+            'name' => 'Billable Importer',
+            'phone' => '+233 24 000 9001',
+            'location' => 'Accra',
+            'is_active' => true,
+        ]);
+
+        $package = Package::create([
+            'company_id' => $company->id,
+            'customer_id' => $customer->id,
+            'secure_token' => Str::uuid()->toString(),
+            'internal_package_id' => 'CGH-260923-901',
+            'courier_tracking_number' => '43522492999001',
+            'shipping_mark' => 'GT(BILL-ACCRA-901)',
+            'description' => 'Household goods',
+            'expected_quantity' => 3,
+            'received_quantity' => 3,
+            'actual_weight' => 42.5,
+            'length_cm' => 60, 'width_cm' => 40, 'height_cm' => 35,
+            'current_status' => 'received_verified_china',
+            'received_at' => now(),
+        ]);
+
+        $consolidation = Consolidation::create([
+            'company_id' => $company->id,
+            'customer_id' => $customer->id,
+            'reference' => 'CON-260923-901',
+            'total_cbm' => 0.252,
+            'rate_per_cbm' => 400.00,
+            'currency' => 'GHS',
+            'charge_amount' => 100.80,
+            'amount_paid' => 40.80,
+            'status' => 'confirmed',
+            'confirmed_at' => now(),
+        ]);
+
+        $package->update(['consolidation_id' => $consolidation->id]);
+
+        $payment = ImporterPayment::create([
+            'company_id' => $company->id,
+            'customer_id' => $customer->id,
+            'consolidation_id' => $consolidation->id,
+            'reference' => 'PAY-260923-901',
+            'amount' => 40.80,
+            'currency' => 'GHS',
+            'status' => 'success',
+            'channel' => 'cash',
+            'paid_at' => now(),
+        ]);
+
+        return [$customer, $consolidation, $package, $payment];
+    }
+
+    private function batchWith(Company $company, Package $package): ShipmentBatch
+    {
+        $batch = ShipmentBatch::create([
+            'company_id' => $company->id,
+            'reference' => 'SEA-260923-901',
+            'shipping_method' => 'sea',
+            'origin' => 'Guangzhou',
+            'destination' => 'Tema',
+            'status' => 'loading',
+        ]);
+
+        $package->update(['shipment_batch_id' => $batch->id]);
+
+        return $batch;
+    }
+
+    // ---------------------------------------------------------------- bill
+
+    public function test_a_bill_prints_with_the_figures_taken_from_the_package_records(): void
+    {
+        $company = Company::firstOrFail();
+        [$customer, $consolidation] = $this->billedImporter($company);
+
+        $response = $this->actingAs($this->staff('ghana_operations', $company))
+            ->get(route('documents.bill', $consolidation));
+
+        $response->assertOk()
+            ->assertSee('Importer bill')
+            ->assertSee($consolidation->reference)
+            ->assertSee('Billable Importer')
+            ->assertSee('43522492999001')
+            ->assertSee('100.80')      // charge from the confirmed record
+            ->assertSee('40.80')       // received to date
+            ->assertSee('60.00');      // outstanding balance
+    }
+
+    public function test_a_bill_is_never_cached_or_indexed(): void
+    {
+        $company = Company::firstOrFail();
+        [, $consolidation] = $this->billedImporter($company);
+
+        $response = $this->actingAs($this->staff('company_admin', $company))
+            ->get(route('documents.bill', $consolidation));
+
+        // A bill carries prices and an importer's details: never cached on a
+        // shared machine, and never offered to a search engine.
+        $cache = $response->headers->get('Cache-Control');
+
+        $this->assertStringContainsString('no-store', $cache);
+        $this->assertStringContainsString('no-cache', $cache);
+        $response->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    public function test_another_companys_bill_cannot_be_opened(): void
+    {
+        $mine = Company::firstOrFail();
+        $theirs = $this->secondCompany();
+        [, $consolidation] = $this->billedImporter($theirs);
+
+        $this->actingAs($this->staff('company_admin', $mine))
+            ->get(route('documents.bill', $consolidation))
+            ->assertNotFound();
+    }
+
+    public function test_warehouse_staff_do_not_print_bills(): void
+    {
+        $company = Company::firstOrFail();
+        [, $consolidation] = $this->billedImporter($company);
+
+        $this->actingAs($this->staff('china_warehouse', $company))
+            ->get(route('documents.bill', $consolidation))
+            ->assertForbidden();
+    }
+
+    // ------------------------------------------------------------- receipt
+
+    public function test_a_receipt_prints_the_amount_in_words_and_the_balance(): void
+    {
+        $company = Company::firstOrFail();
+        [, , , $payment] = $this->billedImporter($company);
+
+        $this->actingAs($this->staff('ghana_operations', $company))
+            ->get(route('documents.receipt', $payment))
+            ->assertOk()
+            ->assertSee('Payment receipt')
+            ->assertSee($payment->reference)
+            ->assertSee('Forty Ghana Cedis and eighty pesewas')
+            ->assertSee('60.00');   // balance still outstanding
+    }
+
+    public function test_a_receipt_says_when_a_bill_is_settled(): void
+    {
+        $company = Company::firstOrFail();
+        [, $consolidation, , $payment] = $this->billedImporter($company);
+        $consolidation->update(['amount_paid' => 100.80]);
+
+        $this->actingAs($this->staff('ghana_operations', $company))
+            ->get(route('documents.receipt', $payment))
+            ->assertOk()
+            ->assertSee('settled in full');
+    }
+
+    // ------------------------------------------------------------ manifest
+
+    public function test_a_manifest_lists_the_packages_on_the_movement_with_totals(): void
+    {
+        $company = Company::firstOrFail();
+        [, , $package] = $this->billedImporter($company);
+        $batch = $this->batchWith($company, $package);
+
+        $this->actingAs($this->staff('china_warehouse', $company))
+            ->get(route('documents.manifest', $batch))
+            ->assertOk()
+            ->assertSee('Load manifest')
+            ->assertSee($batch->reference)
+            ->assertSee('GT(BILL-ACCRA-901)')
+            ->assertSee('Billable Importer')
+            ->assertSee('Guangzhou → Tema')
+            ->assertSee('42.50');   // total weight
+    }
+
+    public function test_another_companys_manifest_cannot_be_opened(): void
+    {
+        $mine = Company::firstOrFail();
+        $theirs = $this->secondCompany();
+        [, , $package] = $this->billedImporter($theirs);
+        $batch = $this->batchWith($theirs, $package);
+
+        $this->actingAs($this->staff('company_admin', $mine))
+            ->get(route('documents.manifest', $batch))
+            ->assertNotFound();
+    }
+
+    // -------------------------------------------------------------- labels
+
+    public function test_a_carton_label_carries_the_mark_a_barcode_and_no_contact_details(): void
+    {
+        $company = Company::firstOrFail();
+        [$customer, , $package] = $this->billedImporter($company);
+
+        $response = $this->actingAs($this->staff('china_warehouse', $company))
+            ->get(route('documents.label', $package));
+
+        $response->assertOk()
+            ->assertSee('GT(BILL-ACCRA-901)')
+            ->assertSee('43522492999001')
+            ->assertSee('<svg', false);   // Code 128 barcode
+
+        // A carton travelling two countries does not need the importer's phone
+        // number printed on the outside.
+        $response->assertDontSee($customer->phone);
+    }
+
+    public function test_labels_for_a_whole_consolidation_print_on_one_sheet(): void
+    {
+        $company = Company::firstOrFail();
+        [, $consolidation, $package] = $this->billedImporter($company);
+
+        Package::create([
+            'company_id' => $company->id,
+            'customer_id' => $consolidation->customer_id,
+            'consolidation_id' => $consolidation->id,
+            'secure_token' => Str::uuid()->toString(),
+            'internal_package_id' => 'CGH-260923-902',
+            'courier_tracking_number' => '43522492999002',
+            'shipping_mark' => 'GT(BILL-ACCRA-902)',
+            'expected_quantity' => 1,
+            'current_status' => 'received_verified_china',
+        ]);
+
+        $this->actingAs($this->staff('company_admin', $company))
+            ->get(route('documents.labels', $consolidation))
+            ->assertOk()
+            ->assertSee('GT(BILL-ACCRA-901)')
+            ->assertSee('GT(BILL-ACCRA-902)')
+            ->assertSee('2 label(s)');
+    }
+
+    public function test_a_long_consolidation_spreads_across_label_sheets_without_losing_a_label(): void
+    {
+        $company = Company::firstOrFail();
+        [$customer, $consolidation] = $this->billedImporter($company);
+
+        // Ten packages in total: two sheets carry four labels each, the last
+        // carries two. Every label must survive the paging.
+        for ($i = 2; $i <= 10; $i++) {
+            Package::create([
+                'company_id' => $company->id, 'customer_id' => $customer->id,
+                'consolidation_id' => $consolidation->id,
+                'secure_token' => Str::uuid()->toString(),
+                'internal_package_id' => sprintf('CGH-260923-9%02d', $i),
+                'courier_tracking_number' => sprintf('43522492999%03d', $i),
+                'shipping_mark' => 'GT(BILL-ACCRA-9'.$i.')',
+                'expected_quantity' => 1, 'current_status' => 'received_verified_china',
+            ]);
+        }
+
+        $response = $this->actingAs($this->staff('company_admin', $company))
+            ->get(route('documents.labels', $consolidation))
+            ->assertOk()
+            ->assertSee('10 label(s)')
+            ->assertSee('Page 1 of 3')
+            ->assertSee('Page 3 of 3');
+
+        $html = $response->getContent();
+        $this->assertSame(10, substr_count($html, 'class="label"'), 'every package must get exactly one label');
+        $this->assertSame(10, substr_count($html, '<svg'), 'every label must carry a barcode');
+    }
+
+    public function test_a_warehouse_label_page_is_limited_to_warehouse_and_admin_roles(): void
+    {
+        $company = Company::firstOrFail();
+        [, , $package] = $this->billedImporter($company);
+
+        $this->actingAs($this->staff('ghana_operations', $company))
+            ->get(route('documents.label', $package))
+            ->assertForbidden();
+    }
+
+    // -------------------------------------------------------------- helpers
+
+    public function test_amounts_are_written_out_correctly(): void
+    {
+        $this->assertSame('Forty Ghana Cedis and eighty pesewas', \App\Support\AmountInWords::cedi(40.80));
+        $this->assertSame('One thousand two hundred and thirty-four Ghana Cedis', \App\Support\AmountInWords::cedi(1234));
+        $this->assertSame('One hundred and five Ghana Cedis and five pesewas', \App\Support\AmountInWords::cedi(105.05));
+        $this->assertSame('Zero Ghana Cedis', \App\Support\AmountInWords::cedi(0));
+    }
+}

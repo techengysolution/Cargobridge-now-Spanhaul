@@ -1,8 +1,9 @@
 import { tu } from '@/Hooks/useI18n';
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, BellRing, Boxes, Check, CreditCard, RefreshCcw, Send, Trash2, WalletCards, X } from 'lucide-react';
+import { ArrowLeft, BellRing, Boxes, Check, CreditCard, FileText, Printer, RefreshCcw, Send, Tag, Trash2, WalletCards, X } from 'lucide-react';
 import FormField from '@/Components/FormField';
+import PrintLink from '@/Components/PrintLink';
 import { PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 
 const money = (amount, currency) =>
@@ -17,6 +18,8 @@ const money = (amount, currency) =>
 export default function Show({ consolidation, packages, computedCbm, computedCharge, settlement, payments = [], canManageFinance = false, paystack = {} }) {
     const role = usePage().props.auth.user?.role;
     const canManage = role === 'company_admin' || role === 'china_warehouse';
+    // Label printing is limited to the roles that pack and load the cartons.
+    const canPrintLabels = canManage && packages.length > 0;
     const canPrice = canManage && consolidation.status === 'draft';
     const form = useForm({
         rate_per_cbm: consolidation.rate_per_cbm ?? '',
@@ -53,6 +56,14 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                 actions={
                     <>
                         <Link className="btn btn-secondary" href={route('consolidations.index')}><ArrowLeft size={17} />{tu("Consolidations")}</Link>
+                        {/* The paperwork the importer and the warehouse carry. A
+                            draft consolidation has nothing to bill yet. */}
+                        {consolidation.status !== 'draft' && (
+                            <PrintLink href={route('documents.bill', consolidation.id)} icon={FileText}>{tu("Print bill")}</PrintLink>
+                        )}
+                        {canPrintLabels && (
+                            <PrintLink href={route('documents.labels', consolidation.id)} icon={Tag}>{tu("Print carton labels")}</PrintLink>
+                        )}
                         {canManage && consolidation.status === 'draft' && (
                             <PrimaryButton icon={Check} onClick={() => router.post(route('consolidations.confirm', consolidation.id))}>
                                 Confirm for billing
@@ -244,7 +255,7 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                         {canManageFinance ? <form onSubmit={event=>{event.preventDefault();finance.put(route('consolidations.update',consolidation.id),{preserveScroll:true})}}><div className="form-grid"><FormField label="Total amount paid" error={finance.errors.amount_paid}><input type="number" step="0.01" min="0" max={settlement.charge} value={finance.data.amount_paid} onChange={event=>finance.setData('amount_paid',event.target.value)}/></FormField><FormField label="Receipt / correction note" error={finance.errors.payment_note}><input value={finance.data.payment_note} onChange={event=>finance.setData('payment_note',event.target.value)} placeholder="Method and receipt reference"/></FormField></div><div className="form-actions"><PrimaryButton type="submit" icon={Check} disabled={finance.processing}>Save verified settlement</PrimaryButton></div></form> : <p className="readonly-finance-note">Read-only for this role. Contact a company administrator or Ghana operations to correct a payment.</p>}
                     </div>
                 </div>
-                <div className="payment-transaction-list"><h3>Paystack payment attempts</h3>{payments.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Reference</th><th>Started</th><th>{tu("Amount")}</th><th>{tu("Channel")}</th><th>{tu("Status")}</th></tr></thead><tbody>{payments.map(payment=><tr key={payment.id}><td><strong>{payment.reference}</strong></td><td>{new Date(payment.created_at).toLocaleString()}</td><td>{money(payment.amount,payment.currency)}{Number(payment.refunded_amount)>0&&<small className="payment-refund"> · {money(payment.refunded_amount,payment.currency)} refunded</small>}</td><td>{payment.channel||'Checkout pending'}</td><td><StatusBadge status={payment.status}/></td></tr>)}</tbody></table></div> : <p className="muted-cell">No Paystack checkout has been started for this bill.</p>}</div>
+                <div className="payment-transaction-list"><h3>Paystack payment attempts</h3>{payments.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Reference</th><th>Started</th><th>{tu("Amount")}</th><th>{tu("Channel")}</th><th>{tu("Status")}</th></tr></thead><tbody>{payments.map(payment=><tr key={payment.id}><td><strong>{payment.reference}</strong>{['success','paid','completed','settled'].includes(String(payment.status||'').toLowerCase())&&<a className="receipt-link" href={route('documents.receipt',payment.id)} target="_blank" rel="noopener noreferrer"><Printer size={14}/> {tu("Receipt")}</a>}</td><td>{new Date(payment.created_at).toLocaleString()}</td><td>{money(payment.amount,payment.currency)}{Number(payment.refunded_amount)>0&&<small className="payment-refund"> · {money(payment.refunded_amount,payment.currency)} refunded</small>}</td><td>{payment.channel||'Checkout pending'}</td><td><StatusBadge status={payment.status}/></td></tr>)}</tbody></table></div> : <p className="muted-cell">No Paystack checkout has been started for this bill.</p>}</div>
             </section>}
         </OperationsLayout>
     );

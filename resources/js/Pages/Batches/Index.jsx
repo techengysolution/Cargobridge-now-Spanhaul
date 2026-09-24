@@ -1,7 +1,7 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import FormField from '@/Components/FormField';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Check, History, MoreHorizontal, Package, PackagePlus, Pencil, Plane, Plus, RefreshCw, Ship, Trash2, X } from 'lucide-react';
+import { Check, FileText, History, MoreHorizontal, Package, PackagePlus, Pencil, Plane, Plus, RefreshCw, Ship, Trash2, X } from 'lucide-react';
 import { MethodBadge, PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { t, tu } from '@/Hooks/useI18n';
 import { useEffect, useState } from 'react';
@@ -105,6 +105,7 @@ export default function Index({ batches }) {
                                             {menuId === batch.id && (
                                                 <div className="row-menu" onClick={e => e.stopPropagation()}>
                                                     <button type="button" onClick={() => { setTrailFor(batch); setMenuId(null); }}><History size={15} />{tu("View audit trail")}</button>
+                                                    <a href={route('documents.manifest', batch.id)} target="_blank" rel="noopener noreferrer" onClick={() => setMenuId(null)}><FileText size={15} />{tu("Print load manifest")}</a>
                                                     {canManage && <button type="button" onClick={() => { router.post(route('batches.attach', batch.id)); setMenuId(null); }}><PackagePlus size={15} />{tu("Attach received cargo")}</button>}
                                                     {canManage && <button type="button" onClick={() => openEdit(batch)}><Pencil size={15} />{tu("Edit shipment")}</button>}
                                                     {canChangeBatchStatus(batch) && <button type="button" onClick={() => { setStatusFor(batch); setTargetStatus(batch.status); setCorrectionReason(''); setMenuId(null); }}><RefreshCw size={15} />{tu("Set exact status")}</button>}

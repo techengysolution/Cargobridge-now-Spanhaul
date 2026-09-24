@@ -753,6 +753,12 @@ tr.row-muted { opacity: .58; }
 .role-select { height: 34px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 7px; background: #fff; font-size: 12.5px; font-weight: 600; color: var(--text-2, #40506a); }
 .role-select:disabled { opacity: .55; }
 
+/* A print action lives in the same menu as the buttons, so it has to look
+   identical — it is a link only because it opens a page in a new tab. */
+.row-menu a { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border: 0; background: transparent; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--text-2, #40506a); text-align: left; text-decoration: none; }
+.row-menu a:hover { background: var(--canvas, #f4f6f9); color: var(--ink, #172235); }
+.receipt-link { display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; font-size: 11px; font-weight: 600; color: var(--brand-blue, #1d4ed8); text-decoration: none; white-space: nowrap; }
+.receipt-link:hover { text-decoration: underline; }
 .row-menu button.danger-ghost { color: #b74349; }
 .row-menu button.danger-ghost:hover { background: var(--red-soft); color: #a8332c; }
 .row-menu button:disabled { opacity: .45; cursor: not-allowed; }

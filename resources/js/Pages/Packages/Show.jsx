@@ -1,6 +1,7 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle2, History, MapPin, Pencil, UserCheck, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, History, MapPin, Pencil, Tag, UserCheck, X } from 'lucide-react';
+import PrintLink from '@/Components/PrintLink';
 import { Avatar, humanStatus, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import { useState } from 'react';
@@ -59,6 +60,9 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                 description={pkg.courier_tracking_number}
                 actions={
                     <div className="row-actions">
+                        {canManage && (
+                            <PrintLink href={route('documents.label', pkg.id)} icon={Tag}>{tu("Print carton label")}</PrintLink>
+                        )}
                         {canManage && (
                             <button type="button" className="btn btn-secondary" onClick={() => setEditing(value => !value)}>
                                 {editing ? <X size={17} /> : <Pencil size={17} />} {editing ? 'Cancel' : 'Add or edit details'}

@@ -7,6 +7,7 @@ use App\Http\Controllers\ConsolidationController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerPortalController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ImporterBillingController;
 use App\Http\Controllers\ImporterPaymentController;
 use App\Http\Controllers\LoadingScheduleController;
@@ -301,6 +302,13 @@ Route::domain($staffDomain)->group(function () {
             });
             Route::get('/packages/{package}', [PackageController::class, 'show'])->name('packages.show');
 
+            // Printable paperwork. Server-rendered print views, so a document
+            // never depends on the front-end bundle and prints identically on
+            // an office printer and a warehouse phone.
+            Route::get('/packages/{package}/label', [DocumentController::class, 'label'])
+                ->middleware('staff.role:company_admin,china_warehouse')
+                ->name('documents.label');
+
             // Consolidations: several of one importer's packages grouped and
             // charged as a single CBM unit. Visible to every staff role.
             Route::get('/consolidations', [ConsolidationController::class, 'index'])->name('consolidations.index');
@@ -310,6 +318,8 @@ Route::domain($staffDomain)->group(function () {
                 ->put('/consolidations/{consolidation}', [ConsolidationController::class, 'update'])
                 ->name('consolidations.update');
             Route::middleware('staff.role:company_admin,ghana_operations')->group(function () {
+                Route::get('/consolidations/{consolidation}/bill', [DocumentController::class, 'bill'])->name('documents.bill');
+                Route::get('/payments/{payment}/receipt', [DocumentController::class, 'receipt'])->name('documents.receipt');
                 Route::post('/consolidations/{consolidation}/send-bill', [ImporterBillingController::class, 'send'])->name('consolidations.bill.send');
                 Route::post('/consolidations/{consolidation}/remind-payment', [ImporterBillingController::class, 'remind'])->name('consolidations.bill.remind');
             });
@@ -318,6 +328,7 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/consolidations', [ConsolidationController::class, 'store'])->name('consolidations.store');
                 Route::post('/consolidations/{consolidation}/recompute', [ConsolidationController::class, 'recompute'])->name('consolidations.recompute');
                 Route::post('/consolidations/{consolidation}/confirm', [ConsolidationController::class, 'confirm'])->name('consolidations.confirm');
+                Route::get('/consolidations/{consolidation}/labels', [DocumentController::class, 'labels'])->name('documents.labels');
                 Route::post('/consolidations/{consolidation}/packages/{package}/remove', [ConsolidationController::class, 'removePackage'])->name('consolidations.packages.remove');
                 Route::post('/consolidations/{consolidation}/delete', [ConsolidationController::class, 'destroy'])->name('consolidations.destroy');
 
@@ -349,6 +360,7 @@ Route::domain($staffDomain)->group(function () {
 
             Route::get('/loading-schedules', [LoadingScheduleController::class, 'index'])->name('schedules.index');
             Route::get('/shipments', [ShipmentBatchController::class, 'index'])->name('batches.index');
+            Route::get('/shipments/{shipmentBatch}/manifest', [DocumentController::class, 'manifest'])->name('documents.manifest');
             Route::post('/shipments/{shipmentBatch}/advance', [ShipmentBatchController::class, 'advance'])->name('batches.advance');
             Route::post('/shipments/{shipmentBatch}/set-status', [ShipmentBatchController::class, 'setStatus'])->name('batches.setStatus');
             Route::get('/guide', fn () => Inertia::render('Staff/Guide'))->name('staff.guide');

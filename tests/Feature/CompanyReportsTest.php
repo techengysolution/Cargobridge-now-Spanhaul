@@ -10,6 +10,7 @@ use App\Models\Customer;
 use App\Models\ImporterPayment;
 use App\Models\Package;
 use App\Models\User;
+use App\Services\PaymentSettlementService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -221,6 +222,85 @@ class CompanyReportsTest extends TestCase
             $summary['outstanding'],
             'a company that reads these three numbers together must never find them disagreeing',
         );
+    }
+
+    public function test_a_paystack_payment_lands_in_the_books_when_that_switch_is_turned_on(): void
+    {
+        $company = $this->company();
+        $company->update([
+            'paystack_subaccount_code' => 'ACCT_bookstest',
+            'paystack_connection_status' => 'connected',
+            'paystack_mode' => 'test',
+            'paystack_connected_at' => now(),
+        ]);
+
+        [, $bill] = $this->billedImporter($company, ['name' => 'Pays By MoMo', 'charge' => 1000.00, 'paid' => 0]);
+
+        // The row the customer portal writes when a checkout is opened, before
+        // the gateway has confirmed anything.
+        $payment = ImporterPayment::create([
+            'company_id' => $company->id, 'customer_id' => $bill->customer_id,
+            'consolidation_id' => $bill->id,
+            'gateway' => 'paystack', 'reference' => 'PSK-REP-'.Str::random(8),
+            'amount' => 400.00, 'currency' => 'GHS', 'status' => 'pending',
+        ]);
+
+        $this->assertSame(0.00, $this->props($this->admin($company))['summary']['collected'], 'an unconfirmed checkout is not money');
+
+        // What the signed webhook hands the settlement service.
+        app(PaymentSettlementService::class)->settle($payment, [
+            'id' => 987654,
+            'reference' => $payment->reference,
+            'status' => 'success',
+            'amount' => 40000,
+            'currency' => 'GHS',
+            'channel' => 'mobile_money',
+            'paid_at' => now()->toIso8601String(),
+            'subaccount' => ['subaccount_code' => 'ACCT_bookstest'],
+        ]);
+
+        $props = $this->props($this->admin($company));
+
+        $this->assertSame(400.00, $props['summary']['collected'], 'an online payment is money in the books like any other');
+        $this->assertSame(600.00, $props['summary']['outstanding']);
+        $this->assertSame(600.00, round(collect($props['ageing'])->sum('amount'), 2), 'the rest is still owed, and aged');
+        $this->assertSame(400.00, round((float) collect($props['series'])->sum('collected'), 2), 'and it sits in the month of its bill');
+
+        $row = collect($props['balances'])->firstWhere('name', 'Pays By MoMo');
+        $this->assertNotNull($row, 'a half-paid bill stays on the collection list');
+        $this->assertSame(400.00, $row['paid']);
+        $this->assertNotNull($row['last_payment_at'], 'the gateway date reaches the collection list');
+    }
+
+    public function test_a_bill_settled_at_the_counter_still_shows_when_it_was_paid(): void
+    {
+        $company = $this->company();
+        [$customer, $settled] = $this->billedImporter($company, ['name' => 'Paid One Of Two', 'charge' => 400.00, 'paid' => 0]);
+
+        // Recorded by hand: the office keys in the money and the bill closes.
+        $settled->update([
+            'amount_paid' => 400.00,
+            'paid_at' => now()->subDays(6),
+            'payment_note' => 'Cash at the counter, receipt 214',
+        ]);
+
+        // A second bill, still unpaid, keeps this importer on the list — which
+        // is the only place the date is shown.
+        Consolidation::create([
+            'company_id' => $company->id, 'customer_id' => $customer->id,
+            'reference' => 'CON-REP-'.Str::random(5),
+            'total_cbm' => 0.5, 'rate_per_cbm' => 400.00, 'currency' => 'GHS',
+            'charge_amount' => 200.00, 'amount_paid' => 0, 'status' => 'confirmed',
+            'confirmed_at' => now()->subDays(3),
+        ]);
+
+        $row = collect($this->props($this->admin($company))['balances'])->firstWhere('name', 'Paid One Of Two');
+
+        $this->assertNotNull($row);
+        $this->assertSame(600.00, $row['billed']);
+        $this->assertSame(400.00, $row['paid']);
+        $this->assertSame(200.00, $row['outstanding']);
+        $this->assertNotNull($row['last_payment_at'], 'money taken at the counter is dated too');
     }
 
     public function test_the_monthly_rows_add_up_to_the_cards_above_them(): void

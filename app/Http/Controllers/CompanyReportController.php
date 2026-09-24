@@ -299,6 +299,25 @@ class CompanyReportController extends Controller
             ->groupBy('customer_id')
             ->pluck('last_payment_at', 'customer_id');
 
+        // Money taken at the counter leaves no online payment row, so a bill
+        // settled that way would otherwise show no last-payment date at all.
+        // The bill itself records the day it was settled, so read that as well
+        // and keep whichever date is the later of the two.
+        Consolidation::query()
+            ->where('company_id', $company->id)
+            ->where('currency', $currency)
+            ->where('amount_paid', '>', 0)
+            ->whereNotNull('paid_at')
+            ->selectRaw('customer_id, max(paid_at) as last_payment_at')
+            ->groupBy('customer_id')
+            ->pluck('last_payment_at', 'customer_id')
+            ->each(function ($settledAt, $customerId) use ($lastPayments): void {
+                $known = $lastPayments->get($customerId);
+                if (! $known || Carbon::parse($settledAt)->greaterThan(Carbon::parse($known))) {
+                    $lastPayments->put($customerId, $settledAt);
+                }
+            });
+
         $oldest = $this->oldestUnpaidDays($company, $currency);
 
         return $rows->map(fn ($row) => [

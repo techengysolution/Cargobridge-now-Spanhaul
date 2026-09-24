@@ -83,7 +83,7 @@ class OwnerCompanyController extends Controller
             'staff_limit' => ['required', 'integer', 'min:1', 'max:500'],
             'admin_name' => ['required', 'string', 'max:191'],
             'admin_email' => ['required', 'email', 'max:191', 'unique:users,email'],
-            'admin_password' => User::COMPANY_PASSWORD_RULES,
+            'admin_password' => User::PASSWORD_RULES,
         ]);
 
         $company = DB::transaction(function () use ($data): Company {

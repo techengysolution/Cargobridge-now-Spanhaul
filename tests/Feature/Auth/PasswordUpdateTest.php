@@ -31,17 +31,29 @@ class PasswordUpdateTest extends TestCase
         $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
     }
 
-    public function test_new_password_must_have_at_least_twelve_characters(): void
+    /**
+     * Eight characters is the floor for every account, this one included: seven
+     * is refused, eight is accepted.
+     */
+    public function test_new_password_must_have_at_least_eight_characters(): void
     {
         $user = User::factory()->create();
 
         $this->actingAs($user)->from('/profile')->put('/password', [
             'current_password' => 'password',
-            'password' => 'short123',
-            'password_confirmation' => 'short123',
+            'password' => 'short12',
+            'password_confirmation' => 'short12',
         ])->assertSessionHasErrors('password')->assertRedirect('/profile');
 
         $this->assertTrue(Hash::check('password', $user->fresh()->password));
+
+        $this->actingAs($user)->from('/profile')->put('/password', [
+            'current_password' => 'password',
+            'password' => 'cargo888',
+            'password_confirmation' => 'cargo888',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertTrue(Hash::check('cargo888', $user->fresh()->password));
     }
 
     public function test_correct_password_must_be_provided_to_update_password(): void

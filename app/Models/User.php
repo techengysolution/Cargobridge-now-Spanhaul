@@ -10,18 +10,17 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    /** One password policy for every owner-created and company-created staff account. */
-    public const PASSWORD_RULES = ['required', 'string', 'min:12'];
-
     /**
-     * The first password for a shipping company's own administrator account.
+     * One password policy for every account in the platform: owner-created staff,
+     * company-created staff, and the administrator a shipping company is
+     * onboarded with.
      *
-     * It is set by the platform when a company is onboarded and handed to that
-     * company's administrator, who changes it after signing in. Eight characters
-     * is the floor here so a company can be set up with a password its staff can
-     * actually type on a phone; the rule for staff accounts is untouched.
+     * Eight characters. A longer floor reads as safer and mostly is not: what it
+     * produces in a warehouse is a password written on a slip of paper, which is
+     * a worse risk than a short one typed from memory. Length is the floor, not
+     * the whole rule — the sign-in screen is rate limited and locked out.
      */
-    public const COMPANY_PASSWORD_RULES = ['required', 'string', 'min:8'];
+    public const PASSWORD_RULES = ['required', 'string', 'min:8'];
 
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;

@@ -1559,5 +1559,9 @@
   "ui.ghana_desk": "加纳仓",
   "ui.china_desk": "中国仓",
   "ui.waiting_to_be_measured": "待称重测量",
-  "ui.at_least_8_characters": "至少 8 个字符"
+  "ui.at_least_8_characters": "至少 8 个字符",
+  "ui.temporary_password_min_8": "临时密码（至少8位）",
+  "ui.new_password_min_8": "新密码（至少8位）",
+  "ui.new_password_minimum_8_characters": "新密码（至少8个字符）",
+  "ui.use_at_least_eight_characters_and_avoid_a_password_used_": "请使用至少8个字符，并避免使用在其他服务上用过的密码。"
 }

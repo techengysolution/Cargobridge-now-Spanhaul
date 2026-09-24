@@ -108,7 +108,7 @@ export default function Team({ team, staffLimit, ownId }) {
                                 <FormField label={tu("Full name")} required error={form.errors.name}><input value={form.data.name} onChange={event => form.setData('name', event.target.value)} /></FormField>
                                 <FormField label={tu("Email (their login)")} required error={form.errors.email}><input type="email" value={form.data.email} onChange={event => form.setData('email', event.target.value)} /></FormField>
                                 <FormField label={tu("Phone")} error={form.errors.phone}><input value={form.data.phone} onChange={event => form.setData('phone', event.target.value)} /></FormField>
-                                <FormField label={tu("Temporary password (min 12)")} required error={form.errors.password}><PasswordInput minLength={12} autoComplete="new-password" value={form.data.password} onChange={event => form.setData('password', event.target.value)} /></FormField>
+                                <FormField label={tu("Temporary password (min 8)")} required error={form.errors.password}><PasswordInput minLength={8} autoComplete="new-password" value={form.data.password} onChange={event => form.setData('password', event.target.value)} /></FormField>
                                 <FormField label={tu("Role")} required error={form.errors.role} className="span-2">
                                     <select value={form.data.role} onChange={event => form.setData('role', event.target.value)}>
                                         {Object.entries(ROLE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -138,8 +138,8 @@ function ResetModal({ user, onClose }) {
             <form className="modal" onSubmit={submit}>
                 <div className="modal-head"><div><span className="eyebrow">{user.email}</span><h2>{tu("Reset password")}</h2><p>Set a new password for {user.name}. Share it with them securely — it is stored hashed and can't be revealed later.</p></div><button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={onClose}><X size={20} /></button></div>
                 <div className="modal-body">
-                    <FormField label={tu("New password (min 12)")} required error={form.errors.password}>
-                        <PasswordInput minLength={12} autoComplete="new-password" value={form.data.password} onChange={e => form.setData('password', e.target.value)} autoFocus />
+                    <FormField label={tu("New password (min 8)")} required error={form.errors.password}>
+                        <PasswordInput minLength={8} autoComplete="new-password" value={form.data.password} onChange={e => form.setData('password', e.target.value)} autoFocus />
                     </FormField>
                 </div>
                 <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={onClose}>{tu("Cancel")}</button><button type="submit" className="btn btn-primary" disabled={form.processing}>Set password</button></div>

@@ -300,23 +300,35 @@ class CompanySelfServiceTest extends TestCase
         $this->assertSame('company_admin', $this->admin->fresh()->role);
     }
 
-    public function test_company_staff_creation_and_reset_require_twelve_character_passwords(): void
+    public function test_company_staff_creation_and_reset_require_eight_character_passwords(): void
     {
         $this->actingAs($this->admin)->post(route('team.store'), [
             'name' => 'Short Password Staff',
             'email' => 'short-password@speedgh.com',
             'role' => 'ghana_operations',
-            'password' => 'short123',
+            'password' => 'short12',
         ])->assertSessionHasErrors('password');
 
         $staff = $this->staff('ghana_operations', 'short-reset@speedgh.com');
         $originalPassword = $staff->password;
 
         $this->actingAs($this->admin)
-            ->post(route('team.reset', $staff), ['password' => 'short123'])
+            ->post(route('team.reset', $staff), ['password' => 'short12'])
             ->assertSessionHasErrors('password');
 
         $this->assertSame($originalPassword, $staff->fresh()->password);
+
+        // Eight characters is the line, and a warehouse password of exactly that
+        // length has to work — that is the whole point of moving the floor.
+        $this->actingAs($this->admin)->post(route('team.store'), [
+            'name' => 'Eight Character Staff',
+            'email' => 'eight@speedgh.com',
+            'role' => 'ghana_operations',
+            'password' => 'cargo888',
+        ])->assertSessionHasNoErrors();
+
+        $created = User::where('email', 'eight@speedgh.com')->firstOrFail();
+        $this->assertTrue(Hash::check('cargo888', $created->password));
     }
 
     public function test_company_admin_can_reset_a_staff_password(): void

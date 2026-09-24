@@ -281,11 +281,11 @@ export default function Show({ company, staff, customers, recentPackages, packag
                                 </FormField>
                                 <FormField label={tu("Temporary password")} required error={form.errors.password} className="span-2">
                                     <PasswordInput
-                                        minLength={12}
+                                        minLength={8}
                                         value={form.data.password}
                                         onChange={(event) => form.setData('password', event.target.value)}
                                         autoComplete="new-password"
-                                        placeholder={tu("At least 12 characters")}
+                                        placeholder={tu("At least 8 characters")}
                                     />
                                 </FormField>
                             </div>
@@ -319,13 +319,13 @@ export default function Show({ company, staff, customers, recentPackages, packag
                             <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setResetFor(null)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
-                            <FormField label={tu("New password (minimum 12 characters)")} required>
+                            <FormField label={tu("New password (minimum 8 characters)")} required>
                                 <PasswordInput
-                                    minLength={12}
+                                    minLength={8}
                                     value={resetPwd}
                                     onChange={(event) => setResetPwd(event.target.value)}
                                     autoComplete="new-password"
-                                    placeholder={tu("At least 12 characters")}
+                                    placeholder={tu("At least 8 characters")}
                                 />
                             </FormField>
                         </div>

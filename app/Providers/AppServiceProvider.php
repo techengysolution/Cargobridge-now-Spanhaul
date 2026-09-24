@@ -28,7 +28,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Staff creation, password resets and self-service password changes
         // must enforce the same minimum shown throughout the portals.
-        Password::defaults(fn () => Password::min(12));
+        Password::defaults(fn () => Password::min(8));
 
         Vite::prefetch(concurrency: 3);
     }

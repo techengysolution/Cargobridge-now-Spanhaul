@@ -554,12 +554,12 @@ class OwnerControlPortalTest extends TestCase
     // Password rules and the audit trail
     // ---------------------------------------------------------------------
 
-    public function test_password_reset_now_requires_the_same_twelve_characters_as_creation(): void
+    public function test_password_reset_now_requires_the_same_eight_characters_as_creation(): void
     {
         $staff = $this->staffFor($this->company, 'short.reset@test.test');
 
         $this->actingAs($this->owner)
-            ->post(route('owner.staff.reset', $staff), ['password' => 'short123'])
+            ->post(route('owner.staff.reset', $staff), ['password' => 'short12'])
             ->assertSessionHasErrors('password');
 
         $this->actingAs($this->owner)

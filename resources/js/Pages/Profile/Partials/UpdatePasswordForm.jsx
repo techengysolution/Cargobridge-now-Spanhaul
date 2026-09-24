@@ -53,7 +53,7 @@ export default function UpdatePasswordForm({ className = '' }) {
                 </h2>
 
                 <p className="mt-1 text-sm text-gray-600">
-                    Use at least twelve characters and avoid a password used on
+                    Use at least eight characters and avoid a password used on
                     another service.
                 </p>
             </header>

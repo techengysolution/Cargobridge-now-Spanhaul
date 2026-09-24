@@ -26,7 +26,7 @@ export default function ResetPassword({ token, email }) {
         <GuestLayout>
             <Head title="Reset Password" />
             <h1 className="internal-auth-title">Choose a new password</h1>
-            <p className="internal-auth-intro">Use at least twelve characters and avoid a password used on another service.</p>
+            <p className="internal-auth-intro">Use at least eight characters and avoid a password used on another service.</p>
 
             <form onSubmit={submit}>
                 <div>

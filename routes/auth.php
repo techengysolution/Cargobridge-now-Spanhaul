@@ -9,7 +9,16 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\CsrfTokenController;
 use Illuminate\Support\Facades\Route;
+
+// The sign-in form asks for its token at the moment it is submitted, so a page
+// that has been open (or restored by the phone) while the session moved on can
+// still sign in. Deliberately outside the guest group: it must answer whether or
+// not somebody is signed in, and it is throttled because it touches the session.
+Route::get('csrf-token', CsrfTokenController::class)
+    ->middleware(['throttle:30,1', 'cache.headers:no_store'])
+    ->name('csrf.token');
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])

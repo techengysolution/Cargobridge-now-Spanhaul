@@ -10,6 +10,44 @@ export default function Login({ status, canResetPassword }) {
     const csrf = typeof document !== 'undefined'
         ? (document.querySelector('meta[name="csrf-token"]')?.content || '')
         : '';
+
+    /**
+     * Sign in with a token that is current, not one remembered from page load.
+     *
+     * This form is a plain POST, so its token was printed when the page was
+     * rendered. All four Spanhaul addresses share one secure session, so signing
+     * in or out anywhere in the same browser rotates that token — and a phone can
+     * hand back a tab it put to sleep hours ago. The old token is refused (which
+     * is correct), and what the person sees is "your session expired", on their
+     * first attempt, having done nothing wrong.
+     *
+     * So the form asks for the live one as it is submitted. Same secret, same
+     * session, still checked on the server; it is only read now instead of
+     * remembered. If that request cannot be made — offline, or a browser that
+     * blocks it — the form submits exactly as it did before.
+     */
+    const submit = async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+
+        try {
+            const response = await fetch(route('csrf.token'), {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+            });
+
+            if (response.ok) {
+                const { token } = await response.json();
+                const field = form.querySelector('input[name="_token"]');
+
+                if (token && field) field.value = token;
+            }
+        } catch {
+            // Nothing to do: the submit below is the previous behaviour.
+        }
+
+        form.submit();
+    };
     const ownerPortal = route().current('owner.login')
         || (typeof window !== 'undefined' && window.location.hostname.startsWith('control.'));
 
@@ -65,7 +103,7 @@ export default function Login({ status, canResetPassword }) {
                     <h1>{tu("Welcome back")}</h1>
                     <p>{copy.intro}</p>
                     {status && <div className="login-status" role="status">{status}</div>}
-                    <form method="POST" action={route('login')}>
+                    <form method="POST" action={route('login')} onSubmit={submit}>
                         <input type="hidden" name="_token" value={csrf} />
                         <label>
                             <span>{tu("Email address")}</span>

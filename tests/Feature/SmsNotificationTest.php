@@ -63,7 +63,10 @@ class SmsNotificationTest extends TestCase
         $notification = Notification::where('event_type', 'customer_login_code')->latest('id')->firstOrFail();
         $this->assertSame('sms', $notification->channel);
         $this->assertSame('sent', $notification->fresh()->delivery_status);
-        $this->assertStringContainsString('login code', $notification->rendered_message);
+        $this->assertStringContainsString('code', $notification->rendered_message);
+        // The importer recognises the shipping company that invited them, not
+        // the platform their company happens to run on.
+        $this->assertStringContainsString($customer->company->name, $notification->rendered_message);
         $this->assertNull($notification->template_name, 'SMS must not depend on Meta templates');
     }
 

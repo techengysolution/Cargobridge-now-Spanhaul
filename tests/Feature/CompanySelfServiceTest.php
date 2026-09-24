@@ -13,6 +13,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\SignsUpImporters;
 use Tests\TestCase;
 
 /**
@@ -25,7 +26,7 @@ use Tests\TestCase;
  */
 class CompanySelfServiceTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SignsUpImporters;
 
     protected User $admin;
 
@@ -362,7 +363,8 @@ class CompanySelfServiceTest extends TestCase
 
         $this->get('http://'.config('portals.customer_domain').'/join/'.$invite->token)->assertOk();
 
-        $this->post('http://'.config('portals.customer_domain').'/join/'.$invite->token, [
+        // The details form texts a code; the code is what creates the account.
+        $this->signUpThroughInvite($invite, [
             'name' => 'Hazel Importer', 'location' => 'Accra', 'phone' => '+233 24 777 0001',
             'pin' => '4821', 'pin_confirmation' => '4821',
         ])->assertRedirect();

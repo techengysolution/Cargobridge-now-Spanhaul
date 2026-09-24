@@ -10,6 +10,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\SignsUpImporters;
 use Tests\TestCase;
 
 /**
@@ -19,7 +20,7 @@ use Tests\TestCase;
  */
 class CustomerProtectionTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SignsUpImporters;
 
     protected function setUp(): void
     {
@@ -35,7 +36,7 @@ class CustomerProtectionTest extends TestCase
 
     private function joinAs(string $name, string $phone, Company $company, string $pin = '4821'): void
     {
-        $this->post(route('customer.join.store', $this->inviteFor($company)), [
+        $this->signUpThroughInvite($this->inviteFor($company), [
             'name' => $name, 'location' => 'Accra', 'phone' => $phone, 'pin' => $pin, 'pin_confirmation' => $pin,
         ])->assertSessionHasNoErrors();
     }
@@ -175,7 +176,12 @@ class CustomerProtectionTest extends TestCase
         ]);
 
         $this->joinAs('Ama Both', '+233 24 000 7008', $first);
-        $this->joinAs('Ama Both', '+233 24 000 7008', $second);
+
+        // The same person at a second company: their existing PIN links it, so
+        // there is no new account and no new code — that is the flow tested here.
+        $this->post(route('customer.join.store', $this->inviteFor($second)), [
+            'location' => 'Tema', 'phone' => '+233 24 000 7008', 'pin' => '4821',
+        ])->assertRedirect(route('customer.dashboard'));
 
         $this->post(route('customer.request-code'), ['phone' => '+233 24 000 7008']);
         $this->post(route('customer.login-pin'), ['pin' => '4821']);

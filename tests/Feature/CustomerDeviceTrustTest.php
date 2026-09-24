@@ -7,6 +7,7 @@ use App\Models\CustomerInvite;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Tests\Support\SignsUpImporters;
 use Tests\TestCase;
 
 /**
@@ -16,7 +17,7 @@ use Tests\TestCase;
  */
 class CustomerDeviceTrustTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SignsUpImporters;
 
     protected function setUp(): void
     {
@@ -31,7 +32,7 @@ class CustomerDeviceTrustTest extends TestCase
 
     private function joinAs(string $name, string $phone, Company $company, string $pin = '4821'): void
     {
-        $this->post(route('customer.join.store', $this->inviteFor($company)), [
+        $this->signUpThroughInvite($this->inviteFor($company), [
             'name' => $name, 'location' => 'Accra', 'phone' => $phone, 'pin' => $pin, 'pin_confirmation' => $pin,
         ])->assertSessionHasNoErrors();
     }

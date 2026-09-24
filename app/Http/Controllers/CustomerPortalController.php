@@ -35,6 +35,10 @@ class CustomerPortalController extends Controller
      */
     private const REMEMBER_MINUTES = 60 * 24 * 365;
 
+    /** How long a six-digit code stays usable, and how many tries it gets. */
+    private const CODE_MINUTES = 10;
+    private const CODE_ATTEMPTS = 5;
+
     /**
      * Hassle-free onboarding: a shipping company shares a per-invite link; an
      * importer opens it, enters name + phone, and is created under THAT
@@ -149,33 +153,255 @@ class CustomerPortalController extends Controller
             ]);
         }
 
-        // Brand-new importer, or an existing importer at this company who
-        // still uses the first-time PIN setup flow.
+        // Brand-new importer, or an existing importer at this company who still
+        // uses the first-time PIN setup flow. Either way the number is proven
+        // before anything is stored: the code goes out now, and the account is
+        // written when it comes back. A number typed wrongly can therefore never
+        // become an account nobody can sign in to.
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'location' => ['required', 'string', 'max:80'],
             'pin_confirmation' => ['required', 'same:pin'],
         ]);
 
-        if (! $alreadyHere) {
+        $request->session()->put('join_pending', [
+            'invite' => $invite->id,
+            'name' => $data['name'],
+            'location' => $data['location'],
+            'phone' => $canonicalPhone,
+            'pin_hash' => Hash::make((string) $request->input('pin')),
+        ]);
+
+        $this->issuePhoneCode($request, $company, null, $canonicalPhone, 'sign-up');
+
+        return redirect()->route('customer.join.verify', $invite->token);
+    }
+
+    /** The screen where an importer types back the code we texted them. */
+    public function joinVerify(Request $request, CustomerInvite $invite): Response|RedirectResponse
+    {
+        if ($invite->isExpired()) {
+            return redirect()->route('customer.join', $invite->token)->with('invite_expired', true);
+        }
+
+        $pending = $this->pendingJoin($request, $invite);
+
+        if ($pending === null) {
+            return redirect()->route('customer.join', $invite->token);
+        }
+
+        return Inertia::render('Customer/Auth/JoinVerify', [
+            'token' => $invite->token,
+            'company' => [
+                'name' => $invite->company->name,
+                'brand_color' => $invite->company->brand_color,
+                'logo_data' => $invite->company->logo_data,
+            ],
+            'phone' => GhanaPhone::display((string) $pending['phone']),
+            'previewCode' => session('otp_preview'),
+            'status' => session('status'),
+        ]);
+    }
+
+    /** The typed-back code creates the account — and only then. */
+    public function joinVerifyStore(Request $request, CustomerInvite $invite): RedirectResponse
+    {
+        $data = $request->validate(['code' => ['required', 'digits:6']]);
+
+        if ($invite->isExpired()) {
+            return redirect()->route('customer.join', $invite->token)->with('invite_expired', true);
+        }
+
+        $pending = $this->pendingJoin($request, $invite);
+
+        if ($pending === null) {
+            return redirect()->route('customer.join', $invite->token)
+                ->with('status', 'Enter your details to link your account.');
+        }
+
+        $phone = (string) $pending['phone'];
+        $access = CustomerAccessCode::where('phone', $phone)->whereNull('used_at')->latest('created_at')->first();
+
+        if (! $access || $access->expires_at->isPast() || $access->attempts >= self::CODE_ATTEMPTS || ! Hash::check($data['code'], $access->code_hash)) {
+            $access?->increment('attempts');
+
+            return back()->withErrors(['code' => 'That code is not right, or it has expired. Send a new one and try again.']);
+        }
+
+        $access->update(['used_at' => now()]);
+
+        $company = $invite->company;
+        abort_unless($company->status === 'active', 404);
+
+        $existing = $this->customersForPhone($phone)->where('company_id', $company->id)->first();
+
+        if ($existing) {
+            // An account here that never had a PIN: the code proved the number,
+            // so it can now hold the PIN they chose.
+            $existing->update([
+                'name' => $pending['name'],
+                'location' => $pending['location'],
+                'phone' => $phone,
+                'pin_hash' => $pending['pin_hash'],
+            ]);
+
+            $customer = $existing;
+        } else {
             $next = (int) Customer::withoutGlobalScopes()->where('company_id', $company->id)->max('id') + 1;
-            Customer::create([
+
+            $customer = Customer::create([
                 'company_id' => $company->id,
                 'customer_code' => 'C-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT),
-                'name' => $data['name'],
-                'location' => $data['location'],
-                'phone' => $canonicalPhone,
-                'whatsapp_number' => $canonicalPhone,
+                'name' => $pending['name'],
+                'location' => $pending['location'],
+                'phone' => $phone,
+                'whatsapp_number' => $phone,
                 'communication_consent' => true,
                 'consent_recorded_at' => now(),
                 'is_active' => true,
-                'pin_hash' => Hash::make($request->input('pin')),
+                'pin_hash' => $pending['pin_hash'],
             ]);
-
-            $invite->touchLastUsed();
         }
 
-        return redirect()->route('customer.login')->with('status', "Welcome! You're linked to {$company->name}. Sign in with your phone number and your PIN.");
+        $invite->touchLastUsed();
+
+        // The code that proved this number now belongs to a real person.
+        Notification::withoutGlobalScopes()
+            ->whereNull('customer_id')
+            ->where('event_type', 'customer_login_code')
+            ->where('recipient', $phone)
+            ->update(['customer_id' => $customer->id]);
+
+        $request->session()->forget(['join_pending', 'otp_preview']);
+
+        // Number proven and PIN set, so this browser is trusted: they sign in
+        // with the PIN and are not texted a second code seconds later.
+        return redirect()->route('customer.login')
+            ->withCookie(cookie('importer_remember', $phone, self::REMEMBER_MINUTES))
+            ->with('status', "{$company->name} verified your number. Sign in with your PIN.");
+    }
+
+    /** Send the code again, for a text that never arrived. */
+    public function joinResend(Request $request, CustomerInvite $invite): RedirectResponse
+    {
+        if ($invite->isExpired()) {
+            return redirect()->route('customer.join', $invite->token)->with('invite_expired', true);
+        }
+
+        $pending = $this->pendingJoin($request, $invite);
+
+        if ($pending === null) {
+            return redirect()->route('customer.join', $invite->token);
+        }
+
+        $this->issuePhoneCode($request, $invite->company, null, (string) $pending['phone'], 'sign-up');
+
+        return redirect()->route('customer.join.verify', $invite->token)
+            ->with('status', 'A new code is on its way to your phone.');
+    }
+
+    /**
+     * The half-finished sign-up this browser is holding, if it belongs to this
+     * invite. A link open in a second tab must never finish somebody else's form.
+     */
+    private function pendingJoin(Request $request, CustomerInvite $invite): ?array
+    {
+        $pending = $request->session()->get('join_pending');
+
+        if (! is_array($pending) || (int) ($pending['invite'] ?? 0) !== (int) $invite->id) {
+            return null;
+        }
+
+        return $pending;
+    }
+
+    /**
+     * Issue a six-digit code for a phone number and put it on its way.
+     *
+     * One path for the code that verifies a number at sign-up and the code that
+     * signs somebody in: same table, same ten-minute life, same five-attempt
+     * limit, same "send now, queue if that fails" delivery, and the same
+     * exemption from the SMS pilot cap — a person must never be locked out of
+     * their account, or stopped from creating one, because a company used up its
+     * free messages.
+     *
+     * The text names the shipping company rather than the platform: that is the
+     * name the importer recognises, and a phone full of identical platform texts
+     * is where codes get deleted unread.
+     *
+     * `$customer` is null while somebody is still signing up, because nothing is
+     * stored about them until they type the code back. The notification is then
+     * attached to the customer the moment they exist.
+     */
+    private function issuePhoneCode(Request $request, Company $company, ?Customer $customer, string $phone, string $purpose = 'sign-in'): void
+    {
+        CustomerAccessCode::where('phone', $phone)->whereNull('used_at')->delete();
+
+        $code = (string) random_int(100000, 999999);
+
+        CustomerAccessCode::create([
+            'company_id' => $company->id,
+            'customer_id' => $customer?->id,
+            'phone' => $phone,
+            'code_hash' => Hash::make($code),
+            'expires_at' => now()->addMinutes(self::CODE_MINUTES),
+            'ip_address' => $request->ip(),
+            'created_at' => now(),
+        ]);
+
+        $smsLive = $this->smsIsLive();
+        $whatsappLive = $this->whatsappIsLive();
+        $channel = $smsLive ? 'sms' : ($whatsappLive ? 'whatsapp' : 'app');
+        $reachable = $customer?->phone ?: $customer?->whatsapp_number ?: $phone;
+        $recipient = $channel === 'whatsapp' ? ($customer?->whatsapp_number ?: $reachable) : $reachable;
+
+        $notification = Notification::create([
+            'company_id' => $company->id,
+            'customer_id' => $customer?->id,
+            'event_type' => 'customer_login_code',
+            'channel' => $channel,
+            'recipient' => $recipient,
+            'rendered_message' => $this->phoneCodeMessage($company, $code, $purpose),
+            'template_name' => $channel === 'whatsapp' ? config('services.whatsapp.templates.login_code', 'cargobridge_login_code') : null,
+            'template_data' => $channel === 'whatsapp' ? ['code' => $code] : null,
+            'idempotency_key' => hash('sha256', 'customer-code:'.($customer?->id ?? 'new').':'.$phone.':'.Str::uuid()),
+            'delivery_status' => ($smsLive || $whatsappLive) ? 'queued' : 'delivered',
+        ]);
+
+        if ($channel !== 'app') {
+            // A code must arrive in seconds, not on the next queue pass. Send it
+            // now; if the provider refuses, the queue retries it every minute.
+            try {
+                $gateway = app($channel === 'sms' ? SmsGatewayService::class : WhatsAppCloudService::class);
+                $reference = $gateway->sendNotification($notification);
+
+                $notification->update([
+                    'provider_reference' => $reference,
+                    'delivery_status' => 'sent',
+                    'sent_at' => now(),
+                    'error_message' => null,
+                ]);
+            } catch (\Throwable $e) {
+                SendNotificationJob::dispatch($notification->id);
+                \Illuminate\Support\Facades\Log::warning('Immediate code send failed, queued: '.$e->getMessage());
+            }
+        }
+
+        if ($channel === 'app' || config('services.customer_portal.preview_code')) {
+            $request->session()->flash('otp_preview', $code);
+        }
+
+        $request->session()->put('otp_issued', true);
+    }
+
+    /** The text of the code message, in the shipping company's name. */
+    private function phoneCodeMessage(Company $company, string $code, string $purpose): string
+    {
+        $brand = trim((string) $company->name) ?: 'Spanhaul';
+
+        return $purpose === 'sign-up'
+            ? "{$brand} verification code: {$code}. It expires in 10 minutes."
+            : "{$brand} sign-in code: {$code}. It expires in 10 minutes.";
     }
 
     public function login(): Response
@@ -219,52 +445,7 @@ class CustomerPortalController extends Controller
         // on-screen code is only safe before a PIN exists, so once a PIN exists
         // a code is issued only over a real channel.
         if ($customer && (! $hasPin || $otpLive)) {
-            CustomerAccessCode::where('phone', $digits)->whereNull('used_at')->delete();
-            $code = (string) random_int(100000, 999999);
-            CustomerAccessCode::create([
-                'company_id' => $customer->company_id,
-                'customer_id' => $customer->id,
-                'phone' => $digits,
-                'code_hash' => Hash::make($code),
-                'expires_at' => now()->addMinutes(10),
-                'ip_address' => $request->ip(),
-                'created_at' => now(),
-            ]);
-            $channel = $smsLive ? 'sms' : ($whatsappLive ? 'whatsapp' : 'app');
-            $notification = Notification::create([
-                'company_id' => $customer->company_id,
-                'customer_id' => $customer->id,
-                'event_type' => 'customer_login_code',
-                'channel' => $channel,
-                'recipient' => $channel === 'sms' ? ($customer->phone ?: $customer->whatsapp_number) : ($customer->whatsapp_number ?: $customer->phone),
-                'rendered_message' => "Your Spanhaul login code is {$code}. It expires in 10 minutes.",
-                'template_name' => $channel === 'whatsapp' ? config('services.whatsapp.templates.login_code', 'cargobridge_login_code') : null,
-                'template_data' => $channel === 'whatsapp' ? ['code' => $code] : null,
-                'idempotency_key' => hash('sha256', "customer-login:{$customer->id}:".Str::uuid()),
-                'delivery_status' => $otpLive ? 'queued' : 'delivered',
-            ]);
-            if ($channel !== 'app') {
-                // OTP must arrive in seconds, not up to a minute via queue.
-                // Try immediate send; if it fails, fall back to queued job.
-                try {
-                    $gateway = app($channel === 'sms' ? SmsGatewayService::class : WhatsAppCloudService::class);
-                    $ref = $gateway->sendNotification($notification);
-                    $notification->update([
-                        'provider_reference' => $ref,
-                        'delivery_status' => 'sent',
-                        'sent_at' => now(),
-                        'error_message' => null,
-                    ]);
-                } catch (\Throwable $e) {
-                    // Queue as fallback - will retry via scheduler every minute
-                    SendNotificationJob::dispatch($notification->id);
-                    \Illuminate\Support\Facades\Log::warning('Immediate OTP send failed, queued: '.$e->getMessage());
-                }
-            }
-            if ($channel === 'app' || config('services.customer_portal.preview_code')) {
-                $request->session()->flash('otp_preview', $code);
-            }
-            $request->session()->put('otp_issued', true);
+            $this->issuePhoneCode($request, $customer->company, $customer, $digits);
 
             return redirect()->route('customer.verify')->with('status', $smsLive
                 ? 'If this phone is registered, a six-digit code has been sent by SMS.'

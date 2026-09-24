@@ -11,6 +11,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\SignsUpImporters;
 use Tests\TestCase;
 
 /**
@@ -20,7 +21,7 @@ use Tests\TestCase;
  */
 class CustomerAccessModelsTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SignsUpImporters;
 
     protected function setUp(): void
     {
@@ -45,7 +46,7 @@ class CustomerAccessModelsTest extends TestCase
 
     private function joinAs(string $name, string $phone, Company $company): Customer
     {
-        $this->post(route('customer.join.store', $this->inviteFor($company)), [
+        $this->signUpThroughInvite($this->inviteFor($company), [
             'name' => $name, 'location' => 'Accra', 'phone' => $phone, 'pin' => '4821', 'pin_confirmation' => '4821',
         ])->assertSessionHasNoErrors();
 

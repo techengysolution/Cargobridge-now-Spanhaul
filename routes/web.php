@@ -177,6 +177,11 @@ Route::domain($customerDomain)->group(function () {
     // the same token so an expired invite can't be used to sign up.
     Route::get('/join/{invite:token}', [CustomerPortalController::class, 'joinForm'])->name('customer.join');
     Route::post('/join/{invite:token}', [CustomerPortalController::class, 'join'])->middleware('throttle:10,1')->name('customer.join.store');
+    // Signing up proves the phone number first: the code is texted from the
+    // details form, and only the code creates the account.
+    Route::get('/join/{invite:token}/verify', [CustomerPortalController::class, 'joinVerify'])->name('customer.join.verify');
+    Route::post('/join/{invite:token}/verify', [CustomerPortalController::class, 'joinVerifyStore'])->middleware('throttle:10,1')->name('customer.join.verify.store');
+    Route::post('/join/{invite:token}/resend', [CustomerPortalController::class, 'joinResend'])->middleware('throttle:3,1')->name('customer.join.resend');
     Route::get('/login', [CustomerPortalController::class, 'login'])->name('customer.login');
     Route::post('/request-code', [CustomerPortalController::class, 'requestCode'])->middleware('throttle:5,1')->name('customer.request-code');
     Route::get('/verify', [CustomerPortalController::class, 'verify'])->name('customer.verify');

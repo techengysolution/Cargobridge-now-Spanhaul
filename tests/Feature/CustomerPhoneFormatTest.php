@@ -9,6 +9,7 @@ use App\Models\CustomerInvite;
 use App\Support\GhanaPhone;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\SignsUpImporters;
 use Tests\TestCase;
 
 /**
@@ -22,7 +23,7 @@ use Tests\TestCase;
  */
 class CustomerPhoneFormatTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, SignsUpImporters;
 
     protected function setUp(): void
     {
@@ -34,13 +35,19 @@ class CustomerPhoneFormatTest extends TestCase
     {
         $company = \App\Models\Company::firstOrFail();
 
-        return $this->post(route('customer.join.store', CustomerInvite::issue($company)), [
+        return $this->signUpThroughInvite(CustomerInvite::issue($company), $this->detailsFor($phone, $name));
+    }
+
+    /** The dots on the details form, for a test that expects it to be refused. */
+    private function detailsFor(string $phone, string $name = 'New Importer'): array
+    {
+        return [
             'name' => $name,
             'location' => 'Accra',
             'phone' => $phone,
             'pin' => '4821',
             'pin_confirmation' => '4821',
-        ]);
+        ];
     }
 
     public function test_joining_stores_one_canonical_number(): void
@@ -52,7 +59,11 @@ class CustomerPhoneFormatTest extends TestCase
 
     public function test_joining_with_a_number_that_could_never_receive_an_sms_is_refused_with_a_reason(): void
     {
-        $this->join('+233 24 000 800')
+        // Refused while the form is still on screen — before any code is sent,
+        // because there is no number a code could ever reach.
+        $company = \App\Models\Company::firstOrFail();
+
+        $this->post(route('customer.join.store', CustomerInvite::issue($company)), $this->detailsFor('+233 24 000 800'))
             ->assertSessionHasErrors('phone');
 
         $this->assertDatabaseMissing('customers', ['name' => 'New Importer']);

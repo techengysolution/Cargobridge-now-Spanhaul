@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Package;
+use App\Models\PackageAttachment;
+use App\Services\ActivityLogger;
 use App\Services\EtaPredictionService;
 use App\Models\ShipmentBatch;
 use App\Models\Warehouse;
@@ -20,6 +22,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PackageController extends Controller
 {
+    public function __construct(private readonly ActivityLogger $activity) {}
+
     public function index(Request $request): Response
     {
         $company = $request->user()->company;
@@ -318,6 +322,43 @@ class PackageController extends Controller
 
         return redirect()->route('packages.show', $package)
             ->with('success', 'Matched to '.$customer->name.'. They have been notified their cargo was received.');
+    }
+
+    /**
+     * Share a photo with the importer, or take it back.
+     *
+     * The customer_visible flag has existed on attachments since the beginning and
+     * nothing ever set it, so no importer has ever seen a photo of their own carton.
+     * Staff decide photo by photo — a picture of a courier label, or of a pallet
+     * carrying other people's marks, is not something to publish by accident.
+     */
+    public function updateAttachmentVisibility(Request $request, Package $package, PackageAttachment $attachment): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($package->company_id === $user->company_id, 404);
+        abort_unless((int) $attachment->package_id === (int) $package->id, 404);
+
+        $data = $request->validate(['customer_visible' => ['required', 'boolean']]);
+
+        $attachment->update([
+            'customer_visible' => (bool) $data['customer_visible'],
+        ]);
+
+        $this->activity->record(
+            $data['customer_visible'] ? 'package.photo_shared' : 'package.photo_hidden',
+            $package,
+            ($data['customer_visible'] ? 'Shared' : 'Hid').' a photo of '
+                .$package->courier_tracking_number.' with the importer',
+            companyId: $package->company_id,
+        );
+
+        if ($request->wantsJson()) {
+            return response()->json(['customer_visible' => (bool) $attachment->customer_visible]);
+        }
+
+        return back()->with('success', $data['customer_visible']
+            ? 'The importer can now see this photo.'
+            : 'This photo is hidden from the importer again.');
     }
 
     public function show(Request $request, Package $package, EtaPredictionService $etaService): Response

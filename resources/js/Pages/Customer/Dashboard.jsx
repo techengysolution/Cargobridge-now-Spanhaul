@@ -98,6 +98,17 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
         });
     };
 
+    // The photo the importer tapped, if any. Closed by tapping the backdrop, the
+    // Close button, or Escape — the three things a person tries.
+    const [photoView, setPhotoView] = useState(null);
+
+    useEffect(() => {
+        if (!photoView) return undefined;
+        const onKey = (event) => { if (event.key === 'Escape') setPhotoView(null); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [photoView]);
+
     const openEdit = (pkg) => {
         setEditingPackage(pkg);
     };
@@ -212,6 +223,32 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                                 <p className="brand-chip">{pkg.company?.logo_data && <img className="company-logo-sm" src={pkg.company.logo_data} alt="" />}{pkg.courier_tracking_number || pkg.internal_package_id} · {pkg.company?.name} <small style={{color:'#8B9299'}}>({pkg.courier_tracking_number?.length || 0} digits)</small></p>
                                 {pkg.batch ? <p className="customer-package-batch"><Truck size={13} />On shipment <strong>{pkg.batch.reference}</strong>{pkg.batch.estimated_arrival_at && <span> · estimated arrival {new Date(pkg.batch.estimated_arrival_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>}</p> : <p className="customer-package-batch waiting"><Clock3 size={13} />{pkg.current_status==='package_expected' ? 'Waiting for China warehouse scan — you can still edit the number' : 'Not yet assigned to a shipment'}</p>}
                                 <div><MethodBadge method={pkg.shipping_method} />{pkg.actual_weight && <span>{pkg.actual_weight} kg</span>}{pkg.expected_quantity && <span>{pkg.expected_quantity} cartons</span>}</div>
+                                  {/* The carton itself. A weight on a screen is a claim; a photo of the box is the proof. */}
+                                {pkg.photos?.length > 0 && (
+                                    <div className="carton-photos">
+                                        <span className="carton-photos-label">
+                                            {pkg.photos.length === 1 ? 'Your carton, photographed at the warehouse' : `Your carton — ${pkg.photos.length} photos from the warehouse`}
+                                        </span>
+                                        <div className="carton-photos-strip">
+                                            {pkg.photos.slice(0, 4).map(photo => (
+                                                <button
+                                                    key={photo.id}
+                                                    type="button"
+                                                    className="carton-photo"
+                                                    onClick={() => setPhotoView({ photo, pkg })}
+                                                    aria-label="Open a photo of your carton"
+                                                >
+                                                    <img src={photo.url} alt="Your carton at the warehouse" loading="lazy" />
+                                                </button>
+                                            ))}
+                                            {pkg.photos.length > 4 && (
+                                                <button type="button" className="carton-photo carton-photo-more" onClick={() => setPhotoView({ photo: pkg.photos[4], pkg })}>
+                                                    +{pkg.photos.length - 4}
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                             <span className="customer-package-date"><small>Updated</small>{new Date(pkg.updated_at).toLocaleDateString()}</span>
                             <div style={{display:'flex', gap:6, alignItems:'center'}}>
@@ -356,6 +393,25 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
             )}
 
             <CustomerAiChatbot packages={packages} metrics={metrics} customer={customer} companies={companies} />
+            {photoView && (
+                <div className="carton-lightbox" role="dialog" aria-modal="true" onClick={() => setPhotoView(null)}>
+                    <figure onClick={event => event.stopPropagation()}>
+                        <img src={photoView.photo.url} alt="Your carton at the warehouse" />
+                        <figcaption>
+                            <div>
+                                <strong>{photoView.pkg.courier_tracking_number || photoView.pkg.internal_package_id}</strong>
+                                <span>
+                                    {photoView.pkg.company?.name ? `${photoView.pkg.company.name} · ` : ''}
+                                    {photoView.photo.taken_at
+                                        ? `photographed ${new Date(photoView.photo.taken_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+                                        : 'photographed at the warehouse'}
+                                </span>
+                            </div>
+                            <button type="button" className="btn btn-secondary" onClick={() => setPhotoView(null)}>Close</button>
+                        </figcaption>
+                    </figure>
+                </div>
+            )}
         </CustomerLayout>
     );
 }

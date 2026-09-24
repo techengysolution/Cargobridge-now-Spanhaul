@@ -197,6 +197,9 @@ Route::domain($customerDomain)->group(function () {
         Route::get('/dashboard', [CustomerPortalController::class, 'dashboard'])->name('customer.dashboard');
         Route::post('/packages', [CustomerPortalController::class, 'registerPackage'])->name('customer.packages.store');
         Route::put('/packages/{package}', [CustomerPortalController::class, 'updatePackage'])->name('customer.packages.update');
+        // Photos the warehouse shared, streamed through the app — never a public link.
+        Route::get('/packages/{package}/photos/{attachment}', [CustomerPortalController::class, 'packagePhoto'])
+            ->name('customer.packages.photo');
         Route::post('/problems', [CustomerPortalController::class, 'reportProblem'])->name('customer.problems.store');
         Route::post('/notifications/read', [CustomerPortalController::class, 'markNotificationsRead'])->name('customer.notifications.read');
         Route::post('/bills/{consolidation}/pay', [ImporterPaymentController::class, 'initialize'])->middleware('throttle:5,1')->name('customer.bills.pay');
@@ -312,6 +315,10 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/team/{user}/reset-password', [TeamController::class, 'resetPassword'])->name('team.reset');
             });
             Route::get('/packages/{package}', [PackageController::class, 'show'])->name('packages.show');
+            // Decide, photo by photo, whether the importer may see it.
+            Route::patch('/packages/{package}/attachments/{attachment}', [PackageController::class, 'updateAttachmentVisibility'])
+                ->middleware('staff.role:company_admin,china_warehouse,ghana_operations')
+                ->name('packages.attachments.visibility');
 
             // Printable paperwork. Server-rendered print views, so a document
             // never depends on the front-end bundle and prints identically on

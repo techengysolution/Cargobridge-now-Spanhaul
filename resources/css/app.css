@@ -1633,3 +1633,48 @@ tr.row-selected { background: var(--blue-soft); }
 /* One elevation, for things that actually float over the page. */
 .panel, .card { box-shadow: none; }
 .modal, .modal-card, .drawer { box-shadow: var(--shadow-md); }
+
+/* ---------- carton photos: staff share, importer sees (Phase 3, item 7) ---------- */
+.photo-share {
+  margin-top: 8px; width: 100%; min-height: 30px; padding: 5px 8px;
+  border: 1px solid var(--line-2); border-radius: 3px; background: #fff;
+  color: var(--text-2); font-size: 11.5px; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.photo-share:hover { border-color: var(--ink); color: var(--ink); }
+.photo-share.is-shared {
+  background: var(--green-soft); border-color: color-mix(in srgb, var(--green) 35%, transparent);
+  color: var(--green);
+}
+.photo-share:disabled { opacity: .6; }
+
+.carton-photos { margin-top: 12px; display: flex; flex-direction: column; gap: 7px; }
+.carton-photos-label {
+  font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted);
+}
+.carton-photos-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.carton-photo {
+  width: 62px; height: 62px; padding: 0; overflow: hidden; background: var(--fill);
+  border: 1px solid var(--line-2); border-radius: 4px; line-height: 0;
+}
+.carton-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.carton-photo:hover { border-color: var(--brand); }
+.carton-photo-more {
+  display: grid; place-items: center; font-size: 14px; font-weight: 600; color: var(--text-2);
+  line-height: 1;
+}
+
+.carton-lightbox {
+  position: fixed; inset: 0; z-index: 80; display: grid; place-items: center;
+  padding: 24px; background: rgba(16, 27, 33, .88);
+}
+.carton-lightbox figure { margin: 0; max-width: min(880px, 100%); background: var(--panel); border-radius: 6px; overflow: hidden; }
+.carton-lightbox img { display: block; max-width: 100%; max-height: 72vh; object-fit: contain; background: var(--ink); margin: 0 auto; }
+.carton-lightbox figcaption {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 13px 16px; border-top: 1px solid var(--line);
+}
+.carton-lightbox figcaption div { display: flex; flex-direction: column; min-width: 0; }
+.carton-lightbox figcaption strong { font-family: var(--mono); font-size: 14px; }
+.carton-lightbox figcaption span { color: var(--muted); font-size: 12.5px; margin-top: 2px; }

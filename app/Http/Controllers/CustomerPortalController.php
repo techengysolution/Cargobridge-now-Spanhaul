@@ -12,6 +12,7 @@ use App\Models\CustomerProblemReport;
 use App\Models\LoadingSchedule;
 use App\Models\Notification;
 use App\Models\Package;
+use App\Models\PackageAttachment;
 use App\Services\PackageWorkflowService;
 use App\Services\PaystackService;
 use App\Services\SmsGatewayService;
@@ -21,6 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -515,6 +517,34 @@ class CustomerPortalController extends Controller
         return $this->finishCustomerLogin($request, $customers->contains(fn ($customer) => blank($customer->pin_hash)));
     }
 
+    /**
+     * One photo of one of this importer's cartons.
+     *
+     * Photos live on disk and are streamed through the application rather than
+     * linked directly, so a guessed path is not enough: the package must belong to
+     * a customer this session signed in as, and the photo must be one the company
+     * chose to share. Anything else answers 404 — the same answer as a photo that
+     * does not exist, so the response never confirms that someone else's file is
+     * sitting there.
+     */
+    public function packagePhoto(Request $request, Package $package, PackageAttachment $attachment): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $ids = $this->portalCustomers($request)->pluck('id');
+
+        abort_unless($ids->contains($package->customer_id), 404);
+        abort_unless((int) $attachment->package_id === (int) $package->id, 404);
+        abort_unless((bool) $attachment->customer_visible, 404);
+
+        $disk = Storage::disk($attachment->disk ?: 'public');
+        abort_unless($disk->exists($attachment->path), 404);
+
+        return $disk->response($attachment->path, $attachment->original_name ?: 'carton-photo.jpg', [
+            'Content-Type' => $attachment->mime_type ?: 'image/jpeg',
+            'Cache-Control' => 'private, max-age=600',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function dashboard(Request $request): Response
     {
         $customers = $this->portalCustomers($request);
@@ -576,9 +606,27 @@ class CustomerPortalController extends Controller
                 'brand_color' => $customer->company->brand_color,
                 'logo_data' => $customer->company->logo_data,
             ]),
-            'packages' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)
-                ->with(['company:id,name,logo_data', 'batch:id,reference,status,shipping_method,estimated_arrival_at'])
-                ->latest()->limit(12)->get(),
+                          // Carton photos the warehouse chose to share travel with the package, so the
+              // importer sees the box that was actually weighed — the difference between
+              // being told a weight and being shown the carton on the scale. Only
+              // attachments staff marked shareable are ever in this payload.
+              'packages' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)
+                  ->with(['company:id,name,logo_data', 'batch:id,reference,status,shipping_method,estimated_arrival_at'])
+                  ->latest()->limit(12)->get()
+                  ->map(function (Package $package) {
+                      $photos = PackageAttachment::where('package_id', $package->id)
+                          ->where('customer_visible', true)
+                          ->latest()
+                          ->get()
+                          ->map(fn (PackageAttachment $photo) => [
+                              'id' => $photo->id,
+                              'url' => route('customer.packages.photo', ['package' => $package->id, 'attachment' => $photo->id]),
+                              'type' => $photo->type,
+                              'taken_at' => optional($photo->created_at)->toIso8601String(),
+                          ])->values()->all();
+
+                      return array_merge($package->toArray(), ['photos' => $photos]);
+                  }),
             'loadingSchedules' => LoadingSchedule::withoutGlobalScopes()
                 ->whereIn('company_id', $customers->pluck('company_id'))->where('status', 'published')
                 ->where('cargo_cutoff_at', '>', now())->with('company:id,name')

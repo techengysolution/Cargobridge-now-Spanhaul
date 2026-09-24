@@ -1,5 +1,5 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2, History, MapPin, Pencil, Tag, UserCheck, X } from 'lucide-react';
 import PrintLink from '@/Components/PrintLink';
 import { Avatar, humanStatus, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
@@ -11,6 +11,18 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
     const role = usePage().props.auth.user?.role;
     const canManage = role === 'company_admin' || role === 'china_warehouse';
     const [editing, setEditing] = useState(false);
+    const [busyPhoto, setBusyPhoto] = useState(null);
+
+    /* Whether the importer may see a photo of their own carton. Default off: a
+       courier label or a pallet carrying other people's marks is not something to
+       publish by accident, so sharing is a deliberate act, photo by photo. */
+    const togglePhotoVisibility = (attachmentId, next) => {
+        setBusyPhoto(attachmentId);
+        router.patch(route('packages.attachments.visibility', [pkg.id, attachmentId]), { customer_visible: next }, {
+            preserveScroll: true,
+            onFinish: () => setBusyPhoto(null),
+        });
+    };
 
     const form = useForm({
         supplier: pkg.supplier || '',
@@ -191,6 +203,20 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                                     <strong style={{display:'block', fontSize: 15}}>{att.type === 'label' ? tu('Courier label') : (att.type === 'cargo_detail' ? tu('Cargo photo') : att.type)}</strong>
                                     <span style={{color:'#6F767D'}}>{new Date(att.created_at).toLocaleString()}</span><br/>
                                     <span style={{color:'#6F767D'}}>{att.original_name}</span>
+                                    {/* Photo by photo: does the importer get to see this? */}
+                                    <button
+                                        type="button"
+                                        onClick={() => togglePhotoVisibility(att.id, !att.customer_visible)}
+                                        disabled={busyPhoto === att.id}
+                                        className={att.customer_visible ? 'photo-share is-shared' : 'photo-share'}
+                                        title={att.customer_visible
+                                            ? tu('The importer can see this photo. Tap to hide it again.')
+                                            : tu('Share this photo with the importer in their portal.')}
+                                    >
+                                        {busyPhoto === att.id
+                                            ? tu('Saving…')
+                                            : att.customer_visible ? tu('Importer can see it') : tu('Share with importer')}
+                                    </button>
                                 </div>
                             </div>
                         ))}

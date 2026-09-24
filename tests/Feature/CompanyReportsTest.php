@@ -266,6 +266,8 @@ class CompanyReportsTest extends TestCase
         $this->assertSame(600.00, round(collect($props['ageing'])->sum('amount'), 2), 'the rest is still owed, and aged');
         $this->assertSame(400.00, round((float) collect($props['series'])->sum('collected'), 2), 'and it sits in the month of its bill');
 
+        $this->assertNotNull($bill->fresh()->last_payment_at, 'the bill is stamped when the gateway settles');
+
         $row = collect($props['balances'])->firstWhere('name', 'Pays By MoMo');
         $this->assertNotNull($row, 'a half-paid bill stays on the collection list');
         $this->assertSame(400.00, $row['paid']);
@@ -277,12 +279,13 @@ class CompanyReportsTest extends TestCase
         $company = $this->company();
         [$customer, $settled] = $this->billedImporter($company, ['name' => 'Paid One Of Two', 'charge' => 400.00, 'paid' => 0]);
 
-        // Recorded by hand: the office keys in the money and the bill closes.
-        $settled->update([
-            'amount_paid' => 400.00,
-            'paid_at' => now()->subDays(6),
-            'payment_note' => 'Cash at the counter, receipt 214',
-        ]);
+        // Recorded by hand, through the screen the office actually uses.
+        $this->actingAs($this->admin($company))
+            ->put(route('consolidations.update', $settled), [
+                'amount_paid' => 400.00,
+                'payment_note' => 'Cash at the counter, receipt 214',
+            ])->assertSessionHasNoErrors();
+        $this->assertNotNull($settled->fresh()->last_payment_at, 'the bill remembers the day the money came in');
 
         // A second bill, still unpaid, keeps this importer on the list — which
         // is the only place the date is shown.
@@ -301,6 +304,30 @@ class CompanyReportsTest extends TestCase
         $this->assertSame(400.00, $row['paid']);
         $this->assertSame(200.00, $row['outstanding']);
         $this->assertNotNull($row['last_payment_at'], 'money taken at the counter is dated too');
+    }
+
+    public function test_a_part_payment_made_by_hand_carries_its_own_date(): void
+    {
+        $company = $this->company();
+        [, $bill] = $this->billedImporter($company, ['name' => 'Paying In Bits', 'charge' => 500.00, 'paid' => 0]);
+
+        // Before last_payment_at existed this left no date anywhere: paid_at
+        // only records the day a bill was *fully* settled, and a part payment
+        // written at the counter writes no online payment row.
+        $this->actingAs($this->admin($company))
+            ->put(route('consolidations.update', $bill), [
+                'amount_paid' => 200.00,
+                'payment_note' => 'Mobile money, ref 91',
+            ])->assertSessionHasNoErrors();
+
+        $bill->refresh();
+        $this->assertNull($bill->paid_at, 'still part paid');
+        $this->assertNotNull($bill->last_payment_at, 'but the payment itself is dated');
+
+        $row = collect($this->props($this->admin($company))['balances'])->firstWhere('name', 'Paying In Bits');
+        $this->assertNotNull($row['last_payment_at'], 'and that date reaches the collection list and the CSV');
+        $this->assertSame(200.00, $row['paid']);
+        $this->assertSame(300.00, $row['outstanding']);
     }
 
     public function test_the_monthly_rows_add_up_to_the_cards_above_them(): void

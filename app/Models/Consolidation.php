@@ -23,7 +23,7 @@ class Consolidation extends Model
     protected $fillable = [
         'company_id', 'customer_id', 'reference', 'total_cbm', 'cbm_overridden',
         'rate_per_cbm', 'currency', 'charge_amount', 'amount_paid', 'payment_note',
-        'paid_at', 'confirmed_at', 'bill_due_at', 'bill_sent_at', 'bill_sent_by', 'last_payment_reminder_at', 'status', 'notes', 'created_by',
+        'paid_at', 'last_payment_at', 'confirmed_at', 'bill_due_at', 'bill_sent_at', 'bill_sent_by', 'last_payment_reminder_at', 'status', 'notes', 'created_by',
     ];
 
     protected function casts(): array
@@ -35,6 +35,7 @@ class Consolidation extends Model
             'charge_amount' => 'decimal:2',
             'amount_paid' => 'decimal:2',
             'paid_at' => 'datetime',
+            'last_payment_at' => 'datetime',
             'confirmed_at' => 'datetime',
             'bill_due_at' => 'date',
             'bill_sent_at' => 'datetime',

@@ -48,6 +48,7 @@ class PaymentSettlementService
             $newPaid = min($charge, round((float) $consolidation->amount_paid + (float) $locked->amount, 2));
             $consolidation->update([
                 'amount_paid' => $newPaid,
+                'last_payment_at' => now(),
                 'paid_at' => $newPaid >= $charge ? now() : null,
                 'payment_note' => trim(implode("\n", array_filter([
                     $consolidation->payment_note,
@@ -116,6 +117,9 @@ class PaymentSettlementService
             $newPaid = max(0, round((float) $consolidation->amount_paid - $amount, 2));
             $consolidation->update([
                 'amount_paid' => $newPaid,
+                // A refund is money moving too: the date should say when the
+                // balance last changed, not when it was last topped up.
+                'last_payment_at' => now(),
                 'paid_at' => $newPaid >= (float) $consolidation->finalCharge() ? $consolidation->paid_at : null,
                 'payment_note' => trim(implode("\n", array_filter([
                     $consolidation->payment_note,

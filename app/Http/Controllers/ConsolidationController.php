@@ -227,6 +227,11 @@ class ConsolidationController extends Controller
         }
 
         $consolidation->paid_at = $charge !== null && ($charge <= 0 || $paid >= $charge) ? now() : null;
+        if (array_key_exists('amount_paid', $data) && $paid !== (float) $consolidation->getOriginal('amount_paid')) {
+            // Cash, mobile money or a transfer keyed in at the counter: this is
+            // the day that money arrived, whether or not it cleared the bill.
+            $consolidation->last_payment_at = now();
+        }
         $consolidation->save();
 
         $this->activity->record(

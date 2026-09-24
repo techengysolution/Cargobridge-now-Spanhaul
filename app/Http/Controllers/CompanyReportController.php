@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Models\Company;
 use App\Models\Consolidation;
 use App\Models\Customer;
-use App\Models\ImporterPayment;
 use App\Models\Package;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -293,32 +292,18 @@ class CompanyReportController extends Controller
             ->selectRaw('count(*) as bills')
             ->get();
 
-        $lastPayments = ImporterPayment::query()
-            ->where('company_id', $company->id)
-            ->where('currency', $currency)
-            ->whereIn('status', ['success', 'part_refunded', 'refunded'])
-            ->selectRaw('customer_id, max(coalesce(paid_at, created_at)) as last_payment_at')
-            ->groupBy('customer_id')
-            ->pluck('last_payment_at', 'customer_id');
-
-        // Money taken at the counter leaves no online payment row, so a bill
-        // settled that way would otherwise show no last-payment date at all.
-        // The bill itself records the day it was settled, so read that as well
-        // and keep whichever date is the later of the two.
-        Consolidation::query()
+        // Every recorded payment stamps its bill with the day it arrived —
+        // cash taken at the counter, a transfer keyed in, a Paystack
+        // settlement, or a refund changing the balance. One source of truth is
+        // why this reads the bill rather than the online payment rows.
+        $lastPayments = Consolidation::query()
             ->where('company_id', $company->id)
             ->where('currency', $currency)
             ->where('amount_paid', '>', 0)
-            ->whereNotNull('paid_at')
-            ->selectRaw('customer_id, max(paid_at) as last_payment_at')
+            ->whereNotNull('last_payment_at')
+            ->selectRaw('customer_id, max(last_payment_at) as last_payment_at')
             ->groupBy('customer_id')
-            ->pluck('last_payment_at', 'customer_id')
-            ->each(function ($settledAt, $customerId) use ($lastPayments): void {
-                $known = $lastPayments->get($customerId);
-                if (! $known || Carbon::parse($settledAt)->greaterThan(Carbon::parse($known))) {
-                    $lastPayments->put($customerId, $settledAt);
-                }
-            });
+            ->pluck('last_payment_at', 'customer_id');
 
         $oldest = $this->oldestUnpaidDays($company, $currency);
 

@@ -15,15 +15,22 @@
     <title>{{ $documentTitle ?? 'Document' }} · {{ $company->name }}</title>
     @php $documentDate = $documentDate ?? now(); @endphp
     <style>
+        /* House style v1. The faces are served from /fonts, so a printed document
+           never depends on the front-end bundle: a bill printed from a warehouse
+           phone on a poor connection waits on nothing but its own markup. */
+        @font-face{font-family:'Plex';src:url('/fonts/IBMPlexSans-400.woff2') format('woff2');font-weight:400;font-display:swap}
+        @font-face{font-family:'Plex';src:url('/fonts/IBMPlexSans-600.woff2') format('woff2');font-weight:600;font-display:swap}
+        @font-face{font-family:'Plex';src:url('/fonts/IBMPlexSans-700.woff2') format('woff2');font-weight:700;font-display:swap}
+        @font-face{font-family:'PlexMono';src:url('/fonts/IBMPlexMono-400.woff2') format('woff2');font-weight:400;font-display:swap}
         :root{
-            --ink:#0B1F33; --muted:#5A6E82; --line:#D8DEE6; --line-soft:#EDF0F4;
-            --brand:{{ $company->brand_color ?: '#0B1F33' }};
-            --paper:#FFFFFF; --tint:#F6F8FA;
+            --ink:#101B21; --muted:#6F767D; --line:#DCD4C6; --line-soft:#F0ECE3;
+            --brand:{{ $company->brand_color ?: '#C1511C' }};
+            --paper:#FFFFFF; --tint:#FAF8F4;
         }
         *{box-sizing:border-box;margin:0;padding:0}
         body{
-            font-family:"Helvetica Neue",Helvetica,Arial,"Noto Sans",system-ui,sans-serif;
-            color:var(--ink); background:#E9ECF0; font-size:12.4px; line-height:1.5;
+            font-family:'Plex','Helvetica Neue',Helvetica,Arial,"Noto Sans",system-ui,sans-serif;
+            color:var(--ink); background:#F4F1EA; font-size:12.4px; line-height:1.5;
             -webkit-print-color-adjust:exact; print-color-adjust:exact;
         }
         .sheet{
@@ -49,7 +56,7 @@
         .title{margin:16px 0 12px; display:flex; justify-content:space-between; align-items:flex-end; gap:14px}
         .title h1{font-size:21px; letter-spacing:-.02em; font-weight:700}
         .title .ref{font-size:11px; color:var(--muted); text-align:right}
-        .title .ref b{display:block; font-size:14px; color:var(--ink); font-family:"SFMono-Regular",Menlo,Consolas,monospace}
+        .title .ref b{display:block; font-size:14px; color:var(--ink); font-family:'PlexMono','SFMono-Regular',Menlo,Consolas,monospace}
 
         /* ---------- panels ---------- */
         .panels{display:flex; gap:10px; margin-bottom:13px}
@@ -69,7 +76,7 @@
         tbody td{padding:7px 8px; border-bottom:1px solid var(--line-soft); vertical-align:top}
         tbody tr:last-child td{border-bottom:1px solid var(--line)}
         .num{text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums}
-        .mono{font-family:"SFMono-Regular",Menlo,Consolas,monospace; font-size:11.4px}
+        .mono{font-family:'PlexMono','SFMono-Regular',Menlo,Consolas,monospace; font-size:11.4px}
         tfoot td{padding:8px; font-weight:600; border-top:2px solid var(--ink)}
         tfoot tr.sub td{border-top:0; font-weight:400; color:var(--muted)}
 
@@ -105,7 +112,7 @@
             display:flex; align-items:center; justify-content:center; font-size:9.4px}
         .label .co .sq img{width:100%; height:100%; object-fit:contain; border-radius:4px}
         .label .to{font-size:10px; color:var(--muted); text-align:right; line-height:1.35}
-        .label .mark{font-family:"SFMono-Regular",Menlo,Consolas,monospace; font-size:17px; font-weight:700;
+        .label .mark{font-family:'PlexMono','SFMono-Regular',Menlo,Consolas,monospace; font-size:17px; font-weight:700;
             letter-spacing:-.01em; word-break:break-word}
         .label .grid{display:grid; grid-template-columns:1fr 1fr; gap:2mm; font-size:10.6px}
         .label .grid .k{color:var(--muted); font-size:9.2px; letter-spacing:.1em; text-transform:uppercase}
@@ -114,7 +121,7 @@
         /* Scale the barcode up to the full label width: a wider, bolder
            symbol is what a handheld scanner reads first time. */
         .label .bc svg{display:block; width:100%; height:auto; margin:0 auto}
-        .label .bc .val{font-family:"SFMono-Regular",Menlo,Consolas,monospace; font-size:11.4px;
+        .label .bc .val{font-family:'PlexMono','SFMono-Regular',Menlo,Consolas,monospace; font-size:11.4px;
             letter-spacing:.06em; margin-top:1mm}
         .label .addr{font-size:9.6px; color:var(--muted); border-top:1px dashed var(--line); padding-top:2mm; line-height:1.4}
 

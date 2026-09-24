@@ -52,7 +52,7 @@
         <title inertia>{{ $seo['title'] ?? 'Spanhaul' }}</title>
 
         <meta name="application-name" content="Spanhaul">
-        <meta name="theme-color" content="#0B1728">
+        <meta name="theme-color" content="#101B21">
         @if (config('marketing.ga_id'))
             <script async src="https://www.googletagmanager.com/gtag/js?id={{ config('marketing.ga_id') }}"></script>
             <script>window.dataLayer=window.dataLayer||[];window.spanhaulTrack=function(n,d){window.dataLayer.push(Object.assign({event:n},d||{}))};function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','{{ config('marketing.ga_id') }}');</script>
@@ -149,7 +149,7 @@
             {{-- The switcher is a plain link, so it is still reachable when the
                  React bundle cannot run — the one case a translated page must
                  not depend on hydration for. --}}
-            <a href="/language/{{ $noscriptZh ? 'en' : 'zh' }}" style="color:#F2B33D;font-weight:700">{{ $noscriptZh ? 'Switch to English' : '切换为中文' }}</a>
+            <a href="/language/{{ $noscriptZh ? 'en' : 'zh' }}" style="color:#C08A22;font-weight:700">{{ $noscriptZh ? 'Switch to English' : '切换为中文' }}</a>
         </div></noscript>
         @inertia
         {{-- Register the PWA service worker for offline + installable-app behaviour. --}}
@@ -165,9 +165,9 @@
              If the browser offers a native install (beforeinstallprompt) we use it;
              otherwise (e.g. iOS Safari, which never fires one) we show a short
              "Add to Home Screen" hint. Brand-matched, removable. --}}
-        <div id="pwa-install" style="position:fixed;right:16px;bottom:16px;z-index:2147483647;display:none;align-items:center;gap:12px;max-width:340px;padding:12px 16px;background:#0B1728;color:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.35;">
+        <div id="pwa-install" style="position:fixed;right:16px;bottom:16px;z-index:2147483647;display:none;align-items:center;gap:12px;max-width:340px;padding:12px 16px;background:#101B21;color:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.35;">
             <span id="pwa-install-msg">Install the Spanhaul app for quick access.</span>
-            <button id="pwa-install-btn" style="border:0;border-radius:8px;padding:9px 14px;background:#F2B33D;color:#0B1728;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;">Install</button>
+            <button id="pwa-install-btn" style="border:0;border-radius:8px;padding:9px 14px;background:#C08A22;color:#101B21;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;">Install</button>
             <button id="pwa-install-dismiss" aria-label="Dismiss" style="border:0;background:transparent;color:#9aa4b2;font-size:20px;line-height:1;cursor:pointer;padding:0 2px;">&times;</button>
         </div>
         <script>

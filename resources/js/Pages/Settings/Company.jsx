@@ -150,6 +150,15 @@ export default function Company({ company, warehouses = [], invites = [], invite
     const workflowForm = useForm({ cargo_detail_stage: company.cargo_detail_stage || 'china' });
     const saveWorkflow = event => { event.preventDefault(); workflowForm.put(route('company.settings.update'), { preserveScroll: true }); };
 
+    // How this company prices its importers: in cedis, or in dollars converted
+    // at its own rate. The bill keeps whatever rate it was priced with.
+    const billingForm = useForm({
+        billing_style: company.billing_style || 'cedis',
+        usd_rate_per_cbm: company.usd_rate_per_cbm ?? '',
+        ghs_per_usd: company.ghs_per_usd ?? '',
+    });
+    const saveBilling = event => { event.preventDefault(); billingForm.put(route('company.settings.update'), { preserveScroll: true }); };
+
     const saveBranding = event => { event.preventDefault(); brandingForm.put(route('company.settings.update'), { preserveScroll: true }); };
     const addWarehouse = event => {
         event.preventDefault();
@@ -262,6 +271,33 @@ export default function Company({ company, warehouses = [], invites = [], invite
                 </form>
             </div>
 
+                        <form className="panel settings-card" onSubmit={saveBilling}>
+                            <div className="panel-head border-head">
+                                <div>
+                                    <h2>{tu("How you price your importers")}</h2>
+                                    <p>{"Bills can be quoted in cedis per CBM, or in dollars converted at the rate you actually buy at. A bill keeps the rate it was priced with, so changing your rate never moves an old bill."}</p>
+                                </div>
+                            </div>
+                            <div className="form-grid">
+                                <FormField label={tu("You price in")} error={billingForm.errors.billing_style}>
+                                    <select value={billingForm.data.billing_style} onChange={e => billingForm.setData('billing_style', e.target.value)}>
+                                        <option value="cedis">{tu("Cedis per CBM")}</option>
+                                        <option value="usd">{tu("Dollars per CBM at your own rate")}</option>
+                                    </select>
+                                </FormField>
+                                {billingForm.data.billing_style === 'usd' && <>
+                                    <FormField label="Rate per CBM (USD)" error={billingForm.errors.usd_rate_per_cbm} hint="The figure you quote an importer, e.g. 180.">
+                                        <input type="number" step="0.01" min="0" value={billingForm.data.usd_rate_per_cbm} onChange={e => billingForm.setData('usd_rate_per_cbm', e.target.value)} />
+                                    </FormField>
+                                    <FormField label={tu("Your rate (GHS per USD 1.00)")} error={billingForm.errors.ghs_per_usd} hint="Your own rate, e.g. 12.5. Every new bill starts with it and you can change it on the bill.">
+                                        <input type="number" step="0.0001" min="0" value={billingForm.data.ghs_per_usd} onChange={e => billingForm.setData('ghs_per_usd', e.target.value)} />
+                                    </FormField>
+                                </>}
+                            </div>
+                            <div className="form-actions">
+                                <button type="submit" className="btn btn-primary" disabled={billingForm.processing}>{tu("Save details")}</button>
+                            </div>
+                        </form>
             <form className="panel settings-card" onSubmit={saveWorkflow}>
                 <div className="panel-head border-head">
                     <div>

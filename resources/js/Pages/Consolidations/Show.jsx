@@ -23,6 +23,10 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
     const canPrice = canManage && consolidation.status === 'draft';
     const form = useForm({
         rate_per_cbm: consolidation.rate_per_cbm ?? '',
+        // The currency the rate is quoted in, and — for a dollar quote — the rate
+        // that turns it into what the importer owes. Both are kept on the bill.
+        rate_currency: consolidation.rate_currency || consolidation.currency || 'GHS',
+        fx_rate: consolidation.fx_rate ?? '',
         charge_amount: consolidation.charge_amount ?? '',
         total_cbm: consolidation.total_cbm ?? '',
         currency: consolidation.currency || 'GHS',
@@ -35,9 +39,16 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
     const bill = useForm({ bill_due_at: settlement.due_at?.slice(0, 10) || '' });
 
     // Live preview of the price while the operator types a rate.
+    const quotedInDollars = (form.data.rate_currency || 'GHS') === 'USD';
+    const previewQuoted = form.data.rate_per_cbm !== '' ? Number(form.data.total_cbm || 0) * Number(form.data.rate_per_cbm) : null;
+    // Live preview of the price while the operator types a rate.
     const previewCharge = form.data.charge_amount !== ''
-        ? Number(form.data.charge_amount)
-        : (form.data.rate_per_cbm !== '' ? Number(form.data.total_cbm || 0) * Number(form.data.rate_per_cbm) : null);
+                ? Number(form.data.charge_amount)
+                : (previewQuoted === null
+                    ? null
+                    : (quotedInDollars
+                        ? (form.data.fx_rate !== '' ? previewQuoted * Number(form.data.fx_rate) : null)
+                        : previewQuoted));
     const previewPaid = Number(finance.data.amount_paid || 0);
     const previewOutstanding = previewCharge === null ? null : Math.max(0, previewCharge - previewPaid);
 
@@ -199,13 +210,27 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                                     <option value="USD">USD — US dollar</option>
                                 </select>
                             </FormField>
-                            <FormField label="Rate per CBM" error={form.errors.rate_per_cbm}>
+                            <FormField label={quotedInDollars ? "Rate per CBM (USD)" : "Rate per CBM"} error={form.errors.rate_per_cbm}>
                                 <input
                                     type="number" step="0.01" min="0" disabled={!canPrice}
                                     value={form.data.rate_per_cbm}
                                     onChange={(event) => form.setData('rate_per_cbm', event.target.value)}
                                 />
                             </FormField>
+                            {quotedInDollars && (
+                                <FormField label="Your rate (GHS per USD 1.00)" error={form.errors.fx_rate}>
+                                    <input
+                                        type="number" step="0.0001" min="0" disabled={!canPrice}
+                                        value={form.data.fx_rate}
+                                        onChange={(event) => form.setData('fx_rate', event.target.value)}
+                                    />
+                                </FormField>
+                            )}
+                            {quotedInDollars && previewQuoted !== null && previewCharge !== null && (
+                                <p className="form-note span-2">
+                                    {`${Number(form.data.total_cbm || 0).toFixed(3)} CBM × USD ${Number(form.data.rate_per_cbm || 0).toFixed(2)} = USD ${previewQuoted.toFixed(2)} · ${form.data.currency} ${previewCharge.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} at ${Number(form.data.fx_rate || 0).toFixed(4)}`}
+                                </p>
+                            )}
                             <FormField label="Charge (overrides volume × rate)" error={form.errors.charge_amount}>
                                 <input
                                     type="number" step="0.01" min="0" disabled={!canPrice}

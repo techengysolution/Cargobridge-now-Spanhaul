@@ -87,13 +87,21 @@ class ConsolidationController extends Controller
         }
 
         $consolidation = DB::transaction(function () use ($packages, $customers, $request): Consolidation {
+            // A company that prices in dollars gets its own rate on the bill
+            // straight away, so the office is not retyping two figures every
+            // time. Both stay editable on the bill itself.
+            $company = $request->user()->company;
+
             $consolidation = Consolidation::create([
-                'company_id' => $request->user()->company_id,
+                'company_id' => $company->id,
                 'customer_id' => $customers->first(),
                 'reference' => 'CONS-'.strtolower(Str::random(6)),
                 'total_cbm' => 0,
                 'status' => 'draft',
                 'created_by' => $request->user()->id,
+                'rate_currency' => $company->billsInDollars() ? 'USD' : 'GHS',
+                'rate_per_cbm' => $company->billsInDollars() ? $company->usd_rate_per_cbm : null,
+                'fx_rate' => $company->billsInDollars() ? $company->ghs_per_usd : null,
             ]);
 
             $consolidation->update(['reference' => sprintf('CONS-%05d', $consolidation->id)]);
@@ -150,6 +158,10 @@ class ConsolidationController extends Controller
     {
         $data = $request->validate([
             'rate_per_cbm' => ['nullable', 'numeric', 'min:0', 'max:999999'],
+            'rate_currency' => ['nullable', Rule::in(['GHS', 'USD'])],
+            // A dollar quote is meaningless without the rate that turns it
+            // into what the importer owes, so it is required with one.
+            'fx_rate' => ['nullable', 'numeric', 'gt:0', 'max:1000', 'required_if:rate_currency,USD'],
             'charge_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'total_cbm' => ['nullable', 'numeric', 'min:0', 'max:99999'],
             'currency' => ['nullable', Rule::in(['GHS', 'USD'])],
@@ -159,7 +171,7 @@ class ConsolidationController extends Controller
         ]);
 
         $role = $request->user()->role;
-        $pricingKeys = ['rate_per_cbm', 'charge_amount', 'total_cbm', 'currency', 'notes'];
+        $pricingKeys = ['rate_per_cbm', 'rate_currency', 'fx_rate', 'charge_amount', 'total_cbm', 'currency', 'notes'];
         $financeKeys = ['amount_paid', 'payment_note'];
         $pricingTouched = collect($pricingKeys)->contains(fn (string $key) => array_key_exists($key, $data));
         $financeTouched = collect($financeKeys)->contains(fn (string $key) => array_key_exists($key, $data));
@@ -178,6 +190,8 @@ class ConsolidationController extends Controller
 
         $consolidation->fill([
             'rate_per_cbm' => $data['rate_per_cbm'] ?? $consolidation->rate_per_cbm,
+            'rate_currency' => $data['rate_currency'] ?? $consolidation->rate_currency,
+            'fx_rate' => $data['fx_rate'] ?? $consolidation->fx_rate,
             'charge_amount' => $data['charge_amount'] ?? $consolidation->charge_amount,
             'currency' => $data['currency'] ?? $consolidation->currency,
             'amount_paid' => $data['amount_paid'] ?? $consolidation->amount_paid,

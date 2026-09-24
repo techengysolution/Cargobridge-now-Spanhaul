@@ -415,6 +415,9 @@ class CustomerPortalController extends Controller
                     'company' => $consolidation->company?->name,
                     'currency' => $consolidation->currency,
                     'charge' => $consolidation->finalCharge(),
+                    // A bill quoted in dollars carries its arithmetic with it, so the importer
+                    // can see the rate they were charged at.
+                    'breakdown' => $consolidation->quotedInDollars() ? $consolidation->chargeBreakdown() : null,
                     'paid' => (float) $consolidation->amount_paid,
                     'outstanding' => $consolidation->outstandingAmount(),
                     'status' => $consolidation->settlementStatus(),

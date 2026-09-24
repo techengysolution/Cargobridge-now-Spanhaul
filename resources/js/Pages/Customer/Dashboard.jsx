@@ -186,6 +186,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                                 <span className={`customer-finance-icon ${charge.status}`}><WalletCards size={20} /></span>
                                 <div className="customer-charge-identity"><strong>{charge.reference}</strong><small>{charge.company} · confirmed {new Date(charge.confirmed_at).toLocaleDateString()}{charge.due_at ? ` · due ${new Date(charge.due_at).toLocaleDateString()}` : ''}</small></div>
                                 <dl><div><dt>Charge</dt><dd>{money(charge.charge, charge.currency)}</dd></div><div><dt>Paid</dt><dd>{money(charge.paid, charge.currency)}</dd></div><div><dt>Outstanding</dt><dd>{money(charge.outstanding, charge.currency)}</dd></div></dl>
+                                {charge.breakdown && charge.breakdown.fx_rate ? <small className="cell-note">{`${charge.breakdown.cbm} CBM × USD ${charge.breakdown.rate} = USD ${charge.breakdown.quoted_total}, at ${charge.breakdown.fx_rate} per USD 1.00`}</small> : null}
                                 <StatusBadge status={charge.bill_status || charge.status} />
                                 {Number(charge.outstanding) > 0 && (charge.can_pay ? (
                                     <form className="customer-pay-form" onSubmit={event => { event.preventDefault(); try { window.spanhaulTrack && window.spanhaulTrack('bill_pay_clicked'); } catch {} payment.post(route('customer.bills.pay', charge.id)); }}>

@@ -68,7 +68,10 @@
             <div class="row"><span class="k">Packages</span><span class="v">{{ $totals['packages'] }}</span></div>
             <div class="row"><span class="k">Cartons</span><span class="v">{{ $totals['cartons'] }}</span></div>
             <div class="row"><span class="k">Total volume</span><span class="v">{{ number_format((float) $consolidation->total_cbm, 3) }} CBM</span></div>
-            <div class="row"><span class="k">Rate per CBM</span><span class="v">{{ $currency }} {{ $money($consolidation->rate_per_cbm) }}</span></div>
+            <div class="row"><span class="k">Rate per CBM</span><span class="v">{{ $consolidation->quotedInDollars() ? 'USD' : $currency }} {{ $money($consolidation->rate_per_cbm) }}</span></div>
+            @if ($consolidation->quotedInDollars() && $consolidation->fx_rate)
+                <div class="row"><span class="k">Your rate</span><span class="v">{{ $currency }} {{ $money($consolidation->fx_rate) }} per USD 1.00</span></div>
+            @endif
             @if ($consolidation->bill_due_at)
                 <div class="row"><span class="k">Payment due</span><span class="v">{{ $consolidation->bill_due_at->format('d M Y') }}</span></div>
             @endif
@@ -124,7 +127,12 @@
 
     <div class="totals">
         <table>
-            <tr><td class="k">Charge ({{ number_format((float) $consolidation->total_cbm, 3) }} CBM × {{ $money($consolidation->rate_per_cbm) }})</td>
+            <tr><td class="k">Charge ({{ number_format((float) $consolidation->total_cbm, 3) }} CBM × {{ $money($consolidation->rate_per_cbm) }}{{ $consolidation->quotedInDollars() ? ' USD' : '' }})</td>
+                <td class="num">{{ $currency }} {{ $money($charge) }}</td></tr>
+            @if ($consolidation->quotedInDollars() && $consolidation->fx_rate)
+                <tr><td class="k">{{ number_format((float) $consolidation->total_cbm, 3) }} CBM × USD {{ $money($consolidation->rate_per_cbm) }} = USD {{ $money($consolidation->computedCharge() / (float) $consolidation->fx_rate) }}, converted at {{ $money($consolidation->fx_rate) }}</td>
+                    <td class="num">{{ $currency }} {{ $money($charge) }}</td></tr>
+            @endif
                 <td class="num">{{ $currency }} {{ $money($charge) }}</td></tr>
             <tr><td class="k">Amount received</td><td class="num">{{ $currency }} {{ $money($consolidation->amount_paid) }}</td></tr>
             <tr><td>Outstanding balance</td><td class="num">{{ $currency }} {{ $money($outstanding) }}</td></tr>

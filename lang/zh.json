@@ -1540,5 +1540,12 @@
 "ui.china_records_what_it_can_and_ghana_fills_in_the_rest": "中国先录入可获取的信息，加纳补齐其余部分。",
 "ui.cargo_details_to_record": "待录入货物明细",
 "ui.ghana_arrival": "加纳到货",
-"ui.weight_and_measurements_are_what_a_bill_is_worked_ou": "重量与尺寸是计费依据。请选择团队录入这些信息的地点，各页面会相应调整。"
+"ui.weight_and_measurements_are_what_a_bill_is_worked_ou": "重量与尺寸是计费依据。请选择团队录入这些信息的地点，各页面会相应调整。",
+"ui.how_you_price_your_importers": "您如何为客户计价",
+"ui.you_price_in": "计价方式",
+"ui.cedis_per_cbm": "塞地／立方米",
+"ui.dollars_per_cbm_at_your_own_rate": "美元／立方米，按您自己的汇率换算",
+"ui.your_rate_ghs_per_usd_1_00": "您的汇率（每 1 美元兑塞地）",
+"ui.rate_per_cbm_usd": "每立方米费率（美元）",
+"ui.a_bill_keeps_the_rate_it_was_priced_with_so_an_old": "账单会保留计价当日的汇率，之后汇率变动不会改变旧账单。"
 }

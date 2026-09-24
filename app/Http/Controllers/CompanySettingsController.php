@@ -54,6 +54,9 @@ class CompanySettingsController extends Controller
                 'china_warehouse_address' => $company->china_warehouse_address,
                 'warehouse_receiver_prefix' => $company->warehouse_receiver_prefix,
                 'cargo_detail_stage' => $company->cargo_detail_stage ?: 'china',
+                'billing_style' => $company->billing_style ?: 'cedis',
+                'usd_rate_per_cbm' => $company->usd_rate_per_cbm,
+                'ghs_per_usd' => $company->ghs_per_usd,
                 'china_warehouse_contact' => $company->china_warehouse_contact,
                 'ghana_office_address' => $company->ghana_office_address,
                 'brand_color' => $company->brand_color,
@@ -122,6 +125,9 @@ class CompanySettingsController extends Controller
             'china_warehouse_contact' => ['sometimes', 'required', 'string', 'max:40'],
             'ghana_office_address' => ['nullable', 'string', 'max:1000'],
             'cargo_detail_stage' => ['sometimes', Rule::in(Company::CARGO_DETAIL_STAGES)],
+            'billing_style' => ['sometimes', Rule::in(Company::BILLING_STYLES)],
+            'usd_rate_per_cbm' => ['nullable', 'numeric', 'gt:0', 'max:999999'],
+            'ghs_per_usd' => ['nullable', 'numeric', 'gt:0', 'max:1000'],
             'brand_color' => ['nullable', 'string', 'max:20'],
             // MEDIUMTEXT safely holds this bounded payload. The browser also
             // scales new uploads well below the limit before submitting them.

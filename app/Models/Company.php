@@ -12,11 +12,11 @@ class Company extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'contact_name', 'contact_email', 'contact_phone', 'logo_path', 'brand_color', 'logo_data', 'support_email', 'support_phone', 'ghana_office_address', 'china_warehouse_address', 'warehouse_receiver_prefix', 'cargo_detail_stage', 'china_warehouse_contact', 'timezone', 'status', 'plan', 'staff_limit', 'activated_at', 'suspended_at', 'settings', 'paystack_subaccount_code', 'paystack_business_name', 'paystack_bank_code', 'paystack_bank_name', 'paystack_account_name', 'paystack_account_last4', 'paystack_connection_status', 'paystack_mode', 'paystack_connected_at'];
+    protected $fillable = ['name', 'slug', 'contact_name', 'contact_email', 'contact_phone', 'logo_path', 'brand_color', 'logo_data', 'support_email', 'support_phone', 'ghana_office_address', 'china_warehouse_address', 'warehouse_receiver_prefix', 'cargo_detail_stage', 'billing_style', 'usd_rate_per_cbm', 'ghs_per_usd', 'china_warehouse_contact', 'timezone', 'status', 'plan', 'staff_limit', 'activated_at', 'suspended_at', 'settings', 'paystack_subaccount_code', 'paystack_business_name', 'paystack_bank_code', 'paystack_bank_name', 'paystack_account_name', 'paystack_account_last4', 'paystack_connection_status', 'paystack_mode', 'paystack_connected_at'];
 
     protected function casts(): array
     {
-        return ['settings' => 'array', 'cargo_detail_stage' => 'string', 'activated_at' => 'datetime', 'suspended_at' => 'datetime', 'paystack_connected_at' => 'datetime'];
+        return ['settings' => 'array', 'cargo_detail_stage' => 'string', 'billing_style' => 'string', 'usd_rate_per_cbm' => 'decimal:2', 'ghs_per_usd' => 'decimal:4', 'activated_at' => 'datetime', 'suspended_at' => 'datetime', 'paystack_connected_at' => 'datetime'];
     }
 
     protected static function booted(): void
@@ -26,6 +26,15 @@ class Company extends Model
                 $company->warehouse_receiver_prefix = static::defaultWarehousePrefix((string) $company->name);
             }
         });
+    }
+
+    /** How a company may price its importers. */
+    public const BILLING_STYLES = ['cedis', 'usd'];
+
+    /** True when this company quotes per CBM in dollars and converts to cedis. */
+    public function billsInDollars(): bool
+    {
+        return ($this->billing_style ?: 'cedis') === 'usd';
     }
 
     /** The stages a company may choose for recording cargo details. */

@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { BarChart3, Bell, BookOpen, Boxes, Building2, CalendarDays, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, UsersRound, WalletCards, X , Ruler } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import LanguageToggle from '@/Components/LanguageToggle';
+import TrackingLabelScanner from '@/Components/TrackingLabelScanner';
 import { Avatar, FlashToast, Logo, humanStatus } from '@/Components/ProductUI';
 import { t } from '@/Hooks/useI18n';
 import useModalAccessibility from '@/Hooks/useModalAccessibility';
@@ -40,13 +41,34 @@ export default function OperationsLayout({ children }) {
 
     const active = name => route().current(name) || route().current(name.replace('.index', '.*'));
 
+    // What a person reaches for most often, left to right: their day, the
+    // packages, the scanner, the one desk they work at, and everything else.
+    // The scanner sits in the raised middle button so the camera is one tap
+    // away from any screen — no detour through a page first.
+    const deskItem = isAdmin || isChina
+        ? { route: 'receive.index', label: t('staff.nav.fast_receive', null, 'Receive'), icon: ScanLine }
+        : (recordsDetailsInGhana && isGhana
+            ? { route: 'packages.details', label: t('staff.nav.cargo_details', null, 'Cargo details'), icon: Ruler }
+            : { route: 'batches.index', label: t('staff.nav.shipments', null, 'Shipments'), icon: Plane });
+
     const bottomNav = [
         { route: 'dashboard', label: t('staff.nav.home', null, 'Home'), icon: LayoutDashboard },
         { route: 'packages.index', label: t('staff.nav.packages', null, 'Packages'), icon: Package },
-        ...(isAdmin || isChina ? [{ route: 'receive.index', label: t('staff.nav.fast_receive', null, 'Receive'), icon: ScanLine, primary: true }] : [{ route: 'batches.index', label: t('staff.nav.shipments', null, 'Shipments'), icon: Plane, primary: true }]),
-        { route: 'batches.index', label: t('staff.nav.shipments', null, 'Shipments'), icon: Plane },
-        { route: 'staff.guide', label: t('staff.nav.guide', null, 'Guide'), icon: BookOpen },
+        { scan: true, label: t('staff.nav.scan', null, 'Scan'), icon: ScanLine, primary: true },
+        deskItem,
     ];
+
+    // A number read off a label is only useful if it takes them somewhere:
+    // the receiving desk for the people who receive, the package list for
+    // everyone else.
+    const handleScannedLabel = ({ tracking }) => {
+        if (!tracking) return;
+        if (isAdmin || isChina) {
+            router.visit(route('receive.index', { tracking }));
+            return;
+        }
+        router.visit(route('packages.index', { search: tracking }));
+    };
 
     return <div className="app-shell">
         {sidebarOpen && <div className="sidebar-scrim" onClick={() => setSidebarOpen(false)}/>} 
@@ -63,6 +85,20 @@ export default function OperationsLayout({ children }) {
             <nav className="mobile-bottom-nav" aria-label={t('staff.nav.mobile_nav', null, 'Mobile navigation')} style={{ display: sidebarOpen ? 'none' : undefined }}>
                 {bottomNav.map(item => {
                     const Icon = item.icon;
+                    if (item.scan) {
+                        // A real button, not a link: the tap itself opens the camera, so the
+                        // scanner is up in one move from any screen.
+                        return <TrackingLabelScanner
+                            key="scan"
+                            onDetected={handleScannedLabel}
+                            renderTrigger={({ open }) => (
+                                <button type="button" className="mobile-bottom-primary mobile-bottom-scan" onClick={open} aria-label={t('staff.nav.scan_hint', null, 'Scan a courier label with the camera')}>
+                                    <span className="mobile-bottom-primary-icon"><Icon size={22}/></span>
+                                    <span>{item.label}</span>
+                                </button>
+                            )}
+                        />;
+                    }
                     const isActive = active(item.route);
                     if (item.primary) {
                         return <Link key={item.route} href={route(item.route)} className={`mobile-bottom-primary ${isActive ? 'active' : ''}`}><span className="mobile-bottom-primary-icon"><Icon size={22}/></span><span>{item.label}</span></Link>;

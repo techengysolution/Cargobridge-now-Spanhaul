@@ -192,6 +192,8 @@
   "staff.nav.notifications": "Notifications",
   "staff.nav.reports": "Reports",
   "staff.nav.packages": "Packages",
+  "staff.nav.scan": "Scan",
+  "staff.nav.scan_hint": "Scan a courier label with the camera",
   "staff.nav.settings": "Company settings",
   "staff.nav.shipments": "Shipments",
   "staff.nav.team": "Team & staff",

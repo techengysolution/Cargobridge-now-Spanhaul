@@ -1,9 +1,17 @@
 import { Camera, Check, ScanLine, X, AlertTriangle, Zap } from 'lucide-react';
 import { useRef, useState, useEffect } from 'react';
 import { tu } from '@/Hooks/useI18n';
-import { BrowserMultiFormatReader } from '@zxing/library';
-
-export default function TrackingLabelScanner({ onDetected }) {
+/**
+ * Reads the courier tracking number off a carton label.
+ *
+ * The camera opens the instant a control using this component is tapped, so the
+ * component is light enough to sit in the bottom bar of every page: the barcode
+ * library is fetched only when a photo actually has to be decoded, which is long
+ * after the tap. Pass `renderTrigger` to drive it from your own button —
+ * `renderTrigger={({ open }) => <button onClick={open}>…</button>}` — and the
+ * camera still opens on the first tap, because the tap is what opens it.
+ */
+export default function TrackingLabelScanner({ onDetected, renderTrigger = null }) {
     const [open, setOpen] = useState(false);
     const [photo, setPhoto] = useState(null);
     const [detected, setDetected] = useState('');
@@ -30,9 +38,6 @@ export default function TrackingLabelScanner({ onDetected }) {
                 } catch { setBarcodeSupported(false); }
             }
         }
-        try {
-            zxingRef.current = new BrowserMultiFormatReader();
-        } catch {}
     }, []);
 
     const openScanner = () => {
@@ -74,8 +79,12 @@ export default function TrackingLabelScanner({ onDetected }) {
     };
 
     const tryZxing = async (imgElement) => {
-        if (!zxingRef.current) return null;
         try {
+            if (!zxingRef.current) {
+                const { BrowserMultiFormatReader } = await import('@zxing/library');
+                zxingRef.current = new BrowserMultiFormatReader();
+            }
+
             const result = await zxingRef.current.decodeFromImageElement(imgElement);
             if (result) {
                 const raw = result.getText() || '';
@@ -206,12 +215,14 @@ export default function TrackingLabelScanner({ onDetected }) {
 
     return (
         <>
-            <div style={{display:'flex', gap:8, alignItems:'center'}}>
-                <button type="button" className="btn btn-primary btn-sm" onClick={openScanner} style={{display:'inline-flex', alignItems:'center', gap:6}}>
-                    <ScanLine size={14} /> {tu('Scan label')} <Camera size={12} />
-                </button>
-                <input ref={fileRef} type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleFile} />
-            </div>
+            {renderTrigger
+                ? renderTrigger({ open: openScanner })
+                : <div style={{display:'flex', gap:8, alignItems:'center'}}>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={openScanner} style={{display:'inline-flex', alignItems:'center', gap:6}}>
+                          <ScanLine size={14} /> {tu('Scan label')} <Camera size={12} />
+                      </button>
+                  </div>}
+            <input ref={fileRef} type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleFile} />
 
             {open && (
                 <div className="mark-camera-overlay">

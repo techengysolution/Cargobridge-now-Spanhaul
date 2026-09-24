@@ -1241,6 +1241,10 @@ tr.row-selected { background: var(--blue-soft); }
     transform: translateY(-8px);
   }
   .mobile-bottom-primary.active .mobile-bottom-primary-icon { background: #1d4ed8; box-shadow: 0 10px 24px rgba(37,99,235,.45); }
+  /* The scanner tab is a button, not a link: tapping it opens the phone camera
+     straight away, so it should feel like one. */
+  .mobile-bottom-scan { cursor: pointer; -webkit-tap-highlight-color: transparent; font-family: inherit; }
+  .mobile-bottom-scan:active .mobile-bottom-primary-icon { transform: translateY(-6px) scale(.97); }
   .main-shell { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
   .app-content { padding-bottom: 28px; }
   .sidebar-bottom { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }

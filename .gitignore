@@ -42,6 +42,6 @@ Thumbs.db
 # without the owner. It must never reach GitHub.
 /keys/
 
-# Harness build output — rebuilt by the check itself
-preview/package-density/dist/
+# Harness build output — rebuilt by the check itself (check-all.mjs does it)
+preview/*/dist/
 preview/node_modules/

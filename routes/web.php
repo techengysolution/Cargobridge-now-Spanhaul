@@ -43,9 +43,33 @@ use App\Http\Controllers\WhatsAppWebhookController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
+/* Hosts the staff portal has moved off (freight…, staff…).
+ *
+ * They are registered before anything else and answer every path, because a
+ * bookmark, a home-screen shortcut and an emailed link all point at them and a
+ * dead address looks like an outage. The path and query are preserved, so
+ * /packages/412 arrives as /packages/412. /health stays local: the deploy poller
+ * checks each webroot by address and should not have to follow a redirect. */
+foreach ((array) config('portals.staff_retired_domains', []) as $index => $retiredHost) {
+    if (! $retiredHost || $retiredHost === config('portals.staff_domain')) {
+        continue;
+    }
+
+    Route::domain($retiredHost)->group(function () use ($retiredHost, $index) {
+        $staffHost = (string) config('portals.staff_domain');
+
+        Route::get('/health', SystemHealthController::class)->name('staff.retired'.$index.'.health');
+
+        Route::get('/{path?}', function (\Illuminate\Http\Request $request, $path = null) use ($staffHost) {
+            $query = $request->getQueryString() ? '?'.$request->getQueryString() : '';
+
+            return redirect()->away('https://'.$staffHost.'/'.ltrim((string) $path, '/').$query, 301);
+        })->where('path', '.*');
+    });
+}
+
 $ownerDomain = config('portals.owner_domain');
 $staffDomain = config('portals.staff_domain');
-$staffLegacyDomain = config('portals.staff_legacy_domain', 'staff.techengysolutions.com');
 $customerDomain = config('portals.customer_domain');
 $legacyDomain = config('portals.legacy_domain');
 $oldDomain = config('portals.old_domain');
@@ -392,19 +416,6 @@ Route::domain($staffDomain)->group(function () {
     });
 });
 
-// Old staff domain (staff.techengysolutions.com) now redirects to freight.techengysolutions.com
-// Keeps bookmarks working during transition. Same health endpoint for deploy poller.
-if ($staffLegacyDomain && $staffLegacyDomain !== $staffDomain) {
-    Route::domain($staffLegacyDomain)->group(function () use ($staffDomain) {
-        Route::get('/health', SystemHealthController::class)->name('staff.legacy.health');
-        Route::get('/{path?}', function (\Illuminate\Http\Request $request, $path = null) use ($staffDomain) {
-            $query = $request->getQueryString() ? '?'.$request->getQueryString() : '';
-            $target = 'https://'.$staffDomain.'/'.ltrim($path ?? '', '/').$query;
-            return redirect()->away($target, 301);
-        })->where('path', '.*');
-    });
-}
-
 // Keep Meta's verified callback on the existing cargo host and redirect all
 // human visitors from that legacy host to the new customer tracking address.
 // The Meta webhook is signature-verified, so it is safe on any host. Meta still
@@ -412,22 +423,13 @@ if ($staffLegacyDomain && $staffLegacyDomain !== $staffDomain) {
 Route::get('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->name('webhooks.whatsapp.verify');
 Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->name('webhooks.whatsapp.receive');
 
-// Service domain (spanhaul...).
-Route::domain($legacyDomain)->group(function () {
-    Route::get('/login', [PortalRedirectController::class, 'staffLogin']);
-    Route::get('/owner/{path?}', [PortalRedirectController::class, 'ownerLegacy'])->where('path', '.*');
-    Route::get('/{path?}', [PortalRedirectController::class, 'customerLegacy'])->where('path', '.*');
-});
-
-// Old cargo address keeps forwarding people during the switch.
-Route::domain($oldDomain)->group(function () {
-    Route::get('/{path?}', [PortalRedirectController::class, 'customerLegacy'])->where('path', '.*');
-});
-
 // Staff sign-in, password reset and profile management belong to the two
-// internal portals only. These routes sit outside the Route::domain() groups
-// above, so without this the customer tracking host — and any unrecognised
-// host such as the apex domain — would serve a staff sign-in page.
+// internal portals only. These routes sit outside the Route::domain() groups,
+// so without this the customer tracking host — and any unrecognised host such
+// as the apex domain — would serve a staff sign-in page. They are declared
+// *before* the service address below: the staff portal and the service address
+// are the same host now, so its catch-all would otherwise answer /profile,
+// /csrf-token and the password-reset screens with a 404.
 Route::middleware('internal.portal')->group(function () {
     Route::middleware('auth')->group(function () {
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -436,4 +438,19 @@ Route::middleware('internal.portal')->group(function () {
     });
 
     require __DIR__.'/auth.php';
+});
+
+// Service domain (spanhaul...). This is the staff address now, so its routes are
+// registered above. What is left here is the forwarding the address has always
+// done: owner links aside, a path the customer portal actually serves goes there,
+// anything else is a plain 404 rather than a redirect to a host that would 404
+// anyway — which keeps the promise that this host exposes only its own routes.
+Route::domain($legacyDomain)->group(function () {
+    Route::get('/owner/{path?}', [PortalRedirectController::class, 'ownerLegacy'])->where('path', '.*');
+    Route::get('/{path?}', [PortalRedirectController::class, 'customerLegacy'])->where('path', '.*');
+});
+
+// Old cargo address keeps forwarding people during the switch.
+Route::domain($oldDomain)->group(function () {
+    Route::get('/{path?}', [PortalRedirectController::class, 'customerLegacy'])->where('path', '.*');
 });

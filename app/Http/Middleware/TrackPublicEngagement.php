@@ -152,11 +152,15 @@ class TrackPublicEngagement
     }
 
     /** @return list<string> */
+    /**
+     * Only the hosts that carry the marketing surface. The service address was on
+     * this list while it mirrored the marketing pages; it serves the staff portal
+     * now, and a warehouse counting stock should not read as a prospect browsing.
+     */
     private function publicHosts(): array
     {
         return array_values(array_filter([
             config('portals.customer_domain'),
-            config('portals.legacy_domain'),
             config('portals.old_domain'),
         ]));
     }

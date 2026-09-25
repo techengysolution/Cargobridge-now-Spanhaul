@@ -301,7 +301,13 @@ class PortalConfinementTest extends TestCase
 
     public function test_legal_pages_stay_on_the_customer_host(): void
     {
-        $this->get($this->host('staff_domain').'/privacy')->assertNotFound();
+        // The staff address hosts the company's own portal and forwards paths that
+        // belong to the marketing surface rather than serving them itself — the
+        // property that matters is that no internal host ever renders them.
+        $staffOnPrivacy = $this->get($this->host('staff_domain').'/privacy');
+        $this->assertNotSame(200, $staffOnPrivacy->status());
+        $staffOnPrivacy->assertRedirect('https://'.config('portals.customer_domain').'/privacy');
+
         $this->get($this->host('owner_domain').'/terms')->assertNotFound();
     }
 
@@ -323,8 +329,13 @@ class PortalConfinementTest extends TestCase
     {
         $staff = User::where('role', 'company_admin')->firstOrFail();
 
-        $this->actingAs($staff)
-            ->post($this->host('staff_domain')."/staff/{$staff->id}/preview")
-            ->assertNotFound();
+        // The staff address routes GET forwards; the owner's preview endpoint is a
+        // POST on the owner host and has no counterpart here, so the method is
+        // refused. Either way the staff member cannot reach the preview.
+        $response = $this->actingAs($staff)
+            ->post($this->host('staff_domain')."/staff/{$staff->id}/preview");
+
+        $this->assertContains($response->status(), [404, 405], 'the owner preview must not be reachable from a staff session');
+        $this->assertStringNotContainsString('preview', (string) $response->headers->get('Location'));
     }
 }

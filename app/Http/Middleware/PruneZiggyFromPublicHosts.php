@@ -47,12 +47,19 @@ class PruneZiggyFromPublicHosts
         return $next($request);
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     *
+     * The service address used to be here while it only forwarded and mirrored the
+     * marketing pages. It is the staff address now, so pruning there would strip the
+     * route table out of the very pages that need it — every staff screen calls
+     * route('packages.…') from the browser. Its public paths are redirects, and a
+     * redirect renders nothing to prune.
+     */
     public static function publicHosts(): array
     {
         return array_values(array_filter([
             config('portals.customer_domain'),
-            config('portals.legacy_domain'),
             config('portals.old_domain'),
         ]));
     }

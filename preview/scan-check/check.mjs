@@ -104,8 +104,29 @@ const DEVICES = [
     { name: 'phone in landscape 720x390', width: 720, height: 390 },
 ];
 
+/* ── the shape of the fix, asserted in the source ────────────────────────
+   On 2026-09-25 the panel opened from the bottom bar was anchored to that bar
+   instead of the screen: the bar is blurred (`backdrop-filter`), which makes it
+   the containing block for `position: fixed` children, so the overlay box was
+   71px tall and "Use this number" sat 173px below the bottom of the screen.
+   Both camera overlays therefore render through a portal onto <body>. If that
+   is ever removed, this fails before the browser even starts. */
+const guards = [
+    ['resources/js/Components/TrackingLabelScanner.jsx', 'the scan panel'],
+    ['resources/js/Components/MarkCamera.jsx', 'the mark camera'],
+];
+let sourceFailed = 0;
+for (const [rel, label] of guards) {
+    const src = fs.readFileSync(path.join(repo, rel), 'utf8');
+    const portals = /createPortal\(/.test(src) && /document\.body/.test(src);
+    const fixed = /mark-camera-overlay/.test(src);
+    if (!fixed) continue;
+    console.log(`${portals ? '  ✓' : '  ✗'} ${label} renders its overlay through a portal onto <body>`);
+    if (!portals) sourceFailed++;
+}
+
 const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-let failed = 0;
+let failed = sourceFailed;
 
 for (const device of DEVICES) {
     for (const [stage, photoHeight] of legacy

@@ -1,5 +1,6 @@
 import { Camera, Check, Sparkles, X } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { tu } from '@/Hooks/useI18n';
 
 /**
@@ -97,7 +98,9 @@ export default function MarkCamera({ onDetected }) {
                 <Camera size={14} /> {tu("Scan mark with camera")} <Sparkles size={10} />
             </button>
 
-            {open && (
+            {/* Same reason as the label scanner: an overlay that paints over the
+                screen must not live inside a blurred or transformed ancestor. */}
+            {open && typeof document !== 'undefined' && createPortal(
                 <div className="mark-camera-overlay">
                     <div className="mark-camera-modal">
                         <div className="mark-camera-head">
@@ -134,7 +137,8 @@ export default function MarkCamera({ onDetected }) {
                             </div>
                         )}
                     </div>
-                </div>
+                </div>,
+                document.body,
             )}
         </>
     );

@@ -1,5 +1,6 @@
 import { Camera, Check, ScanLine, X, AlertTriangle, Zap } from 'lucide-react';
 import { useRef, useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { tu } from '@/Hooks/useI18n';
 /**
  * Reads the courier tracking number off a carton label.
@@ -239,7 +240,13 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                   </div>}
             <input ref={fileRef} type="file" accept="image/*" capture="environment" style={{display:'none'}} onChange={handleFile} />
 
-            {open && (
+            {/* The reader may have opened this from the bottom bar, and that bar is
+                blurred (`backdrop-filter`), which makes it the containing block for
+                anything `position: fixed` inside it: the panel would be anchored to
+                the 72px bar, its lower half below the screen and its buttons out of
+                reach. A portal puts the overlay on <body>, where fixed means the
+                screen — whatever it was opened from. */}
+            {open && typeof document !== 'undefined' && createPortal(
                 <div className="mark-camera-overlay">
                     <div className="mark-camera-modal" ref={modalRef}>
                         <div className="mark-camera-head">
@@ -293,7 +300,8 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                             <button type="button" className="btn btn-secondary btn-sm" onClick={close} style={{width:'100%', marginTop:8}}>{tu('Close')}</button>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body,
             )}
         </>
     );

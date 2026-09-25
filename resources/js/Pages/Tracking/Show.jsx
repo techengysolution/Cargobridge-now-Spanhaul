@@ -262,7 +262,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                         <div style={{ marginTop: 12, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                             <small style={{ color: '#8B9299', fontSize: 14.5 }}>{t('tracking.recent', null, 'Recent:')}</small>
                             {recent.map(q => (
-                                <button key={q} type="button" onClick={() => { setValue(q); router.get(publicRoute('tracking.home'), { q }, { preserveState: false }); }} style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)', color: '#E4DDD1', padding: '2px 8px', borderRadius: 999, fontSize: 14.5 }}>{q}</button>
+                                <button key={q} type="button" className="cb-quick-chip" onClick={() => { setValue(q); router.get(publicRoute('tracking.home'), { q }, { preserveState: false }); }}>{q}</button>
                             ))}
                         </div>
                     )}
@@ -405,11 +405,31 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                         <dl>
                                             <div>
                                                 <dt>{t('tracking.details.package_id', null, 'Package ID')}</dt>
-                                                <dd>{pkg.internal_id} <button onClick={() => copyText(pkg.internal_id, 'package')} style={{ marginLeft: 6, background: 'none', border: 'none', cursor: 'pointer' }}><Copy size={12} /></button></dd>
+                                                <dd>
+                                                    {pkg.internal_id}{' '}
+                                                    {/* The tap area lives in .copy-inline: on a phone this was a
+                                                        bare 12px icon button, which is smaller than a fingertip. */}
+                                                    <button
+                                                        type="button"
+                                                        className="copy-inline"
+                                                        aria-label={t('tracking.copy_package_id', null, 'Copy package ID')}
+                                                        title={t('tracking.copy_package_id', null, 'Copy package ID')}
+                                                        onClick={() => copyText(pkg.internal_id, 'package')}
+                                                    ><Copy size={12} /></button>
+                                                </dd>
                                             </div>
                                             <div>
                                                 <dt>{t('tracking.details.tracking_number', null, 'Tracking number')}</dt>
-                                                <dd>{query} <button onClick={() => copyText(query, 'tracking')} style={{ marginLeft: 6, background: 'none', border: 'none', cursor: 'pointer' }}><Copy size={12} /></button></dd>
+                                                <dd>
+                                                    {query}{' '}
+                                                    <button
+                                                        type="button"
+                                                        className="copy-inline"
+                                                        aria-label={t('tracking.copy_tracking', null, 'Copy tracking number')}
+                                                        title={t('tracking.copy_tracking', null, 'Copy tracking number')}
+                                                        onClick={() => copyText(query, 'tracking')}
+                                                    ><Copy size={12} /></button>
+                                                </dd>
                                             </div>
                                             <div>
                                                 <dt>{t('tracking.details.method', null, 'Shipping method')}</dt>

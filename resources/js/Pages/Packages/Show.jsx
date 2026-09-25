@@ -299,7 +299,8 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                                 <span className="timeline-node">{index === 0 ? '✓' : ''}</span>
                                 <section>
                                     <strong>{humanStatus(item.new_status)}</strong>
-                                    <small>{new Date(item.created_at).toLocaleString()}</small>
+                                    {/* The smallest text on a package screen; on a phone it was 10.5px. */}
+                                    <small className="detail-timestamp">{new Date(item.created_at).toLocaleString()}</small>
                                     <em><MapPin size={13} />{item.location || tu("System")}</em>
                                     {item.note && <p>{item.note}</p>}
                                 </section>

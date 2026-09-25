@@ -2687,4 +2687,49 @@
      margin means the row does not move by a pixel. */
   .cb-footer-bottom button, .cb-footer-bottom a,
   .cb-legal a { padding-top: 10px; padding-bottom: 10px; margin-top: -10px; margin-bottom: -10px; }
+/* ── Phone tap targets on the public pages ─────────────────────────────
+   Measured by preview/mobile-sweep at 390x844: the footer's "Get the app"
+   button was 24px tall and the .cb-link calls to action 23px — both smaller
+   than a fingertip. Importers reach these pages on phones, so the touch area
+   grows to 40px; nothing else about them changes.
+
+   These live here, not in app.css, because app.jsx imports this file after
+   app.css and it wins at equal specificity. */
+@media (max-width: 680px) {
+  .cb-footer-get-app { min-height: 40px; padding: 6px 0; }
+  .cb-link { min-height: 40px; }
+  .cb-legal-back { min-height: 40px; }
+}
+
+/* The tracking page's recent-search chips. They were inline styles on the
+   element, which no stylesheet can override, and they measured 29px tall on a
+   phone. Same look; the touch area is what changed. */
+.cb-quick-chip {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #E4DDD1;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 14.5px;
+}
+
+@media (max-width: 680px) {
+  .cb-quick-chip { min-height: 40px; padding: 8px 14px; }
+  /* Editorial labels and form hints measured between 9.5px and 10.5px. They are
+     labels, not body copy, so they grow just enough to read on a phone. */
+  .cb-quote-kicker,
+  .cb-field-hint,
+  .cb-submit-note,
+  .cb-privacy-layer-grid article > span { font-size: 12px; }
+  /* The public site's uppercase labels: small on a desktop, unreadable on a
+     phone held at arm's length. 9.5px and 10px become 11.5px. */
+  .cb-shipment-card-head small,
+  .cb-journey-step small,
+  .cb-result-eta small,
+  .cb-compare-card > span,
+  .cb-prearrival-card > span,
+  .cb-now-pill { font-size: 11.5px; }
+  /* The consent box grows with the sentence it belongs to; the sentence is the
+     label, so tapping the words works too. */
+  .cb-consent input { width: 20px; height: 20px; }
 }

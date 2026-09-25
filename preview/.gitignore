@@ -1,3 +1,5 @@
 node_modules/
 shots/
 findings.json
+fixtures.json
+gallery-index.json

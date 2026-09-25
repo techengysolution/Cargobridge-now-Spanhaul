@@ -13,7 +13,7 @@
    ════════════════════════════════════════════════════════════════════ */
 
 import { JSDOM } from 'jsdom';
-import fs from 'node:fs';
+import fs, { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
@@ -1448,6 +1448,24 @@ for (const locale of ['en', 'zh']) {
     assert(`${locale}: t() fills a placeholder`, !viaKey.includes(':outstanding'), viaKey);
     assert(`${locale}: t() fills a placeholder on its English fallback`,
         !i18nModule.t('a.key.that.does.not.exist', { amount: '7' }, 'Balance :amount').includes(':amount'));
+}
+
+/* ── Dump the fixtures, so a browser can render these same pages ──────────
+   Every page this file exercises is declared here with props that mirror what
+   Laravel sends. preview/mobile-sweep/ needs exactly that list to measure the
+   same screens at phone width — and a second, hand-written copy of the props
+   would drift within a week. So the fixtures are written out on request:
+
+     MOBILE_FIXTURE_DUMP=preview/mobile-sweep/fixtures.json node render-check.mjs
+
+   One source of truth: this file decides what a page looks like. */
+if (process.env.MOBILE_FIXTURE_DUMP) {
+    const dump = renderedPages.map(({ componentPath, props }) => ({
+        componentPath: componentPath.replace('/resources/js/', '@/'),
+        props,
+    }));
+    writeFileSync(process.env.MOBILE_FIXTURE_DUMP, JSON.stringify(dump, null, 1));
+    console.log(`dumped ${dump.length} page fixture(s) to ${process.env.MOBILE_FIXTURE_DUMP}`);
 }
 
 console.log(`\n${checks - failures}/${checks} checks passed · ${totalLinks} links audited, ${deadLinks} dead`);

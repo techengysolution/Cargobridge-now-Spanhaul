@@ -1638,6 +1638,13 @@ tr.row-selected { background: var(--blue-soft); }
   .section-title h2 { font-size: 17px; }
   /* Form grids — single column, 44px inputs */
   .form-grid { grid-template-columns: 1fr; gap: 14px; }
+  /* A field marked "span 2" still asks for two columns. On a phone that is a
+     contradiction: the grid gets one explicit column plus one implicit column
+     to satisfy the span, the two tracks collapse (measured: 18px beside
+     290px), and every field in them is drawn on top of its neighbour. It was
+     visible on Settings → Company, where "Contact name" and "Contact phone"
+     were printed over each other. One column means nothing needs to span. */
+  .form-grid .span-2 { grid-column: auto; }
   .measurement-grid { grid-template-columns: 1fr; }
   .form-grid label > span, .notes-field > span { font-size: 15px; }
   .form-grid input, .form-grid select, .form-grid textarea,
@@ -2247,4 +2254,89 @@ tr.row-selected { background: var(--blue-soft); }
      — but only on pages that actually show the button, so nobody else gets
      an empty strip at the bottom of the page. */
   .customer-portal:has(.customer-ai-fab) .customer-footer { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+/* ── Phone layout for the owner's billing actions ──────────────────────
+   Found by the mobile sweep (preview/mobile-sweep): the "Issue statement"
+   button sat beside a month field in a row that could not wrap, so on a
+   390px phone the row was 402px wide and the button hung 47px off the right
+   edge of the screen. The page scrolled sideways.
+   Wrapping fixes it without touching the desktop row: there the two fit on
+   one line and nothing wraps. The button takes the full width when it does
+   drop, because it is the only action on the row and a thumb is what taps it. */
+@media (max-width: 680px) {
+  .usage-owner-actions { flex-wrap: wrap; }
+  .usage-owner-actions label { flex: 1 1 100%; }
+  .usage-owner-actions .btn { flex: 1 1 100%; min-height: 44px; }
+}
+
+/* ── Phone tap targets ─────────────────────────────────────────────────
+   Found by the mobile sweep (preview/mobile-sweep), which measures every
+   screen at 390x844 and reports controls smaller than a fingertip.
+
+   The worst of these was the copy icon beside a tracking number on the
+   public tracking page: a bare 12x12 button, no class, no accessible name.
+   Importers open that page on a phone. It now has a class (.copy-inline)
+   and a 36px box on a phone; the icon itself is unchanged, so the desktop
+   page looks exactly as it did. */
+.copy-inline {
+  margin-left: 6px;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  vertical-align: middle;
+  border-radius: 4px;
+}
+.copy-inline:hover { background: rgba(0, 0, 0, .06); }
+
+@media (max-width: 680px) {
+  .copy-inline { width: 36px; height: 36px; }
+
+  /* Checkboxes: a 15-18px box is a coin toss with a thumb. The whole line
+     becomes the target, and the box itself grows. */
+  .checkbox-line { min-height: 44px; }
+  .checkbox-line input,
+  .consent-check input,
+  .channel-checkboxes input,
+  .data-table input[type="checkbox"] { width: 20px; height: 20px; }
+  .data-table .sel-col input[type="checkbox"] { width: 26px; height: 32px; }
+
+  /* Text buttons used as actions on the desk and in the owner's lists. */
+  .text-button { min-height: 40px; }
+
+  /* The login screen's "Remember this device" and "Forgot password?" line. */
+  .login-options { min-height: 44px; }
+  .login-options label,
+  .login-options a { min-height: 44px; display: inline-flex; align-items: center; font-size: 13px; }
+  .login-options input { width: 20px; height: 20px; }
+
+  /* The public footer's install button. */
+  .cb-footer-get-app { min-height: 40px; }
+
+  /* Date stamps on the package screen measured 10.5px — the smallest text a
+     person actually reads on a phone. Written as small.detail-timestamp because
+     .status-timeline small sets 10.5px and outranks a bare class. */
+  small.detail-timestamp { font-size: 12px; }
+
+  /* The customer shell's own install button, same size problem. */
+  .customer-footer .customer-get-app { min-height: 40px; padding: 6px 0; }
+
+  /* The link at the bottom of the staff login. */
+  .login-public-link a { min-height: 40px; display: inline-flex; align-items: center; }
+
+  /* The importer dashboard's package number is the way into a package, and it
+     measured 20px tall on a phone — the smallest target on the screen the
+     importer uses most. It grows to a fingertip WITHOUT moving anything: the
+     hit area is an invisible layer, so the row keeps the height the density
+     work gave it (median 85px, seven rows to a screen). */
+  .customer-package-ref { position: relative; }
+  .customer-package-ref::after {
+    content: '';
+    position: absolute;
+    inset: -12px -10px;
+  }
 }

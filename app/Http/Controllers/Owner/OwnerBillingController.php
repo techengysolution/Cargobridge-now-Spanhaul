@@ -75,7 +75,7 @@ class OwnerBillingController extends Controller
             .', credits applied '.number_format((float) $statement->credits_applied, 2).'.',
             companyId: $company->id);
 
-        return back()->with('success', 'Usage statement issued.');
+        return back()->with('success', __('Usage statement issued.'));
     }
 
     /** Record prepaid usage credit; the +10% bonus is added automatically. */
@@ -137,7 +137,7 @@ class OwnerBillingController extends Controller
         $this->activity->record('billing.subscription_saved', $company,
             "Set {$company->name} to {$data['plan']} at ".number_format((float) $data['amount'], 2)." USD {$data['billing_cycle']}.");
 
-        return back()->with('success', 'Subscription saved.');
+        return back()->with('success', __('Subscription saved.'));
     }
 
     public function storePayment(Request $request, Company $company): RedirectResponse
@@ -161,7 +161,7 @@ class OwnerBillingController extends Controller
         $this->activity->record('billing.payment_recorded', $payment,
             "Recorded ".number_format((float) $data['amount'], 2)." USD from {$company->name}.");
 
-        return back()->with('success', 'Payment recorded.');
+        return back()->with('success', __('Payment recorded.'));
     }
 
     /**

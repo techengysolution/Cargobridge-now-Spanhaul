@@ -113,13 +113,13 @@ class CargoDetailController extends Controller
         ]);
 
         if (collect($data)->filter(fn ($value) => $value !== null && $value !== '')->isEmpty()) {
-            return back()->with('error', 'Nothing was entered for that carton.');
+            return back()->with('error', __('Nothing was entered for that carton.'));
         }
 
         // This screen exists for the office that measures on arrival.
         $workflow->updateDetails($package, $data, 'ghana');
 
-        return back()->with('success', "{$package->internal_package_id} details saved.");
+        return back()->with('success', __(':package details saved.', ['package' => $package->internal_package_id]));
     }
 
     /** The attachment type used for cartons photographed in the warehouse. */
@@ -153,7 +153,7 @@ class CargoDetailController extends Controller
                 return response()->json(['success' => false, 'message' => 'That photo could not be read. Please take it again.'], 422);
             }
 
-            return back()->with('error', 'That photo could not be read. Please take it again.');
+            return back()->with('error', __('That photo could not be read. Please take it again.'));
         }
 
         $path = self::PHOTO_TYPE.'/'.$package->id.'/cargo-'.now()->format('Ymd-His').'-'.Str::random(6).'.jpg';

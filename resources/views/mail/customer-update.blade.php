@@ -40,7 +40,7 @@
         <tr>
           <td style="padding:0 24px 24px;">
             <a href="{{ $link }}" style="display:inline-block;background:#16324F;color:#FFFFFF;text-decoration:none;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;font-weight:600;padding:11px 18px;border-radius:4px;">
-              View your shipment
+              {{ __('View your shipment') }}
             </a>
             <p style="margin:12px 0 0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11.5px;line-height:1.6;color:#6F767D;word-break:break-all;">
               {{ $link }}
@@ -50,9 +50,9 @@
         <tr>
           <td style="padding:16px 24px 20px;border-top:1px solid #E4DDD1;background:#FAF8F4;">
             <p style="margin:0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11.5px;line-height:1.7;color:#6F767D;">
-              You are receiving this because your shipping company sends shipment updates to this address.
+              {{ __('You are receiving this because your shipping company sends shipment updates to this address.') }}
               @if ($supportPhone)
-                Questions: {{ $supportPhone }}
+                {{ __('Questions: :phone', ['phone' => $supportPhone]) }}
               @endif
               @if ($supportEmail)
                 {{ $supportPhone ? '·' : 'Questions:' }} <a href="mailto:{{ $supportEmail }}" style="color:#16324F;">{{ $supportEmail }}</a>

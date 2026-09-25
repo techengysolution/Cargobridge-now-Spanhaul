@@ -103,6 +103,6 @@ class OwnerNotificationsController extends Controller
             $notification->update(['delivery_status' => 'queued', 'error_message' => null]);
         }
 
-        return back()->with('success', 'Notification queued for retry.');
+        return back()->with('success', __('Notification queued for retry.'));
     }
 }

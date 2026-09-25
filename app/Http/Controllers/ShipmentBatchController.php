@@ -48,7 +48,7 @@ class ShipmentBatchController extends Controller
         $data += ['company_id' => $companyId, 'created_by' => $request->user()->id, 'status' => 'open_for_assignment'];
         ShipmentBatch::create($data);
 
-        return back()->with('success', 'Shipment batch created.');
+        return back()->with('success', __('Shipment batch created.'));
     }
 
     /**
@@ -159,7 +159,7 @@ class ShipmentBatchController extends Controller
 
         $shipmentBatch->update($this->applyTransitDays($data));
 
-        return back()->with('success', 'Shipment updated.');
+        return back()->with('success', __('Shipment updated.'));
     }
 
     public function destroy(Request $request, ShipmentBatch $shipmentBatch): RedirectResponse
@@ -169,7 +169,7 @@ class ShipmentBatchController extends Controller
 
         $shipmentBatch->delete();
 
-        return back()->with('success', 'Shipment deleted.');
+        return back()->with('success', __('Shipment deleted.'));
     }
 
     public function advance(Request $request, ShipmentBatch $shipmentBatch, PackageWorkflowService $workflow, CustomerNotificationService $notifications): RedirectResponse

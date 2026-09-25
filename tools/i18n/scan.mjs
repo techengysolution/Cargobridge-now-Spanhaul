@@ -59,6 +59,7 @@ const KEEP_DICT = new Set(['tracking.share_whatsapp', 'login.copyright', 'portal
 const MARKER = /已翻译|待翻译|translated|TODO|TBD|FIXME/i;
 const ALLOWED_LATIN = /^(spanhaul|techengy|paystack|whatsapp|sms|icums|cbm|usd|ghs|pin|otp|api|eta|csv|pdf|https?|meta|waba|graph|dcl|cgh|excel|accra|ghana|china|tema|guangzhou|yiwu|shenzhen|cons|sph|id|ids|status|mode|test|live|draft|air|sea|no|op|sms)$/i;
 const isChinese = value => {
+    if (typeof value !== 'string') return false;
     if (MARKER.test(value)) return false;
     const han = (value.match(/[\u3400-\u4dbf\u4e00-\u9fff]/g) || []).length;
     if (han === 0) return false;
@@ -215,12 +216,21 @@ function scanPhp(file) {
         if (/^\s*(\/\/|\*|#)/.test(line)) return;              // comments
         if (/\b(use |namespace |class |function |public |protected |private )/.test(line) && !isBlade) return;
 
-        /* Flash and redirect copy the user reads. */
+        /* Flash and redirect copy the user reads. Either it goes through __()
+           and the Chinese lives in lang/zh.json, or it is a finding. */
         const flash = line.match(/with\(\s*'(?:success|error|status|message|warning|info)'\s*,\s*'([^']{6,})'/g) || [];
         flash.forEach(match => {
             const text = match.match(/'([^']{6,})'\s*$/)?.[1] || '';
             if (hasLetters(text) && !isAllowed(text)) add(file, index + 1, 'php-flash', text);
         });
+
+        /* Every __() key must have a Chinese value beside every other string. */
+        for (const match of line.matchAll(/__\(\s*'((?:[^'\\]|\\.){4,})'/g)) {
+            const key = match[1].replace(/\\'/g, "'");
+            if (key.startsWith('ui.') || key.includes('::')) continue;
+            const value = zh[key];
+            if (!isChinese(value)) add(file, index + 1, 'php-untranslated', key);
+        }
 
         /* Bare English inside a Blade view (blade files are mostly markup). */
         if (isBlade && !/^\s*(\{\{|@|<\/?\w|\s*$)/.test(line)) {

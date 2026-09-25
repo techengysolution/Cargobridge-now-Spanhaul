@@ -49,6 +49,6 @@ class ConfineClearingAgent
 
         return redirect()
             ->route('clearance.index')
-            ->with('error', 'Your clearing-agent login is limited to the customs worklist.');
+            ->with('error', __('Your clearing-agent login is limited to the customs worklist.'));
     }
 }

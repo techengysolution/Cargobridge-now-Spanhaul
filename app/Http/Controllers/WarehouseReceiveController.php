@@ -222,7 +222,7 @@ class WarehouseReceiveController extends Controller
         // whether the carton saved will verify it twice, or walk away believing
         // it saved when it did not.
         return redirect()->route('receive.index')
-            ->with('success', "{$package->internal_package_id} received and verified. Customer updates were queued.")
+            ->with('success', __(':package received and verified. Customer updates were queued.', ['package' => $package->internal_package_id]))
             ->with('just_verified', [
                 'internal_package_id' => $package->internal_package_id,
                 'courier_tracking_number' => $package->courier_tracking_number,
@@ -702,7 +702,7 @@ class WarehouseReceiveController extends Controller
             $this->storeLabelPhoto($package, $labelPhoto, $labelMethod, $request);
         }
 
-        return redirect()->route('receive.index')->with('success', "Unidentified package {$package->internal_package_id} saved to the exceptions queue.");
+        return redirect()->route('receive.index')->with('success', __('Unidentified package :package saved to the exceptions queue.', ['package' => $package->internal_package_id]));
     }
 
     /**
@@ -765,6 +765,6 @@ class WarehouseReceiveController extends Controller
         }
 
         return redirect()->route('receive.index', ['tracking' => $scanned])
-            ->with('success', "Corrected {$originalTracking} → {$scanned} and received as {$package->internal_package_id}. Customer updates queued.");
+            ->with('success', __('Corrected :original → :scanned and received as :package. Customer updates queued.', ['original' => $originalTracking, 'scanned' => $scanned, 'package' => $package->internal_package_id]));
     }
 }

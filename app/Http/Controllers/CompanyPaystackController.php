@@ -67,6 +67,6 @@ class CompanyPaystackController extends Controller
             companyId: $company->id,
         );
 
-        return back()->with('success', 'Paystack verified the settlement account. Importer payments will settle directly to this company account when online payments go live.');
+        return back()->with('success', __('Paystack verified the settlement account. Importer payments will settle directly to this company account when online payments go live.'));
     }
 }

@@ -129,7 +129,7 @@ class OwnerCompanyController extends Controller
             'admin_email' => $data['admin_email'],
         ]);
 
-        return back()->with('success', 'Shipping company and its first administrator were created.');
+        return back()->with('success', __('Shipping company and its first administrator were created.'));
     }
 
     public function edit(Company $company): Response

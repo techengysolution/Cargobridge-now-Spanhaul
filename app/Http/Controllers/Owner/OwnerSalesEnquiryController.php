@@ -78,6 +78,6 @@ class OwnerSalesEnquiryController extends Controller
             'description' => "Sales enquiry for {$salesEnquiry->company_name}: {$previousStatus} to {$salesEnquiry->status}",
         ]);
 
-        return back()->with('success', 'Sales enquiry updated.');
+        return back()->with('success', __('Sales enquiry updated.'));
     }
 }

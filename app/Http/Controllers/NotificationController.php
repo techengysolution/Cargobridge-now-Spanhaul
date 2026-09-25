@@ -54,6 +54,6 @@ class NotificationController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Notification queued for retry.');
+        return back()->with('success', __('Notification queued for retry.'));
     }
 }

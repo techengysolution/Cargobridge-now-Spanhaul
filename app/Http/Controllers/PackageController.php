@@ -476,6 +476,6 @@ class PackageController extends Controller
         // the desk left blank rather than guessed at.
         $workflow->updateDetails($package, $data, $request->user()->isChinaWarehouseStaff() ? 'china' : null);
 
-        return redirect()->route('packages.show', $package)->with('success', 'Package details saved.');
+        return redirect()->route('packages.show', $package)->with('success', __('Package details saved.'));
     }
 }

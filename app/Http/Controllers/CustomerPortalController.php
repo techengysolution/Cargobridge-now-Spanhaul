@@ -146,7 +146,7 @@ class CustomerPortalController extends Controller
 
             return redirect()->route('customer.dashboard')
                 ->withCookie(cookie('importer_remember', $digits, self::REMEMBER_MINUTES))
-                ->with('status', "{$company->name} linked to your account.");
+                ->with('status', __(':company linked to your account.', ['company' => $company->name]));
         }
 
         // A legacy importer without a PIN must prove control through their
@@ -221,7 +221,7 @@ class CustomerPortalController extends Controller
 
         if ($pending === null) {
             return redirect()->route('customer.join', $invite->token)
-                ->with('status', 'Enter your details to link your account.');
+                ->with('status', __('Enter your details to link your account.'));
         }
 
         $phone = (string) $pending['phone'];
@@ -283,7 +283,7 @@ class CustomerPortalController extends Controller
         // with the PIN and are not texted a second code seconds later.
         return redirect()->route('customer.login')
             ->withCookie(cookie('importer_remember', $phone, self::REMEMBER_MINUTES))
-            ->with('status', "{$company->name} verified your number. Sign in with your PIN.");
+            ->with('status', __(':company verified your number. Sign in with your PIN.', ['company' => $company->name]));
     }
 
     /** Send the code again, for a text that never arrived. */
@@ -302,7 +302,7 @@ class CustomerPortalController extends Controller
         $this->issuePhoneCode($request, $invite->company, null, (string) $pending['phone'], 'sign-up');
 
         return redirect()->route('customer.join.verify', $invite->token)
-            ->with('status', 'A new code is on its way to your phone.');
+            ->with('status', __('A new code is on its way to your phone.'));
     }
 
     /**
@@ -442,7 +442,7 @@ class CustomerPortalController extends Controller
         if ($customer && $trustedDevice && $hasPin) {
             $request->session()->put('otp_issued', false);
 
-            return redirect()->route('customer.verify')->with('status', 'Enter your PIN on the next screen. Forgot it? Your shipping company can reset it.');
+            return redirect()->route('customer.verify')->with('status', __('Enter your PIN on the next screen. Forgot it? Your shipping company can reset it.'));
         }
 
         // Code is needed: a first-time importer (no PIN yet), or a device that
@@ -463,7 +463,7 @@ class CustomerPortalController extends Controller
         // SMS/WhatsApp channel is available (e.g. test mode). Sign in with PIN.
         $request->session()->put('otp_issued', false);
 
-        return redirect()->route('customer.verify')->with('status', 'Enter your PIN on the next screen. Forgot it? Your shipping company can reset it.');
+        return redirect()->route('customer.verify')->with('status', __('Enter your PIN on the next screen. Forgot it? Your shipping company can reset it.'));
     }
 
     public function verify(Request $request): Response
@@ -907,7 +907,7 @@ class CustomerPortalController extends Controller
         $this->customersForPhone($phone)->update(['pin_hash' => Hash::make($data['pin'])]);
         $request->session()->forget('customer_needs_pin');
 
-        return $this->finishCustomerLogin($request, false)->with('status', 'PIN saved. From now on you sign in with your phone number and this PIN.');
+        return $this->finishCustomerLogin($request, false)->with('status', __('PIN saved. From now on you sign in with your phone number and this PIN.'));
     }
 
     /**
@@ -1092,7 +1092,7 @@ class CustomerPortalController extends Controller
             'quantity_unit' => 'cartons',
         ]);
 
-        return back()->with('success', 'Expected package registered. You will receive an update after warehouse verification.');
+        return back()->with('success', __('Expected package registered. You will receive an update after warehouse verification.'));
     }
 
     /**
@@ -1155,7 +1155,7 @@ class CustomerPortalController extends Controller
             'created_at' => now(),
         ]);
 
-        return back()->with('success', 'Package updated. Warehouse will now match the corrected tracking number.');
+        return back()->with('success', __('Package updated. Warehouse will now match the corrected tracking number.'));
     }
 
     public function reportProblem(Request $request): RedirectResponse
@@ -1171,7 +1171,7 @@ class CustomerPortalController extends Controller
         $customer = $package ? $customers->firstWhere('id', $package->customer_id) : $customers->first();
         CustomerProblemReport::create([...$data, 'company_id' => $customer->company_id, 'customer_id' => $customer->id]);
 
-        return back()->with('success', 'Your problem report was sent to the shipping team.');
+        return back()->with('success', __('Your problem report was sent to the shipping team.'));
     }
 
     /**

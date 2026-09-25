@@ -24,7 +24,7 @@ class LoadingScheduleController extends Controller
         $data = $this->validated($request);
         LoadingSchedule::create([...$data, 'company_id' => $request->user()->company_id, 'created_by' => $request->user()->id, 'status' => 'draft']);
 
-        return back()->with('success', 'Loading schedule saved as a draft. Publish it when the dates are confirmed.');
+        return back()->with('success', __('Loading schedule saved as a draft. Publish it when the dates are confirmed.'));
     }
 
     public function update(Request $request, LoadingSchedule $loadingSchedule): RedirectResponse
@@ -32,7 +32,7 @@ class LoadingScheduleController extends Controller
         abort_if(in_array($loadingSchedule->status, ['loading', 'completed', 'cancelled'], true), 422, 'This schedule can no longer be edited.');
         $loadingSchedule->update($this->validated($request, $loadingSchedule));
 
-        return back()->with('success', 'Loading schedule updated. Publish again to notify customers about the revised dates.');
+        return back()->with('success', __('Loading schedule updated. Publish again to notify customers about the revised dates.'));
     }
 
     public function publish(LoadingSchedule $loadingSchedule, CustomerNotificationService $notifications): RedirectResponse
@@ -45,7 +45,7 @@ class LoadingScheduleController extends Controller
         ]);
         $count = $notifications->publishLoadingSchedule($loadingSchedule->fresh());
 
-        return back()->with('success', "Schedule published. {$count} customer notification(s) generated.");
+        return back()->with('success', __('Schedule published. :count customer notification(s) generated.', ['count' => $count]));
     }
 
     public function cancel(LoadingSchedule $loadingSchedule, CustomerNotificationService $notifications): RedirectResponse
@@ -69,7 +69,7 @@ class LoadingScheduleController extends Controller
 
         $loadingSchedule->delete();
 
-        return back()->with('success', 'Loading schedule deleted.');
+        return back()->with('success', __('Loading schedule deleted.'));
     }
 
     private function validated(Request $request, ?LoadingSchedule $schedule = null): array

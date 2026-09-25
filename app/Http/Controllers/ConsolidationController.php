@@ -67,23 +67,23 @@ class ConsolidationController extends Controller
             ->get();
 
         if ($packages->count() !== count(array_unique($data['ids']))) {
-            return back()->with('error', 'Some of the selected packages could not be found.');
+            return back()->with('error', __('Some of the selected packages could not be found.'));
         }
 
         if ($packages->contains(fn (Package $package) => $package->consolidation_id)) {
-            return back()->with('error', 'A selected package is already grouped. Remove it from its consolidation first.');
+            return back()->with('error', __('A selected package is already grouped. Remove it from its consolidation first.'));
         }
 
         // A consolidation is one physical movement, so its members must be
         // at the same stage. Different statuses means different journeys.
         if ($packages->pluck('current_status')->unique()->count() !== 1) {
-            return back()->with('error', 'Packages must be at the same status to form one consolidation.');
+            return back()->with('error', __('Packages must be at the same status to form one consolidation.'));
         }
 
         $customers = $packages->pluck('customer_id')->unique()->values();
 
         if ($customers->count() !== 1 || $customers->first() === null) {
-            return back()->with('error', 'Select packages of one importer — a consolidation is charged to a single importer.');
+            return back()->with('error', __('Select packages of one importer — a consolidation is charged to a single importer.'));
         }
 
         $consolidation = DB::transaction(function () use ($packages, $customers, $request): Consolidation {
@@ -119,7 +119,7 @@ class ConsolidationController extends Controller
 
         return redirect()
             ->route('consolidations.show', $consolidation)
-            ->with('success', "{$packages->count()} packages grouped as {$consolidation->reference}.");
+            ->with('success', __(':count packages grouped as :reference.', ['count' => $packages->count(), 'reference' => $consolidation->reference]));
     }
 
     public function show(Request $request, Consolidation $consolidation): Response
@@ -262,7 +262,7 @@ class ConsolidationController extends Controller
             companyId: $consolidation->company_id,
         );
 
-        return back()->with('success', 'Consolidation pricing and settlement saved.');
+        return back()->with('success', __('Consolidation pricing and settlement saved.'));
     }
 
     /** Recompute the volume from the members' carton dimensions. */
@@ -273,7 +273,7 @@ class ConsolidationController extends Controller
             'cbm_overridden' => false,
         ]);
 
-        return back()->with('success', 'Volume recomputed from the packages\' dimensions.');
+        return back()->with('success', __('Volume recomputed from the packages\' dimensions.'));
     }
 
     public function confirm(Consolidation $consolidation): RedirectResponse

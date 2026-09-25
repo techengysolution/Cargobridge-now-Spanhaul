@@ -70,7 +70,7 @@ class CustomerController extends Controller
         $data += ['company_id' => $companyId, 'customer_code' => 'C-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT), 'consent_recorded_at' => now()];
         Customer::create($data);
 
-        return back()->with('success', 'Customer created successfully.');
+        return back()->with('success', __('Customer created successfully.'));
     }
 
     /**
@@ -100,7 +100,7 @@ class CustomerController extends Controller
 
         $customer->update($data);
 
-        return back()->with('success', 'Customer updated.');
+        return back()->with('success', __('Customer updated.'));
     }
 
     /**
@@ -118,7 +118,7 @@ class CustomerController extends Controller
 
         $customer->update(['pin_hash' => Hash::make($data['pin'])]);
 
-        return back()->with('success', "New PIN saved for {$customer->name}. Tell them securely — it signs them in.");
+        return back()->with('success', __('New PIN saved for :name. Tell them securely — it signs them in.', ['name' => $customer->name]));
     }
 
     public function toggle(Request $request, Customer $customer): RedirectResponse

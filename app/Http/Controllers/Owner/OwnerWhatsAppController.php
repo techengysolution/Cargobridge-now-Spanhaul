@@ -92,7 +92,7 @@ class OwnerWhatsAppController extends Controller
         ]);
         $this->activity->record('whatsapp.credentials_updated', $readiness, 'Updated WhatsApp Cloud API credentials; launch tests must be repeated.');
 
-        return back()->with('success', 'WhatsApp Cloud API credentials saved securely. Configure the Meta webhook, then complete both launch tests.');
+        return back()->with('success', __('WhatsApp Cloud API credentials saved securely. Configure the Meta webhook, then complete both launch tests.'));
     }
 
     public function saveReadiness(Request $request): RedirectResponse
@@ -127,7 +127,7 @@ class OwnerWhatsAppController extends Controller
 
         $this->activity->record('whatsapp.readiness_updated', $readiness, 'Updated WhatsApp launch approvals and operational ownership.');
 
-        return back()->with('success', 'WhatsApp launch responsibilities and template approvals saved.');
+        return back()->with('success', __('WhatsApp launch responsibilities and template approvals saved.'));
     }
 
     public function activate(Request $request, EnvironmentSettings $environment): RedirectResponse
@@ -145,14 +145,14 @@ class OwnerWhatsAppController extends Controller
         $environment->update(['NOTIFICATION_SIMULATION' => 'false', 'CUSTOMER_OTP_PREVIEW' => 'false']);
         $this->activity->record('whatsapp.live_activated', $readiness, 'Activated live WhatsApp delivery after every launch gate passed.');
 
-        return back()->with('success', 'Live WhatsApp delivery is now active. Queued customer messages will use Meta Cloud API.');
+        return back()->with('success', __('Live WhatsApp delivery is now active. Queued customer messages will use Meta Cloud API.'));
     }
 
     public function pause(EnvironmentSettings $environment): RedirectResponse
     {
         $environment->update(['NOTIFICATION_SIMULATION' => 'true']);
 
-        return back()->with('success', 'Live WhatsApp delivery is paused. New notifications will remain in simulation mode.');
+        return back()->with('success', __('Live WhatsApp delivery is paused. New notifications will remain in simulation mode.'));
     }
 
     public function test(Request $request, WhatsAppCloudService $whatsApp): RedirectResponse
@@ -168,7 +168,7 @@ class OwnerWhatsAppController extends Controller
                 'updated_by' => $request->user()->id,
             ]);
 
-            return back()->with('success', "Meta accepted the basic hello_world test. Message ID: {$id}");
+            return back()->with('success', __('Meta accepted the basic hello_world test. Message ID: :id', ['id' => $id]));
         } catch (Throwable $exception) {
             return back()->with('error', $exception->getMessage());
         }
@@ -210,7 +210,7 @@ class OwnerWhatsAppController extends Controller
             ]);
             $this->activity->record('whatsapp.launch_test_accepted', $readiness, 'Meta accepted all three approved production-template tests; awaiting the signed webhook.');
 
-            return back()->with('success', 'Meta accepted all approved templates. Wait for the signed delivery webhook; activation unlocks when it arrives.');
+            return back()->with('success', __('Meta accepted all approved templates. Wait for the signed delivery webhook; activation unlocks when it arrives.'));
         } catch (Throwable $exception) {
             return back()->with('error', $exception->getMessage());
         }

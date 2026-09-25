@@ -115,7 +115,7 @@ class ClearanceController extends Controller
             ->where('shipment_batch_id', $data['shipment_batch_id'])
             ->exists();
         if ($exists) {
-            return back()->with('error', 'That consignment already has a customs record. Open it and add the stage there.');
+            return back()->with('error', __('That consignment already has a customs record. Open it and add the stage there.'));
         }
 
         $clearance = $this->clearance->open($data, $request->user());
@@ -189,7 +189,7 @@ class ClearanceController extends Controller
             : null;
 
         if (isset($data['clearing_agent_id']) && ! $agent) {
-            return back()->with('error', 'That clearing agent is not part of this company.');
+            return back()->with('error', __('That clearing agent is not part of this company.'));
         }
 
         $this->clearance->assignAgent($clearance, $agent, $request->user());

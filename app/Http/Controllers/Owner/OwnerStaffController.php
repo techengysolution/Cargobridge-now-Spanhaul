@@ -38,7 +38,7 @@ class OwnerStaffController extends Controller
         $this->activity->record('staff.created', $user,
             "Created {$user->name} (".str_replace('_', ' ', $user->role).") at {$company->name}.");
 
-        return back()->with('success', 'Staff account created.');
+        return back()->with('success', __('Staff account created.'));
     }
 
     public function resetPassword(Request $request, User $user): RedirectResponse

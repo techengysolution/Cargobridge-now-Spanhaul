@@ -98,7 +98,7 @@ class ImporterPaymentController extends Controller
         $reference = (string) $request->query('reference');
         $payment = ImporterPayment::withoutGlobalScopes()->with(['company', 'customer', 'consolidation'])->where('reference', $reference)->first();
         if (! $payment) {
-            return redirect()->route('customer.login')->with('error', 'That Paystack payment reference was not recognised.');
+            return redirect()->route('customer.login')->with('error', __('That Paystack payment reference was not recognised.'));
         }
 
         try {
@@ -112,11 +112,11 @@ class ImporterPaymentController extends Controller
             }
             $settlements->settle($payment, $providerData);
 
-            return redirect()->route('customer.dashboard')->with('success', 'Payment confirmed. Your China and Ghana shipping teams can now see the updated status.');
+            return redirect()->route('customer.dashboard')->with('success', __('Payment confirmed. Your China and Ghana shipping teams can now see the updated status.'));
         } catch (Throwable) {
             logger()->warning('Paystack callback could not confirm a payment.', ['payment_id' => $payment->id]);
 
-            return redirect()->route('customer.dashboard')->with('error', 'Paystack has not confirmed this payment yet. Your balance has not been changed.');
+            return redirect()->route('customer.dashboard')->with('error', __('Paystack has not confirmed this payment yet. Your balance has not been changed.'));
         }
     }
 }

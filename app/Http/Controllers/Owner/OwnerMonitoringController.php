@@ -44,7 +44,7 @@ class OwnerMonitoringController extends Controller
         $settings->update([...$data, 'updated_by' => $request->user()->id]);
         $this->activity->record('monitor.settings_updated', $settings, 'Updated automated monitoring settings.');
 
-        return back()->with('success', 'Monitoring settings saved.');
+        return back()->with('success', __('Monitoring settings saved.'));
     }
 
     public function run(SystemMonitor $monitor): RedirectResponse
@@ -73,6 +73,6 @@ class OwnerMonitoringController extends Controller
         ]);
         $this->activity->record('device.acceptance_recorded', $settings, "Recorded a {$data['device_result']} physical-device acceptance test.", $data);
 
-        return back()->with('success', 'Physical-device acceptance result recorded.');
+        return back()->with('success', __('Physical-device acceptance result recorded.'));
     }
 }

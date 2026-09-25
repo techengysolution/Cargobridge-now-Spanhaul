@@ -107,7 +107,7 @@ class CompanySettingsController extends Controller
 
         $invite = DB::transaction(fn () => CustomerInvite::issue($company, $request->user()));
 
-        return back()->with('success', 'New invite link created. It expires 24 hours from now.');
+        return back()->with('success', __('New invite link created. It expires 24 hours from now.'));
     }
 
     public function update(Request $request): RedirectResponse
@@ -197,7 +197,7 @@ class CompanySettingsController extends Controller
             'is_active' => true,
         ]);
 
-        return back()->with('success', 'Warehouse added.');
+        return back()->with('success', __('Warehouse added.'));
     }
 
     public function toggleWarehouse(Request $request, Warehouse $warehouse): RedirectResponse

@@ -94,7 +94,7 @@ export function SpanhaulLogo({ dark = true, href = null }) {
     const visuallyHidden = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' };
 
     return href
-        ? <Link href={href} className={className}><span style={visuallyHidden}>Spanhaul home</span>{mark}</Link>
+        ? <Link href={href} className={className}><span style={visuallyHidden}>{t('site.aria.logo_home', null, 'Spanhaul home')}</span>{mark}</Link>
         : <span className={className} role="img" aria-label="Spanhaul">{mark}</span>;
 }
 

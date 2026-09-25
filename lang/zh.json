@@ -2964,5 +2964,6 @@
   "The page you requested doesn't exist. Track a shipment, or head back to the harbour.": "您请求的页面不存在。请查询货件，或返回首页。",
   "Back to Spanhaul": "返回 Spanhaul",
   "Error 404": "错误 404",
-  "China–Ghana shipment visibility": "中国—加纳货件可视化"
+  "China–Ghana shipment visibility": "中国—加纳货件可视化",
+  "site.aria.logo_home": "Spanhaul 首页"
 }

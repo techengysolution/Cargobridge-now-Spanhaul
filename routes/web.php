@@ -28,6 +28,7 @@ use App\Http\Controllers\Owner\OwnerSalesEnquiryController;
 use App\Http\Controllers\Owner\OwnerSearchController;
 use App\Http\Controllers\Owner\OwnerShipmentsController;
 use App\Http\Controllers\Owner\OwnerStaffController;
+use App\Http\Controllers\Owner\OwnerPurgeController;
 use App\Http\Controllers\Owner\OwnerWhatsAppController;
 use App\Http\Controllers\Owner\SupportAccessController;
 use App\Http\Controllers\PackageController;
@@ -251,6 +252,11 @@ Route::domain($ownerDomain)->group(function () {
         Route::get('/companies/{company}/edit', [OwnerCompanyController::class, 'edit'])->name('owner.companies.edit');
         Route::put('/companies/{company}', [OwnerCompanyController::class, 'update'])->name('owner.companies.update');
         Route::post('/companies/{company}/toggle', [OwnerCompanyController::class, 'toggle'])->name('owner.companies.toggle');
+        // Deletion from the control panel. Each one requires the name typed back,
+        // checked on the server, and each is written to the platform audit trail.
+        Route::post('/companies/{company}/delete', [OwnerPurgeController::class, 'deleteCompany'])->name('owner.companies.delete');
+        Route::post('/customers/{customer}/delete', [OwnerPurgeController::class, 'deleteCustomer'])->name('owner.customers.delete');
+        Route::post('/packages/{package}/delete', [OwnerPurgeController::class, 'deletePackage'])->name('owner.packages.delete');
         Route::post('/companies/{company}/staff', [OwnerStaffController::class, 'store'])->name('owner.staff.store');
         Route::post('/staff/{user}/toggle', [OwnerStaffController::class, 'toggle'])->name('owner.staff.toggle');
         Route::post('/staff/{user}/reset-password', [OwnerStaffController::class, 'resetPassword'])->name('owner.staff.reset');

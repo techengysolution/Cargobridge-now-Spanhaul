@@ -601,7 +601,7 @@ class CustomerNotificationService
             );
             if ($notification->wasRecentlyCreated) {
                 $created++;
-                if (! $simulation && in_array($channel, ['whatsapp', 'sms'], true)) {
+                if (! $simulation && in_array($channel, ['whatsapp', 'sms', 'email'], true)) {
                     SendNotificationJob::dispatch($notification->id);
                 }
             }

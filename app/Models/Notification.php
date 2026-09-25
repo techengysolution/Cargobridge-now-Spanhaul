@@ -27,6 +27,11 @@ class Notification extends Model
         return $this->belongsTo(Package::class);
     }
 
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
     public function loadingSchedule(): BelongsTo
     {
         return $this->belongsTo(LoadingSchedule::class);

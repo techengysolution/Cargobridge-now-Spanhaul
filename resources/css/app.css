@@ -1776,3 +1776,17 @@ tr.row-selected { background: var(--blue-soft); }
 .receive-failed li{font-size:13px;line-height:1.6;color:var(--ink)}
 .receive-failed li span{font-weight:700}
 .receive-failed small{display:block;margin-top:8px;font-size:11.5px;color:var(--muted)}
+
+/* ------------------------------------------------------- deletions in the panel
+   The owner deletes a package, an importer or a whole shipping company from the
+   control panel. It is irreversible, so it is dressed as such: red, counted
+   before the button, and behind a phrase that has to be typed. */
+.danger-account{color:var(--brick) !important;border-color:var(--line-2) !important}
+.danger-account:hover{background:var(--brick-soft) !important;color:var(--brick) !important}
+.danger-zone{border-color:var(--brick);border-left:4px solid var(--brick)}
+.danger-zone h2{color:var(--brick)}
+.danger-zone-body{display:flex;flex-direction:column;gap:13px;padding:16px}
+.danger-counts{display:flex;flex-wrap:wrap;gap:8px 18px}
+.danger-counts span{font-size:12.5px;color:var(--muted)}
+.danger-counts strong{color:var(--ink);font-weight:700;margin-right:3px}
+.danger-note{margin:0;padding:11px 13px;border:1px solid var(--line-2);border-radius:4px;background:var(--paper);font-size:12px;line-height:1.65;color:var(--muted)}

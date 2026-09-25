@@ -62,7 +62,7 @@ class CustomerController extends Controller
             'whatsapp_number' => ['nullable', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:255'],
             'preferred_channels' => ['required', 'array', 'min:1'],
-            'preferred_channels.*' => [Rule::in(['whatsapp', 'email'])],
+            'preferred_channels.*' => [Rule::in(['sms', 'whatsapp', 'email'])],
             'communication_consent' => ['accepted'],
         ]);
 
@@ -88,7 +88,7 @@ class CustomerController extends Controller
             'whatsapp_number' => ['nullable', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:255'],
             'preferred_channels' => ['required', 'array', 'min:1'],
-            'preferred_channels.*' => [Rule::in(['whatsapp', 'email'])],
+            'preferred_channels.*' => [Rule::in(['sms', 'whatsapp', 'email'])],
             'communication_consent' => ['boolean'],
         ]);
 

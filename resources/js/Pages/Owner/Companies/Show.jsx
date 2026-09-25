@@ -1,6 +1,6 @@
 import OwnerLayout from '@/Layouts/OwnerLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Building2, Check, CreditCard, Eye, History, KeyRound, Package, Pencil, Power, UserPlus, Users, X, MessageSquare, Truck, AlertTriangle, Bell, Zap } from 'lucide-react';
+import { ArrowLeft, Building2, Check, CreditCard, Eye, History, KeyRound, Package, Pencil, Power, Trash2, UserPlus, Users, X, MessageSquare, Truck, AlertTriangle, Bell, Zap } from 'lucide-react';
 import { useState } from 'react';
 import CompanyLogo from '@/Components/CompanyLogo';
 import Pagination from '@/Components/Pagination';
@@ -8,9 +8,28 @@ import PasswordInput from '@/Components/PasswordInput';
 import FormField from '@/Components/FormField';
 import { Avatar, PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 
-export default function Show({ company, staff, customers, recentPackages, packageMetrics, recentActivity, allStatuses = [], exceptionStatuses = [], smsPilot = {}, notificationsSummary = {}, batchesSummary = {} }) {
+export default function Show({ company, staff, customers, recentPackages, packageMetrics, recentActivity, allStatuses = [], exceptionStatuses = [], smsPilot = {}, notificationsSummary = {}, batchesSummary = {}, companyPurge = {}, packagePurge = {}, customerPurge = {} }) {
     const [open, setOpen] = useState(false);
     const [resetFor, setResetFor] = useState(null);
+    // One modal for all three deletions. What is being deleted, what must be
+    // typed to confirm it, and where it posts are decided by the row that opens
+    // it — and the server checks the same phrase again.
+    const [purge, setPurge] = useState(null);
+    const [purgeTyped, setPurgeTyped] = useState('');
+    const [purging, setPurging] = useState(false);
+
+    const askPurge = (kind, id, label, title, routeName, counts = {}) => {
+        setPurge({ kind, id, label, title, routeName, counts });
+        setPurgeTyped('');
+    };
+
+    const confirmPurge = () => {
+        if (!purge || purging) return;
+        setPurging(true);
+        router.post(route(purge.routeName, purge.id), { confirm: purgeTyped }, {
+            onFinish: () => { setPurging(false); setPurge(null); setPurgeTyped(''); },
+        });
+    };
     const [resetPwd, setResetPwd] = useState('');
     const form = useForm({ name: '', email: '', phone: '', role: 'china_warehouse', password: '' });
 
@@ -181,6 +200,12 @@ export default function Show({ company, staff, customers, recentPackages, packag
                                 <button className="preview-account" onClick={() => router.post(route('owner.customers.preview', customer.id))}>
                                     <Eye size={13} />Preview portal
                                 </button>
+                                <button
+                                    className="preview-account danger-account"
+                                    onClick={() => askPurge('importer', customer.id, customer.name, `Delete ${customer.name} and their data`, 'owner.customers.delete', customerPurge[customer.id] || {})}
+                                >
+                                    <Trash2 size={13} />Delete
+                                </button>
                             </div>
                         ))}
                         {!customers.data.length && (
@@ -194,6 +219,76 @@ export default function Show({ company, staff, customers, recentPackages, packag
                     <Pagination paginator={customers} />
                 </section>
             </div>
+
+            {/* Deleting a shipping company is the largest thing this panel can do,
+                so the counts are on the page before the button, not in a dialog
+                after it, and the name has to be typed back to proceed. */}
+            <section className="panel danger-zone">
+                <div className="panel-head border-head">
+                    <div>
+                        <h2><AlertTriangle size={16} style={{ display: 'inline', marginRight: 6 }} />{tu("Delete this company")}</h2>
+                        <p>{tu("Removes the company and everything belonging to it from the system. This cannot be undone.")}</p>
+                    </div>
+                </div>
+                <div className="danger-zone-body">
+                    <div className="danger-counts">
+                        {Object.entries(companyPurge.counts || {}).filter(([, n]) => n > 0).map(([what, n]) => (
+                            <span key={what}><strong>{n}</strong> {what}</span>
+                        ))}
+                        {Object.values(companyPurge.counts || {}).every(n => !n) && <span>{tu("Nothing else is attached to this company.")}</span>}
+                    </div>
+                    {companyPurge.accounting_note && <p className="danger-note">{companyPurge.accounting_note}</p>}
+                    <button
+                        type="button"
+                        className="btn btn-danger-soft"
+                        onClick={() => askPurge('company', company.id, company.name, `Delete ${company.name} from the system`, 'owner.companies.delete', Object.fromEntries(Object.entries(companyPurge.counts || {}).filter(([, n]) => n > 0)))}
+                    >
+                        <Trash2 size={16} />{tu("Delete this company and its data")}
+                    </button>
+                </div>
+            </section>
+
+            {purge && (
+                <div className="modal-layer" role="dialog" aria-modal="true" aria-label={purge.title}>
+                    <div className="modal-scrim" onClick={() => setPurge(null)} />
+                    <div className="modal">
+                        <div className="modal-head">
+                            <div><span className="eyebrow">{tu("PERMANENT")}</span><h2>{purge.title}</h2></div>
+                            <button type="button" className="icon-btn" aria-label={tu("Close")} onClick={() => setPurge(null)}><X size={18} /></button>
+                        </div>
+                        <div className="modal-body">
+                            {Object.keys(purge.counts || {}).length > 0 && (
+                                <div className="danger-counts">
+                                    {Object.entries(purge.counts).map(([what, n]) => (
+                                        <span key={what}><strong>{n}</strong> {what}</span>
+                                    ))}
+                                </div>
+                            )}
+                            <p style={{ fontSize: 13.5, lineHeight: 1.65 }}>
+                                {purge.kind === 'company'
+                                    ? tu("This removes the company's staff, importers, packages, photos, notifications, consolidations and customs records, and deletes the files from disk. TechEngy's own invoices and payments are kept.")
+                                    : purge.kind === 'importer'
+                                        ? tu("This removes the importer, their packages, photos, notifications, consolidations and payment records against them.")
+                                        : tu("This removes the package, its photos, its status history and any notifications about it.")}
+                            </p>
+                            <FormField label={`${tu("Type the name to confirm")}: ${purge.label}`}>
+                                <input autoFocus value={purgeTyped} onChange={event => setPurgeTyped(event.target.value)} placeholder={purge.label} />
+                            </FormField>
+                        </div>
+                        <div className="modal-footer">
+                            <SecondaryButton type="button" onClick={() => setPurge(null)}>{tu("Cancel")}</SecondaryButton>
+                            <button
+                                type="button"
+                                className="btn btn-danger-soft"
+                                disabled={purging || purgeTyped.trim().toLowerCase() !== purge.label.trim().toLowerCase()}
+                                onClick={confirmPurge}
+                            >
+                                <Trash2 size={15} />{purging ? tu("Deleting…") : tu("Delete permanently")}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <section className="panel owner-packages-wide">
                 <div className="panel-head border-head">
@@ -210,6 +305,12 @@ export default function Show({ company, staff, customers, recentPackages, packag
                                 <small>{pkg.courier_tracking_number ? `${pkg.internal_package_id} · ` : ''}{pkg.customer?.name || 'Unidentified'} · {pkg.description}</small>
                             </span>
                             <StatusBadge status={pkg.current_status} />
+                            <button
+                                className="preview-account danger-account"
+                                onClick={() => askPurge('package', pkg.id, pkg.internal_package_id || pkg.courier_tracking_number, `Delete package ${pkg.internal_package_id || pkg.courier_tracking_number}`, 'owner.packages.delete', packagePurge[pkg.id] || {})}
+                            >
+                                <Trash2 size={13} />Delete
+                            </button>
                         </div>
                     ))}
                     {!recentPackages.length && (

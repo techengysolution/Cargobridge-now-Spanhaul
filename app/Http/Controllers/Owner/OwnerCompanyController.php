@@ -9,6 +9,7 @@ use App\Models\Package;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\ActivityLogger;
+use App\Services\OwnerPurgeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
@@ -23,7 +24,10 @@ class OwnerCompanyController extends Controller
 {
     public const PLANS = ['pilot', 'starter', 'growth', 'enterprise'];
 
-    public function __construct(private readonly ActivityLogger $activity) {}
+    public function __construct(
+        private readonly ActivityLogger $activity,
+        private readonly OwnerPurgeService $purge,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -208,6 +212,9 @@ class OwnerCompanyController extends Controller
             'delivered_24h' => \App\Models\Notification::where('company_id', $company->id)->where('created_at', '>=', now()->subDay())->whereIn('delivery_status', ['delivered', 'read'])->count(),
         ];
 
+        $recentPackages = Package::withoutGlobalScopes()->where('company_id', $company->id)
+            ->with('customer:id,name')->latest()->limit(10)->get();
+
         $response = Inertia::render('Owner/Companies/Show', [
             'company' => [
                 ...$company->loadCount(['users', 'customers', 'packages'])
@@ -225,8 +232,7 @@ class OwnerCompanyController extends Controller
             ],
             'staff' => $company->users()->orderBy('name')->paginate(15, ['*'], 'staff_page')->withQueryString(),
             'customers' => $customers,
-            'recentPackages' => Package::withoutGlobalScopes()->where('company_id', $company->id)
-                ->with('customer:id,name')->latest()->limit(10)->get(),
+            'recentPackages' => $recentPackages,
             'packageMetrics' => $packageMetrics,
             'allStatuses' => \App\Models\Package::STATUSES,
             'exceptionStatuses' => \App\Models\Package::EXCEPTION_STATUSES,
@@ -237,6 +243,13 @@ class OwnerCompanyController extends Controller
                 'open' => \App\Models\ShipmentBatch::where('company_id', $company->id)->whereNotIn('status', ['closed', 'cancelled'])->count(),
             ],
             'recentActivity' => $company->activity()->with('user:id,name')->latest()->limit(8)->get(),
+            // What deleting this company would remove, counted before anyone
+            // presses anything. Shown on the page, so the decision is made with
+            // the numbers in front of them rather than after.
+            'companyPurge' => $this->purge->companyInventory($company),
+            // And the same, per row, for the packages and importers listed here.
+            'packagePurge' => $this->purge->packageInventories($recentPackages),
+            'customerPurge' => $this->purge->customerInventories($customers->getCollection()),
         ]);
 
         // currentPageResolver() only accepts a Closure, so it cannot be unset.

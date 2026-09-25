@@ -2,11 +2,14 @@
 
 namespace App\Jobs;
 
+use App\Mail\CustomerUpdate;
 use App\Models\Notification;
 use App\Services\SmsGatewayService;
 use App\Services\WhatsAppCloudService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Throwable;
 
 class SendNotificationJob implements ShouldQueue
@@ -31,20 +34,42 @@ class SendNotificationJob implements ShouldQueue
             || in_array($notification->delivery_status, ['sent', 'delivered'], true)) {
             return;
         }
-        if (! in_array($notification->channel, ['whatsapp', 'sms'], true)) {
+        // Email was the third channel an importer could choose and the only one
+        // with nothing behind it: the channel was offered, the row was written,
+        // and the job returned without sending anything. It sends now.
+        if (! in_array($notification->channel, ['whatsapp', 'sms', 'email'], true)) {
             return;
         }
 
         $notification->increment('attempt_count');
-        $messageId = $notification->channel === 'sms'
-            ? $sms->sendNotification($notification->fresh())
-            : $whatsApp->sendNotification($notification->fresh());
+
+        $messageId = match ($notification->channel) {
+            'sms' => $sms->sendNotification($notification->fresh()),
+            'email' => $this->sendEmail($notification->fresh()),
+            default => $whatsApp->sendNotification($notification->fresh()),
+        };
         $notification->update([
             'provider_reference' => $messageId,
             'delivery_status' => 'sent',
             'sent_at' => now(),
             'error_message' => null,
         ]);
+    }
+
+    /**
+     * Email goes out through the configured mailer (sendmail on the live box).
+     * A failure throws like any other channel, so the row is marked failed and
+     * can be retried from the message log rather than disappearing.
+     */
+    private function sendEmail(Notification $notification): string
+    {
+        if (blank($notification->recipient)) {
+            throw new \RuntimeException('That importer has no email address on file.');
+        }
+
+        Mail::to($notification->recipient)->send(new CustomerUpdate($notification));
+
+        return 'email:'.Str::uuid()->toString();
     }
 
     public function failed(Throwable $exception): void

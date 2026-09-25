@@ -110,27 +110,31 @@ class CustomerEmailTest extends TestCase
         $customer = $this->importer($company);
         $package = $this->packageFor($company, $customer);
 
-        $notification = app(\App\Services\PackageWorkflowService::class);
         app(\App\Services\CustomerNotificationService::class)
             ->sendBulkReceipt(collect([$package]), 'China Warehouse');
 
-        $queued = Notification::where('customer_id', $customer->id)->where('channel', 'email')->firstOrFail();
-        $this->assertSame('queued', $queued->delivery_status, 'an unsent email is queued, not delivered');
-        $this->assertNull($queued->sent_at);
+        $notification = Notification::where('customer_id', $customer->id)->where('channel', 'email')->firstOrFail();
 
-        // Now the queue gets to it, as the worker would.
-        (new SendNotificationJob($queued->id))->handle(
-            app(\App\Services\WhatsAppCloudService::class),
-            app(\App\Services\SmsGatewayService::class),
-        );
+        /* It has already gone. Email used to wait for the next queue pass — up
+           to a minute on the live host, which runs a database queue with no
+           long-lived worker — and this test used to assert exactly that wait.
+           The message leaves in the request now, and the queued copy stays
+           behind as the retry if the mailer refuses. */
+        $this->assertSame('sent', $notification->delivery_status, 'the email waited for a queue pass');
+        $this->assertNotNull($notification->sent_at);
 
         Mail::assertSent(CustomerUpdate::class, function (CustomerUpdate $mail) use ($customer, $package) {
             return $mail->hasTo($customer->email)
                 && str_contains((string) $mail->notification->rendered_message, $package->courier_tracking_number);
         });
 
-        $this->assertNotNull($queued->fresh()->sent_at, 'the email is recorded as sent');
-        $this->assertSame('sent', $queued->fresh()->delivery_status);
+        // And the safety net cannot send it a second time.
+        (new SendNotificationJob($notification->id))->handle(
+            app(\App\Services\WhatsAppCloudService::class),
+            app(\App\Services\SmsGatewayService::class),
+        );
+
+        Mail::assertSentCount(1);
     }
 
     public function test_the_email_carries_the_company_name_and_the_link_to_the_shipment(): void

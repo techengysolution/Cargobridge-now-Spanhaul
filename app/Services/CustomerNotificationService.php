@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Jobs\SendNotificationJob;
 use App\Models\Consolidation;
 use App\Models\CustomsClearance;
 use App\Models\CustomsClearanceEvent;
@@ -608,7 +607,7 @@ class CustomerNotificationService
             if ($notification->wasRecentlyCreated) {
                 $created++;
                 if (! $simulation && in_array($channel, ['whatsapp', 'sms', 'email'], true)) {
-                    SendNotificationJob::dispatch($notification->id);
+                    app(NotificationDelivery::class)->deliver($notification);
                 }
             }
         }

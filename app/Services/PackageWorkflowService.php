@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Jobs\SendNotificationJob;
 use App\Models\Customer;
 use App\Models\Notification;
 use App\Models\Package;
@@ -369,7 +368,9 @@ class PackageWorkflowService
                 ]
             );
             if ($notification->wasRecentlyCreated && ! $simulation && in_array($channel, ['whatsapp', 'sms'], true)) {
-                SendNotificationJob::dispatch($notification->id);
+                // Queued as the safety net and sent immediately: a status change
+                // is news, and news that arrives a minute later is not news.
+                app(NotificationDelivery::class)->deliver($notification);
             }
         }
     }

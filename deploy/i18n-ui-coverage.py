@@ -73,6 +73,31 @@ def call_sites():
                 yield path.relative_to(ROOT).as_posix(), text
 
 
+def keyed_sites():
+    """t('dotted.key', params, 'English fallback') across the front-end."""
+    zh = json.loads((ROOT / 'lang/zh.json').read_text(encoding='utf-8'))
+    keep = kept_in_english()
+    pattern = re.compile(
+        r"\b(?:t|tu|trans)\(\s*'([a-z][A-Za-z0-9_.]*\.[A-Za-z0-9_.]+)'"
+        r"\s*(?:,\s*[^,()]*)?"
+        r"(?:,\s*(?:'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"))?"
+    )
+    found, missing = {}, []
+    for path in sorted((ROOT / 'resources/js').rglob('*.jsx')):
+        source = path.relative_to(ROOT / 'resources/js').as_posix()
+        for match in pattern.finditer(path.read_text(encoding='utf-8')):
+            key = match.group(1)
+            english = (match.group(2) or match.group(3) or '').replace("\\'", "'").replace('\\"', '"')
+            found.setdefault(key, english)
+            if english.strip() and english.strip() in keep:
+                continue
+            value = zh.get(key)
+            if (not isinstance(value, str) or not HAN.search(value)
+                    or PLACEHOLDER.search(value) or english_remains(value, english)):
+                missing.append((key, english, source))
+    return found, sorted(set(missing))
+
+
 def main() -> int:
     zh = json.loads((ROOT / 'lang/zh.json').read_text(encoding='utf-8'))
     en = json.loads((ROOT / 'lang/en.json').read_text(encoding='utf-8'))
@@ -99,6 +124,16 @@ def main() -> int:
         print(f'  ! {len(duplicated)} ui.* keys duplicated in en.json (they only bloat the bundle)')
     for source, text, key in sorted(set((s, t, k) for s, t, k in missing)):
         print(f'  missing Chinese  {key}  <- {text!r}  ({source})')
+    # Keyed copy — t('tracking.submit', null, 'Track package') — carries its
+    # English in the fallback and its translation under the dotted key itself.
+    # The ui.* pass above cannot see it, and 113 of these were missing.
+    keyed, keyed_missing = keyed_sites()
+    for key, english, source in keyed_missing:
+        print(f'  missing Chinese  {key}  <- {english!r}  ({source})')
+    if keyed:
+        print(f'{len(keyed)} keyed strings referenced by name '
+              f'({"all translated" if not keyed_missing else f"{len(keyed_missing)} untranslated"})')
+
     if kept:
         across = sorted({t.strip() for _, t, _ in kept})
         print(f'  kept in English by policy: {len(across)} — ' + ' · '.join(across))

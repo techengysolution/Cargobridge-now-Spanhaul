@@ -1327,12 +1327,18 @@ console.log('\nChinese mode — no English copy left on the page');
         .split('\n').map((line) => line.split('#')[0].trim()).filter(Boolean);
 
     /* The English strings this file asked to have translated, read from the
-       source so the check cannot drift from what the fixer wrapped. */
+       source so the check cannot drift from what the fixer wrapped: the inline
+       copy handed to tu(), and the fallback of a named key (t('a.key', params,
+       'English')). Either one on screen in Chinese mode means the dictionary
+       entry is missing or was never written. */
     const wrappedIn = (file) => {
         const src = fs.readFileSync(path.join(projectRoot, file), 'utf8');
         const out = new Set();
         for (const m of src.matchAll(/tu\(\s*'((?:[^'\\]|\\.)+)'|tu\(\s*"((?:[^"\\]|\\.)+)"/g)) {
             out.add((m[1] ?? m[2]).replace(/\\'/g, "'").replace(/\\"/g, '"'));
+        }
+        for (const m of src.matchAll(/\b(?:t|trans)\(\s*'([a-z][A-Za-z0-9_.]*\.[A-Za-z0-9_.]+)'[^,)]*(?:,\s*[^,()]*)?,\s*(?:'((?:[^'\\]|\\.)+)'|"((?:[^"\\]|\\.)+)")/g)) {
+            out.add((m[2] ?? m[3]).replace(/\\'/g, "'").replace(/\\"/g, '"'));
         }
         return [...out];
     };

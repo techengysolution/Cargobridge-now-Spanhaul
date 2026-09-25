@@ -166,9 +166,9 @@
              otherwise (e.g. iOS Safari, which never fires one) we show a short
              "Add to Home Screen" hint. Brand-matched, removable. --}}
         <div id="pwa-install" style="position:fixed;right:16px;bottom:16px;z-index:2147483647;display:none;align-items:center;gap:12px;max-width:340px;padding:12px 16px;background:#101B21;color:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.35;">
-            <span id="pwa-install-msg">Install the Spanhaul app for quick access.</span>
-            <button id="pwa-install-btn" style="border:0;border-radius:8px;padding:9px 14px;background:#C08A22;color:#101B21;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;">Install</button>
-            <button id="pwa-install-dismiss" aria-label="Dismiss" style="border:0;background:transparent;color:#9aa4b2;font-size:20px;line-height:1;cursor:pointer;padding:0 2px;">&times;</button>
+            <span id="pwa-install-msg">{{ __('Install the Spanhaul app for quick access.') }}</span>
+            <button id="pwa-install-btn" style="border:0;border-radius:8px;padding:9px 14px;background:#C08A22;color:#101B21;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;">{{ __('Install') }}</button>
+            <button id="pwa-install-dismiss" aria-label="{{ __('Dismiss') }}" style="border:0;background:transparent;color:#9aa4b2;font-size:20px;line-height:1;cursor:pointer;padding:0 2px;">&times;</button>
         </div>
         <script>
             (function () {
@@ -207,8 +207,8 @@
                     window.addEventListener('beforeinstallprompt', function (e) {
                         e.preventDefault();
                         deferred = e;
-                        if (msg) { msg.textContent = 'Install the Spanhaul app for quick access.'; }
-                        if (btn) { btn.textContent = 'Install'; }
+                        if (msg) { msg.textContent = @json(__('Install the Spanhaul app for quick access.')); }
+                        if (btn) { btn.textContent = @json(__('Install')); }
                         show();
                     });
                     btn.addEventListener('click', window.spanhaulInstall);

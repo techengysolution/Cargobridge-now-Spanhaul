@@ -25,13 +25,32 @@ export default function CustomerAiChatbot({ packages = [], metrics = {}, custome
         const active = packages.filter(p => !['delivered','collected','cancelled'].includes(p.current_status)).length;
         const ready = packages.filter(p => p.current_status === 'ready_for_collection').length;
         const expected = packages.filter(p => p.current_status === 'package_expected').length;
-        return `You have ${packages.length} packages: ${active} active, ${ready} ready for collection, ${expected} expected in China.`;
+        const noun = packages.length === 1 ? 'package' : 'packages';
+        const readyLabel = ready === 1 ? 'ready for collection' : 'ready for collection';
+        const expectedLabel = expected === 1 ? 'expected in China' : 'expected in China';
+        return `You have ${packages.length} ${noun}: ${active} active, ${ready} ${readyLabel}, ${expected} ${expectedLabel}.`;
     };
 
     const getAnswerHeuristic = (question) => {
         const q = question.toLowerCase();
         const summary = packageSummary();
 
+        /* Anything carrying a number is a question about one carton. The portal
+           answers those from the records; if it could not, say so plainly rather
+           than answering a different question. */
+        const reference = (question.match(/[A-Za-z]{0,4}\d[\dA-Za-z-]{5,}/g) || [])
+            .filter(t => /\d{6,}/.test(t))
+            .sort((a, b) => b.length - a.length)[0];
+        if (reference) {
+            const needle = reference.toLowerCase();
+            const match = packages.find(p => [p.courier_tracking_number, p.internal_package_id, p.shipping_mark]
+                .some(v => (v || '').toString().toLowerCase().includes(needle)));
+            if (match) {
+                const received = match.received_at ? ` It was received at the China warehouse on ${new Date(match.received_at).toLocaleDateString()}.` : '';
+                return `${match.internal_package_id || match.courier_tracking_number} is ${match.current_status.replace(/_/g, ' ')}.${received} Open it in Your packages for the full journey.`;
+            }
+            return `I can't find ${reference} in your packages. If your supplier sent it under your shipping mark, register it as an expected package so the warehouse can match the carton to you — or contact your shipping company with this number, because cargo that arrived unregistered waits in their exceptions queue.`;
+        }
         if (q.includes('where') || q.includes('status') || q.includes('在哪') || q.includes('状态') || q.includes('my package')) {
             if (!packages.length) return t('customer.ai.no_packages', null, 'You have no packages yet. Register an expected package with the tracking number from your supplier, then I can track it.');
             const last = packages[0];
@@ -178,7 +197,6 @@ export default function CustomerAiChatbot({ packages = [], metrics = {}, custome
                         <input value={input} onChange={e => setInput(e.target.value)} placeholder={count >= MAX_QUESTIONS ? t('customer.ai.limit_placeholder', null, 'Limit reached — refresh') : t('customer.ai.placeholder', null, 'Ask about your shipments…')} disabled={loading || count >= MAX_QUESTIONS} maxLength={500} />
                         <button type="submit" disabled={!input.trim() || loading || count >= MAX_QUESTIONS}><Send size={16} /></button>
                     </form>
-                    <p className="customer-ai-footnote">{t('customer.ai.footnote', null, 'Heuristic AI + Gemini when AI_ENABLED=true. Uses your packages context. Max 10 questions/session, throttled 20/min server-side. No personal data sent outside your portal.')}</p>
                 </div>
             )}
         </>

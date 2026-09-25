@@ -46,6 +46,10 @@ class WarehouseReceiveController extends Controller
             'searched' => $tracking !== '',
             'suggestions' => $suggestions,
             'warehouses' => Warehouse::where('company_id', $companyId)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'city']),
+            // So the desk can say whose carton this is the moment the barcode
+            // does not match: an unidentified package belongs to nobody, and a
+            // package that belongs to nobody can never appear in a portal.
+            'importers' => $this->importerOptions($companyId),
             // Received packages with no owner yet — staff must chase these.
             'awaitingOwner' => Package::where('company_id', $companyId)
                 ->whereNull('customer_id')
@@ -53,6 +57,29 @@ class WarehouseReceiveController extends Controller
                 ->with('warehouse')
                 ->latest('received_at')->limit(20)->get(),
         ]);
+    }
+
+    /**
+     * Importers of this company, light enough for the receive screen to hold and
+     * filter as the desk types a name, code, phone or mark.
+     */
+    private function importerOptions(int $companyId): \Illuminate\Support\Collection
+    {
+        $company = Company::find($companyId);
+
+        return Customer::where('company_id', $companyId)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'customer_code', 'phone', 'shipping_mark'])
+            ->map(function (Customer $customer) use ($company): array {
+                return [
+                    'id' => $customer->id,
+                    'name' => $customer->name,
+                    'customer_code' => $customer->customer_code,
+                    'phone' => $customer->phone,
+                    'shipping_mark' => $company ? $customer->currentShippingMark($company) : $customer->shipping_mark,
+                ];
+            });
     }
 
     /**
@@ -687,6 +714,10 @@ class WarehouseReceiveController extends Controller
             'internal_notes' => ['nullable', 'string', 'max:3000'],
             'label_photo' => ['nullable', 'string', 'max:10000000'],
             'label_scan_method' => ['nullable', 'string', 'max:100'],
+            // Optional: the desk knows whose carton this is. Naming the importer
+            // here is what makes the carton appear in that importer's portal
+            // immediately, with the usual receipt notification.
+            'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->where('company_id', $companyId)],
         ]);
 
         $labelPhoto = $data['label_photo'] ?? null;
@@ -696,10 +727,29 @@ class WarehouseReceiveController extends Controller
         $data['company_id'] = $companyId;
         $data['condition'] = 'unverified';
 
+        $customerId = isset($data['customer_id']) ? (int) $data['customer_id'] : null;
+        unset($data['customer_id']);
+
         $package = $workflow->createUnidentified($data);
 
         if ($labelPhoto) {
             $this->storeLabelPhoto($package, $labelPhoto, $labelMethod, $request);
+        }
+
+        /* Naming the importer turns this from a carton in the exceptions queue
+           into their cargo: the package is matched, its status becomes received
+           and verified, and the importer is notified — the same path the
+           "Match to importer" action takes. */
+        if ($customerId) {
+            $customer = Customer::where('company_id', $companyId)->find($customerId);
+            if ($customer) {
+                $workflow->assignToCustomer($package, $customer);
+
+                return redirect()->route('receive.index')->with('success', __(
+                    ':package received and matched to :customer. They have been notified.',
+                    ['package' => $package->internal_package_id, 'customer' => $customer->name]
+                ));
+            }
         }
 
         return redirect()->route('receive.index')->with('success', __('Unidentified package :package saved to the exceptions queue.', ['package' => $package->internal_package_id]));

@@ -43,7 +43,7 @@ const FIELD_LABELS = {
 
 const humanField = field => field.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
-export default function Index({ tracking, matchedPackage, searched, suggestions = [], warehouses, awaitingOwner = [] }) {
+export default function Index({ tracking, matchedPackage, searched, suggestions = [], warehouses, awaitingOwner = [], importers = [] }) {
     const { bulk_result: bulkResult, just_verified: justVerified } = usePage().props;
 
     // Companies that weigh and measure on arrival in Ghana do not have the
@@ -59,6 +59,7 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
     const [scannedLabelPhoto, setScannedLabelPhoto] = useState(null);
     const [scannedLabelMethod, setScannedLabelMethod] = useState('');
     const [correcting, setCorrecting] = useState(null);
+    const [importerQuery, setImporterQuery] = useState('');
     const errorRef = useRef(null);
 
     const matchedForm = useForm({
@@ -78,6 +79,9 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
         warehouse_id: warehouses[0]?.id || '',
         actual_weight: '', received_quantity: 1,
         description: '', shipping_mark: '', warehouse_location: 'UNK-01', internal_notes: '',
+        // Empty means "nobody yet": the carton goes to the exceptions queue and
+        // belongs to no portal until someone names its importer.
+        customer_id: '',
         label_photo: '',
         label_scan_method: '',
     });
@@ -144,6 +148,21 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
         }
     }, [matchedForm.errors]);
     const saveUnknown = event => { event.preventDefault(); unknownForm.post(route('receive.unidentified')); };
+
+    /* The desk filters by anything printed on the carton or the label: the mark,
+       the importer's name, their code, or the phone number a supplier writes on
+       a Chinese label. */
+    const importerMatches = useMemo(() => {
+        const needle = importerQuery.trim().toLowerCase();
+        const rows = needle
+            ? importers.filter(i => [i.name, i.customer_code, i.phone, i.shipping_mark]
+                .some(v => (v || '').toString().toLowerCase().includes(needle)))
+            : importers;
+
+        return rows.slice(0, 40);
+    }, [importerQuery, importers]);
+
+    const chosenImporter = importers.find(i => String(i.id) === String(unknownForm.data.customer_id)) || null;
     const submitBulk = event => { event.preventDefault(); bulkForm.post(route('receive.bulk')); };
     const submitCorrection = event => {
         event.preventDefault();
@@ -680,6 +699,56 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                                         <div style={{display:'flex', gap:8}}>
                                             <input style={{flex:1}} value={unknownForm.data.shipping_mark} onChange={e => unknownForm.setData('shipping_mark', e.target.value)} placeholder={tu("e.g. C-0042")} />
                                             <MarkCamera onDetected={(mark) => unknownForm.setData('shipping_mark', mark)} />
+                                        </div>
+                                    </FormField>
+                                    <FormField
+                                        label={tu("Whose cargo is this?")}
+                                        hint={tu("Optional — leave empty to save to the exceptions queue and match it later.")}
+                                        error={unknownForm.errors.customer_id}
+                                    >
+                                        <div style={{display:'flex', flexDirection:'column', gap:8}}>
+                                            {chosenImporter ? (
+                                                <div style={{display:'flex', alignItems:'center', gap:10, background:'#E6F1EB', border:'1px solid #CFE4D8', borderRadius:10, padding:'9px 11px'}}>
+                                                    <Avatar name={chosenImporter.name} tone="violet" size="sm" />
+                                                    <span style={{display:'flex', flexDirection:'column', minWidth:0, flex:1}}>
+                                                        <strong style={{fontSize:14.5}}>{chosenImporter.name}</strong>
+                                                        <small style={{color:'#6F767D', fontSize:13.5}}>
+                                                            {chosenImporter.customer_code}
+                                                            {chosenImporter.shipping_mark ? ` · ${chosenImporter.shipping_mark}` : ''}
+                                                            {chosenImporter.phone ? ` · ${chosenImporter.phone}` : ''}
+                                                        </small>
+                                                    </span>
+                                                    <button type="button" className="text-button" style={{fontSize:14.5}} onClick={() => unknownForm.setData('customer_id', '')}>{tu('Clear')}</button>
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    <input
+                                                        value={importerQuery}
+                                                        onChange={e => setImporterQuery(e.target.value)}
+                                                        placeholder={tu("Search name, code, phone or mark")}
+                                                    />
+                                                    {importerQuery.trim() !== '' && (
+                                                        <div style={{maxHeight:190, overflowY:'auto', border:'1px solid #E4DDD1', borderRadius:8, background:'#fff'}}>
+                                                            {importerMatches.length === 0 && (
+                                                                <div style={{padding:'10px 12px', fontSize:14.5, color:'#6F767D'}}>{tu("No importer matches that.")}</div>
+                                                            )}
+                                                            {importerMatches.map(i => (
+                                                                <button
+                                                                    key={i.id}
+                                                                    type="button"
+                                                                    onClick={() => { unknownForm.setData('customer_id', String(i.id)); setImporterQuery(''); }}
+                                                                    style={{display:'flex', flexDirection:'column', alignItems:'flex-start', gap:2, width:'100%', textAlign:'left', border:0, borderBottom:'1px solid #F0ECE3', background:'transparent', padding:'9px 12px', cursor:'pointer'}}
+                                                                >
+                                                                    <strong style={{fontSize:14.5}}>{i.name}</strong>
+                                                                    <small style={{color:'#6F767D', fontSize:13.5}}>
+                                                                        {i.customer_code}{i.shipping_mark ? ` · ${i.shipping_mark}` : ''}{i.phone ? ` · ${i.phone}` : ''}
+                                                                    </small>
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </>
+                                            )}
                                         </div>
                                     </FormField>
                                     <FormField label={tu("Description")} error={unknownForm.errors.description}>

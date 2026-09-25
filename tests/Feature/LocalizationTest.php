@@ -429,9 +429,23 @@ class LocalizationTest extends TestCase
         $this->assertSame('收货', $dictionary['ui.receive_package']);
         $this->assertSame('快速收货', $dictionary['ui.fast_warehouse_receive']);
         $this->assertSame('唛头', $dictionary['ui.shipping_mark']);
-        // No English left masquerading as Chinese in the generated block.
+        // No English left masquerading as Chinese in the generated block. The
+        // exceptions are the strings the team has decided stay English —
+        // brand names, the product name, a sample mark — and they live in one
+        // file, deploy/i18n-keep-english.txt, read by every other guard too.
+        $keepEnglish = array_flip(array_map(
+            fn (string $line): string => 'ui.'.$this->uiSlug($line),
+            array_values(array_filter(array_map(
+                fn (string $line): string => trim(explode('#', $line)[0]),
+                file(base_path('deploy/i18n-keep-english.txt'), FILE_IGNORE_NEW_LINES) ?: []
+            )))
+        ));
+
         $untranslated = array_filter(
-            array_intersect_key($dictionary, array_flip(array_filter(array_keys($dictionary), fn ($k) => str_starts_with($k, 'ui.')))),
+            array_intersect_key(
+                $dictionary,
+                array_flip(array_filter(array_keys($dictionary), fn ($k) => str_starts_with($k, 'ui.') && ! isset($keepEnglish[$k])))
+            ),
             fn (string $value): bool => ! preg_match('/\p{Han}/u', $value)
         );
         $this->assertCount(0, $untranslated, 'ui entries without Chinese: '.implode(', ', array_slice(array_keys($untranslated), 0, 5)));
@@ -494,14 +508,103 @@ class LocalizationTest extends TestCase
         $missing = array_values(array_diff($enKeys, $zhKeys));
         $this->assertEmpty($missing, 'a named key exists in en.json but not in zh.json: '.implode(', ', $missing));
 
+        /* A named key may be translated in zh.json and absent from en.json when
+           the English is written at the call site — t('customer.ai.answer_bill',
+           null, 'Bills & payments section shows …'). That is the convention for
+           copy that only ever appears inside one component, and it is why those
+           keys are not duplicated into en.json. What must not happen is a key
+           that no component refers to at all: that is a rename that left the
+           translation behind, and it renders as a raw dotted key on the page.
+           So every zh-only key must be referenced by the JavaScript, and that
+           reference must carry its English. */
+        $js = '';
+        foreach (glob(resource_path('js/{,*/,*/*/,*/*/*/}*.{js,jsx}'), GLOB_BRACE) as $file) {
+            $js .= (string) file_get_contents($file);
+        }
+
+        /* Server-side copy uses the English sentence as the key itself —
+           __('Package details saved.') — so those references live in PHP, and
+           the English is inherent. Only a JS reference needs the third argument. */
+        $php = '';
+        foreach (array_merge(
+            glob(base_path('app/{,*/,*/*/,*/*/*/}*.php'), GLOB_BRACE),
+            glob(base_path('resources/views/{,*/,*/*/,*/*/*/}*.php'), GLOB_BRACE),
+        ) as $file) {
+            $php .= (string) file_get_contents($file);
+        }
+
         $extra = array_values(array_filter(array_diff($zhKeys, $enKeys), fn ($k) => ! str_starts_with($k, 'ui.')));
-        $this->assertEmpty($extra, 'a named key exists in zh.json but not in en.json: '.implode(', ', $extra));
+        $orphans = [];
+        foreach ($extra as $key) {
+            $escaped = str_replace("'", "\\'", $key);      // __('…\'…') is a reference too
+            if (! str_contains($js, $key) && ! str_contains($php, $key) && ! str_contains($php, $escaped)) {
+                $orphans[] = $key;
+            }
+        }
+        $this->assertEmpty($orphans, 'a named key is translated but no component refers to it: '.implode(', ', array_slice($orphans, 0, 5)));
+
+        // And each reference must supply the English, or an English reader sees
+        // the dotted key where a sentence should be.
+        $bare = [];
+        foreach ($extra as $key) {
+            $escaped = str_replace("'", "\\'", $key);
+            if (str_contains($js, $key) && ! str_contains($php, $key) && ! str_contains($php, $escaped)
+                && ! $this->callSiteCarriesEnglish($js, $key)) {
+                $bare[] = $key;
+            }
+        }
+        $this->assertEmpty($bare, 'a named key has no English fallback at its call site: '.implode(', ', array_slice($bare, 0, 5)));
 
         // Every interface locale must have a file, or the switcher would offer a
         // language that renders nothing but fallback English.
         foreach (array_keys((array) config('localization.locales')) as $locale) {
             $this->assertFileExists(base_path('lang/'.$locale.'.json'));
         }
+    }
+
+    /** The same slug useI18n.js builds a ui.* key from, character for character. */
+    private function uiSlug(string $text): string
+    {
+        $slug = strtolower(preg_replace('/[^A-Za-z0-9]+/', '_', trim($text)) ?? '');
+        $slug = trim($slug, '_');
+
+        return substr($slug, 0, 56);
+    }
+
+    /**
+     * Does the t('key', …) call site pass an English string after the key?
+     * Scans to the matching close bracket so nested calls cannot fool it.
+     */
+    private function callSiteCarriesEnglish(string $js, string $key): bool
+    {
+        $needle = "t('".$key."'";
+        $at = strpos($js, $needle);
+        if ($at === false) {
+            $needle = 't("'.$key.'"';
+            $at = strpos($js, $needle);
+            if ($at === false) {
+                return false;
+            }
+        }
+
+        $i = $at + strlen($needle);
+        $depth = 0;
+        $slice = '';
+        for ($len = strlen($js); $i < $len; $i++) {
+            $ch = $js[$i];
+            if ($ch === '(') {
+                $depth++;
+            } elseif ($ch === ')') {
+                if ($depth === 0) {
+                    break;
+                }
+                $depth--;
+            }
+            $slice .= $ch;
+        }
+
+        // The third argument is the English fallback: two top-level commas.
+        return substr_count(preg_replace('/\([^()]*\)/', '', $slice) ?? '', ',') >= 2;
     }
 
     public function test_the_status_vocabulary_the_pages_lookup_is_complete(): void

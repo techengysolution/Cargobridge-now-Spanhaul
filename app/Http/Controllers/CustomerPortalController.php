@@ -17,6 +17,7 @@ use App\Models\Package;
 use App\Models\PackageAttachment;
 use App\Services\PackageWorkflowService;
 use App\Services\ImporterLedgerService;
+use App\Services\PortalAssistant;
 use App\Services\PaystackService;
 use App\Services\SmsGatewayService;
 use App\Services\WhatsAppCloudService;
@@ -1190,15 +1191,31 @@ class CustomerPortalController extends Controller
         $data['question'] = preg_replace('/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]+/u', '', $data['question']);
         $data['question'] = trim(preg_replace('/\\s+/', ' ', $data['question']));
 
+        /* Questions with a fact behind them are answered from the customer's own
+           records, model or no model. With the model off — how the product ships
+           — this is the whole assistant; with it on, it is the fallback if the
+           provider errors or is out of quota. */
+        $customers = $this->portalCustomers($request);
+        $primary = $customers->first();
+
+        $assisted = null;
+        if ($primary) {
+            $company = Company::find($primary->company_id);
+            if ($company) {
+                $assisted = app(PortalAssistant::class)->answer(
+                    $customers->pluck('id')->all(), $primary, $company, (string) $data['question']
+                );
+            }
+        }
+
         if (! config('ai.enabled') || ! config('ai.api_key') || config('ai.provider') !== 'gemini') {
-            return response()->json(['answer' => null, 'ai_enabled' => false]);
+            return response()->json(['answer' => $assisted, 'ai_enabled' => false]);
         }
 
         $apiKey = config('ai.api_key');
         $primary = config('ai.model', 'gemini-3.5-flash');
         $models = array_values(array_unique(array_merge([$primary], ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-flash-latest'])));
 
-        $customers = $this->portalCustomers($request);
         $ids = $customers->pluck('id');
         $packagesCount = Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->count();
         $recentPackages = Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->with('batch:id,reference,estimated_arrival_at')->latest()->limit(3)->get();

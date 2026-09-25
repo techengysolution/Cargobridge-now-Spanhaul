@@ -1224,6 +1224,75 @@ for (const page of PUBLIC_PAGES) {
     );
 }
 
+/* ── mobile tables: never hidden without a card list to replace them ──
+   The owner read the control portal on a phone and found every list page
+   blank: a blanket `.data-table { display: none }` at 680px hid tables on
+   the pages that ship no mobile cards. A table may only be hidden at that
+   width when the same wrapper carries a card list — i.e. the hide rule is
+   scoped with :has() and names .mobile-card-list. */
+
+{
+    const css = fs.readFileSync(path.join(projectRoot, 'resources/css/app.css'), 'utf8');
+
+    // Every `@media (max-width: 680px)` block, matched by braces — there are
+    // several in the stylesheet and the table rules may sit in any of them.
+    const mobileBlock = (() => {
+        const needle = '@media (max-width: 680px)';
+        let out = '';
+        let at = css.indexOf(needle);
+        while (at !== -1) {
+            const open = css.indexOf('{', at);
+            let depth = 0;
+            let end = open;
+            for (let i = open; i < css.length; i += 1) {
+                if (css[i] === '{') depth += 1;
+                else if (css[i] === '}') {
+                    depth -= 1;
+                    if (depth === 0) { end = i + 1; break; }
+                }
+            }
+            out += `${css.slice(open + 1, end - 1)}\n`;
+            at = css.indexOf(needle, end);
+        }
+        return out;
+    })();
+    const hideRules = mobileBlock
+        .replace(/\/\*[\s\S]*?\*\//g, '') // the explanation comments quote the old rule
+        .split('}')
+        .filter(rule => /display:\s*none/.test(rule) && rule.includes('.data-table'))
+        .map(rule => rule.split('{')[0].trim());
+
+    assert(
+        'phone stylesheet found and it does carry table rules (the guard is not vacuous)',
+        mobileBlock.includes('.data-table') && mobileBlock.includes('.table-wrap')
+    );
+
+    const unscoped = hideRules.filter(selector => !selector.includes(':has(.mobile-card-list)') && !selector.includes(':has(+ .mobile-card-list)'));
+    assert(
+        'no table is hidden on a phone without a card list in the same wrapper',
+        unscoped.length === 0,
+        unscoped.length ? `unscoped hide -> ${unscoped.join(' | ')}` : ''
+    );
+
+    assert(
+        'tables that stay on a phone scroll sideways inside their wrapper',
+        /\.table-wrap[^{]*\{[^}]*overflow-x:\s*auto/.test(mobileBlock) && /\.table-wrap\s+\.data-table[^{]*\{[^}]*min-width/.test(mobileBlock)
+    );
+
+    // Every page that ships mobile cards must still hide its table there,
+    // or the reader sees the same records twice.
+    const cardPages = [
+        ['Packages/Index', 'resources/js/Pages/Packages/Index.jsx'],
+        ['Customers/Index', 'resources/js/Pages/Customers/Index.jsx'],
+        ['Notifications/Index', 'resources/js/Pages/Notifications/Index.jsx'],
+        ['Dashboard', 'resources/js/Pages/Dashboard.jsx'],
+    ];
+    for (const [label, file] of cardPages) {
+        const source = fs.readFileSync(path.join(projectRoot, file), 'utf8');
+        assert(`${label}: keeps its cards next to the table it hides on a phone`, source.includes('mobile-card-list') && source.includes('table-wrap'));
+    }
+}
+
 /* ── done ──────────────────────────────────────────────────────────── */
 
 await vite.close();

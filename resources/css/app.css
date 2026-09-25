@@ -1318,9 +1318,16 @@ tr.row-selected { background: var(--blue-soft); }
   .page-actions { width: 100%; }
   .page-actions .btn { height: 44px; font-size: 16px; border-radius: 5px; flex: 1; }
 
-  /* Data tables -> hide on mobile, show cards */
-  .table-wrap { overflow: visible; }
-  .data-table { display: none; }
+  /* Data tables on a phone -> keep the table, let it scroll sideways.
+     A table is hidden on mobile ONLY where a card list replaces it inside
+     the same wrapper (the four list pages that ship mobile cards). The old
+     blanket `.data-table { display: none }` blanked every other table on a
+     narrow screen, and the control portal, reports, batches, team, usage
+     and settings pages have no cards to fall back on — they looked empty. */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table-wrap .data-table { min-width: 560px; }
+  .table-wrap:has(.mobile-card-list) .data-table,
+  .table-wrap:has(+ .mobile-card-list) .data-table { display: none; }
   .mobile-card-list { display: flex; flex-direction: column; gap: 10px; }
   .mobile-card { background: white; border: 1px solid #E4DDD1; border-radius: 6px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
   .mobile-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }

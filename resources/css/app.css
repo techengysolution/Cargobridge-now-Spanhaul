@@ -1757,3 +1757,22 @@ tr.row-selected { background: var(--blue-soft); }
   .clearance-body{grid-template-columns:1fr}
   .form-grid-2{grid-template-columns:1fr}
 }
+
+/* ------------------------------------------------- receiving: proof, not a toast
+   Two states on the verification desk. "Verified" is a record of the carton
+   that was just saved, so an operator has something to look at after the form
+   closes. "Not verified" is loud on purpose: a failed save that looks like a
+   successful one is how a carton ends up never being received. */
+.receive-confirmed{display:flex;gap:13px;align-items:flex-start;margin:0 0 16px;padding:15px 17px;border:1px solid var(--green);border-left:4px solid var(--green);border-radius:6px;background:var(--green-soft)}
+.receive-confirmed svg{color:var(--green);flex:0 0 auto;margin-top:1px}
+.receive-confirmed strong{display:block;font-size:15px;color:var(--ink);letter-spacing:-.01em}
+.receive-confirmed p{margin:3px 0 0;font-size:13px;color:var(--ink)}
+.receive-confirmed small{display:block;margin-top:4px;font-size:11.5px;color:var(--muted)}
+
+.receive-failed{display:flex;gap:13px;align-items:flex-start;padding:15px 17px;border:1px solid var(--brick);border-left:4px solid var(--brick);border-radius:6px;background:var(--brick-soft)}
+.receive-failed svg{color:var(--brick);flex:0 0 auto;margin-top:1px}
+.receive-failed strong{display:block;font-size:15px;color:var(--brick);letter-spacing:.01em}
+.receive-failed ul{margin:8px 0 0;padding-left:18px}
+.receive-failed li{font-size:13px;line-height:1.6;color:var(--ink)}
+.receive-failed li span{font-weight:700}
+.receive-failed small{display:block;margin-top:8px;font-size:11.5px;color:var(--muted)}

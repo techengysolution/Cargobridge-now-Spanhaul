@@ -21,7 +21,14 @@ class SendNotificationJob implements ShouldQueue
     public function handle(WhatsAppCloudService $whatsApp, SmsGatewayService $sms): void
     {
         $notification = Notification::withoutGlobalScopes()->find($this->notificationId);
-        if (! $notification || in_array($notification->delivery_status, ['sent', 'delivered', 'read'], true)) {
+        // Only a message that has actually gone out may be skipped. 'read' is
+        // NOT that: it means the importer opened their portal, which says
+        // nothing about whether the text was sent. Treating a portal read as
+        // "already sent" silently dropped queued SMS for anyone who looked at
+        // the app while the job was still in the queue — an SMS that was never
+        // sent, recorded as read.
+        if (! $notification || $notification->sent_at !== null
+            || in_array($notification->delivery_status, ['sent', 'delivered'], true)) {
             return;
         }
         if (! in_array($notification->channel, ['whatsapp', 'sms'], true)) {

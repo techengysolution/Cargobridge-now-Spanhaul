@@ -1599,5 +1599,10 @@
   "staff.alerts.subtitle": "您公司货物的每一条进展，以及已告知进口商的内容。",
   "staff.alerts.mark_read": "全部标为已读",
   "staff.alerts.empty": "暂无通知。货物有进展时会显示在此。",
-  "staff.alerts.unread": "条未读"
+  "staff.alerts.unread": "条未读",
+  "ui.verified": "已验收",
+  "ui.by": "操作人",
+  "ui.customer_updates_queued": "客户通知已发送",
+  "ui.not_verified_this_carton_is_still_expected": "未验收 — 此箱仍为待收货状态",
+  "ui.fill_the_items_above_and_save_again_nothing_has_been_sen": "请填写上方项目后再次保存。尚未向客户发送任何通知。"
 }

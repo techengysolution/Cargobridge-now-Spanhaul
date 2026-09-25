@@ -21,7 +21,7 @@ import { Avatar, MethodBadge, PageHeading, PrimaryButton, StatusBadge } from '@/
 import FormField from '@/Components/FormField';
 import MarkCamera from '@/Components/MarkCamera';
 import TrackingLabelScanner from '@/Components/TrackingLabelScanner';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { tu } from '@/Hooks/useI18n';
 
 function parseTrackingNumbers(text = '') {
@@ -32,8 +32,19 @@ function parseTrackingNumbers(text = '') {
     )];
 }
 
+const FIELD_LABELS = {
+    warehouse_id: 'China warehouse',
+    actual_weight: 'Actual weight (kg)',
+    received_quantity: 'Quantity received',
+    warehouse_location: 'Storage location',
+    condition: 'Condition',
+    description: 'Description',
+};
+
+const humanField = field => field.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
 export default function Index({ tracking, matchedPackage, searched, suggestions = [], warehouses, awaitingOwner = [] }) {
-    const { bulk_result: bulkResult } = usePage().props;
+    const { bulk_result: bulkResult, just_verified: justVerified } = usePage().props;
 
     // Companies that weigh and measure on arrival in Ghana do not have the
     // numbers at this desk, so the desk does not ask for them: the carton is
@@ -48,6 +59,7 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
     const [scannedLabelPhoto, setScannedLabelPhoto] = useState(null);
     const [scannedLabelMethod, setScannedLabelMethod] = useState('');
     const [correcting, setCorrecting] = useState(null);
+    const errorRef = useRef(null);
 
     const matchedForm = useForm({
         warehouse_id: warehouses[0]?.id || '',
@@ -113,6 +125,14 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
 
     const search = event => { event.preventDefault(); router.get(route('receive.index'), { tracking: query }, { preserveState: false }); };
     const receive = event => { event.preventDefault(); matchedForm.post(route('receive.store', matchedPackage.id)); };
+
+    // Errors arrive after a round trip, so the operator is already past the top
+    // of the form. Bring the failure to where they are looking.
+    useEffect(() => {
+        if (errorRef.current && Object.keys(matchedForm.errors).length > 0) {
+            errorRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }, [matchedForm.errors]);
     const saveUnknown = event => { event.preventDefault(); unknownForm.post(route('receive.unidentified')); };
     const submitBulk = event => { event.preventDefault(); bulkForm.post(route('receive.bulk')); };
     const submitCorrection = event => {
@@ -198,6 +218,26 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                     </div>
                     <Link className="btn btn-secondary btn-sm" href={route('packages.index', { awaiting_owner: 1 })}>{tu("Review and match")}</Link>
                 </div>
+            )}
+
+            {justVerified && (
+                <section className="panel receive-confirmed" role="status">
+                    <CheckCircle2 size={20} />
+                    <div>
+                        <strong>{tu("Verified")} {justVerified.internal_package_id}</strong>
+                        <p>
+                            {justVerified.customer ? `${justVerified.customer} · ` : ''}
+                            {justVerified.courier_tracking_number}
+                            {justVerified.quantity ? ` · ${justVerified.quantity} ${tu("received")}` : ''}
+                            {justVerified.weight ? ` · ${justVerified.weight} kg` : ''}
+                            {justVerified.location ? ` · ${justVerified.location}` : ''}
+                        </p>
+                        <small>
+                            {new Date(justVerified.verified_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            {justVerified.verified_by ? ` · ${tu("by")} ${justVerified.verified_by}` : ''} · {tu("customer updates queued")}
+                        </small>
+                    </div>
+                </section>
             )}
 
             {bulkResult && (
@@ -425,6 +465,24 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                                 <CheckCircle2 size={18} />
                                 <span><strong>{tu("Package matched")}</strong><small>{tu("Expected for")} {matchedPackage.customer?.name}</small></span>
                             </div>
+
+                            {/* A verification that did not save must never look like one that did.
+                                Standing at the rack with a phone, "the form is still here" is not a
+                                signal — this is. */}
+                            {Object.keys(matchedForm.errors).length > 0 && (
+                                <div className="panel receive-failed" ref={errorRef} role="alert">
+                                    <AlertTriangle size={18} />
+                                    <div>
+                                        <strong>{tu("NOT verified — this carton is still expected")}</strong>
+                                        <ul>
+                                            {Object.entries(matchedForm.errors).map(([field, message]) => (
+                                                <li key={field}><span>{FIELD_LABELS[field] || humanField(field)}</span> — {message}</li>
+                                            ))}
+                                        </ul>
+                                        <small>{tu("Fill the items above and save again. Nothing has been sent to the customer.")}</small>
+                                    </div>
+                                </div>
+                            )}
                             <div className="panel package-match-card">
                                 <div className="match-head">
                                     <div><span className="eyebrow">{tu("Expected package")}</span><h2>{matchedPackage.description}</h2><p>{matchedPackage.internal_package_id} · {matchedPackage.courier_tracking_number}</p></div>

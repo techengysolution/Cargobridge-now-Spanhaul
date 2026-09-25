@@ -216,7 +216,24 @@ class WarehouseReceiveController extends Controller
             $this->storeLabelPhoto($package, $labelPhoto, $labelMethod, $request);
         }
 
-        return redirect()->route('receive.index')->with('success', "{$package->internal_package_id} received and verified. Customer updates were queued.");
+        // The verification screen has done its job, so it closes: the redirect
+        // drops the ?tracking= that opened it, and the desk gets a plain
+        // confirmation of what was just verified. An operator who cannot tell
+        // whether the carton saved will verify it twice, or walk away believing
+        // it saved when it did not.
+        return redirect()->route('receive.index')
+            ->with('success', "{$package->internal_package_id} received and verified. Customer updates were queued.")
+            ->with('just_verified', [
+                'internal_package_id' => $package->internal_package_id,
+                'courier_tracking_number' => $package->courier_tracking_number,
+                'customer' => $package->customer?->name,
+                'quantity' => (int) ($package->received_quantity ?? 0),
+                'weight' => $package->actual_weight !== null ? (float) $package->actual_weight : null,
+                'location' => $package->warehouse_location,
+                'condition' => $package->condition,
+                'verified_at' => now()->toIso8601String(),
+                'verified_by' => $request->user()->name,
+            ]);
     }
 
     /**

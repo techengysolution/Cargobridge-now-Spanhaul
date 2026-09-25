@@ -143,6 +143,10 @@ class HandleInertiaRequests extends Middleware
             // Result of the most recent packing-list receipt, so the receiving
             // desk can see what matched and what still needs chasing.
             'bulk_result' => fn () => $request->session()->get('bulk_result'),
+            // What the receiving desk just verified, so the confirmation is the
+            // carton's real details rather than a green toast that could belong
+            // to anything.
+            'just_verified' => fn () => $request->session()->get('just_verified'),
         ];
     }
 }

@@ -567,21 +567,62 @@ class CustomerPortalController extends Controller
             ->with('package:id,internal_package_id,courier_tracking_number,current_status')
             ->latest();
 
-        $unreadCount = (clone $updatesQuery)->whereNull('read_at')->count();
+        // One update is one thing that happened, not one message that was sent
+        // about it. A single event can go out on two channels at once (a text
+        // and the in-app record), and the importer should read that as one
+        // line with two channels — not as two identical updates. So the rows
+        // are fetched per channel (they have to exist for delivery and retry)
+        // and grouped here for display.
+        $updates = $updatesQuery->limit(60)->get([
+            'id', 'package_id', 'consolidation_id', 'shipment_batch_id', 'event_type',
+            'channel', 'rendered_message', 'rendered_locale', 'delivery_status', 'read_at', 'created_at',
+        ])
+            ->groupBy(fn ($n) => implode('|', [
+                $n->event_type, $n->package_id, $n->consolidation_id, $n->shipment_batch_id,
+            ]))
+            ->map(function ($group) {
+                // The fullest wording wins: the in-app sentence reads better
+                // than the short form written for a text message.
+                $message = $group->firstWhere('channel', 'app') ?? $group->sortByDesc(
+                    fn ($n) => strlen((string) $n->rendered_message)
+                )->first();
 
-        $updates = $updatesQuery->limit(25)->get(['id', 'package_id', 'event_type', 'channel', 'rendered_message', 'rendered_locale', 'delivery_status', 'read_at', 'created_at']);
+                return (object) [
+                    'id' => $message->id,
+                    'package_id' => $message->package_id,
+                    'event_type' => $message->event_type,
+                    'channels' => $group->pluck('channel')->unique()->values()->all(),
+                    'rendered_message' => $message->rendered_message,
+                    'rendered_locale' => $message->rendered_locale,
+                    'delivery_status' => $message->delivery_status,
+                    'read_at' => $group->every(fn ($n) => $n->read_at !== null) ? $message->read_at : null,
+                    'created_at' => $group->min('created_at'),
+                    'package' => $message->package,
+                ];
+            })
+            ->sortByDesc('created_at')
+            ->take(25)
+            ->values();
+
+        // Unread counts events, so one event seen on two channels cannot read
+        // as two new things waiting.
+        $unreadCount = $updates->whereNull('read_at')->count();
 
         // Mark unread as read after fetching - importer has now seen them in portal
         // This provides read_at tracking for delivery analytics
         if ($updates->whereNull('read_at')->isNotEmpty()) {
+            $unreadIds = $updates->whereNull('read_at')->flatMap(fn ($u) => [$u->id])->all();
+            // Same rule as markNotificationsRead: seeing it in the portal sets
+            // read_at on every channel, and only an in-app message is marked
+            // 'read' as a delivery state. A queued text is still owed to the
+            // importer and must still go out.
             Notification::withoutGlobalScopes()
-                ->whereIn('id', $updates->whereNull('read_at')->pluck('id'))
-                ->update(['read_at' => now(), 'delivery_status' => 'read']);
-            // Update collection to reflect read
+                ->whereIn('id', $unreadIds)
+                ->update(['read_at' => now()]);
+            // Update the collection to reflect what was just marked read
             $updates = $updates->map(function ($n) {
                 if (! $n->read_at) {
                     $n->read_at = now();
-                    $n->delivery_status = 'read';
                 }
                 return $n;
             });
@@ -675,11 +716,19 @@ class CustomerPortalController extends Controller
         $customers = $this->portalCustomers($request);
         $ids = $customers->pluck('id');
 
+        // read_at says the importer has seen it; delivery_status belongs to the
+        // channel. Only an in-app message reaches a terminal "read" state —
+        // marking a queued SMS as read used to stop it being sent at all.
         Notification::withoutGlobalScopes()
             ->whereIn('customer_id', $ids)
             ->whereNull('read_at')
             ->where('event_type', '!=', 'customer_login_code')
-            ->update(['read_at' => now(), 'delivery_status' => 'read']);
+            ->update(['read_at' => now()]);
+
+        Notification::withoutGlobalScopes()
+            ->whereIn('customer_id', $ids)
+            ->where('channel', 'app')
+            ->update(['delivery_status' => 'read']);
 
         if ($request->wantsJson()) {
             return response()->json(['success' => true]);

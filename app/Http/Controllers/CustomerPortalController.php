@@ -1275,6 +1275,18 @@ PROMPT;
             }
         }
 
+        /* Every model failed — or timed out, which is what the live host does.
+           The customer's own records are still readable, so answer from them
+           rather than handing the browser an error and a greeting. */
+        if ($assisted !== null) {
+            return response()->json([
+                'answer' => $assisted,
+                'ai_enabled' => true,
+                'provider' => 'records',
+                'model' => null,
+            ]);
+        }
+
         return response()->json(['error' => 'AI temporarily unavailable'], 500);
     }
 

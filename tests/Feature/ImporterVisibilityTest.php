@@ -235,6 +235,40 @@ class ImporterVisibilityTest extends TestCase
         $this->assertStringContainsString('300.00', $answer, 'outstanding is billed less paid');
     }
 
+    public function test_the_endpoint_answers_from_the_records_when_the_provider_is_unreachable(): void
+    {
+        /* What the live host actually does: AI_ENABLED is on, the provider call
+           times out, and the endpoint used to answer 500 — the browser then fell
+           back to a greeting. The customer's records still answer. */
+        config([
+            'ai.enabled' => true,
+            'ai.provider' => 'gemini',
+            'ai.api_key' => 'test-key-that-will-not-reach-anywhere',
+            'ai.model' => 'model-that-does-not-exist',
+        ]);
+
+        Package::create([
+            'company_id' => $this->customer->company_id,
+            'customer_id' => $this->customer->id,
+            'internal_package_id' => 'CGH-260925-902',
+            'courier_tracking_number' => '444555666777',
+            'current_status' => 'received_verified_china',
+            'received_at' => now(),
+            'secure_token' => (string) \Illuminate\Support\Str::uuid(),
+        ]);
+
+        \Illuminate\Support\Facades\Http::fake([
+            'generativelanguage.googleapis.com/*' => \Illuminate\Support\Facades\Http::response(['error' => ['message' => 'unavailable']], 503),
+        ]);
+
+        $this->withSession(['customer_phone_digits' => '233201110099'])
+            ->postJson(route('customer.chat'), ['question' => '444555666777 have you received it'])
+            ->assertOk()
+            ->assertJson(fn ($json) => $json
+                ->where('answer', fn ($answer) => is_string($answer) && str_contains($answer, 'CGH-260925-902'))
+                ->etc());
+    }
+
     public function test_the_chat_endpoint_answers_even_with_the_model_switched_off(): void
     {
         config(['ai.enabled' => false]);

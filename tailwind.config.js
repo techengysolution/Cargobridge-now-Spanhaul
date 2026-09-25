@@ -20,16 +20,22 @@ export default {
                 mono: ['PlexMono', ...defaultTheme.fontFamily.mono],
             },
             colors: {
-                // Port orange, with the shades the older form components expect.
+                // The logo's navy (its tile) and brass (its mark). Navy is the brand
+                // on light surfaces; brass carries the brand on dark chrome, exactly
+                // as the brand lockup does. The orange that stood here for a day was
+                // never in the brand sheet — this is.
                 brand: {
-                    50: '#FBEEE7', 100: '#F6DCCF', 200: '#EDC0AB', 300: '#E2A184',
-                    400: '#D4794C', 500: '#C1511C', 600: '#A84417', 700: '#9E3F12',
-                    800: '#8A3A12', 900: '#71300F',
+                    50: '#EDF1F6', 100: '#DCE4ED', 200: '#C9D4E2', 300: '#A9BED6',
+                    400: '#3C6484', 500: '#24557F', 600: '#1E4265', 700: '#16324F',
+                    800: '#0F2438', 900: '#0A1A28',
+                },
+                brass: {
+                    100: '#F5EBD9', 300: '#DDAB4A', 500: '#C08A22', 700: '#8F6716',
                 },
                 // The forms plugin defaults its focus ring and checkbox accent to
                 // theme('colors.blue.600'), which would keep Tailwind blue on every
                 // field. Point it at the brand instead.
-                blue: { 500: '#C1511C', 600: '#C1511C', 700: '#9E3F12' },
+                blue: { 500: '#16324F', 600: '#16324F', 700: '#0F2438' },
                 // Warm neutrals replacing the cold slate the scaffold shipped with.
                 ink: { 100: '#F0ECE3', 200: '#E4DDD1', 300: '#CFC6B6', 500: '#6F767D', 700: '#4A5560', 900: '#16212A' },
             },

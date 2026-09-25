@@ -83,7 +83,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
         support_phone: company.support_phone || '',
     });
     const brandingForm = useForm({
-        brand_color: company.brand_color || '#C1511C',
+        brand_color: company.brand_color || '#16324F',
         logo_data: company.logo_data || '',
     });
     const [logoProcessing, setLogoProcessing] = useState(false);

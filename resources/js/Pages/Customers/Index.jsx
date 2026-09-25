@@ -210,7 +210,7 @@ export default function Index({ customers, filters }) {
                                     {customer.preferred_channels?.includes('whatsapp') && <MessageCircle size={11} />}
                                     {customer.preferred_channels?.includes('email') && <Mail size={11} />}
                                 </span>
-                                <span style={{ marginLeft: 'auto', background: '#eff6ff', color: '#C1511C', padding: '2px 6px', borderRadius: 999, fontSize: 12, display: 'flex', alignItems: 'center', gap: 3 }}><Eye size={10} /> Preview</span>
+                                <span style={{ marginLeft: 'auto', background: '#eff6ff', color: '#16324F', padding: '2px 6px', borderRadius: 999, fontSize: 12, display: 'flex', alignItems: 'center', gap: 3 }}><Eye size={10} /> Preview</span>
                             </div>
                         </div>
                     ))}

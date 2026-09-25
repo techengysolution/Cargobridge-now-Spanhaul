@@ -19,7 +19,7 @@ import FormField from '@/Components/FormField';
  */
 export default function JoinVerify({ token, company, phone, previewCode = null, status = null }) {
     const form = useForm({ code: '' });
-    const brand = company.brand_color || '#C1511C';
+    const brand = company.brand_color || '#16324F';
 
     const submit = event => {
         event.preventDefault();

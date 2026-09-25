@@ -232,10 +232,10 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
 
                 <div className="mobile-card-list" style={{ gap: 6 }}>
                     {packages.data.map((pkg, i) => (
-                        <div key={pkg.id} className={`mobile-card ${selected.includes(pkg.id) ? 'row-selected' : ''}`} style={{ borderColor: selected.includes(pkg.id) ? '#C1511C' : '#E4DDD1', padding: '8px 10px', gap: 4, borderRadius: 10 }} onClick={() => router.visit(route('packages.show', pkg.id))}>
+                        <div key={pkg.id} className={`mobile-card ${selected.includes(pkg.id) ? 'row-selected' : ''}`} style={{ borderColor: selected.includes(pkg.id) ? '#16324F' : '#E4DDD1', padding: '8px 10px', gap: 4, borderRadius: 10 }} onClick={() => router.visit(route('packages.show', pkg.id))}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
                                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', flex: 1, minWidth: 0 }}>
-                                    {canManage && <input type="checkbox" aria-label={`Select ${pkg.internal_package_id}`} checked={allMatching || selected.includes(pkg.id)} onChange={event => { event.stopPropagation(); toggle(pkg.id, i, event.nativeEvent.shiftKey); }} onClick={e => e.stopPropagation()} style={{ width: 16, height: 16, accentColor: '#C1511C', flex: '0 0 16px' }} />}
+                                    {canManage && <input type="checkbox" aria-label={`Select ${pkg.internal_package_id}`} checked={allMatching || selected.includes(pkg.id)} onChange={event => { event.stopPropagation(); toggle(pkg.id, i, event.nativeEvent.shiftKey); }} onClick={e => e.stopPropagation()} style={{ width: 16, height: 16, accentColor: '#16324F', flex: '0 0 16px' }} />}
                                     <strong style={{ fontSize: 15, color: '#16212A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1 }}>{pkg.courier_tracking_number || pkg.internal_package_id}</strong>
                                     <span style={{ fontSize: 13, color: '#8B9299', whiteSpace: 'nowrap' }}>{pkg.actual_weight ? `${pkg.actual_weight}kg` : ''}</span>
                                 </div>

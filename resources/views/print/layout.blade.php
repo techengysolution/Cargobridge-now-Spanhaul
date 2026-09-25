@@ -24,7 +24,7 @@
         @font-face{font-family:'PlexMono';src:url('/fonts/IBMPlexMono-400.woff2') format('woff2');font-weight:400;font-display:swap}
         :root{
             --ink:#101B21; --muted:#6F767D; --line:#DCD4C6; --line-soft:#F0ECE3;
-            --brand:{{ $company->brand_color ?: '#C1511C' }};
+            --brand:{{ $company->brand_color ?: '#16324F' }};
             --paper:#FFFFFF; --tint:#FAF8F4;
         }
         *{box-sizing:border-box;margin:0;padding:0}

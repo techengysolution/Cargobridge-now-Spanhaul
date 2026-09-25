@@ -235,9 +235,9 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
             )}
 
             {eta && (
-                <div className="panel" style={{marginBottom:16, border: eta.is_delayed ? '1px solid #E3C6C2' : '1px solid #FBEEE7', background: eta.is_delayed ? '#F7E9E7' : '#f0f7ff', padding:14}}>
+                <div className="panel" style={{marginBottom:16, border: eta.is_delayed ? '1px solid #E3C6C2' : '1px solid #EDF1F6', background: eta.is_delayed ? '#F7E9E7' : '#f0f7ff', padding:14}}>
                     <div style={{display:'flex', gap:10, alignItems:'center', flexWrap:'wrap'}}>
-                        <span style={{fontSize: 15, fontWeight:700, background: eta.is_delayed ? '#A33A32' : '#C1511C', color:'#fff', borderRadius:6, padding:'4px 8px'}}>{eta.is_delayed ? '⚠ Delayed' : 'AI ETA'}</span>
+                        <span style={{fontSize: 15, fontWeight:700, background: eta.is_delayed ? '#A33A32' : '#16324F', color:'#fff', borderRadius:6, padding:'4px 8px'}}>{eta.is_delayed ? '⚠ Delayed' : 'AI ETA'}</span>
                         <span style={{fontSize: 16}}><strong>{eta.method?.toUpperCase()}</strong> · {eta.days_in_transit !== null ? `${eta.days_in_transit} days in transit` : 'Not yet departed'}</span>
                         <span style={{fontSize: 15, color:'#4A5560'}}>Predicted: {eta.avg_date} (range {eta.min_date} - {eta.max_date})</span>
                         {eta.is_delayed && <span style={{fontSize: 14.5, color:'#A33A32', fontWeight:600}}>Past max {eta.max_date} — auto alert will be sent</span>}

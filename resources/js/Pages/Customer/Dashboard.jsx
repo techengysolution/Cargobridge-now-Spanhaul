@@ -23,7 +23,7 @@ const copyText = async text => {
 
 export default function Dashboard({ customer, companies, packages, loadingSchedules, metrics, updates = [], charges = [], paystack = { enabled: false }, focus = null, recent = [], unreadCount = 0 }) {
     const activeCompany = focus ? companies.find(c => c.company_id === focus) : companies[0];
-    const brandColor = activeCompany?.brand_color || '#C1511C';
+    const brandColor = activeCompany?.brand_color || '#16324F';
     const [registerOpen, setRegisterOpen] = useState(false);
     const [copied, setCopied] = useState(null);
     const [problemOpen, setProblemOpen] = useState(false);

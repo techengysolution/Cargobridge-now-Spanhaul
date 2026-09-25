@@ -54,7 +54,7 @@ export default function Index({ consolidations, filters }) {
             {error && <div className="panel" style={{background:'#F7E9E7', border:'1px solid #E3C6C2', padding:12, marginBottom:12, fontSize: 15}}><AlertTriangle size={14} /> {error}</div>}
 
             {suggestions && (
-                <div className="panel" style={{marginBottom:16, border:'1px solid #FBEEE7', background:'#f0f7ff'}}>
+                <div className="panel" style={{marginBottom:16, border:'1px solid #EDF1F6', background:'#f0f7ff'}}>
                     <div className="panel-head border-head">
                         <div>
                             <h2><Sparkles size={16} /> {tu('AI Consolidation Suggestions')} — {suggestions.count} {tu('importers ready')}</h2>
@@ -81,7 +81,7 @@ export default function Index({ consolidations, filters }) {
                                         <div style={{fontSize: 14.5, color:'#6F767D', marginTop:6, lineHeight:1.4}}>
                                             <Calculator size={12} /> {s.count} packages · {s.total_cbm} CBM · {s.total_weight} kg<br/>
                                             {s.reason}
-                                            {s.ai_explanation && <><br/><em style={{color:'#C1511C'}}>AI: {s.ai_explanation}</em></>}
+                                            {s.ai_explanation && <><br/><em style={{color:'#16324F'}}>AI: {s.ai_explanation}</em></>}
                                         </div>
                                         <div style={{display:'flex', gap:4, flexWrap:'wrap', marginTop:8}}>
                                             {s.tracking_numbers.slice(0,8).map(t => <code key={t} style={{fontSize: 13, background:'#f9fafb', border:'1px solid #E4DDD1', borderRadius:4, padding:'2px 6px'}}>{t}</code>)}

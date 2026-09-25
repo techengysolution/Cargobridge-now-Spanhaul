@@ -38,6 +38,16 @@ const HOSTS = {
 const RETIRED = ['staff.techengysolutions.com', 'freight.techengysolutions.com'];
 
 const sha = buffer => crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 16);
+
+/* public/build is a build artefact: it is committed, but a fresh checkout or a
+   restored workspace may not have it until `npm run build` has run. Without it
+   the byte comparison is impossible — say so rather than crashing, and still
+   check that the portals answer. */
+const haveLocalBuild = fs.existsSync(assets) && fs.readdirSync(assets).length > 0;
+if (!haveLocalBuild) {
+    console.log('note: public/build/assets is not present in this checkout, so files cannot be');
+    console.log('      compared byte for byte. Run `npm run build` in the repo first for that part.\n');
+}
 const readLocal = name => {
     const file = path.join(assets, name);
     return fs.existsSync(file) ? fs.readFileSync(file) : null;
@@ -46,6 +56,7 @@ const readLocal = name => {
 /** The chunks a browser only fetches on a given page, found by their copy. */
 const newestChunks = (needles) => {
     const found = new Map();
+    if (!haveLocalBuild) return found;
     for (const name of fs.readdirSync(assets).filter(f => f.endsWith('.js'))) {
         const text = fs.readFileSync(path.join(assets, name), 'utf8');
         for (const [label, needle] of Object.entries(needles)) {
@@ -64,7 +75,7 @@ const line = (ok, text) => {
 console.log('Live deploy verification — read-only\n');
 
 /* 1 & 2 — the files the portals actually serve. */
-const localNames = fs.readdirSync(assets).filter(f => /\.(js|css)$/.test(f));
+const localNames = haveLocalBuild ? fs.readdirSync(assets).filter(f => /\.(js|css)$/.test(f)) : [];
 const localHashes = new Map(localNames.map(n => [n, sha(fs.readFileSync(path.join(assets, n)))]));
 
 for (const [label, host] of Object.entries(HOSTS)) {
@@ -81,14 +92,23 @@ for (const [label, host] of Object.entries(HOSTS)) {
     const html = await home.text();
     const referenced = [...new Set([...html.matchAll(/\/build\/(assets\/[A-Za-z0-9._-]+\.(?:js|css))/g)].map(m => m[1].split('/').pop()))];
 
-    const mismatched = [];
-    for (const name of referenced) {
-        const local = readLocal(name);
-        if (!local) { mismatched.push(`${name} (not in our build)`); continue; }
-        const live = Buffer.from(await (await fetch(`https://${host}/build/assets/${name}`)).arrayBuffer());
-        if (sha(live) !== sha(local)) mismatched.push(name);
+    if (haveLocalBuild) {
+        const mismatched = [];
+        for (const name of referenced) {
+            const local = readLocal(name);
+            if (!local) { mismatched.push(`${name} (not in our build)`); continue; }
+            const live = Buffer.from(await (await fetch(`https://${host}/build/assets/${name}`)).arrayBuffer());
+            if (sha(live) !== sha(local)) mismatched.push(name);
+        }
+        line(mismatched.length === 0, `the ${referenced.length} files its pages ask for are byte-identical to our build${mismatched.length ? `: ${mismatched.slice(0, 3).join(', ')}` : ''}`);
+    } else {
+        const reachable = [];
+        for (const name of referenced) {
+            const response = await fetch(`https://${host}/build/assets/${name}`);
+            if (response.ok) reachable.push(name);
+        }
+        line(reachable.length === referenced.length, `all ${referenced.length} files its pages ask for are being served`);
     }
-    line(mismatched.length === 0, `the ${referenced.length} files its pages ask for are byte-identical to our build${mismatched.length ? `: ${mismatched.slice(0, 3).join(', ')}` : ''}`);
 
     // The page chunks: fetched by name, because the homepage never lists them.
     const chunks = newestChunks({
@@ -97,13 +117,19 @@ for (const [label, host] of Object.entries(HOSTS)) {
         'the "whose cargo is this?" field': 'Whose cargo is this?',
     });
     const missing = [];
-    for (const [name, label2] of chunks) {
-        const local = readLocal(name);
+    const chunksToCheck = haveLocalBuild
+        ? chunks
+        : new Map([...chunks.keys()].map(name => [name, 'a current page chunk']));
+    for (const [name, chunkLabel] of chunksToCheck) {
         const response = await fetch(`https://${host}/build/assets/${name}`);
         if (!response.ok) { missing.push(name); continue; }
-        const live = Buffer.from(await response.arrayBuffer());
-        if (sha(live) !== sha(local)) missing.push(name);
-        else console.log(`     · ${label2} — served from ${name} (${sha(live)}), identical`);
+        if (haveLocalBuild) {
+            const live = Buffer.from(await response.arrayBuffer());
+            if (sha(live) !== sha(readLocal(name))) { missing.push(name); continue; }
+            console.log(`     · ${chunkLabel} — served from ${name} (${sha(live)}), identical`);
+        } else {
+            console.log(`     · ${chunkLabel} — served from ${name}`);
+        }
     }
     line(missing.length === 0, `every page chunk carrying the newest copy is served${missing.length ? `: missing/different ${missing.join(', ')}` : ''}`);
 

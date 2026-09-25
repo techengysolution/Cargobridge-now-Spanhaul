@@ -224,6 +224,52 @@ class InstantNotificationTest extends TestCase
             'a scheduler reminder waited for a queue pass');
     }
 
+    public function test_a_batch_larger_than_the_cap_still_reaches_everyone(): void
+    {
+        $this->acceptEverything();
+
+        // One packing list, more importers than one request will text itself.
+        // The ones over the cap must simply wait for the queue pass — losing
+        // them would be far worse than a minute's delay.
+        $packages = collect(range(1, 25))->map(function (int $index) {
+            $customer = Customer::create([
+                'company_id' => $this->customer->company_id,
+                'customer_code' => 'C-8'.str_pad((string) $index, 3, '0', STR_PAD_LEFT),
+                'name' => 'Batch Importer '.$index,
+                'phone' => '02400012'.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
+                'is_active' => true,
+                'communication_consent' => true,
+                'preferred_channels' => ['sms'],
+            ]);
+
+            return Package::create([
+                'company_id' => $customer->company_id,
+                'customer_id' => $customer->id,
+                'courier_tracking_number' => '9000000000'.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
+                'internal_package_id' => 'CGH-TEST-BULK-'.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
+                'current_status' => 'received_verified_china',
+                'shipping_method' => 'sea',
+                'description' => 'Batch carton',
+                'secure_token' => (string) \Illuminate\Support\Str::uuid(),
+            ]);
+        });
+
+        app(CustomerNotificationService::class)->sendBulkReceipt($packages);
+
+        $rows = Notification::whereIn('package_id', $packages->pluck('id'))->get();
+        $this->assertCount(count($packages), $rows, 'every importer in the batch must have a message');
+
+        // The first ones went immediately...
+        $this->assertSame('sent', $rows->first()->delivery_status);
+        // ...and everything else is queued for the next pass, not lost.
+        $this->assertGreaterThan(0, DB::table('jobs')->count());
+
+        foreach ($rows as $row) {
+            $this->assertContains($row->delivery_status, ['sent', 'queued'],
+                'a batched message must be sent now or queued — never dropped');
+        }
+    }
+
     public function test_an_importer_without_consent_is_still_not_texted(): void
     {
         $this->acceptEverything();

@@ -38,6 +38,24 @@ class NotificationDelivery
     /** Channels that leave the building — the ones worth hurrying. */
     public const INSTANT_CHANNELS = ['sms', 'whatsapp', 'email'];
 
+    /**
+     * How many messages one request will send itself before leaving the rest to
+     * the queue.
+     *
+     * A single status change is one message and goes at once. Marking a whole
+     * packing list received can produce one per importer, and each send is a
+     * network call to the SMS provider: twenty of them is already fifteen
+     * seconds of work after the response. The cap keeps a big batch from
+     * occupying a PHP worker for minutes — and because every one of those
+     * messages is queued before the attempt, the ones over the cap are not
+     * delayed by a minute, they are simply delivered by the next queue pass as
+     * they always were.
+     */
+    public const INSTANT_LIMIT = 20;
+
+    /** Per process, which for a web request means per request. */
+    private static int $sentThisProcess = 0;
+
     public function deliver(Notification $notification): void
     {
         if (config('services.notifications.simulate', true)) {
@@ -53,6 +71,13 @@ class NotificationDelivery
         // thing standing between a failed immediate attempt and a customer who
         // is never told.
         SendNotificationJob::dispatch($notification->id);
+
+        if (self::$sentThisProcess >= self::INSTANT_LIMIT) {
+            // A batch bigger than one operator's click: the queue pass takes
+            // these, exactly as it did before. Nothing is dropped.
+            return;
+        }
+        self::$sentThisProcess++;
 
         /* The attempt is made by calling the job's own handler rather than
            dispatching it synchronously. A synchronous dispatch goes through the

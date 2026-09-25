@@ -1214,7 +1214,18 @@ class CustomerPortalController extends Controller
 
         $apiKey = config('ai.api_key');
         $primary = config('ai.model', 'gemini-3.5-flash');
-        $models = array_values(array_unique(array_merge([$primary], ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-flash-latest'])));
+
+        /* Order matters, and it is measured, not guessed: on 2026-09-25 the live
+           host answered the configured 3.5-flash with nothing at all — the
+           connection opened and hung until curl gave up after 20s — while
+           3.5-flash-lite replied in 0.6s. A hanging model reads to the customer
+           as "the assistant is broken", so the fast ones are tried first and
+           the request is given 10 seconds, not 15: whatever happens after that,
+           the records answer (built above) is returned instead of an error. */
+        $models = array_values(array_unique(array_merge(
+            [$primary],
+            ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-3-flash-preview'],
+        )));
 
         $ids = $customers->pluck('id');
         $packagesCount = Package::withoutGlobalScopes()->whereIn('customer_id', $ids)->count();
@@ -1243,7 +1254,7 @@ PROMPT;
         $lastError = null;
         foreach ($models as $model) {
             try {
-                $response = \Illuminate\Support\Facades\Http::timeout(15)->post(
+                $response = \Illuminate\Support\Facades\Http::timeout(10)->post(
                     "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
                     [
                         'contents' => [['parts' => [['text' => $prompt]]]],

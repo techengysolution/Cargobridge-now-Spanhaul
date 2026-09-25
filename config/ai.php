@@ -11,7 +11,10 @@ return [
     // API key is optional — heuristics work without it.
     'api_key' => env('AI_API_KEY'),
 
-    // Model for parsing (when enabled) — gemini-3.5-flash is stable as of Sep 2026
-    // Fallback list tried in code if primary fails: 3.6, 3-flash-preview, flash-latest
-    'model' => env('AI_MODEL', 'gemini-3.5-flash'),
+    // Model for parsing (when enabled). Measured on the live host, 2026-09-25:
+    // gemini-3.5-flash opens a connection and never answers (curl timeout after
+    // 20s), while gemini-3.5-flash-lite replies in ~0.6s and gemini-3.1-flash-lite
+    // in ~3.8s. The controller tries the configured model first and then the
+    // fast ones, and answers from the customer's records if none of them reply.
+    'model' => env('AI_MODEL', 'gemini-3.5-flash-lite'),
 ];

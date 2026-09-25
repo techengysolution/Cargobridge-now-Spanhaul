@@ -70,7 +70,7 @@ export default function CustomerAiChatbot({ packages = [], metrics = {}, custome
             return t('customer.ai.answer_collect', null, 'Ready for collection packages show in your dashboard. Bring tracking number + shipping mark (e.g. C-0042). You can share tracking link — it’s read-only, so someone else can collect with tracking + mark. No extra permission needed. Keep PIN private.');
         }
         if (q.includes('pay') || q.includes('bill') || q.includes('cost') || q.includes('多少钱') || q.includes('费用') || q.includes('charge')) {
-            return t('customer.ai.answer_bill', null, 'Bills & payments section shows confirmed bills only. Each bill: charge, paid, outstanding, status. If Paystack enabled for your company, Pay button opens secure checkout. Both China and Ghana teams see updated status after payment. Contact support if bill looks wrong.');
+            return t('customer.ai.answer_bill', null, 'Bills & payments shows confirmed bills only. Each bill: charge, paid, outstanding, status. If online payment is enabled for your company, the Pay button opens secure checkout. Both China and Ghana teams see the updated status after payment. Contact support if a bill looks wrong.');
         }
         if (q.includes('sms') || q.includes('notif') || q.includes('短信') || q.includes('通知') || q.includes('whatsapp')) {
             return t('customer.ai.answer_sms', null, 'Every update lands here and by SMS with tracking link ?q=TRACKING. SMS needs consent (you gave it on registration). WhatsApp adds itself automatically once Meta approves templates. Check phone number correct, and check Updates section here — it shows all 25 latest notifications even without SMS.');

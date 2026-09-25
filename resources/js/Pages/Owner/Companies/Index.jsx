@@ -44,7 +44,7 @@ export default function Index({ companies, filters, totals }) {
             <PageHeading
                 eyebrow={tu("Tenant management")}
                 title={tu("Shipping companies")}
-                description={tu("Create, activate and manage every company using Spanhaul. SMS cap and Paystack status visible at a glance.")}
+                description={tu("Create, activate and manage every company using Spanhaul. SMS cap and online payment status visible at a glance.")}
                 actions={<PrimaryButton icon={Plus} onClick={() => setOpen(true)}>{tu("Add company")}</PrimaryButton>}
             />
 
@@ -97,7 +97,7 @@ export default function Index({ companies, filters, totals }) {
                                 <th>{tu("Monthly")}</th>
                                 <th>{tu("Staff")}</th>
                                 <th>SMS</th>
-                                <th>Paystack</th>
+                                <th>{tu("Online payment")}</th>
                                 <th>{tu("Status")}</th>
                                 <th />
                             </tr>

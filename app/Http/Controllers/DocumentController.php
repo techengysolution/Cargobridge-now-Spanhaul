@@ -122,9 +122,38 @@ class DocumentController extends Controller
         return $this->printable('print.labels', [
             'company' => $company,
             'labels' => $consolidation->packages->map(fn (Package $package): array => $this->labelData($package)),
+            // One code for the whole group — see the view for why.
+            'groupLabel' => $this->groupLabelData($consolidation),
             'sheetTitle' => 'Carton labels — '.$consolidation->reference,
             'documentDate' => now(),
         ]);
+    }
+
+    /**
+     * The single barcode that stands for the whole consolidation.
+     *
+     * A 200-carton group would otherwise mean 200 scans before the shipment can
+     * be booked in. The group reference encodes to one Code 128 symbol that the
+     * receiving screen resolves to every carton in the group, so the desk scans
+     * once and confirms the shipment. The per-carton labels still print — a box
+     * that travels alone still needs its own identity — but nobody has to walk
+     * the pallet with a scanner.
+     *
+     * @return array<string, mixed>
+     */
+    private function groupLabelData(Consolidation $consolidation): array
+    {
+        $packages = $consolidation->packages;
+
+        return [
+            'reference' => (string) $consolidation->reference,
+            'barcode' => Barcode::svg((string) $consolidation->reference, 2.0, 54),
+            'packageCount' => $packages->count(),
+            'cartons' => (int) $packages->sum(fn (Package $package): int => (int) ($package->received_quantity ?: $package->expected_quantity ?: 1)),
+            'trackings' => $packages->pluck('courier_tracking_number')->filter()->values()->all(),
+            'mark' => $consolidation->customer?->shipping_mark,
+            'destination' => $consolidation->customer?->location,
+        ];
     }
 
     /**

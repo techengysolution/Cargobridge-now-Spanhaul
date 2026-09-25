@@ -1231,6 +1231,69 @@ tr.row-selected { background: var(--blue-soft); }
 .customer-package-actions { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
 .customer-package-row:hover { background: #FBF9F5; }
 
+/* Consolidation progress — the four steps of a bill, and where the cartons are.
+   Built phone-first: the steps scroll in one row on a narrow screen instead of
+   stacking into a tall column, because the owner's rule is that the phone is
+   where this has to look right. */
+/* A scanned group barcode on the receiving desk: the whole shipment on one
+   screen, bookable in one action. Phone-first, like everything the desk uses. */
+.receive-group-panel { padding: 16px; border: 2px solid #8caceb; background: #FBFCFF; }
+.receive-group-head { display: flex; align-items: flex-start; gap: 12px; }
+.receive-group-badge { width: 42px; height: 42px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 6px; background: #EDF1F6; color: var(--blue); }
+.receive-group-head h3 { margin: 0; font-size: 17px; }
+.receive-group-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.receive-group-note { margin: 12px 0 8px; font-size: 13.5px; color: #41546f; }
+.receive-group-done { margin: 12px 0 0; font-size: 14px; color: var(--green); }
+.receive-group-list { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.receive-group-list li { padding: 5px 9px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.receive-group-booked { margin: 0 0 12px; font-size: 12px; color: #9aa4af; }
+.receive-group-actions { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.receive-group-actions label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); flex: 1 1 160px; }
+.receive-group-actions select { height: 44px; border: 1px solid var(--line); border-radius: 5px; padding: 0 10px; font-size: 14px; background: #fff; }
+.receive-group-actions .btn { flex: 0 0 auto; }
+
+.consolidation-progress { padding: 14px 16px; margin-bottom: 14px; }
+.consolidation-progress-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.consolidation-progress-head .eyebrow { display: block; }
+.consolidation-progress-head strong { display: block; font-size: 17px; margin: 3px 0 2px; color: #142034; }
+.consolidation-progress-head p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; max-width: 62ch; }
+.consolidation-cargo-stage { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: #F1F5FB; color: #41546f; font-size: 12px; font-weight: 650; white-space: nowrap; }
+.consolidation-cargo-stage.ready_for_collection, .consolidation-cargo-stage.delivered { background: #E6F1EB; color: #16714F; }
+.consolidation-steps { display: flex; gap: 6px; list-style: none; margin: 12px 0 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
+.consolidation-steps::-webkit-scrollbar { display: none; }
+.consolidation-steps li { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 6px 11px 6px 7px; border: 1px solid var(--line); border-radius: 999px; color: #7d8999; font-size: 12px; font-weight: 650; background: #fff; }
+.consolidation-steps li.done { color: #16714F; border-color: #CFE4D8; background: #F3FAF7; }
+.consolidation-steps li.current { color: var(--blue); border-color: #8caceb; background: #EDF1F6; }
+.consolidation-step-dot { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: #eef1f5; color: inherit; }
+.consolidation-steps li.done .consolidation-step-dot { background: #DCEBE4; }
+.consolidation-steps li.current .consolidation-step-dot { background: #DCE6F7; }
+
+/* The member list is phone-only; the table is for wide screens. */
+.consolidation-member-list { display: none; }
+
+@media (max-width: 680px) {
+  .consolidation-progress { padding: 12px 13px; }
+  /* One screen, one set of numbers. The stat cards repeated the charge, the
+     outstanding balance and the volume that the card above them (and the
+     progress strip) already carry — on a phone that is three screens of
+     scrolling for the same four figures. */
+  .consolidation-page .owner-count-cards { display: none; }
+  .consolidation-page .company-profile-card dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .consolidation-page .company-profile-card dl div { min-width: 0; }
+  .consolidation-page .company-profile-card dd { overflow-wrap: anywhere; }
+  .consolidation-member-table { display: none; }
+  .consolidation-member-list { display: block; padding: 4px 14px 10px; }
+  .consolidation-member-list article { position: relative; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .consolidation-member-list article:last-child { border-bottom: 0; }
+  .consolidation-member-main { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .consolidation-member-main strong { font-size: 16px; color: var(--blue); letter-spacing: .2px; word-break: break-all; }
+  .consolidation-member-list p { margin: 4px 0 0; color: #6F767D; font-size: 12.5px; line-height: 1.45; }
+  .consolidation-member-list .preview-account { margin-top: 6px; }
+  .consolidation-progress-head strong { font-size: 16px; }
+  .consolidation-progress-head p { font-size: 12px; }
+  .consolidation-cargo-stage { width: 100%; justify-content: center; }
+}
+
 @media (max-width: 680px) {
   .customer-package-tools { padding: 12px 14px 0; }
   .customer-package-search { flex: 1 1 100%; }
@@ -1441,8 +1504,17 @@ tr.row-selected { background: var(--blue-soft); }
   /* Page heading: actions full width, big buttons */
   .page-heading { gap: 12px; }
   .page-heading h1 { font-size: 21.5px; line-height: 1.2; }
-  .page-actions { width: 100%; }
-  .page-actions .btn { height: 44px; font-size: 16px; border-radius: 5px; flex: 1; }
+  /* Four action buttons on a 390px screen: `flex: 1` made each one ~90px wide
+     while "Print carton labels" needs about 150, so the labels ran past their
+     buttons and over each other — the mess the owner photographed on the
+     consolidation screen. A grid gives every button a real width, wraps the
+     labels instead of overflowing, and lets an odd one out take the full row. */
+  .page-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  /* Labels wrap rather than truncate: "Print carton labels" is the action a
+     warehouse clerk looks for, and "Print carton lab…" is not a label. Two
+     lines inside a 44px-minimum button reads better than an ellipsis. */
+  .page-actions .btn { width: 100%; min-width: 0; min-height: 44px; height: auto; flex: none; font-size: 14.5px; line-height: 1.2; border-radius: 5px; justify-content: center; padding: 9px 11px; white-space: normal; text-align: center; }
+  .page-actions > *:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
   /* Data tables on a phone -> keep the table, let it scroll sideways.
      A table is hidden on mobile ONLY where a card list replaces it inside

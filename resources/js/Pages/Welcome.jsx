@@ -67,7 +67,7 @@ const FEATURES = [
     },
     {
         icon: BellRing, tone: 'blue', title: tu("One update per event"),
-        body: tu("Every importer sees a clean in-app update feed and gets an SMS the moment their status changes — WhatsApp joins as a third channel once Meta approves the templates."),
+        body: tu("Every importer sees a clean in-app update feed and gets an SMS the moment their status changes — WhatsApp joins as a third channel once the messaging channel is approved."),
     },
     {
         icon: Users, tone: 'ink', title: tu("Personalized shipping identity"),
@@ -118,8 +118,8 @@ const FAQ = [
         answer: 'Pricing is tailored after reviewing package volume, staff workflow and rollout requirements. No unapproved public price or free-trial promise is implied.',
     },
     {
-        question: 'Do we need Paystack or WhatsApp to start?',
-        answer: 'No. Core freight operations and importer portal updates work independently. Paystack checkout is enabled company by company after subaccount configuration, while automatic WhatsApp updates remain coming soon until Meta approval and end-to-end production testing are complete.',
+        question: 'Do we need online payments or WhatsApp to start?',
+        answer: 'No. Core freight operations and importer portal updates work independently. Online checkout is enabled company by company once the settlement account is configured, while automatic WhatsApp updates stay in preparation until the channel is approved and end-to-end production testing is complete.',
     },
     {
         question: 'Does Spanhaul replace every tool on day one?',

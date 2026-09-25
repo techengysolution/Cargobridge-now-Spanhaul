@@ -10,9 +10,9 @@ const HELP = {
     'Portal URLs': 'If this fails: one of owner/staff/customer domains not responding. Check DNS and web server. External UptimeRobot will also alert.',
     'Queue workers': 'If this fails: queue not running. Run: php artisan queue:restart then ensure supervisor/systemd is running queue:work.',
     'Failed jobs': 'If many failed jobs: check storage/logs/laravel.log, then retry or flush failed_jobs table after fixing root cause.',
-    'Notifications': 'If queued >100 or many failed: SMS gateway or queue stuck. Check Arkesel balance, WhatsApp token, and queue workers.',
+    'Notifications': 'If queued >100 or many failed: SMS gateway or queue stuck. Check the SMS provider balance, the messaging token, and the queue workers.',
     'SMS gateway': 'If not configured: importer messages stay inside app only. Configure ARKESEL_API_KEY and SMS_SENDER_ID in .env to enable SMS.',
-    'Paystack': 'If not configured: importers cannot pay online. Configure PAYSTACK_SECRET_KEY in company settings for each tenant.',
+    'Online payments': 'If not configured: importers cannot pay online. Set the payment keys in the company settings for each tenant.',
     'Backup': 'If backup missing: DirectAdmin not creating backups. Check backup_path is correct (/home/user/backups) and DirectAdmin schedule.',
     'Sales enquiries': 'If new enquiries waiting >24h: marketing leads not followed up. Go to Sales enquiries page and mark contacted.',
     'Certificates': 'If TLS expiring <14 days: renew SSL via DirectAdmin or LetsEncrypt. Check auto-renew cron.',
@@ -47,7 +47,7 @@ export default function Monitoring({ settings, latest, history = [], healthUrls 
             <PageHeading
                 eyebrow={tu("Platform reliability")}
                 title={tu("Operational monitoring")}
-                description={tu("Automated checks for portal availability, queues, SMS gateway, Paystack, notification delivery, backups and TLS certificates. Each check tells you what to do if it fails.")}
+                description={tu("Automated checks for portal availability, queues, SMS gateway, online payment service, notification delivery, backups and TLS certificates. Each check tells you what to do if it fails.")}
                 actions={<PrimaryButton icon={Play} onClick={() => router.post(route('owner.monitoring.run'))}>{tu("Run checks now")}</PrimaryButton>}
             />
 

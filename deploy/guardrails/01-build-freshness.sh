@@ -8,7 +8,10 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 2
 
-newest_source=$(find resources lang vite.config.* package.json -type f -newer public/build/manifest.json 2>/dev/null | head -20)
+# Only what the bundler reads. resources/views and app/ are server-rendered —
+# a Blade or PHP change does not need a rebuild, and a guard that fires on them
+# is a guard people learn to ignore.
+newest_source=$(find resources/js resources/css lang vite.config.* package.json tailwind.config.* -type f -newer public/build/manifest.json 2>/dev/null | head -20)
 
 if [ -z "$newest_source" ]; then
     echo "  ✓ public/build is newer than every source file"

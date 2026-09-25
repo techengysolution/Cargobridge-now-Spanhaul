@@ -44,7 +44,7 @@ export default function AiChatbot({ pkg }) {
             return t('ai.chat.answer_collect', null, 'Yes — share your tracking link (read-only). Collector needs tracking number + shipping mark (e.g. C-0042). No extra permission needed. Keep your PIN private. Use Share button above.');
         }
         if (q.includes('pay') || q.includes('bill') || q.includes('cost') || q.includes('多少钱') || q.includes('费用')) {
-            return t('ai.chat.answer_bill', null, 'Bills appear in customer portal when company confirms charges. You’ll see charge, paid, outstanding. Pay via Paystack if enabled, or contact company for manual payment.');
+            return t('ai.chat.answer_bill', null, 'Bills appear in the customer portal when the company confirms charges. You’ll see charge, paid, outstanding. Pay online if enabled, or contact the company for manual payment.');
         }
         if (q.includes('sms') || q.includes('notif') || q.includes('短信') || q.includes('通知')) {
             return t('ai.chat.answer_sms', null, 'Check phone number correct in profile and communication consent given. Every update is also in customer portal — sign in with phone + PIN to see all updates even without SMS.');

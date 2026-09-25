@@ -49,7 +49,7 @@ export default function Show({ company, staff, customers, recentPackages, packag
             <PageHeading
                 eyebrow={tu("Shipping company")}
                 title={company.name}
-                description={`${company.plan} ${tu("plan")} · ${company.status} · ${company.paystack_connection_status ? `Paystack ${company.paystack_connection_status}` : 'Paystack not connected'}`}
+                description={`${company.plan} ${tu("plan")} · ${company.status} · ${company.paystack_connection_status ? `${tu("Online payment")} ${company.paystack_connection_status}` : tu("Online payment not connected")}`}
                 actions={
                     <>
                         <Link className="btn btn-secondary" href={route('owner.companies.index')}><ArrowLeft size={17} />{tu("Companies")}</Link>

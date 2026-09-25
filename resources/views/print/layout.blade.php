@@ -148,6 +148,17 @@
             border-radius:999px; padding:9px 16px; font-size:12px; cursor:pointer; border:0;
             box-shadow:0 8px 24px rgba(11,31,51,.28); font-weight:600}
         @media print{.no-print{display:none}}
+    .group-label { border: 2px solid #16324F; border-radius: 6px; padding: 12px 14px; margin-bottom: 12px; break-inside: avoid; }
+    .group-label-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+    .group-label .k { font-size: 9.2px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+    .group-ref { font-size: 21px; font-weight: 800; letter-spacing: .5px; color: #16324F; margin-top: 2px; }
+    .group-count { font-size: 10.5px; text-align: right; color: #374151; }
+    .group-count b { font-size: 17px; }
+    .group-bc { text-align: center; margin: 8px 0 6px; }
+    .group-bc svg { width: 100%; height: auto; max-height: 82px; }
+    .group-bc .val { font-size: 12.5px; letter-spacing: 3px; font-weight: 700; margin-top: 2px; }
+    .group-members { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 10.5px; color: #374151; margin-top: 4px; }
+    .group-members span { font-variant-numeric: tabular-nums; }
     </style>
 </head>
 <body>

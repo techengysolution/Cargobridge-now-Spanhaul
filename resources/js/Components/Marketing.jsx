@@ -79,7 +79,7 @@ const ROLLOUT_GROUPS = [
         tone: 'controlled',
         icon: LockKeyhole,
         label: tu("Controlled activation"),
-        title: tu("Paystack checkout"),
+        title: tu("Instant online payment"),
         items: [
             'Enabled only after the shipping company subaccount is configured',
             'Payments settle to the named shipping company',

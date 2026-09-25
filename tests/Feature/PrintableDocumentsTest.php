@@ -322,7 +322,11 @@ class PrintableDocumentsTest extends TestCase
 
         $html = $response->getContent();
         $this->assertSame(10, substr_count($html, 'class="label"'), 'every package must get exactly one label');
-        $this->assertSame(10, substr_count($html, '<svg'), 'every label must carry a barcode');
+        // Ten carton barcodes plus ONE group barcode — printed on the first
+        // sheet only, so a 200-carton shipment still carries a single code the
+        // desk can scan to book the whole group in.
+        $this->assertSame(11, substr_count($html, '<svg'), 'every label must carry a barcode, and the group gets one of its own');
+        $this->assertSame(1, substr_count($html, 'class="group-bc"'), 'the group barcode belongs on one sheet, not on every page');
     }
 
     public function test_a_warehouse_label_page_is_limited_to_warehouse_and_admin_roles(): void

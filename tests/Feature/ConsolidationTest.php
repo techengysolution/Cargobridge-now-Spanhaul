@@ -366,4 +366,179 @@ class ConsolidationTest extends TestCase
                 ->has('packages', 1)
                 ->where('computedCbm', 0.4));
     }
+
+    /**
+     * What the importer pays is always cedis.
+     *
+     * The owner found this on the live site: a consolidation priced at 240/CBM
+     * in cedis, 144.00 total, printed "USD 144.00" to the customer because the
+     * pricing form let the customer-facing currency be changed on its own. The
+     * dollar arithmetic is real and stays visible; the amount owed never moves
+     * out of cedis.
+     */
+    public function test_a_customer_facing_charge_is_always_in_cedis(): void
+    {
+        $one = $this->measuredPackage('MONEY-001');
+
+        $this->actingAs($this->admin)
+            ->post(route('consolidations.store'), ['ids' => [$one->id]])
+            ->assertSessionHasNoErrors();
+
+        $consolidation = Consolidation::firstOrFail();
+
+        // Even an explicit attempt to label the bill in dollars is ignored.
+        $this->actingAs($this->admin)->put(route('consolidations.update', $consolidation), [
+            'currency' => 'USD',
+            'rate_per_cbm' => 240,
+            'rate_currency' => 'GHS',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('GHS', $consolidation->fresh()->currency);
+    }
+
+    /** A dollar quote keeps its rate and still charges cedis. */
+    public function test_a_dollar_quote_bills_the_cedi_equivalent(): void
+    {
+        $one = $this->measuredPackage('MONEY-002');
+
+        $this->actingAs($this->admin)->post(route('consolidations.store'), ['ids' => [$one->id]]);
+        $consolidation = Consolidation::firstOrFail();
+
+        $this->actingAs($this->admin)->put(route('consolidations.update', $consolidation), [
+            'rate_per_cbm' => 100,
+            'rate_currency' => 'USD',
+            'fx_rate' => 12.5,
+        ])->assertSessionHasNoErrors();
+
+        $consolidation->refresh();
+
+        $this->assertSame('GHS', $consolidation->currency);
+        $this->assertTrue($consolidation->quotedInDollars());
+        // 0.4 CBM x 100 USD = 40 USD, at 12.50 = 500 cedis.
+        $this->assertSame(500.0, $consolidation->finalCharge());
+        $this->assertSame('GHS', $consolidation->chargeBreakdown()['currency']);
+        $this->assertTrue($consolidation->chargeBreakdown()['converted']);
+    }
+
+    /** The screen tells staff which step is next instead of leaving a badge. */
+    public function test_the_bill_reports_the_step_that_comes_next(): void
+    {
+        $one = $this->measuredPackage('STEP-001');
+
+        $this->actingAs($this->admin)->post(route('consolidations.store'), ['ids' => [$one->id]]);
+        $consolidation = Consolidation::firstOrFail();
+
+        $this->assertSame('confirmed', $consolidation->nextBillingStep()['key']);
+
+        $consolidation->update(['status' => 'confirmed', 'charge_amount' => 120, 'confirmed_at' => now()]);
+        $this->assertSame('sent', $consolidation->nextBillingStep()['key']);
+
+        $consolidation->update(['bill_sent_at' => now()]);
+        $this->assertSame('paid', $consolidation->nextBillingStep()['key']);
+
+        $consolidation->update(['amount_paid' => 120]);
+        $this->assertNull($consolidation->nextBillingStep());
+        $this->assertTrue(collect($consolidation->billingProgress())->every(fn (array $step): bool => $step['done']));
+    }
+
+    /** The cartons' own stage is rolled up, not stored a second time. */
+    public function test_cargo_progress_summarises_the_members(): void
+    {
+        $here = $this->measuredPackage('CARG-001');
+        $gone = $this->measuredPackage('CARG-002');
+        $gone->update(['current_status' => 'in_transit']);
+
+        $this->actingAs($this->admin)->post(route('consolidations.store'), ['ids' => [$here->id]]);
+        $consolidation = Consolidation::firstOrFail();
+        $gone->update(['consolidation_id' => $consolidation->id]);
+
+        $cargo = $consolidation->cargoProgress();
+
+        $this->assertSame(2, $cargo['total']);
+        // A group is only as far along as its slowest carton: one carton still
+        // on the China bench means the shipment has not left, however far the
+        // others have travelled. That is also the carton someone must chase.
+        $this->assertSame('received_verified_china', $cargo['stage']);
+        $this->assertFalse($cargo['all_at_one_stage']);
+        $this->assertSame(1, $cargo['counts']['in_transit']);
+
+        // Once every carton is at one stage, the group is that stage.
+        $here->update(['current_status' => 'in_transit']);
+        $this->assertSame('in_transit', $consolidation->cargoProgress()['stage']);
+        $this->assertTrue($consolidation->cargoProgress()['all_at_one_stage']);
+    }
+
+    /** One barcode for the whole group, and the desk can act on it. */
+    public function test_a_consolidation_prints_one_group_barcode_that_the_desk_can_scan(): void
+    {
+        $one = $this->measuredPackage('GRP-001', cartons: 3);
+        $two = $this->measuredPackage('GRP-002', cartons: 2);
+
+        $this->actingAs($this->admin)->post(route('consolidations.store'), ['ids' => [$one->id, $two->id]]);
+        $consolidation = Consolidation::firstOrFail();
+
+        $sheet = $this->actingAs($this->admin)
+            ->get(route('documents.labels', $consolidation))
+            ->assertOk();
+
+        $html = $sheet->getContent();
+
+        // The group code is on the sheet, once, encoding the group's reference.
+        $this->assertStringContainsString('Group label', $html);
+        $this->assertStringContainsString($consolidation->reference, $html);
+        // Exactly one group barcode block — not one per carton. Counted on the
+        // element, because the class name also appears in the stylesheet.
+        $this->assertSame(1, substr_count($html, 'class="group-bc"'));
+        // …and the per-carton labels are still there: a box travelling alone
+        // still has to be identifiable.
+        $this->assertSame(2, substr_count($html, 'class="label"'));
+        $this->assertStringContainsString($one->courier_tracking_number, $html);
+
+        // Scanning it at the desk resolves the group, not "nothing found".
+        $this->actingAs($this->admin)
+            ->get(route('receive.index', ['tracking' => $consolidation->reference]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Receive/Index')
+                ->where('group.reference', $consolidation->reference)
+                ->where('group.cartons', 5)
+                ->has('group.awaiting', 0)
+                ->has('group.all_trackings', 2));
+    }
+
+    /** A group barcode from another company is not a way in. */
+    public function test_another_companys_group_barcode_does_not_resolve_here(): void
+    {
+        $other = Company::create([
+            'name' => 'Coastal Freight', 'slug' => 'coastal-freight',
+            'contact_name' => 'C', 'contact_email' => 'ops@coastal.test', 'contact_phone' => '+233 20 000 0999',
+            'status' => 'active', 'plan' => 'pilot', 'staff_limit' => 5, 'activated_at' => now(),
+        ]);
+
+        $foreignCustomer = Customer::create([
+            'company_id' => $other->id, 'customer_code' => 'C-9901', 'shipping_mark' => 'CF(FOREIGN-9901)',
+            'name' => 'Foreign Importer', 'phone' => '233200000999', 'is_active' => true,
+        ]);
+
+        $foreign = Consolidation::withoutGlobalScopes()->create([
+            'company_id' => $other->id,
+            'customer_id' => $foreignCustomer->id,
+            'reference' => 'CONS-99001',
+            'status' => 'draft',
+            'total_cbm' => 0,
+        ]);
+
+        // The reference exists — just not for this company.
+        $this->assertTrue(Consolidation::withoutGlobalScopes()->where('reference', $foreign->reference)->exists());
+
+        $this->actingAs($this->admin)
+            ->get(route('receive.index', ['tracking' => 'CONS-99001']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('group', null));
+
+        // And an unknown reference is simply not found, never an error.
+        $this->get(route('receive.index', ['tracking' => 'CONS-99999']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('group', null));
+    }
 }

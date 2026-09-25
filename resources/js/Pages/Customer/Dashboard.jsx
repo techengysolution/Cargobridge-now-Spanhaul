@@ -148,11 +148,11 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                 <MessageCircle size={19} />
                 <div>
                     <strong>{tu("Every update lands here and by SMS")}{' '}{unreadCount > 0 && <span style={{ background: '#A33A32', color: '#fff', padding: '2px 8px', borderRadius: 12, fontSize: 14.5, marginLeft: 6 }}>{unreadCount} new</span>}</strong>
-                    <p>{tu("Shipment, bill and payment changes arrive in this portal and as text messages with tracking link ?q=TRACKING; WhatsApp adds itself automatically once Meta approves the templates.")}</p>
+                    <p>{tu("Shipment, bill and payment changes arrive in this portal and as text messages with tracking link ?q=TRACKING; WhatsApp adds itself automatically once the messaging channel is approved.")}</p>
                 </div>
                 <CreditCard size={19} />
                 <div>
-                    <strong>{paystack.enabled ? tu("Secure Paystack payments are opening company by company") : tu("Secure Paystack payments are being prepared")}</strong>
+                    <strong>{paystack.enabled ? tu("Secure online payments are opening company by company") : tu("Secure online payments are being prepared")}</strong>
                     <p>{tu("Your China and Ghana teams already share the same charge, paid amount and outstanding balance.")}</p>
                 </div>
             </section>
@@ -232,7 +232,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
 
             {charges.length > 0 && (
                 <section className="customer-finance-card">
-                    <div className="customer-section-head"><div><h2>{tu("Bills & payments")}</h2><p>{tu("Confirmed shipping bills only. Paystack payments settle to the named shipping company; both China and Ghana teams see the updated status.")}</p></div></div>
+                    <div className="customer-section-head"><div><h2>{tu("Bills & payments")}</h2><p>{tu("Confirmed shipping bills only. Online payments settle to the named shipping company; both China and Ghana teams see the updated status.")}</p></div></div>
                     <div className="customer-charge-list">
                         {charges.map(charge => (
                             <article key={charge.id}>
@@ -247,10 +247,10 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                                 )}
                                 {Number(charge.outstanding) > 0 && (charge.can_pay ? (
                                     <form className="customer-pay-form" onSubmit={event => { event.preventDefault(); try { window.spanhaulTrack && window.spanhaulTrack('bill_pay_clicked'); } catch {} payment.post(route('customer.bills.pay', charge.id)); }}>
-                                        {!customer.email && <input type="email" aria-label={tu("Receipt email for :charge_reference", { charge_reference: charge.reference })} required value={payment.data.email} onChange={event => payment.setData('email', event.target.value)} placeholder={tu("Email for Paystack receipt")} />}
-                                        <button type="submit" disabled={payment.processing}><CreditCard size={15} />{payment.processing ? tu("Opening Paystack…") : tu("Pay :value1", { value1: money(charge.outstanding, charge.currency) })}</button>
+                                        {!customer.email && <input type="email" aria-label={tu("Receipt email for :charge_reference", { charge_reference: charge.reference })} required value={payment.data.email} onChange={event => payment.setData('email', event.target.value)} placeholder={tu("Email for your receipt")} />}
+                                        <button type="submit" disabled={payment.processing}><CreditCard size={15} />{payment.processing ? tu("Opening secure checkout…") : tu("Pay :value1", { value1: money(charge.outstanding, charge.currency) })}</button>
                                     </form>
-                                ) : <span className="paystack-soon">{tu("Paystack checkout opens when your company activates it")}</span>)}
+                                ) : <span className="paystack-soon">{tu("Online checkout opens when your company activates it")}</span>)}
                             </article>
                         ))}
                     </div>

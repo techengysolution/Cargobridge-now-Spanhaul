@@ -144,6 +144,11 @@ class ConsolidationController extends Controller
             ],
             'payments' => $consolidation->importerPayments()
                 ->latest()->limit(20)->get(['id', 'reference', 'amount', 'currency', 'status', 'channel', 'paid_at', 'refunded_amount', 'refunded_at', 'created_at']),
+            // The owner asked how a group advances. Two journeys share this
+            // page, so both are handed to the screen explicitly: the bill's
+            // steps, and where the cartons have actually got to.
+            'progress' => $consolidation->billingProgress(),
+            'cargo' => $consolidation->cargoProgress(),
             'canManageFinance' => $canManageFinance,
             'paystack' => [
                 'enabled' => app(PaystackService::class)->configured(),

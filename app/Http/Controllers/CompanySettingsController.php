@@ -7,6 +7,7 @@ use App\Models\CustomerInvite;
 use App\Models\Warehouse;
 use App\Services\PaystackService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
@@ -114,6 +115,13 @@ class CompanySettingsController extends Controller
     {
         $company = $request->user()->company;
 
+        $style = $request->input('billing_style', $company->billing_style ?: 'cedis');
+        if ($style === 'usd' && blank($request->input('ghs_per_usd', $company->ghs_per_usd))) {
+            throw ValidationException::withMessages([
+                'ghs_per_usd' => 'Set your dollar rate (GHS per USD 1.00) before pricing in dollars. Every bill is charged to the importer in cedis.',
+            ]);
+        }
+
         $data = $request->validate([
             'contact_name' => ['nullable', 'string', 'max:255'],
             'contact_email' => ['nullable', 'email', 'max:255'],
@@ -138,6 +146,9 @@ class CompanySettingsController extends Controller
                 'regex:/\Adata:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=\r\n]+\z/',
             ],
         ], [
+            // Pricing in dollars without a rate produces bills that cannot be
+            // totalled in cedis — which is what every importer is charged in.
+            'ghs_per_usd.required' => 'Set your dollar rate (GHS per USD 1.00) before pricing in dollars. Every bill is charged to the importer in cedis.',
             'logo_data.max' => 'The logo is still too large. Choose a smaller image and try again.',
             'logo_data.regex' => 'Choose a PNG, JPEG, WebP or GIF image for the company logo.',
         ]);

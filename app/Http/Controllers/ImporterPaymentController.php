@@ -30,12 +30,12 @@ class ImporterPaymentController extends Controller
             throw ValidationException::withMessages(['payment' => 'This bill has no outstanding amount to pay.']);
         }
         if ($consolidation->currency !== 'GHS') {
-            throw ValidationException::withMessages(['payment' => 'Online Paystack payment is available only for GHS bills. Contact the shipping company for this bill.']);
+            throw ValidationException::withMessages(['payment' => 'Online payment is available only for cedi bills. Contact the shipping company for this bill.']);
         }
         if (! $paystack->configured()
             || $consolidation->company?->paystack_connection_status !== 'connected'
             || $consolidation->company?->paystack_mode !== $paystack->mode()) {
-            throw ValidationException::withMessages(['payment' => 'Secure Paystack payment is coming soon for this shipping company. Your bill and balance remain visible here.']);
+            throw ValidationException::withMessages(['payment' => 'Secure online payment is coming soon for this shipping company. Your bill and balance remain visible here.']);
         }
 
         $email = $consolidation->customer->email;
@@ -67,7 +67,7 @@ class ImporterPaymentController extends Controller
                 return Inertia::location($payment->authorization_url);
             }
 
-            throw ValidationException::withMessages(['payment' => 'A Paystack checkout is already opening for this bill. Wait a moment, then try again.']);
+            throw ValidationException::withMessages(['payment' => 'A checkout is already opening for this bill. Wait a moment, then try again.']);
         }
 
         try {
@@ -77,9 +77,9 @@ class ImporterPaymentController extends Controller
                 'access_code' => $checkout['access_code'],
             ]);
         } catch (RequestException|RuntimeException) {
-            logger()->warning('Paystack checkout initialization failed.', ['payment_id' => $payment->id]);
-            $payment->update(['status' => 'failed', 'checkout_key' => null, 'failure_reason' => 'Paystack checkout could not be opened.']);
-            throw ValidationException::withMessages(['payment' => 'Paystack could not open checkout. No payment was taken; please try again.']);
+            logger()->warning('Checkout could not be started.', ['payment_id' => $payment->id]);
+            $payment->update(['status' => 'failed', 'checkout_key' => null, 'failure_reason' => 'Checkout could not be opened.']);
+            throw ValidationException::withMessages(['payment' => 'Checkout could not be opened. No payment was taken; please try again.']);
         }
 
         $this->activity->record(
@@ -98,7 +98,7 @@ class ImporterPaymentController extends Controller
         $reference = (string) $request->query('reference');
         $payment = ImporterPayment::withoutGlobalScopes()->with(['company', 'customer', 'consolidation'])->where('reference', $reference)->first();
         if (! $payment) {
-            return redirect()->route('customer.login')->with('error', __('That Paystack payment reference was not recognised.'));
+            return redirect()->route('customer.login')->with('error', __('That payment reference was not recognised.'));
         }
 
         try {
@@ -107,16 +107,16 @@ class ImporterPaymentController extends Controller
                 $payment->update([
                     'status' => 'failed',
                     'checkout_key' => null,
-                    'failure_reason' => 'Paystack did not complete this checkout.',
+                    'failure_reason' => 'This checkout was not completed.',
                 ]);
             }
             $settlements->settle($payment, $providerData);
 
             return redirect()->route('customer.dashboard')->with('success', __('Payment confirmed. Your China and Ghana shipping teams can now see the updated status.'));
         } catch (Throwable) {
-            logger()->warning('Paystack callback could not confirm a payment.', ['payment_id' => $payment->id]);
+            logger()->warning('The payment could not be confirmed.', ['payment_id' => $payment->id]);
 
-            return redirect()->route('customer.dashboard')->with('error', __('Paystack has not confirmed this payment yet. Your balance has not been changed.'));
+            return redirect()->route('customer.dashboard')->with('error', __('This payment has not been confirmed yet. Your balance has not been changed.'));
         }
     }
 }

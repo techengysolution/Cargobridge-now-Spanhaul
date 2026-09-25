@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Company;
+use App\Models\Consolidation;
 use App\Models\Customer;
 use App\Models\Package;
 use App\Models\PackageAttachment;
@@ -35,14 +36,46 @@ class WarehouseReceiveController extends Controller
             $package->setAttribute('current_shipping_mark', $mark);
         }
 
-        $suggestions = collect();
+        /* The other thing a scanner can send: the group barcode printed on a
+           consolidation's label sheet. A shipment of 200 cartons arrives as one
+           delivery, and the desk should not scan 200 boxes to say so — so a
+           group scan is resolved here and handed to the screen, which offers the
+           whole list to the existing bulk receive. */
+        $group = null;
         if ($tracking !== '' && ! $package) {
+            $group = Consolidation::where('company_id', $companyId)
+                ->where('reference', strtoupper($tracking))
+                ->with(['customer:id,name,customer_code,location', 'packages'])
+                ->first();
+
+            if ($group && $group->packages->isEmpty()) {
+                $group = null;
+            }
+        }
+
+        $suggestions = collect();
+        if ($tracking !== '' && ! $package && ! $group) {
             $suggestions = $this->findSimilarPackages($companyId, $tracking);
         }
 
         return Inertia::render('Receive/Index', [
             'tracking' => $tracking,
             'matchedPackage' => $package,
+            'group' => $group ? [
+                'id' => $group->id,
+                'reference' => $group->reference,
+                'status' => $group->status,
+                'importer' => $group->customer?->name,
+                'importer_code' => $group->customer?->customer_code,
+                'destination' => $group->customer?->location,
+                'cartons' => (int) $group->packages->sum(fn (Package $package): int => (int) ($package->received_quantity ?: $package->expected_quantity ?: 1)),
+                // Already-booked cartons are shown but not re-submitted: the
+                // bulk receive is idempotent, and the desk should see at a glance
+                // what is left to do.
+                'awaiting' => $group->packages->where('current_status', 'package_expected')->pluck('courier_tracking_number')->filter()->values()->all(),
+                'booked' => $group->packages->where('current_status', '!=', 'package_expected')->pluck('courier_tracking_number')->filter()->values()->all(),
+                'all_trackings' => $group->packages->pluck('courier_tracking_number')->filter()->values()->all(),
+            ] : null,
             'searched' => $tracking !== '',
             'suggestions' => $suggestions,
             'warehouses' => Warehouse::where('company_id', $companyId)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'city']),

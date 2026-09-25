@@ -89,7 +89,7 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
                     <div className="panel-head">
                         <div>
                             <h2>{tu("Platform health")}</h2>
-                            <p>{tu("Live checks: DB, SMS, Paystack, WhatsApp, queue, notifications, TLS")}</p>
+                            <p>{tu("Live checks: DB, SMS, online payments, WhatsApp, queue, notifications, TLS")}</p>
                         </div>
                         <Link className="text-button" href={route('owner.monitoring.index')}>{tu("Monitoring")}</Link>
                     </div>

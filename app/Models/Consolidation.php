@@ -20,11 +20,32 @@ class Consolidation extends Model
 
     public const STATUSES = ['draft', 'confirmed'];
 
+    /**
+     * The currency the importer is charged in — and the only one a bill may
+     * ever print as the amount owed.
+     *
+     * A company may quote its per-CBM rate in dollars (`rate_currency`), and
+     * the dollar working is shown on the bill, but the figure the importer
+     * settles is cedis, converted at the rate frozen on that bill. The two
+     * were separately editable once; CONS-00002, a 144-cedi bill, went out
+     * labelled "USD 144.00" because of it.
+     */
+    public const CUSTOMER_CURRENCY = 'GHS';
+
     protected $fillable = [
         'company_id', 'customer_id', 'reference', 'total_cbm', 'cbm_overridden',
         'rate_per_cbm', 'rate_currency', 'fx_rate', 'currency', 'charge_amount', 'amount_paid', 'payment_note',
         'paid_at', 'last_payment_at', 'confirmed_at', 'bill_due_at', 'bill_sent_at', 'bill_sent_by', 'last_payment_reminder_at', 'status', 'notes', 'created_by',
     ];
+
+    protected static function booted(): void
+    {
+        // Enforced here rather than in a controller so no future screen, import
+        // or console command can label a customer's money in another currency.
+        static::saving(function (Consolidation $consolidation): void {
+            $consolidation->currency = self::CUSTOMER_CURRENCY;
+        });
+    }
 
     protected function casts(): array
     {
@@ -145,6 +166,92 @@ class Consolidation extends Model
         $charge = $this->finalCharge();
 
         return $charge === null ? null : max(0, round($charge - (float) $this->amount_paid, 2));
+    }
+
+    /**
+     * The four steps a bill passes through, in the order staff work them, with
+     * the next step named.
+     *
+     * The owner asked, of a group showing only an "EXPECTED" badge: "how do we
+     * advance its state?" The honest answer is that there are two different
+     * journeys on this page, and only one of them is the bill's:
+     *
+     *   · the BILL is grouped → confirmed → sent → paid, advanced from this
+     *     screen by confirming, then sending the bill, then recording payment;
+     *   · the CARTONS move on their own statuses (received in China, loaded,
+     *     in transit, arrived Ghana, cleared, collected) — see cargoProgress().
+     *
+     * Nothing advances by itself, so the screen now says which step is next
+     * instead of leaving a badge to imply it.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function billingProgress(): array
+    {
+        $paid = $this->settlementStatus() === 'paid';
+
+        $steps = [
+            ['key' => 'grouped', 'label' => 'Cartons grouped', 'done' => true, 'hint' => 'The packages are charged as one group.'],
+            ['key' => 'confirmed', 'label' => 'Confirmed for billing', 'done' => $this->status === 'confirmed', 'hint' => 'Locks the customer charge so an issued bill cannot move.'],
+            ['key' => 'sent', 'label' => 'Bill sent', 'done' => $this->bill_sent_at !== null, 'hint' => 'The importer gets the amount, the due date and the online payment link.'],
+            ['key' => 'paid', 'label' => 'Paid', 'done' => $paid, 'hint' => 'Recorded automatically from an online payment, or by hand for cash and mobile money.'],
+        ];
+
+        $nextFound = false;
+        foreach ($steps as $index => $step) {
+            $steps[$index]['current'] = ! $step['done'] && ! $nextFound;
+            if ($steps[$index]['current']) {
+                $nextFound = true;
+            }
+        }
+
+        return $steps;
+    }
+
+    /** The next step to take on this bill, or null when it is settled. */
+    public function nextBillingStep(): ?array
+    {
+        foreach ($this->billingProgress() as $step) {
+            if ($step['current']) {
+                return $step;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Where the cartons themselves are, summarised from the members.
+     *
+     * A consolidation follows its cartons: staff change the packages' statuses
+     * at the warehouse, on the loading list and at the Ghana desk, and this
+     * rollup is what the group should show. It is deliberately not a second
+     * status field that someone would have to remember to update.
+     *
+     * @return array<string, mixed>
+     */
+    public function cargoProgress(): array
+    {
+        $packages = $this->packages()->get();
+        $total = $packages->count();
+
+        if ($total === 0) {
+            return ['total' => 0, 'counts' => [], 'stage' => null, 'all_at_one_stage' => true];
+        }
+
+        $counts = $packages->groupBy('current_status')->map->count()->all();
+
+        // A group is only as far along as its slowest carton: three in transit
+        // and one still expected reads as "expected", because that is the
+        // carton someone has to deal with.
+        $stage = collect(Package::STATUSES)->first(fn (string $status): bool => isset($counts[$status]));
+
+        return [
+            'total' => $total,
+            'counts' => $counts,
+            'stage' => $stage,
+            'all_at_one_stage' => count($counts) === 1,
+        ];
     }
 
     public function settlementStatus(): string

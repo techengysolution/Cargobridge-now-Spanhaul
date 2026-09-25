@@ -20,7 +20,7 @@ class CompanyPaystackController extends Controller
         abort_unless($request->user()->role === 'company_admin', 403);
         if (! $paystack->configured()) {
             throw ValidationException::withMessages([
-                'account_number' => 'Paystack onboarding is not open yet. The platform operator must enable the verified integration first.',
+                'account_number' => 'Online payments are not open yet. The platform operator must enable the verified integration first.',
             ]);
         }
 
@@ -39,9 +39,9 @@ class CompanyPaystackController extends Controller
                 $data['account_number'],
             );
         } catch (RequestException|RuntimeException) {
-            logger()->warning('Paystack settlement-account verification failed.');
+            logger()->warning('The settlement account could not be verified.');
             throw ValidationException::withMessages([
-                'account_number' => 'Paystack could not verify this settlement account. Check the bank and account number, then try again.',
+                'account_number' => 'The settlement account could not be verified. Check the bank and account number, then try again.',
             ]);
         }
 
@@ -67,6 +67,6 @@ class CompanyPaystackController extends Controller
             companyId: $company->id,
         );
 
-        return back()->with('success', __('Paystack verified the settlement account. Importer payments will settle directly to this company account when online payments go live.'));
+        return back()->with('success', __('Settlement account verified. Importer payments will settle directly to this company account when online payments go live.'));
     }
 }

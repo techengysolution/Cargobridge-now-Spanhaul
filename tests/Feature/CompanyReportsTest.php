@@ -426,11 +426,23 @@ class CompanyReportsTest extends TestCase
 
     // --------------------------------------------------------- currencies
 
-    public function test_a_second_currency_is_named_not_silently_added(): void
+    /**
+     * Since 25 September the model pins every consolidation to GHS — an importer
+     * is charged in cedis — so a row in another currency can only be a legacy
+     * one. The report must still refuse to add it silently: money in another
+     * currency is named and left out, never folded into the cedi total.
+     */
+    public function test_a_legacy_bill_in_another_currency_is_named_not_silently_added(): void
     {
         $company = $this->company();
         $this->billedImporter($company, ['charge' => 500.00, 'paid' => 0]);
-        $this->billedImporter($company, ['charge' => 500.00, 'paid' => 0, 'currency' => 'GBP']);
+        [, $legacy] = $this->billedImporter($company, ['charge' => 500.00, 'paid' => 0]);
+
+        // Written around the model on purpose: this simulates a row created
+        // before the rule existed, which is the only way one can exist now.
+        \Illuminate\Support\Facades\DB::table('consolidations')
+            ->where('id', $legacy->id)
+            ->update(['currency' => 'GBP']);
 
         $props = $this->props($this->admin($company));
 

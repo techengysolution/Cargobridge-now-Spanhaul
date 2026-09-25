@@ -4,6 +4,7 @@ import {
     AlertTriangle,
     ArrowRight,
     Bot,
+    Boxes,
     Check,
     CheckCircle2,
     ClipboardList,
@@ -44,7 +45,7 @@ const FIELD_LABELS = {
 
 const humanField = field => field.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
-export default function Index({ tracking, matchedPackage, searched, suggestions = [], warehouses, awaitingOwner = [], importers = [] }) {
+export default function Index({ tracking, matchedPackage, group = null, searched, suggestions = [], warehouses, awaitingOwner = [], importers = [] }) {
     const { bulk_result: bulkResult, just_verified: justVerified } = usePage().props;
 
     // Companies that weigh and measure on arrival in Ghana do not have the
@@ -568,7 +569,69 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                         </form>
                     )}
 
-                    {searched && !matchedPackage && (
+                    {/* A scanned group barcode: the whole shipment, listed and
+                        ready to book in one action. 200 cartons is 200 scans
+                        otherwise, which is the thing the owner asked about. */}
+                    {searched && !matchedPackage && group && (
+                        <div className="panel receive-group-panel">
+                            <div className="receive-group-head">
+                                <span className="receive-group-badge"><Boxes size={20} /></span>
+                                <div>
+                                    <h3>{tu("Group :value1 — :value2 cartons", { value1: group.reference, value2: group.cartons })}</h3>
+                                    <p>
+                                        {group.importer}
+                                        {group.importer_code ? ` · ${group.importer_code}` : ''}
+                                        {group.destination ? ` · ${tu("to")} ${group.destination}` : ''}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {group.awaiting.length === 0 ? (
+                                <p className="receive-group-done">{tu("Every carton in this group has already been booked in.")}</p>
+                            ) : (
+                                <>
+                                    <p className="receive-group-note">
+                                        {group.awaiting.length === group.cartons
+                                            ? tu("Nothing in this group has arrived yet. Confirm once and every carton below is booked in together.")
+                                            : tu(":value1 of :value2 cartons are still waiting to be booked in.", { value1: group.awaiting.length, value2: group.cartons })}
+                                    </p>
+                                    <ul className="receive-group-list">
+                                        {group.awaiting.map(number => <li key={number}>{number}</li>)}
+                                    </ul>
+                                    {group.booked.length > 0 && (
+                                        <p className="receive-group-booked">{tu("Already booked in")}: {group.booked.join(', ')}</p>
+                                    )}
+                                    <div className="receive-group-actions">
+                                        <label>
+                                            {tu("Warehouse")}
+                                            <select value={bulkForm.data.warehouse_id} onChange={event => bulkForm.setData('warehouse_id', event.target.value)}>
+                                                {warehouses.map(house => <option key={house.id} value={house.id}>{house.name}</option>)}
+                                            </select>
+                                        </label>
+                                        <PrimaryButton
+                                            icon={CheckCircle2}
+                                            disabled={bulkForm.processing || !bulkForm.data.warehouse_id}
+                                            onClick={() => {
+                                                // Reuses the tested bulk-receive path: the
+                                                // group is not a second way to change a
+                                                // status, it is a shortcut into the one
+                                                // that already exists.
+                                                bulkForm.transform(() => ({
+                                                    warehouse_id: bulkForm.data.warehouse_id,
+                                                    tracking_numbers: group.awaiting.join('\n'),
+                                                }));
+                                                submitBulk({ preventDefault() {} });
+                                            }}
+                                        >
+                                            {tu("Book in :value1 cartons", { value1: group.awaiting.length })}
+                                        </PrimaryButton>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    )}
+
+                    {searched && !matchedPackage && !group && (
                         <>
                             {suggestions.length > 0 && (
                                 <div className="panel receive-suggestion-panel" style={{border:'2px solid #C08A22', background:'#F8F0DD', padding:16}}>

@@ -285,14 +285,18 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                         <option value="usd">{tu("Dollars per CBM at your own rate")}</option>
                                     </select>
                                 </FormField>
-                                {billingForm.data.billing_style === 'usd' && <>
+                                {billingForm.data.billing_style === 'usd' && (
                                     <FormField label={tu("Rate per CBM (USD)")} error={billingForm.errors.usd_rate_per_cbm} hint={tu("The figure you quote an importer, e.g. 180.")}>
                                         <input type="number" step="0.01" min="0" value={billingForm.data.usd_rate_per_cbm} onChange={e => billingForm.setData('usd_rate_per_cbm', e.target.value)} />
                                     </FormField>
-                                    <FormField label={tu("Your rate (GHS per USD 1.00)")} error={billingForm.errors.ghs_per_usd} hint={tu("Your own rate, e.g. 12.5. Every new bill starts with it and you can change it on the bill.")}>
-                                        <input type="number" step="0.0001" min="0" value={billingForm.data.ghs_per_usd} onChange={e => billingForm.setData('ghs_per_usd', e.target.value)} />
-                                    </FormField>
-                                </>}
+                                )}
+                                {/* Always visible, not only for dollar pricing: this is the
+                                    rate the owner can set once and forget, and it is what
+                                    turns any dollar figure on a bill into the cedis the
+                                    importer actually pays. */}
+                                <FormField label={tu("Your dollar rate (GHS per USD 1.00)")} error={billingForm.errors.ghs_per_usd} hint={billingForm.data.billing_style === 'usd' ? tu("Required when you price in dollars, e.g. 12.5. Each bill starts with it and keeps the rate it was priced with.") : tu("Optional, e.g. 12.5. Needed the moment any bill is worked out in dollars.")}>
+                                    <input type="number" step="0.0001" min="0" value={billingForm.data.ghs_per_usd} onChange={e => billingForm.setData('ghs_per_usd', e.target.value)} />
+                                </FormField>
                             </div>
                             <div className="form-actions">
                                 <button type="submit" className="btn btn-primary" disabled={billingForm.processing}>{tu("Save details")}</button>
@@ -379,19 +383,19 @@ export default function Company({ company, warehouses = [], invites = [], invite
 
             <section className="panel settings-card paystack-setup-card">
                 <div className="panel-head border-head">
-                    <div><h2>{tu("Importer payments through Paystack")}</h2><p>{tu("Connect the Ghana settlement account that should receive your importers’ shipping payments directly.")}</p></div>
+                    <div><h2>{tu("Importer payments")}</h2><p>{tu("Connect the Ghana settlement account that should receive your importers’ shipping payments directly.")}</p></div>
                     <WalletCards size={19} />
                 </div>
                 <div className="paystack-explainer">
-                    <ShieldCheck size={20}/><span><strong>{tu("No Spanhaul platform fee at launch")}</strong><small>{tu("Paystack processes checkout and settles this company’s share to its verified subaccount. Spanhaul never stores the full bank account number.")}</small></span>
+                    <ShieldCheck size={20}/><span><strong>{tu("No Spanhaul platform fee at launch")}</strong><small>{tu("The payment provider runs checkout and settles this company’s share to its verified settlement account. Spanhaul never stores the full bank account number.")}</small></span>
                 </div>
                 {company.paystack_connection_status === 'connected' && <div className="paystack-connected"><CheckCircle2 size={20}/><span><strong>{company.paystack_account_name}</strong><small>{company.paystack_bank_name}{' '}{tu("· account ending")}{' '}{company.paystack_account_last4} · {company.paystack_mode||'unknown'} mode{company.paystack_mode!==paystack.mode&&paystack.enabled?tu("· reconnect for the active mode"):''}</small></span></div>}
-                {!paystack.enabled ? <div className="paystack-coming-soon"><strong>{tu("Paystack onboarding is coming soon")}</strong><p>{tu("The platform Paystack account and signed webhook must pass test mode before bank-account connection opens. You can already confirm bills, share balances between China and Ghana, and send in-app payment reminders.")}</p></div> : <form className="form-body" onSubmit={event => { event.preventDefault(); paystackForm.post(route('company.paystack.connect'), { preserveScroll: true, onSuccess: () => paystackForm.reset('bank_code', 'account_number', 'confirm_account') }); }}>
+                {!paystack.enabled ? <div className="paystack-coming-soon"><strong>{tu("Online payment onboarding is coming soon")}</strong><p>{tu("The platform payment account and its signed webhook must pass test mode before the bank-account connection opens. You can already confirm bills, share balances between China and Ghana, and send in-app payment reminders.")}</p></div> : <form className="form-body" onSubmit={event => { event.preventDefault(); paystackForm.post(route('company.paystack.connect'), { preserveScroll: true, onSuccess: () => paystackForm.reset('bank_code', 'account_number', 'confirm_account') }); }}>
                     {paystack.error && <p className="form-error" role="alert">{paystack.error}</p>}
                     <div className="form-grid">
                         <FormField label={tu("Business name")} required error={paystackForm.errors.business_name}><input value={paystackForm.data.business_name} onChange={event=>paystackForm.setData('business_name',event.target.value)}/></FormField>
                         <FormField label={tu("Settlement bank")} required error={paystackForm.errors.bank_code}><select value={paystackForm.data.bank_code} onChange={event=>paystackForm.setData('bank_code',event.target.value)}><option value="">{tu("Choose bank")}</option>{paystack.banks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></FormField>
-                        <FormField label={tu("Account number")} required error={paystackForm.errors.account_number} className="span-2"><input inputMode="numeric" autoComplete="off" value={paystackForm.data.account_number} onChange={event=>paystackForm.setData('account_number',event.target.value.replace(/\D/g,''))} placeholder={tu("Paystack verifies this before saving")}/></FormField>
+                        <FormField label={tu("Account number")} required error={paystackForm.errors.account_number} className="span-2"><input inputMode="numeric" autoComplete="off" value={paystackForm.data.account_number} onChange={event=>paystackForm.setData('account_number',event.target.value.replace(/\D/g,''))} placeholder={tu("Checked before saving")}/></FormField>
                         <label className="checkbox-line span-2"><input type="checkbox" checked={paystackForm.data.confirm_account} onChange={event=>paystackForm.setData('confirm_account',event.target.checked)}/><span><strong>{tu("I have checked the bank and account number")}</strong><small>{tu("Future importer payments will settle to this account.")}</small></span></label>
                     </div>
                     {paystackForm.errors.confirm_account && <p className="form-error">{paystackForm.errors.confirm_account}</p>}

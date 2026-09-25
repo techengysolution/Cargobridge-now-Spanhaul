@@ -41,6 +41,47 @@
             </div>
         @endif
 
+        @if (($groupLabel ?? null) && $pageIndex === 0)
+            {{-- One barcode for the whole group.
+                 The owner, looking at a three-carton sheet: "what happens if
+                 there are 200 packages in the consolidation? Are we going to
+                 have 200 barcodes? I guess it should be one barcode with all
+                 package and detail in it when scanned."
+                 He is right about the desk's job: the cartons arrive together
+                 and are booked in together, so the group needs one code that
+                 can be scanned once. This is that code — the consolidation
+                 reference, which the receiving screen resolves to every carton
+                 in the group. The per-carton labels below are still printed,
+                 because a box travelling alone still has to be identifiable;
+                 what changes is that nobody has to scan 200 of them. --}}
+            <div class="group-label">
+                <div class="group-label-head">
+                    <div>
+                        <div class="k">Group label · scan to receive every carton below</div>
+                        <div class="group-ref">{{ $groupLabel['reference'] }}</div>
+                    </div>
+                    <div class="group-count">
+                        <b>{{ $groupLabel['cartons'] }}</b> carton(s)<br>
+                        {{ $groupLabel['packageCount'] }} package record(s)
+                    </div>
+                </div>
+                <div class="group-bc">
+                    {!! $groupLabel['barcode'] !!}
+                    <div class="val">{{ $groupLabel['reference'] }}</div>
+                </div>
+                <div class="group-members">
+                    @foreach ($groupLabel['trackings'] as $tracking)
+                        <span>{{ $tracking }}</span>
+                    @endforeach
+                </div>
+                <div class="addr">
+                    {{ $groupLabel['mark'] ?: '— no shipping mark —' }}
+                    @if ($groupLabel['destination']) · {{ $groupLabel['destination'] }} @endif
+                    @if ($company->china_warehouse_address) · {{ $company->china_warehouse_address }} @endif
+                </div>
+            </div>
+        @endif
+
         <div class="label-grid">
             @foreach ($pageLabels as $label)
                 <div class="label">

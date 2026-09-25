@@ -452,7 +452,10 @@ assert('company invite uses the customer tracking host', [...q('input')].some(in
 assert('company can share the public invite on WhatsApp', [...q('a')].some(link => link.textContent.includes('Share on WhatsApp') && link.href.startsWith('https://wa.me/')));
 assert('company settings preview the structured personalized address block', text().includes('Mark: GCC(AMA-ACCRA-001)') && q('.personalized-address-preview pre').length === 1);
 assert('internal pages no longer pin a rollout banner (13 Sep: audit row 15)', q('.rollout-banner').length === 0 && !text().includes('Automatic WhatsApp updates are coming soon'));
-assert('disabled Paystack cannot expose settlement onboarding controls', text().includes('Paystack onboarding is coming soon') && !text().includes('Verify and connect settlement'));
+/* Wording moved to the generic form on 25 Sep (no vendor names on user-facing
+   screens); the behaviour being checked is unchanged — the settlement
+   onboarding controls stay hidden while the integration is off. */
+assert('disabled online payment cannot expose settlement onboarding controls', text().includes('Online payment onboarding is coming soon') && !text().includes('Verify and connect settlement'));
 
 await renderPage('/resources/js/Pages/Customers/Index.jsx', {
     customers: {

@@ -190,4 +190,49 @@ class CompanyDollarRateTest extends TestCase
             ->where('charges.0.breakdown.charged', 5625)
             ->missing('charges.0.rate_per_cbm'));
     }
+
+    /**
+     * The rate is the company's own setting, and the owner asked for a place to
+     * put it. Pricing in dollars without one produces bills that cannot be
+     * totalled in the currency every importer is charged in — so it is refused,
+     * with the reason, rather than silently producing a dollar bill.
+     */
+    public function test_pricing_in_dollars_requires_the_companys_rate(): void
+    {
+        $company = $this->company();
+        $admin = $this->admin($company);
+
+        $company->update(['billing_style' => 'cedis', 'ghs_per_usd' => null]);
+
+        $this->actingAs($admin)
+            ->put(route('company.settings.update'), [
+                'billing_style' => 'usd',
+                'usd_rate_per_cbm' => 180,
+                'ghs_per_usd' => null,
+            ])
+            ->assertSessionHasErrors('ghs_per_usd');
+
+        $this->assertSame('cedis', $company->fresh()->billing_style);
+    }
+
+    /** With a rate, the same request is accepted and saved. */
+    public function test_the_rate_is_saved_with_the_dollar_pricing_style(): void
+    {
+        $company = $this->company();
+        $admin = $this->admin($company);
+
+        $this->actingAs($admin)
+            ->put(route('company.settings.update'), [
+                'billing_style' => 'usd',
+                'usd_rate_per_cbm' => 180,
+                'ghs_per_usd' => 12.75,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $company->refresh();
+
+        $this->assertSame('usd', $company->billing_style);
+        $this->assertSame('12.7500', (string) $company->ghs_per_usd);
+        $this->assertTrue($company->billsInDollars());
+    }
 }

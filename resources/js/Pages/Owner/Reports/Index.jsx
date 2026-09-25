@@ -57,7 +57,7 @@ export default function Index({ months, periods, totals, volume, revenue, genera
             />
 
             <section className="metric-grid owner-metric-grid">
-                <Metric icon={Building2} label={tu("Companies")} value={totals.companies} note={`${totals.active_companies} active`} />
+                <Metric icon={Building2} label={tu("Companies")} value={totals.companies} note={tu(":value1 active", { value1: totals.active_companies })} />
                 <Metric icon={Users} label={tu("Importers")} value={totals.importers} note="Across all companies" />
                 <Metric icon={Package} label={tu("Packages")} value={totals.packages} note="All time, platform-wide" />
                 <Metric icon={Plane} label={tu("Open shipments")} value={totals.open_shipments} note={tu("of :totals_shipments total batches", { totals_shipments: totals.shipments })} />
@@ -72,7 +72,7 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                         <select value={span} onChange={applySpan} aria-label={tu("How many months to show")}>
                             {[3, 6, 12].map((option) => (
-                                <option key={option} value={option}>Last {option} months</option>
+                                <option key={option} value={option}>{tu("Last")} {option} months</option>
                             ))}
                         </select>
                         <a className="btn btn-tiny btn-secondary" href={route('owner.reports.export.volume', { months: span })}><Download size={13} />CSV</a>
@@ -83,7 +83,7 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                         <thead>
                             <tr>
                                 <th>{tu("Company")}</th>
-                                <th>Plan</th>
+                                <th>{tu("Plan")}</th>
                                 {periods.map((period) => <th key={period} className="num">{period}</th>)}
                                 <th className="num">{tu("Total")}</th>
                                 <th className="num">{tu("All time")}</th>
@@ -160,7 +160,7 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                         <p>{tu("Ordered so the accounts needing a phone call are at the top.")}</p>
                     </div>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                        <span className="owner-global-badge"><TrendingUp size={15} />{money(revenue.contracted_monthly)} / month contracted</span>
+                        <span className="owner-global-badge"><TrendingUp size={15} />{money(revenue.contracted_monthly)} {tu("/ month contracted")}</span>
                         <a className="btn btn-tiny btn-secondary" href={route('owner.reports.export.revenue')}><Download size={13} />CSV</a>
                     </div>
                 </div>
@@ -189,7 +189,7 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                         <thead>
                             <tr>
                                 <th>{tu("Company")}</th>
-                                <th>Plan</th>
+                                <th>{tu("Plan")}</th>
                                 <th className="num">{tu("Amount")}</th>
                                 <th>{tu("Cycle")}</th>
                                 <th>{tu("Renews")}</th>
@@ -211,9 +211,7 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                                     <td className="num money">{money(row.collected_this_month, row.currency)}</td>
                                     <td className="num money">{money(row.collected_total, row.currency)}</td>
                                     <td>
-                                        <Link className="text-button" href={route('owner.billing.show', row.company_id)}>
-                                            Billing
-                                        </Link>
+                                        <Link className="text-button" href={route('owner.billing.show', row.company_id)}> {tu("Billing")} </Link>
                                     </td>
                                 </tr>
                             ))}
@@ -229,9 +227,7 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                 </div>
             </section>
 
-            <p style={{ padding: '0 4px 18px', color: '#93a0b4', fontSize: '10.5px' }}>
-                Generated {generatedAt}. Figures are counted live from the database, not cached. Use CSV export for Excel.
-            </p>
+            <p style={{ padding: '0 4px 18px', color: '#93a0b4', fontSize: '10.5px' }}> {tu("Generated")} {generatedAt}{tu(". Figures are counted live from the database, not cached. Use CSV export for Excel.")} </p>
         </OwnerLayout>
     );
 }

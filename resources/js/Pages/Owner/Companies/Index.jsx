@@ -93,7 +93,7 @@ export default function Index({ companies, filters, totals }) {
                             <tr>
                                 <th>{tu("Company")}</th>
                                 <th>{tu("Primary contact")}</th>
-                                <th>Plan</th>
+                                <th>{tu("Plan")}</th>
                                 <th>{tu("Monthly")}</th>
                                 <th>{tu("Staff")}</th>
                                 <th>SMS</th>
@@ -147,8 +147,7 @@ export default function Index({ companies, filters, totals }) {
                                                 router.visit(route('owner.companies.edit', company.id));
                                             }}
                                         >
-                                            <Pencil size={13} />Edit
-                                        </button>
+                                            <Pencil size={13} />{tu("Edit")} </button>
                                     </td>
                                 </tr>
                             ))}

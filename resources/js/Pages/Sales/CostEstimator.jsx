@@ -39,7 +39,7 @@ export default function CostEstimator({ lanes }) {
             description={tu("Work out chargeable weight and the realistic Guangzhou/Yiwu to Tema transit window for your air or sea consolidation before you ask a forwarder for a quote. Free, no signup.")}
         >
             <PageHero
-                eyebrow="Estimator"
+                eyebrow={tu("Estimator")}
                 title={tu("Know what your cargo will")}
                 highlight="be measured like before you ask."
                 lead="Forwarders bill on chargeable weight — the greater of actual weight or volume. Enter your shipment and see which side wins, plus the honest transit window for the lane. No account, no email, no invented prices."
@@ -62,7 +62,7 @@ export default function CostEstimator({ lanes }) {
 
             <section className="cb-section cb-on-white">
                 <div className="cb-shell" style={{ maxWidth: '780px' }}>
-                    <SectionHead eyebrow="The calculator" title={tu("Three numbers in, the billable truth out.")} center />
+                    <SectionHead eyebrow={tu("The calculator")} title={tu("Three numbers in, the billable truth out.")} center />
 
                     <form className="cb-form-card" onSubmit={(e) => e.preventDefault()}>
                         <div className="cb-hero-actions" role="group" aria-label={tu("Shipping mode")}>
@@ -131,7 +131,7 @@ export default function CostEstimator({ lanes }) {
             <section className="cb-section cb-on-paper">
                 <div className="cb-shell">
                     <SectionHead
-                        eyebrow="What to do with this number"
+                        eyebrow={tu("What to do with this number")}
                         title={tu("Walk into every quote conversation already knowing the maths.")}
                         center
                     />

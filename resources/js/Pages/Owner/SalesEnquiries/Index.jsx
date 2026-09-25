@@ -150,9 +150,9 @@ export default function Index({ enquiries, filters, counts, statuses }) {
 
             <div className="sales-enquiry-stats" aria-label={tu("Sales enquiry totals")}>
                 <div><span>{tu("All enquiries")}</span><strong>{total}</strong></div>
-                <div style={counts.new>0?{ background:'#F8F0DD' }:undefined}><span>New</span><strong>{counts.new}</strong>{counts.new>0 && <small>{' '}{tu("• needs reply")}</small>}</div>
+                <div style={counts.new>0?{ background:'#F8F0DD' }:undefined}><span>{tu("New")}</span><strong>{counts.new}</strong>{counts.new>0 && <small>{' '}{tu("• needs reply")}</small>}</div>
                 <div><span>{tu("Qualified")}</span><strong>{counts.qualified}</strong></div>
-                <div><span>Won</span><strong>{counts.won}</strong></div>
+                <div><span>{tu("Won")}</span><strong>{counts.won}</strong></div>
             </div>
 
             <div className="panel list-panel">
@@ -191,8 +191,8 @@ export default function Index({ enquiries, filters, counts, statuses }) {
                                         <td><span className={`sales-status sales-status-${enquiry.status}`}>{STATUS_LABELS[enquiry.status]}</span></td>
                                         <td>
                                             <div style={{ display: 'flex', gap: 4, flexDirection: 'column' }}>
-                                                <button type="button" className="text-button" onClick={() => setOpenId(openId === enquiry.id ? null : enquiry.id)} aria-expanded={openId === enquiry.id}>{openId === enquiry.id ? tu("Hide details") : 'Review'}</button>
-                                                <a className="text-button" style={{ fontSize: 14.5 }} href={`mailto:${enquiry.work_email}`}><Mail size={11} /> Email</a>
+                                                <button type="button" className="text-button" onClick={() => setOpenId(openId === enquiry.id ? null : enquiry.id)} aria-expanded={openId === enquiry.id}>{openId === enquiry.id ? tu("Hide details") : tu("Review")}</button>
+                                                <a className="text-button" style={{ fontSize: 14.5 }} href={`mailto:${enquiry.work_email}`}><Mail size={11} /> {tu("Email")}</a>
                                             </div>
                                         </td>
                                     </tr>

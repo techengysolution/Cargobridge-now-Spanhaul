@@ -36,7 +36,7 @@ export default function Team({ team, staffLimit, ownId }) {
         <OperationsLayout>
             <Head title={tu("Team & staff")} />
             <PageHeading
-                eyebrow="Your people"
+                eyebrow={tu("Your people")}
                 title={tu("Team & staff")}
                 description={tu("Give each colleague their own login and control what they can do.")}
                 actions={<PrimaryButton icon={UserPlus} onClick={() => setOpen(true)}>{tu("Add staff")}</PrimaryButton>}
@@ -75,12 +75,12 @@ export default function Team({ team, staffLimit, ownId }) {
                                         </select>
                                     </td>
                                     <td className="muted-cell">{ROLE_HINT[user.role]}</td>
-                                    <td><span className="active-customer"><i />{user.is_active ? 'Active' : 'Suspended'}</span></td>
+                                    <td><span className="active-customer"><i />{user.is_active ? tu("Active") : tu("Suspended")}</span></td>
                                     <td>
                                         {user.id !== ownId && (<>
                                             <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setResetFor(user)}><KeyRound size={14} />{tu("Reset password")}</button>
                                             <button type="button" className={`btn btn-secondary btn-tiny ${user.is_active ? 'danger-ghost' : ''}`} onClick={() => (!user.is_active || window.confirm(tu("Suspend :user_name? They will be unable to sign in until reactivated.", { user_name: user.name }))) && router.post(route('team.toggle', user.id))}>
-                                                <Power size={14} /> {user.is_active ? 'Suspend' : 'Reactivate'}
+                                                <Power size={14} /> {user.is_active ? tu("Suspend") : tu("Reactivate")}
                                             </button>
                                         </>)}
                                     </td>
@@ -138,7 +138,7 @@ function ResetModal({ user, onClose }) {
         <div className="modal-layer">
             <div className="modal-scrim" onClick={onClose} />
             <form className="modal" onSubmit={submit}>
-                <div className="modal-head"><div><span className="eyebrow">{user.email}</span><h2>{tu("Reset password")}</h2><p>{tu("Set a new password for")}{' '}{user.name}. Share it with them securely — it is stored hashed and can't be revealed later.</p></div><button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={onClose}><X size={20} /></button></div>
+                <div className="modal-head"><div><span className="eyebrow">{user.email}</span><h2>{tu("Reset password")}</h2><p>{tu("Set a new password for")}{' '}{user.name}{tu(". Share it with them securely — it is stored hashed and can't be revealed later.")}</p></div><button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={onClose}><X size={20} /></button></div>
                 <div className="modal-body">
                     <FormField label={tu("New password (min 8)")} required error={form.errors.password}>
                         <PasswordInput minLength={8} autoComplete="new-password" value={form.data.password} onChange={e => form.setData('password', e.target.value)} autoFocus />

@@ -80,7 +80,7 @@ export default function DeleteUserForm({ className = '' }) {
                             }
                             className="mt-1 block w-3/4"
                             isFocused
-                            placeholder="Password"
+                            placeholder={tu("Password")}
                         />
 
                         <InputError
@@ -90,9 +90,7 @@ export default function DeleteUserForm({ className = '' }) {
                     </div>
 
                     <div className="mt-6 flex justify-end">
-                        <SecondaryButton onClick={closeModal}>
-                            Cancel
-                        </SecondaryButton>
+                        <SecondaryButton onClick={closeModal}> {tu("Cancel")} </SecondaryButton>
 
                         <DangerButton type="submit" className="ms-3" disabled={processing}>{tu("Delete Account")}{' '}</DangerButton>
                     </div>

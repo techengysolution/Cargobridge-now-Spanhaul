@@ -20,10 +20,10 @@ export default function Guide() {
             <section className="panel" style={{padding:16, marginBottom:14}}>
                 <div style={{display:'flex', gap:8, overflowX:'auto', paddingBottom:4}}>
                     {[
-                        { icon: Package, label: 'Expected', active: false },
+                        { icon: Package, label: tu("Expected"), active: false },
                         { icon: ScanLine, label: tu("China ✓"), active: true },
-                        { icon: Boxes, label: 'Ready', active: false },
-                        { icon: Plane, label: 'Transit', active: false },
+                        { icon: Boxes, label: tu("Ready"), active: false },
+                        { icon: Plane, label: tu("Transit"), active: false },
                         { icon: MapPin, label: 'Ghana', active: false },
                     ].map((s,i) => (
                         <div key={s.label} style={{flex:'0 0 auto', display:'flex', alignItems:'center', gap:8}}>
@@ -55,8 +55,7 @@ export default function Guide() {
                         <li><strong>{t('guide.receive.step2', null, 'Single:')}</strong> {t('guide.receive.step2d', null, 'Search tracking or Scan label (barcode). Verify weight, location, condition.')}</li>
                         <li><strong>{t('guide.receive.step3', null, 'Confirm:')}</strong> {t('guide.receive.step3d', null, 'Tap Confirm — customer gets SMS instantly.')}</li>
                     </ol>
-                    <div style={{marginTop:12, padding:10, background:'#FAF8F4', border:'1px solid #E4DDD1', borderRadius:8, fontFamily:'monospace', fontSize: 15}}>
-                        YT893472501CN {'\t'} C-0042<br/>CN000... {'\t'} C-0007
+                    <div style={{marginTop:12, padding:10, background:'#FAF8F4', border:'1px solid #E4DDD1', borderRadius:8, fontFamily:'monospace', fontSize: 15}}> {tu("YT893472501CN")} {'\t'} C-0042<br/>{tu("CN000...")} {'\t'} C-0007
                     </div>
                     <div style={{marginTop:12, display:'flex', gap:8}}>
                         <Link href={route('receive.index')} className="btn btn-primary btn-sm"><ScanLine size={14} /> {t('guide.links.receive', null, 'Go to Receive')}</Link>
@@ -74,9 +73,9 @@ export default function Guide() {
                         <li>{t('guide.ship.step3', null, 'Each stage notifies customer automatically (SMS + app, in their language).')}</li>
                     </ol>
                     <div style={{marginTop:12, display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))', gap:8, fontSize: 14.5}}>
-                        <div style={{padding:8, background:'#E6F1EB', borderRadius:6}}><strong>Received</strong><br/><small>{tu("Verified in China")}</small></div>
+                        <div style={{padding:8, background:'#E6F1EB', borderRadius:6}}><strong>{tu("Received")}</strong><br/><small>{tu("Verified in China")}</small></div>
                         <div style={{padding:8, background:'#eff6ff', borderRadius:6}}><strong>{tu("In transit")}</strong><br/><small>{tu("On the way")}</small></div>
-                        <div style={{padding:8, background:'#fefce8', borderRadius:6}}><strong>Ready</strong><br/><small>{tu("Collect in Ghana")}</small></div>
+                        <div style={{padding:8, background:'#fefce8', borderRadius:6}}><strong>{tu("Ready")}</strong><br/><small>{tu("Collect in Ghana")}</small></div>
                     </div>
                     <div style={{marginTop:12}}>
                         <Link href={route('batches.index')} className="btn btn-primary btn-sm"><Plane size={14} /> {t('guide.links.shipments', null, 'Shipments')}</Link>

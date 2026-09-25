@@ -47,9 +47,7 @@ export default function JoinVerify({ token, company, phone, previewCode = null, 
                     </div>
 
                     <h1>{tu("Enter the code we texted you")}</h1>
-                    <p>{tu("We sent a six-digit code to")}{' '}<strong>{phone}</strong>. Enter it to finish linking
-                        your account with {company.name}. The code expires in ten minutes.
-                    </p>
+                    <p>{tu("We sent a six-digit code to")}{' '}<strong>{phone}</strong>{tu(". Enter it to finish linking your account with")} {company.name}{tu(". The code expires in ten minutes.")} </p>
 
                     {status && <div className="join-status" role="status">{status}</div>}
 

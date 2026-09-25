@@ -40,8 +40,7 @@ export default function Index({ company, months, periodChoices, currency, curren
 
         {currenciesExcluded.length > 0 && (
             <div className="usage-note amber">
-                <strong>{tu("More than one currency on this account.")}</strong>{' '}{tu("These figures cover")}{' '}{currency}{' '}{tu("only. Consolidations in")}{' '}{currenciesExcluded.join(', ')}{' '}{tu("are counted separately and never added to")}{' '}{currency} totals.
-            </div>
+                <strong>{tu("More than one currency on this account.")}</strong>{' '}{tu("These figures cover")}{' '}{currency}{' '}{tu("only. Consolidations in")}{' '}{currenciesExcluded.join(', ')}{' '}{tu("are counted separately and never added to")}{' '}{currency} {tu("totals.")} </div>
         )}
 
         <div className="report-cards">

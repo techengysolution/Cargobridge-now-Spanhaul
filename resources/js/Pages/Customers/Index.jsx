@@ -89,8 +89,7 @@ export default function Index({ customers, filters }) {
                         checked={data.preferred_channels.includes('email')}
                         onChange={event => toggleChannel(setData, data.preferred_channels, 'email', event.target.checked)}
                     />
-                    <Mail size={16} />Email
-                </label>
+                    <Mail size={16} />{tu("Email")} </label>
             </div>
 
             <label className="consent-check">
@@ -111,7 +110,7 @@ export default function Index({ customers, filters }) {
         <OperationsLayout>
             <Head title={tu("Customers")} />
             <PageHeading
-                eyebrow="Your importers"
+                eyebrow={tu("Your importers")}
                 title={tu("Customers")}
                 description={tu("Manage contact details, how each importer is contacted, and their access.")}
                 actions={<PrimaryButton icon={Plus} onClick={() => setCreateOpen(true)}>{tu("Add customer")}</PrimaryButton>}
@@ -160,23 +159,21 @@ export default function Index({ customers, filters }) {
                                         </span>
                                     </td>
                                     <td>{customer.packages_count}</td>
-                                    <td><span className="active-customer"><i />{customer.is_active ? 'Active' : 'Inactive'}</span></td>
+                                    <td><span className="active-customer"><i />{customer.is_active ? tu("Active") : tu("Inactive")}</span></td>
                                     <td>
                                         <div className="row-actions">
                                             <button type="button" className="btn btn-secondary btn-tiny" onClick={() => router.post(route('customers.preview', customer.id))} title={tu("Preview importer portal for training")}>
-                                                <Eye size={14} /> Preview
-                                            </button>
+                                                <Eye size={14} /> {tu("Preview")} </button>
                                             <button type="button" className="btn btn-secondary btn-tiny" onClick={() => { setPinFor(customer); setPinValue(''); }}>
                                                 <KeyRound size={14} />{' '}{tu("Set PIN")}{' '}</button>
                                             <button type="button" className="btn btn-secondary btn-tiny" onClick={() => openEdit(customer)}>
-                                                <Pencil size={14} /> Edit
-                                            </button>
+                                                <Pencil size={14} /> {tu("Edit")} </button>
                                             <button
                                                 type="button"
                                                 className={`btn btn-secondary btn-tiny ${customer.is_active ? 'danger-ghost' : ''}`}
                                                 onClick={() => (!customer.is_active || window.confirm(tu("Deactivate :customer_name? They will be unable to open their customer portal until reactivated.", { customer_name: customer.name }))) && router.post(route('customers.toggle', customer.id))}
                                             >
-                                                <Power size={14} /> {customer.is_active ? 'Deactivate' : 'Reactivate'}
+                                                <Power size={14} /> {customer.is_active ? tu("Deactivate") : tu("Reactivate")}
                                             </button>
                                         </div>
                                     </td>
@@ -197,7 +194,7 @@ export default function Index({ customers, filters }) {
                                         <small style={{ fontSize: 12, color: '#8B9299', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{customer.shipping_mark || customer.customer_code} · {customer.phone}</small>
                                     </div>
                                 </div>
-                                <span className="active-customer" style={{ fontSize: 12 }}><i />{customer.is_active ? 'Active' : 'Inactive'}</span>
+                                <span className="active-customer" style={{ fontSize: 12 }}><i />{customer.is_active ? tu("Active") : tu("Inactive")}</span>
                             </div>
                             <div style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 13, color: '#6F767D' }}>
                                 <span style={{ whiteSpace: 'nowrap' }}>{customer.location || tu("No location")}</span>
@@ -209,7 +206,7 @@ export default function Index({ customers, filters }) {
                                     {customer.preferred_channels?.includes('whatsapp') && <MessageCircle size={11} />}
                                     {customer.preferred_channels?.includes('email') && <Mail size={11} />}
                                 </span>
-                                <span style={{ marginLeft: 'auto', background: '#eff6ff', color: '#16324F', padding: '2px 6px', borderRadius: 999, fontSize: 12, display: 'flex', alignItems: 'center', gap: 3 }}><Eye size={10} /> Preview</span>
+                                <span style={{ marginLeft: 'auto', background: '#eff6ff', color: '#16324F', padding: '2px 6px', borderRadius: 999, fontSize: 12, display: 'flex', alignItems: 'center', gap: 3 }}><Eye size={10} /> {tu("Preview")}</span>
                             </div>
                         </div>
                     ))}
@@ -246,7 +243,7 @@ export default function Index({ customers, filters }) {
                         <div className="modal-head">
                             <div>
                                 <span className="eyebrow">{editing.customer_code}</span>
-                                <h2>Edit {editing.name}</h2>
+                                <h2>{tu("Edit")} {editing.name}</h2>
                                 <p>{tu("Turning consent off stops all automatic updates to this importer immediately.")}</p>
                             </div>
                             <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setEditing(null)}><X size={20} /></button>

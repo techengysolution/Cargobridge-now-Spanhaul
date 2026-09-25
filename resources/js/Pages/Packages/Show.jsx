@@ -67,7 +67,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
         <OperationsLayout>
             <Head title={pkg.internal_package_id} />
             <PageHeading
-                eyebrow="Package details"
+                eyebrow={tu("Package details")}
                 title={pkg.internal_package_id}
                 description={pkg.courier_tracking_number}
                 actions={
@@ -77,7 +77,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                         )}
                         {canManage && (
                             <button type="button" className="btn btn-secondary" onClick={() => setEditing(value => !value)}>
-                                {editing ? <X size={17} /> : <Pencil size={17} />} {editing ? 'Cancel' : tu("Add or edit details")}
+                                {editing ? <X size={17} /> : <Pencil size={17} />} {editing ? tu("Cancel") : tu("Add or edit details")}
                             </button>
                         )}
                         <Link className="btn btn-secondary" href={route('packages.index')}><ArrowLeft size={17} />{tu("Back")}</Link>
@@ -118,7 +118,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                         <div className="assign-suggestion">
                             <UserCheck size={16} />
                             <span>{tu("Mark")}<strong>{suggested.shipping_mark || suggested.customer_code}</strong> matches <strong>{suggested.name}</strong>.</span>
-                            <button type="button" className="btn btn-secondary btn-tiny" onClick={() => assignForm.setData('customer_id', String(suggested.id))}>Use {suggested.name}</button>
+                            <button type="button" className="btn btn-secondary btn-tiny" onClick={() => assignForm.setData('customer_id', String(suggested.id))}>{tu("Use")} {suggested.name}</button>
                         </div>
                     )}
                     <div className="form-actions">
@@ -143,8 +143,8 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                         </FormField>
                         <FormField label={tu("Shipping method")} error={form.errors.shipping_method}>
                             <select value={form.data.shipping_method} onChange={event => form.setData('shipping_method', event.target.value)}>
-                                <option value="air">Air</option>
-                                <option value="sea">Sea</option>
+                                <option value="air">{tu("Air")}</option>
+                                <option value="sea">{tu("Sea")}</option>
                             </select>
                         </FormField>
                         <FormField label={tu("Actual weight (kg)")} error={form.errors.actual_weight}>
@@ -239,12 +239,12 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                     <div style={{display:'flex', gap:10, alignItems:'center', flexWrap:'wrap'}}>
                         <span style={{fontSize: 15, fontWeight:700, background: eta.is_delayed ? '#A33A32' : '#16324F', color:'#fff', borderRadius:6, padding:'4px 8px'}}>{eta.is_delayed ? tu("⚠ Delayed") : tu("AI ETA")}</span>
                         <span style={{fontSize: 16}}><strong>{eta.method?.toUpperCase()}</strong> · {eta.days_in_transit !== null ? tu(":eta_days_in_transit days in transit", { eta_days_in_transit: eta.days_in_transit }) : tu("Not yet departed")}</span>
-                        <span style={{fontSize: 15, color:'#4A5560'}}>Predicted: {eta.avg_date}{' '}{tu("(range")}{' '}{eta.min_date} - {eta.max_date})</span>
+                        <span style={{fontSize: 15, color:'#4A5560'}}>{tu("Predicted:")} {eta.avg_date}{' '}{tu("(range")}{' '}{eta.min_date} - {eta.max_date})</span>
                         {eta.is_delayed && <span style={{fontSize: 14.5, color:'#A33A32', fontWeight:600}}>{tu("Past max")}{' '}{eta.max_date}{' '}{tu("— auto alert will be sent")}</span>}
                     </div>
                     <div style={{fontSize: 14.5, color:'#6F767D', marginTop:6, display:'flex', gap:12, flexWrap:'wrap'}}>
-                        {eta.departed_at && <span>Departed: {new Date(eta.departed_at).toLocaleDateString()}</span>}
-                        <span>Confidence: {eta.confidence}</span>
+                        {eta.departed_at && <span>{tu("Departed:")} {new Date(eta.departed_at).toLocaleDateString()}</span>}
+                        <span>{tu("Confidence:")} {eta.confidence}</span>
                         {eta.source === 'historical' ? (
                             <span style={{color:'#0a8f63', fontWeight:600}}>{tu("Based on your last")}{' '}{eta.historical_count} {eta.method}{' '}{tu("shipments (avg")}{' '}{eta.historical_avg}{' '}{tu("days) — not generic")}</span>
                         ) : (
@@ -260,7 +260,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                         <StatusBadge status={pkg.current_status} />
                         <MethodBadge method={pkg.shipping_method} />
                     </div>
-                    <h2>{pkg.description || 'Package'}</h2>
+                    <h2>{pkg.description || tu("Package")}</h2>
 
                     <div className="drawer-section customer-summary">
                         <Avatar name={pkg.customer?.name || 'Unidentified'} tone="violet" />
@@ -297,7 +297,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                                 <section>
                                     <strong>{humanStatus(item.new_status)}</strong>
                                     <small>{new Date(item.created_at).toLocaleString()}</small>
-                                    <em><MapPin size={13} />{item.location || 'System'}</em>
+                                    <em><MapPin size={13} />{item.location || tu("System")}</em>
                                     {item.note && <p>{item.note}</p>}
                                 </section>
                             </div>

@@ -18,7 +18,7 @@ export default function Index({ company, usage, warnings = [], smsAccount = null
 
     return <OperationsLayout>
         <Head title={tu("Usage & billing")} />
-        <PageHeading eyebrow="Platform billing" title={tu("Usage & billing")}
+        <PageHeading eyebrow={tu("Platform billing")} title={tu("Usage & billing")}
             description={tu("Live platform usage for :company_name — the same counts and unit prices Techengy bills on. Nothing here is estimated by hand.", { company_name: company.name })} />
 
         <WarningStrip warnings={warnings} title={tu("Before it costs you")} />
@@ -56,14 +56,14 @@ export default function Index({ company, usage, warnings = [], smsAccount = null
                 <div><strong>+{Math.round((pricing.topup_bonus || 0) * 100)}%</strong><span>{tu("extra credit on an annual prepay")}</span></div>
                 <div><strong>{tu("Both")}</strong><span>{tu("apply together — a big volume tier lowers every unit, then an annual prepay adds +")}{Math.round((pricing.topup_bonus || 0) * 100)}{tu("% credit for the whole year. No hidden catches.")}</span></div>
             </div>
-            {tiers.map(([threshold, rate]) => <p key={threshold} className="usage-note">Move {Number(threshold).toLocaleString()}{tu("+ shipments/month and the unit drops to")}{' '}{money(rate)}.</p>)}
+            {tiers.map(([threshold, rate]) => <p key={threshold} className="usage-note">{tu("Move")} {Number(threshold).toLocaleString()}{tu("+ shipments/month and the unit drops to")}{' '}{money(rate)}.</p>)}
         </section>
 
         <section className="panel">
-            <div className="panel-head border-head"><div><h2>Statements</h2><p>{tu("Issued monthly by the platform operator; credits are applied automatically at issue time.")}</p></div></div>
+            <div className="panel-head border-head"><div><h2>{tu("Statements")}</h2><p>{tu("Issued monthly by the platform operator; credits are applied automatically at issue time.")}</p></div></div>
             <div className="table-wrap">
                 <table className="data-table">
-                    <thead><tr><th>Period</th><th>{tu("Shipments")}</th><th>SMS</th><th>WhatsApp</th><th>{tu("Total")}</th><th>Credits</th><th>{tu("Balance due")}</th><th>{tu("Status")}</th></tr></thead>
+                    <thead><tr><th>{tu("Period")}</th><th>{tu("Shipments")}</th><th>SMS</th><th>WhatsApp</th><th>{tu("Total")}</th><th>{tu("Credits")}</th><th>{tu("Balance due")}</th><th>{tu("Status")}</th></tr></thead>
                     <tbody>
                         {statements.map(s => <tr key={s.id}>
                             <td><strong>{new Date(s.period_start).toLocaleString(undefined, { month: 'short', year: 'numeric' })}</strong></td>
@@ -81,11 +81,11 @@ export default function Index({ company, usage, warnings = [], smsAccount = null
             <div className="panel-head border-head"><div><h2>{tu("Credit top-ups")}</h2><p>{tu("Prepaid usage credit. The +")}{Math.round((pricing.topup_bonus || 0) * 100)}{tu("% Prepay Bonus is added only when you record a full-year prepay.")}</p></div></div>
             <div className="table-wrap">
                 <table className="data-table">
-                    <thead><tr><th>{tu("Date")}</th><th>{tu("Type")}</th><th>{tu("Amount")}</th><th>{tu("Bonus")}</th><th>Reference</th></tr></thead>
+                    <thead><tr><th>{tu("Date")}</th><th>{tu("Type")}</th><th>{tu("Amount")}</th><th>{tu("Bonus")}</th><th>{tu("Reference")}</th></tr></thead>
                     <tbody>
                         {topups.map(t => <tr key={t.id}>
                             <td>{new Date(t.created_at).toLocaleDateString()}</td>
-                            <td>{t.is_annual ? <strong>{tu("Annual prepay")}</strong> : 'Top-up'}</td>
+                            <td>{t.is_annual ? <strong>{tu("Annual prepay")}</strong> : tu("Top-up")}</td>
                             <td>{money(t.amount)}</td>
                             <td>{t.bonus > 0 ? money(t.bonus) : '—'}</td>
                             <td>{t.reference || '—'}</td>

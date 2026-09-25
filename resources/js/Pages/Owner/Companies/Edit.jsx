@@ -36,10 +36,10 @@ export default function Edit({ company }) {
 
     return (
         <OwnerLayout>
-            <Head title={`Edit ${company.name}`} />
+            <Head title={tu("Edit :value1", { value1: company.name })} />
             <PageHeading
                 eyebrow={tu("Shipping company")}
-                title={`Edit ${company.name}`}
+                title={tu("Edit :value1", { value1: company.name })}
                 description={tu("Correct contact details, change the plan or adjust the staff allowance.")}
                 actions={
                     <>

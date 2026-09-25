@@ -59,7 +59,7 @@ export default function HowItWorks() {
             description={tu("From booking to proof of collection: how a China-to-Ghana shipment moves through Spanhaul for the forwarder, the warehouse and the importer — five steps, one record.")}
         >
             <PageHero
-                eyebrow="How it works"
+                eyebrow={tu("How it works")}
                 title={tu("One record, from supplier mark to")}
                 highlight="proof of collection."
                 lead="Spanhaul follows the five moments that decide whether a shipment feels calm or chaotic. Everyone — your two offices and the importer — reads the same page."
@@ -86,7 +86,7 @@ export default function HowItWorks() {
             <section className="cb-section cb-on-paper">
                 <div className="cb-shell">
                     <SectionHead
-                        eyebrow="The five steps"
+                        eyebrow={tu("The five steps")}
                         title={tu("Where a shipment is, who owes what, what happens next.")}
                         lead="Each step updates the same record the importer already watches — no second system, no screenshot-forwarding in WhatsApp groups."
                         center
@@ -108,7 +108,7 @@ export default function HowItWorks() {
             <section className="cb-section cb-on-white">
                 <div className="cb-shell">
                     <SectionHead
-                        eyebrow="Air and sea"
+                        eyebrow={tu("Air and sea")}
                         title={tu("Two lanes, one set of rules.")}
                         center
                     />

@@ -38,7 +38,7 @@ const FIELD_LABELS = {
     received_quantity: 'Quantity received',
     warehouse_location: 'Storage location',
     condition: 'Condition',
-    description: 'Description',
+    description: tu("Description"),
 };
 
 const humanField = field => field.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
@@ -313,9 +313,9 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                                 </div>
                                 {showExample && (
                                     <div className="bulk-example">
-                                        <code>YT893472501CN {"\t"} C-0042</code>
-                                        <code>CN000000000893472502 {"\t"} C-0007</code>
-                                        <code>YT1234567890123 {"\t"} DCL(AMA-ACCRA-021)</code>
+                                        <code>{tu("YT893472501CN")} {"\t"} C-0042</code>
+                                        <code>{tu("CN000000000893472502")} {"\t"} C-0007</code>
+                                        <code>{tu("YT1234567890123")} {"\t"} {tu("DCL(AMA-ACCRA-021)")}</code>
                                         <small>{tu("Copy two columns from Excel, or paste messy text and use AI Parse.")}</small>
                                     </div>
                                 )}
@@ -402,7 +402,7 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                         <form className="scan-clean-form" onSubmit={search}>
                             <div className="scan-input-wrap">
                                 <Search size={18} />
-                                <input value={query} onChange={e => setQuery(e.target.value)} placeholder="e.g. 773429255526095 or YT893472501CN" />
+                                <input value={query} onChange={e => setQuery(e.target.value)} placeholder={tu("e.g. 773429255526095 or YT893472501CN")} />
                             </div>
                             <PrimaryButton type="submit" icon={ArrowRight}>{tu("Find package")}</PrimaryButton>
                         </form>

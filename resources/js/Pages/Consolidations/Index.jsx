@@ -41,7 +41,7 @@ export default function Index({ consolidations, filters }) {
         <OperationsLayout>
             <Head title={tu("Consolidations")} />
             <PageHeading
-                eyebrow="Shared China–Ghana finance"
+                eyebrow={tu("Shared China–Ghana finance")}
                 title={tu("Bills & consolidations")}
                 description={tu("Group one importer's packages into one bill. China and Ghana teams see the same confirmed charge, paid amount and outstanding balance; authorised Ghana staff and administrators manage reminders.")}
                 actions={
@@ -81,7 +81,7 @@ export default function Index({ consolidations, filters }) {
                                         <div style={{fontSize: 14.5, color:'#6F767D', marginTop:6, lineHeight:1.4}}>
                                             <Calculator size={12} /> {s.count}{' '}{tu("packages ·")}{' '}{s.total_cbm}{' '}{tu("CBM ·")}{' '}{s.total_weight} kg<br/>
                                             {s.reason}
-                                            {s.ai_explanation && <><br/><em style={{color:'#16324F'}}>AI: {s.ai_explanation}</em></>}
+                                            {s.ai_explanation && <><br/><em style={{color:'#16324F'}}>{tu("AI:")} {s.ai_explanation}</em></>}
                                         </div>
                                         <div style={{display:'flex', gap:4, flexWrap:'wrap', marginTop:8}}>
                                             {s.tracking_numbers.slice(0,8).map(t => <code key={t} style={{fontSize: 13, background:'#f9fafb', border:'1px solid #E4DDD1', borderRadius:4, padding:'2px 6px'}}>{t}</code>)}
@@ -90,9 +90,9 @@ export default function Index({ consolidations, filters }) {
                                     </div>
                                     <div style={{display:'flex', flexDirection:'column', gap:6, alignItems:'flex-end', justifyContent:'center'}}>
                                         <button type="button" className="btn btn-primary btn-sm" onClick={() => createFromSuggestion(s)} style={{display:'inline-flex', alignItems:'center', gap:6}}>
-                                            <Check size={14} /> {tu('Group as')} CONS-{s.customer_code}
+                                            <Check size={14} /> {tu('Group as')} {tu("CONS-")}{s.customer_code}
                                         </button>
-                                        <small style={{fontSize: 13, color:'#6F767D'}}>{s.package_ids.length} IDs</small>
+                                        <small style={{fontSize: 13, color:'#6F767D'}}>{s.package_ids.length} {tu("IDs")}</small>
                                     </div>
                                 </div>
                             ))}
@@ -110,7 +110,7 @@ export default function Index({ consolidations, filters }) {
                     >
                         <option value="">{tu("Draft and confirmed")}</option>
                         <option value="draft">{tu("Draft")}</option>
-                        <option value="confirmed">Confirmed</option>
+                        <option value="confirmed">{tu("Confirmed")}</option>
                     </select>
                     {filters.status && (
                         <button type="button" className="filter-chip" onClick={() => router.get(route('consolidations.index'))}>{tu("Clear filter")}</button>
@@ -121,14 +121,14 @@ export default function Index({ consolidations, filters }) {
                     <table className="data-table">
                         <thead>
                             <tr>
-                                <th>Reference</th>
+                                <th>{tu("Reference")}</th>
                                 <th>{tu("Importer")}</th>
                                 <th>{tu("Packages")}</th>
                                 <th className="num">{tu("Volume (CBM)")}</th>
                                 <th className="num">{tu("Rate / CBM")}</th>
                                 <th className="num">{tu("Charge")}</th>
-                                <th className="num">Paid</th>
-                                <th className="num">Outstanding</th>
+                                <th className="num">{tu("Paid")}</th>
+                                <th className="num">{tu("Outstanding")}</th>
                                 <th>{tu("Bill status")}</th>
                                 <th />
                             </tr>

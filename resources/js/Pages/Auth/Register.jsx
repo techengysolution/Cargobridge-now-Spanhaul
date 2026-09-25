@@ -25,7 +25,7 @@ export default function Register() {
 
     return (
         <GuestLayout>
-            <Head title="Register" />
+            <Head title={tu("Register")} />
 
             <form onSubmit={submit}>
                 <div>
@@ -108,9 +108,7 @@ export default function Register() {
                         className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
                     >{tu("Already registered?")}{' '}</Link>
 
-                    <PrimaryButton className="ms-4" disabled={processing}>
-                        Register
-                    </PrimaryButton>
+                    <PrimaryButton className="ms-4" disabled={processing}> {tu("Register")} </PrimaryButton>
                 </div>
             </form>
         </GuestLayout>

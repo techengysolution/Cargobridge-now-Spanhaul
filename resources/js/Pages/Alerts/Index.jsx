@@ -20,11 +20,11 @@ export default function AlertsIndex({ alerts, unreadCount, canSeeOutboundLog }) 
 
     return (
         <OperationsLayout>
-            <Head title="Alerts" />
+            <Head title={tu("Alerts")} />
             <div className="page">
                 <PageHeading
-                    title="Alerts"
-                    subtitle="Every stage recorded for your consignments, and what your importers were told."
+                    title={tu("Alerts")}
+                    subtitle={tu("Every stage recorded for your consignments, and what your importers were told.")}
                     actions={
                         <>
                             {canSeeOutboundLog && (
@@ -59,7 +59,7 @@ export default function AlertsIndex({ alerts, unreadCount, canSeeOutboundLog }) 
                                 <div className="alert-body">
                                     <div className="alert-title">
                                         <strong>{alert.title}</strong>
-                                        {!alert.read && <span className="alert-dot" title="Unread" />}
+                                        {!alert.read && <span className="alert-dot" title={tu("Unread")} />}
                                     </div>
                                     {alert.body && <p>{alert.body}</p>}
                                     <small>
@@ -67,7 +67,7 @@ export default function AlertsIndex({ alerts, unreadCount, canSeeOutboundLog }) 
                                         {alert.link && (
                                             <>
                                                 {' · '}
-                                                <Link href={alert.link}>Open</Link>
+                                                <Link href={alert.link}>{tu("Open")}</Link>
                                             </>
                                         )}
                                     </small>

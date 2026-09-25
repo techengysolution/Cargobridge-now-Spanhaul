@@ -81,18 +81,18 @@ export default function Show({ company, staff, customers, recentPackages, packag
                         <small style={{ display: 'block', marginTop: 4 }}>{company.support_phone || ''}</small>
                     </div>
                     <dl>
-                        <div><dt>Plan</dt><dd>{company.plan}</dd></div>
+                        <div><dt>{tu("Plan")}</dt><dd>{company.plan}</dd></div>
                         <div><dt>{tu("Staff allowance")}</dt><dd>{company.users_count} / {company.staff_limit} {company.users_count >= company.staff_limit && <span style={{color:'#A33A32'}}>{tu("• full")}</span>}</dd></div>
                         <div><dt>{tu("Importers")}</dt><dd>{company.customers_count}</dd></div>
                         <div><dt>{tu("Packages")}</dt><dd>{company.packages_count}</dd></div>
-                        <div><dt>Batches</dt><dd>{batchesSummary.total || 0} ({batchesSummary.open || 0}{' '}{tu("open)")}</dd></div>
+                        <div><dt>{tu("Batches")}</dt><dd>{batchesSummary.total || 0} ({batchesSummary.open || 0}{' '}{tu("open)")}</dd></div>
                     </dl>
                 </div>
                 <div className="owner-count-cards">
                     <div className="panel"><Users size={19} /><strong>{company.users_count}</strong><span>{tu("Staff accounts")}</span><small>{company.active_admins_count}{' '}{tu("active admins")}</small></div>
                     <div className="panel"><Package size={19} /><strong>{packageMetrics.received_verified_china || 0}</strong><span>{tu("At warehouse")}</span><small>{tu("Ready for shipment")}</small></div>
                     <div className="panel"><Truck size={19} /><strong>{packageMetrics.in_transit || 0}</strong><span>{tu("In transit")}</span><small>{packageMetrics.departed_china || 0} departed</small></div>
-                    <div className="panel"><CreditCard size={19} /><strong>{company.subscription ? `${company.subscription.currency} ${Number(company.subscription.amount).toLocaleString()}` : '—'}</strong><span>{company.subscription ? `${company.subscription.billing_cycle} subscription` : tu("No subscription set")}</span></div>
+                    <div className="panel"><CreditCard size={19} /><strong>{company.subscription ? `${company.subscription.currency} ${Number(company.subscription.amount).toLocaleString()}` : '—'}</strong><span>{company.subscription ? tu(":value1 subscription", { value1: company.subscription.billing_cycle }) : tu("No subscription set")}</span></div>
                 </div>
             </div>
 
@@ -100,7 +100,7 @@ export default function Show({ company, staff, customers, recentPackages, packag
             <div className="panel" style={{ padding: 12, marginBottom: 16, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 <strong style={{ fontSize: 15 }}>{tu("Quick links:")}</strong>
                 <Link className="btn btn-tiny btn-secondary" href={route('owner.billing.show', company.id)}><CreditCard size={12} /> {tu("Billing")}</Link>
-                <Link className="btn btn-tiny btn-secondary" href={route('owner.reports.index')}><Building2 size={12} /> Reports</Link>
+                <Link className="btn btn-tiny btn-secondary" href={route('owner.reports.index')}><Building2 size={12} /> {tu("Reports")}</Link>
                 <Link className="btn btn-tiny btn-secondary" href={route('owner.activity.index', { company: company.id })}><History size={12} />{' '}{tu("Activity for this company")}</Link>
                 <Link className="btn btn-tiny btn-secondary" href={route('owner.notifications.index', { company: company.id })}><Bell size={12} />{' '}{tu("Notifications (")}{notificationsSummary.total||0})</Link>
                 <Link className="btn btn-tiny btn-secondary" href={route('owner.shipments.index')}><Truck size={12} />{' '}{tu("Shipments (")}{batchesSummary.total||0})</Link>
@@ -110,21 +110,21 @@ export default function Show({ company, staff, customers, recentPackages, packag
             {/* SMS Pilot & Notifications Summary - NEW */}
             <div className="panel" style={{ padding: 16, marginBottom: 16, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
                 <div style={{ border: '1px solid #E4DDD1', borderRadius: 8, padding: 12 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}><Zap size={16} /><strong>{tu("SMS Pilot")}</strong> {smsPilot.upgraded ? <span style={{ background: '#E6F1EB', color: '#16714F', padding: '2px 6px', borderRadius: 4, fontSize: 14.5 }}>Upgraded</span> : <span style={{ background: '#F8F0DD', color: '#8A6116', padding: '2px 6px', borderRadius: 4, fontSize: 14.5 }}>Pilot</span>}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}><Zap size={16} /><strong>{tu("SMS Pilot")}</strong> {smsPilot.upgraded ? <span style={{ background: '#E6F1EB', color: '#16714F', padding: '2px 6px', borderRadius: 4, fontSize: 14.5 }}>{tu("Upgraded")}</span> : <span style={{ background: '#F8F0DD', color: '#8A6116', padding: '2px 6px', borderRadius: 4, fontSize: 14.5 }}>{tu("Pilot")}</span>}</div>
                     <div style={{ fontSize: 16, lineHeight: 1.5 }}>
                         <div>{tu("Free limit:")}{' '}{smsPilot.free_limit} SMS</div>
-                        <div>Used: {smsPilot.used} / {smsPilot.free_limit} {smsPilot.remaining <= 10 && <span style={{ color: '#A33A32' }}>{tu("• low")}</span>}</div>
-                        <div>Remaining: {smsPilot.remaining}</div>
+                        <div>{tu("Used:")} {smsPilot.used} / {smsPilot.free_limit} {smsPilot.remaining <= 10 && <span style={{ color: '#A33A32' }}>{tu("• low")}</span>}</div>
+                        <div>{tu("Remaining:")} {smsPilot.remaining}</div>
                         <div>{tu("Window ends:")}{' '}{smsPilot.window_ends}</div>
                         {smsPilot.app_only && <div style={{ color: '#A33A32', fontWeight: 600, marginTop: 4 }}>{tu("App-only mode — SMS cap exceeded")}</div>}
                     </div>
                 </div>
                 <div style={{ border: '1px solid #E4DDD1', borderRadius: 8, padding: 12 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}><Bell size={16} /><strong>Notifications</strong></div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}><Bell size={16} /><strong>{tu("Notifications")}</strong></div>
                     <div style={{ fontSize: 16, lineHeight: 1.5 }}>
-                        <div>Total: {notificationsSummary.total || 0}</div>
-                        <div>Failed: {notificationsSummary.failed || 0} {notificationsSummary.failed > 0 && <span style={{ color: '#A33A32' }}>{tu("• needs retry")}</span>}</div>
-                        <div>Queued: {notificationsSummary.queued || 0}</div>
+                        <div>{tu("Total:")} {notificationsSummary.total || 0}</div>
+                        <div>{tu("Failed:")} {notificationsSummary.failed || 0} {notificationsSummary.failed > 0 && <span style={{ color: '#A33A32' }}>{tu("• needs retry")}</span>}</div>
+                        <div>{tu("Queued:")} {notificationsSummary.queued || 0}</div>
                         <div>{tu("Delivered 24h:")}{' '}{notificationsSummary.delivered_24h || 0}</div>
                     </div>
                 </div>
@@ -133,7 +133,7 @@ export default function Show({ company, staff, customers, recentPackages, packag
                     <div style={{ fontSize: 15, lineHeight: 1.6, maxHeight: 120, overflowY: 'auto' }}>
                         {allStatuses.map(s => <div key={s} style={{ display: 'flex', justifyContent: 'space-between' }}><span>{s.replaceAll('_',' ')}</span><strong>{packageMetrics[s] || 0}</strong></div>)}
                         {exceptionStatuses.map(s => <div key={s} style={{ display: 'flex', justifyContent: 'space-between', color: '#A33A32' }}><span>{s.replaceAll('_',' ')}</span><strong>{packageMetrics[s] || 0}</strong></div>)}
-                        <div style={{ borderTop: '1px solid #E4DDD1', marginTop: 4, paddingTop: 4, display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}><span>Total</span><span>{totalPackages}</span></div>
+                        <div style={{ borderTop: '1px solid #E4DDD1', marginTop: 4, paddingTop: 4, display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}><span>{tu("Total")}</span><span>{totalPackages}</span></div>
                     </div>
                 </div>
             </div>
@@ -157,18 +157,16 @@ export default function Show({ company, staff, customers, recentPackages, packag
                                 </span>
                                 <span className="role-badge">{user.role.replaceAll('_', ' ')}</span>
                                 <button className="preview-account" onClick={() => setResetFor(user)}>
-                                    <KeyRound size={13} />Reset
-                                </button>
+                                    <KeyRound size={13} />{tu("Reset")} </button>
                                 <button className="preview-account" onClick={() => router.post(route('owner.staff.preview', user.id))}>
-                                    <Eye size={13} />Preview
-                                </button>
+                                    <Eye size={13} />{tu("Preview")} </button>
                                 <button
                                     type="button"
                                     disabled={user.is_active && user.role === 'company_admin' && company.active_admins_count <= 1}
                                     title={user.is_active && user.role === 'company_admin' && company.active_admins_count <= 1 ? tu("Add another active company administrator before disabling this account.") : undefined}
                                     onClick={() => (!user.is_active || window.confirm(tu("Disable :user_name? They will be unable to use the staff portal until re-enabled.", { user_name: user.name }))) && router.post(route('owner.staff.toggle', user.id))}
                                 >
-                                    {user.is_active ? 'Disable' : 'Enable'}
+                                    {user.is_active ? tu("Disable") : tu("Enable")}
                                 </button>
                             </div>
                         ))}
@@ -204,8 +202,7 @@ export default function Show({ company, staff, customers, recentPackages, packag
                                     className="preview-account danger-account"
                                     onClick={() => askPurge('importer', customer.id, customer.name, tu("Delete :customer_name and their data", { customer_name: customer.name }), 'owner.customers.delete', customerPurge[customer.id] || {})}
                                 >
-                                    <Trash2 size={13} />Delete
-                                </button>
+                                    <Trash2 size={13} />{tu("Delete")} </button>
                             </div>
                         ))}
                         {!customers.data.length && (
@@ -302,15 +299,14 @@ export default function Show({ company, staff, customers, recentPackages, packag
                         <div key={pkg.id}>
                             <span>
                                 <strong>{pkg.courier_tracking_number || pkg.internal_package_id}</strong>
-                                <small>{pkg.courier_tracking_number ? `${pkg.internal_package_id} · ` : ''}{pkg.customer?.name || 'Unidentified'} · {pkg.description}</small>
+                                <small>{pkg.courier_tracking_number ? `${pkg.internal_package_id} · ` : ''}{pkg.customer?.name || tu("Unidentified")} · {pkg.description}</small>
                             </span>
                             <StatusBadge status={pkg.current_status} />
                             <button
                                 className="preview-account danger-account"
                                 onClick={() => askPurge('package', pkg.id, pkg.internal_package_id || pkg.courier_tracking_number, tu("Delete package :value1", { value1: pkg.internal_package_id || pkg.courier_tracking_number }), 'owner.packages.delete', packagePurge[pkg.id] || {})}
                             >
-                                <Trash2 size={13} />Delete
-                            </button>
+                                <Trash2 size={13} />{tu("Delete")} </button>
                         </div>
                     ))}
                     {!recentPackages.length && (
@@ -414,7 +410,7 @@ export default function Show({ company, staff, customers, recentPackages, packag
                             <div>
                                 <span className="eyebrow">{resetFor.email}</span>
                                 <h2>{tu("Reset password")}</h2>
-                                <p>{tu("Set a new password for")}{' '}{resetFor.name}. It is stored hashed and can't be revealed later.</p>
+                                <p>{tu("Set a new password for")}{' '}{resetFor.name}{tu(". It is stored hashed and can't be revealed later.")}</p>
                             </div>
                             <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setResetFor(null)}><X size={20} /></button>
                         </div>

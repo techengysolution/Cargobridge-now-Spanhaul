@@ -6,18 +6,18 @@ import { ArrowRight, Boxes, Building2, CheckCircle2, Compass, MessagesSquare, Us
 const quoteFactors = [
     {
         icon: Boxes,
-        title: 'Operating volume',
-        body: 'Your typical monthly package flow and the shape of air and sea consolidation work.',
+        title: tu("Operating volume"),
+        body: tu("Your typical monthly package flow and the shape of air and sea consolidation work."),
     },
     {
         icon: Users,
-        title: 'Team and workflow',
-        body: 'The roles, locations and handoffs your company needs to bring into one operating record.',
+        title: tu("Team and workflow"),
+        body: tu("The roles, locations and handoffs your company needs to bring into one operating record."),
     },
     {
         icon: Compass,
-        title: 'Rollout requirements',
-        body: 'Data preparation, warehouse setup, staff onboarding and the path for inviting importers.',
+        title: tu("Rollout requirements"),
+        body: tu("Data preparation, warehouse setup, staff onboarding and the path for inviting importers."),
     },
 ];
 
@@ -47,14 +47,14 @@ const faq = [
 function QuoteCard() {
     return (
         <div className="cb-quote-card">
-            <span className="cb-quote-kicker">Tailored proposal</span>
-            <h2>One clear commercial scope.</h2>
-            <p>Built after we understand how your company receives, loads, moves and releases cargo.</p>
+            <span className="cb-quote-kicker">{tu("Tailored proposal")}</span>
+            <h2>{tu("One clear commercial scope.")}</h2>
+            <p>{tu("Built after we understand how your company receives, loads, moves and releases cargo.")}</p>
             <CheckList dark items={[
-                'Confirmed platform scope',
-                'Agreed onboarding plan',
-                'Integration readiness separated clearly',
-                'No unapproved public price assumptions',
+                tu("Confirmed platform scope"),
+                tu("Agreed onboarding plan"),
+                tu("Integration readiness separated clearly"),
+                tu("No unapproved public price assumptions"),
             ]} />
         </div>
     );
@@ -70,7 +70,7 @@ export default function Pricing() {
             routeName="marketing.pricing"
         >
             <PageHero
-                eyebrow="Pricing"
+                eyebrow={tu("Pricing")}
                 title={tu("A quote shaped around")}
                 highlight="how your freight operation works."
                 lead="No invented tiers and no unapproved headline price. We first understand your package flow, staff roles and rollout needs, then define the commercial scope clearly."
@@ -86,7 +86,7 @@ export default function Pricing() {
             <section className="cb-section cb-on-paper">
                 <div className="cb-shell">
                     <SectionHead
-                        eyebrow="How a quote is shaped"
+                        eyebrow={tu("How a quote is shaped")}
                         title={tu("The right questions come before the number.")}
                         lead="A useful proposal should reflect the work being brought into Spanhaul and the support needed to launch it responsibly."
                         center
@@ -107,7 +107,7 @@ export default function Pricing() {
                 <div className="cb-shell cb-pricing-included">
                     <div>
                         <SectionHead
-                            eyebrow="Platform foundation"
+                            eyebrow={tu("Platform foundation")}
                             title={tu("Start the conversation with the complete operating journey.")}
                             lead="The review covers the core capabilities your teams and importers need, then identifies any company-specific rollout work."
                         />
@@ -131,7 +131,7 @@ export default function Pricing() {
 
             <section className="cb-section cb-on-paper">
                 <div className="cb-shell">
-                    <SectionHead eyebrow="From interest to proposal" title={tu("A straightforward buying conversation.")} center />
+                    <SectionHead eyebrow={tu("From interest to proposal")} title={tu("A straightforward buying conversation.")} center />
                     <div className="cb-buying-steps">
                         {[
                             { n: '01', icon: MessagesSquare, title: tu("Share your operation"), body: tu("Tell us about your company, monthly flow and the tools your teams use today.") },
@@ -150,7 +150,7 @@ export default function Pricing() {
 
             <section className="cb-section cb-on-white" id="faq">
                 <div className="cb-shell cb-narrow">
-                    <SectionHead eyebrow="Pricing questions" title={tu("Clarity before commitment.")} center />
+                    <SectionHead eyebrow={tu("Pricing questions")} title={tu("Clarity before commitment.")} center />
                     <FaqList items={faq} />
                 </div>
             </section>

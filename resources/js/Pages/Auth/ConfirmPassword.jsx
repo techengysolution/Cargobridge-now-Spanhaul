@@ -24,7 +24,7 @@ export default function ConfirmPassword() {
         <Layout>
             <Head title={tu("Confirm password")} />
             <PageHeading
-                eyebrow="Account security"
+                eyebrow={tu("Account security")}
                 title={tu("Confirm your password")}
                 description={tu("Re-enter your password before continuing to this secure area.")}
             />
@@ -42,7 +42,7 @@ export default function ConfirmPassword() {
                     />
                     <InputError message={errors.password} className="mt-2" />
                     <div className="mt-5 flex justify-end">
-                        <PrimaryButton type="submit" disabled={processing}>Confirm</PrimaryButton>
+                        <PrimaryButton type="submit" disabled={processing}>{tu("Confirm")}</PrimaryButton>
                     </div>
                 </form>
             </div>

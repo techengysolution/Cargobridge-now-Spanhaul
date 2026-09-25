@@ -32,7 +32,7 @@ export default function Index({ notifications, health, isSimulation }) {
                 <div className="list-tabs simple-tools"><div><h2>{tu("Recent messages")}</h2><p>{tu("Messages sent when packages are received, shipped, or ready.")}</p></div></div>
                 <div className="table-wrap">
                     <table className="data-table notification-table">
-                        <thead><tr><th>{tu("Customer")}</th><th>{tu("What happened")}</th><th>{tu("How sent")}</th><th>Message</th><th>{tu("Package")}</th><th>{tu("When")}</th><th>{tu("Status")}</th><th /></tr></thead>
+                        <thead><tr><th>{tu("Customer")}</th><th>{tu("What happened")}</th><th>{tu("How sent")}</th><th>{tu("Message")}</th><th>{tu("Package")}</th><th>{tu("When")}</th><th>{tu("Status")}</th><th /></tr></thead>
                         <tbody>
                             {notifications.data.map(item => (
                                 <tr key={item.id} className={item.delivery_status === 'failed' ? 'row-failed' : ''}>
@@ -40,7 +40,7 @@ export default function Index({ notifications, health, isSimulation }) {
                                     <td>{humanStatus(item.event_type)}</td>
                                     <td><span className={`channel-icon ${item.channel}`}>{item.channel === 'whatsapp' ? <MessageCircle size={15} /> : item.channel === 'sms' ? <Smartphone size={15} /> : <Bell size={15} />} {item.channel}</span></td>
                                     <td style={{ maxWidth: 320 }}>
-                                        <button onClick={() => setExpanded(expanded === item.id ? null : item.id)} className="link-id" style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Eye size={13} /> {expanded === item.id ? 'Hide' : 'View'}</button>
+                                        <button onClick={() => setExpanded(expanded === item.id ? null : item.id)} className="link-id" style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Eye size={13} /> {expanded === item.id ? tu("Hide") : tu("View")}</button>
                                         {expanded === item.id && <div style={{ marginTop: 6, padding: 8, background: '#FAF8F4', borderRadius: 6, fontSize: 15, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{item.rendered_message}</div>}
                                         {expanded !== item.id && <small className="muted-cell" style={{ display: 'block', maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.rendered_message?.slice(0, 80)}</small>}
                                     </td>
@@ -57,7 +57,7 @@ export default function Index({ notifications, health, isSimulation }) {
                             <div key={item.id} className="mobile-card">
                                 <div className="mobile-card-top"><div><strong>{item.customer?.name}</strong><small style={{display:'block'}}>{humanStatus(item.event_type)}</small></div><StatusBadge status={item.delivery_status} /></div>
                                 <div style={{fontSize: 15, background:'#FAF8F4', padding:8, borderRadius:6}}>{item.rendered_message?.slice(0,120)}</div>
-                                <div className="mobile-card-meta"><span>{item.channel}</span><small>{new Date(item.created_at).toLocaleDateString()}</small>{item.delivery_status === 'failed' && <button className="btn btn-secondary" style={{marginLeft:'auto', height:32}} onClick={() => router.post(route('notifications.retry', item.id))}>Retry</button>}</div>
+                                <div className="mobile-card-meta"><span>{item.channel}</span><small>{new Date(item.created_at).toLocaleDateString()}</small>{item.delivery_status === 'failed' && <button className="btn btn-secondary" style={{marginLeft:'auto', height:32}} onClick={() => router.post(route('notifications.retry', item.id))}>{tu("Retry")}</button>}</div>
                             </div>
                         ))}
                     </div>

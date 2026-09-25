@@ -21,3 +21,16 @@ WhatsApp Cloud API                      # Meta's product name
 WhatsApp                                # Meta's product name, on its own
 # ── sample data shown inside screenshots and examples ───────────────────
 DCL(AMA-ACCRA-021)                      # an example shipping mark
+YT893472501CN                          # an example tracking number in the staff and tracking guides
+YT7939342259138                        # an example tracking number in the tracking guide
+CN000000000893472502                   # an example tracking number in the staff guide
+CN000...                               # the start of an example tracking number, quoted as a prefix
+CGH-260831-001                         # an example package ID in the public feature list
+SPH-AK-1042                            # an example package ID
+# ── machine directives, never read as prose ─────────────────────────────
+index, follow                          # robots meta, read by crawlers
+noindex, follow                        # robots meta on the tracking pages
+DCL                                    # the shipping-mark prefix in examples (DCL(AMA-ACCRA-021))
+CONS-                                  # the prefix printed on every consolidation reference
+AI:                                    # the label in front of an AI-written note
+YT1234567890123                        # an example tracking number, quoted as a shape

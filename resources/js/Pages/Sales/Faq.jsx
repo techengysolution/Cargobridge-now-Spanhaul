@@ -29,7 +29,7 @@ export default function Faq({ groups = [] }) {
             schema={schema}
         >
             <PageHero
-                eyebrow="Answers"
+                eyebrow={tu("Answers")}
                 title={tu("The questions importers and forwarders")}
                 highlight="actually ask us."
                 lead="Everything below is how the platform behaves today — not a promise about v2. If your question is not here, the workflow review call covers it in minutes."

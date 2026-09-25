@@ -113,7 +113,7 @@ export function PublicHeader({ active = null, showNav = true, showStaffLink = fa
                 <SpanhaulLogo dark href={publicRoute('tracking.home')} />
 
                 {showNav && (
-                    <nav className="cb-nav" aria-label="Main">
+                    <nav className="cb-nav" aria-label={tu("Main")}>
                         {navItems().map(item => (
                             <a
                                 key={item.route || item.anchor}

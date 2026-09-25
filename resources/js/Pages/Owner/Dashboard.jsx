@@ -40,12 +40,12 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
             />
 
             <section className="metric-grid owner-metric-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
-                <OwnerMetric icon={Building2} label={tu("Shipping companies")} value={metrics.companies} note={`${metrics.active_companies} active / ${metrics.companies - metrics.active_companies} suspended`} color="blue" href={route('owner.companies.index')} />
-                <OwnerMetric icon={Users} label={tu("Company staff")} value={metrics.staff} note={`${metrics.customers} importers`} color="green" href={route('owner.staff.index')} />
+                <OwnerMetric icon={Building2} label={tu("Shipping companies")} value={metrics.companies} note={tu(":value1 active / :value2 suspended", { value1: metrics.active_companies, value2: metrics.companies - metrics.active_companies })} color="blue" href={route('owner.companies.index')} />
+                <OwnerMetric icon={Users} label={tu("Company staff")} value={metrics.staff} note={tu(":value1 importers", { value1: metrics.customers })} color="green" href={route('owner.staff.index')} />
                 <OwnerMetric icon={Package} label={tu("Packages")} value={metrics.packages} note="Across all companies" color="amber" href={route('owner.search')} />
                 <OwnerMetric icon={Plane} label={tu("Active shipments")} value={metrics.active_shipments} note="Air + sea open" color="red" href={route('owner.shipments.index')} />
-                <OwnerMetric icon={Bell} label={tu("Failed notifications")} value={metrics.failed_notifications || 0} note={`${metrics.queued_notifications || 0} queued`} color={metrics.failed_notifications > 0 ? "red" : "green"} href={route('owner.monitoring.index')} />
-                <OwnerMetric icon={DollarSign} label={tu("Collected this month")} value={`$${Number(metrics.collected_this_month||0).toLocaleString()}`} note={`${metrics.overdue_accounts||0} overdue`} color={metrics.overdue_accounts>0?"red":"green"} href={route('owner.reports.index')} />
+                <OwnerMetric icon={Bell} label={tu("Failed notifications")} value={metrics.failed_notifications || 0} note={tu(":value1 queued", { value1: metrics.queued_notifications || 0 })} color={metrics.failed_notifications > 0 ? "red" : "green"} href={route('owner.monitoring.index')} />
+                <OwnerMetric icon={DollarSign} label={tu("Collected this month")} value={`$${Number(metrics.collected_this_month||0).toLocaleString()}`} note={tu(":value1 overdue", { value1: metrics.overdue_accounts||0 })} color={metrics.overdue_accounts>0?"red":"green"} href={route('owner.reports.index')} />
                 <OwnerMetric icon={Inbox} label={tu("New enquiries")} value={metrics.new_enquiries || 0} note="Need first reply" color={metrics.new_enquiries>0?"amber":"blue"} href={route('owner.sales-enquiries.index')} />
                 <OwnerMetric icon={Activity} label={"Monitoring"} value={health.state} note={health.summary} color={health.state==='operational'?'green': health.state==='warning'?'amber':'red'} href={route('owner.monitoring.index')} />
             </section>
@@ -91,7 +91,7 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
                             <h2>{tu("Platform health")}</h2>
                             <p>{tu("Live checks: DB, SMS, Paystack, WhatsApp, queue, notifications, TLS")}</p>
                         </div>
-                        <Link className="text-button" href={route('owner.monitoring.index')}>Monitoring</Link>
+                        <Link className="text-button" href={route('owner.monitoring.index')}>{tu("Monitoring")}</Link>
                     </div>
                     <div className={`platform-health-score ${health.state}`}>
                         <span><Globe2 size={27} /></span>
@@ -144,7 +144,7 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
                                             <span>{pkg.courier_tracking_number ? pkg.internal_package_id : tu("No tracking number yet")}</span>
                                         </div>
                                     </td>
-                                    <td>{pkg.customer?.name || 'Unidentified'}</td>
+                                    <td>{pkg.customer?.name || tu("Unidentified")}</td>
                                     <td>{pkg.description || '—'}</td>
                                     <td><StatusBadge status={pkg.current_status} /></td>
                                 </tr>

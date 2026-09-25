@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { tu } from '@/Hooks/useI18n';
 
 /**
  * Shared pagination footer for any Inertia paginator payload.
@@ -19,8 +20,7 @@ export default function Pagination({ paginator, preserveScroll = true }) {
 
     return (
         <div className="pagination">
-            <span>
-                Showing {paginator.from ?? 0}–{paginator.to ?? 0} of {paginator.total}
+            <span> {tu("Showing")} {paginator.from ?? 0}–{paginator.to ?? 0} of {paginator.total}
             </span>
             <div>
                 {paginator.links.map((link, index) => (

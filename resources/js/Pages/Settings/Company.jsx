@@ -169,7 +169,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
         <OperationsLayout>
             <Head title={tu("Company settings")} />
             <PageHeading
-                eyebrow="Your company"
+                eyebrow={tu("Your company")}
                 title={tu("Company settings")}
                 description={tu("Your contact details, the address importers send goods to, and your warehouses.")}
                 actions={<div className="warehouse-chip"><Building2 size={16} /><span><strong>{company.name}</strong><small>{tu("Administrator access")}</small></span></div>}
@@ -188,7 +188,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                 required
                                 value={addressForm.data.warehouse_receiver_prefix}
                                 onChange={event => addressForm.setData('warehouse_receiver_prefix', event.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10))}
-                                placeholder="DCL"
+                                placeholder={tu("DCL")}
                                 maxLength={10}
                             />
                         </FormField>
@@ -345,7 +345,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
                         {importerInviteUrl ? (
                             <div className="invite-link-control">
                                 <input readOnly value={importerInviteUrl} onFocus={e => e.target.select()} />
-                                <button type="button" className="btn btn-secondary" onClick={copyInvite}>{copied ? 'Copied' : tu("Copy link")}</button>
+                                <button type="button" className="btn btn-secondary" onClick={copyInvite}>{copied ? tu("Copied") : tu("Copy link")}</button>
                                 <a className="btn btn-whatsapp" href={whatsappInviteUrl} target="_blank" rel="noreferrer"><MessageCircle size={16} />{tu("Share on WhatsApp")}</a>
                             </div>
                         ) : (
@@ -417,14 +417,14 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                     <td><div className="primary-cell"><strong>{warehouse.name}</strong><span>{warehouse.code}</span></div></td>
                                     <td>{warehouse.city || '—'}</td>
                                     <td className="muted-cell">{warehouse.address || tu("Not set")}</td>
-                                    <td>{warehouse.is_active ? 'Active' : 'Inactive'}</td>
+                                    <td>{warehouse.is_active ? tu("Active") : tu("Inactive")}</td>
                                     <td>
                                         <button
                                             type="button"
                                             className="btn btn-secondary btn-tiny"
                                             onClick={() => (!warehouse.is_active || window.confirm(tu("Deactivate :warehouse_name? It will no longer be available for receiving until reactivated.", { warehouse_name: warehouse.name }))) && router.post(route('company.warehouses.toggle', warehouse.id))}
                                         >
-                                            <Power size={15} /> {warehouse.is_active ? 'Deactivate' : 'Activate'}
+                                            <Power size={15} /> {warehouse.is_active ? tu("Deactivate") : tu("Activate")}
                                         </button>
                                     </td>
                                 </tr>
@@ -446,9 +446,9 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                 <input value={warehouseForm.data.city} onChange={event => warehouseForm.setData('city', event.target.value)} placeholder={tu("Guangzhou")} />
                             </FormField>
                             <FormField label={tu("Country code")} required error={warehouseForm.errors.country_code}>
-                                <input maxLength={2} value={warehouseForm.data.country_code} onChange={event => warehouseForm.setData('country_code', event.target.value.toUpperCase())} placeholder="CN" />
+                                <input maxLength={2} value={warehouseForm.data.country_code} onChange={event => warehouseForm.setData('country_code', event.target.value.toUpperCase())} placeholder={tu("CN")} />
                             </FormField>
-                            <FormField label="Timezone" error={warehouseForm.errors.timezone}>
+                            <FormField label={tu("Timezone")} error={warehouseForm.errors.timezone}>
                                 <select value={warehouseForm.data.timezone} onChange={event => warehouseForm.setData('timezone', event.target.value)}>
                                     <option value="Asia/Shanghai">{tu("Asia/Shanghai (China)")}</option>
                                     <option value="Africa/Accra">{tu("Africa/Accra (Ghana)")}</option>

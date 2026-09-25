@@ -31,8 +31,8 @@ function EtaStatsWidget({ etaStats = [] }) {
                             </span>
                         </div>
                         <div style={{ fontSize: 16, lineHeight: 1.5 }}>
-                            <div>Avg: <strong>{stat.avg} days</strong> {stat.source==='historical' && <small>{tu("· median")}{' '}{stat.median} · p90 {stat.p90}</small>}</div>
-                            <div>Range: {stat.min} – {stat.max} days</div>
+                            <div>{tu("Avg:")} <strong>{stat.avg} days</strong> {stat.source==='historical' && <small>{tu("· median")}{' '}{stat.median} · p90 {stat.p90}</small>}</div>
+                            <div>{tu("Range:")} {stat.min} – {stat.max} days</div>
                             {stat.count > 0 && <div style={{ fontSize: 14.5, color: '#6F767D' }}>{stat.count}{' '}{tu("historical shipments")}</div>}
                         </div>
                     </div>

@@ -10,7 +10,7 @@ export default function GuestLayout({ children }) {
     return (
         <main className="internal-guest-page">
             <section className="internal-guest-brand">
-                <Link href="/" aria-label="Spanhaul portal home"><Logo /></Link>
+                <Link href="/" aria-label={tu("Spanhaul portal home")}><Logo /></Link>
                 <div>
                     <span className="eyebrow">{ownerPortal ? tu("SPANHAUL CONTROL") : tu("CHINA–GHANA OPERATIONS")}</span>
                     <h2>{ownerPortal ? tu("Secure owner access") : tu("Secure staff access")}</h2>

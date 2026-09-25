@@ -42,7 +42,7 @@ export default function Join({ company, expired = false, token = null }) {
 
     return (
         <div className="cb-site join-page">
-            <Head title={`Join ${company.name}`} />
+            <Head title={tu("Join :value1", { value1: company.name })} />
             <main className="join-main">
                 <div className="join-card">
                     <div className="join-brand">
@@ -76,7 +76,7 @@ export default function Join({ company, expired = false, token = null }) {
                             <input required value={form.data.pin_confirmation} onChange={event => form.setData('pin_confirmation', event.target.value.replace(/\D/g, '').slice(0, 8))} placeholder={tu("Same PIN again")} inputMode="numeric" autoComplete="new-password" />
                         </FormField>
                         <button type="submit" className="cb-btn cb-btn-block" style={{ background: brand, borderColor: brand, color: '#fff' }} disabled={form.processing}>
-                            {form.processing ? tu("Linking…") : <>Continue <ArrowRight size={17} /></>}
+                            {form.processing ? tu("Linking…") : <>{tu("Continue")} <ArrowRight size={17} /></>}
                         </button>
                     </form>
 

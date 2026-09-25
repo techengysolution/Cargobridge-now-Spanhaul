@@ -16,7 +16,7 @@ export default function Edit({ mustVerifyEmail, status, canDeleteAccount = true 
         <Layout>
             <Head title={tu("My account")} />
             <PageHeading
-                eyebrow="Account & security"
+                eyebrow={tu("Account & security")}
                 title={tu("My account")}
                 description={tu("Keep your profile, sign-in email and password up to date.")}
             />

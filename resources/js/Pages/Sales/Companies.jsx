@@ -9,27 +9,27 @@ import {
 const outcomes = [
     {
         icon: ClipboardCheck,
-        title: 'Replace handoff guesswork',
-        body: 'China receipt, consolidation, departure, Ghana arrival and collection stay on one ordered record instead of scattered chats.',
+        title: tu("Replace handoff guesswork"),
+        body: tu("China receipt, consolidation, departure, Ghana arrival and collection stay on one ordered record instead of scattered chats."),
     },
     {
         icon: Users,
-        title: 'Give each team the right view',
-        body: 'Administrators, China warehouse staff and Ghana operations get role-specific workspaces without crossing company boundaries.',
+        title: tu("Give each team the right view"),
+        body: tu("Administrators, China warehouse staff and Ghana operations get role-specific workspaces without crossing company boundaries."),
     },
     {
         icon: PackageCheck,
-        title: 'Make importer updates self-service',
-        body: 'Every importer gets a private portal for their packages, loading schedule, bills and problem reports.',
+        title: tu("Make importer updates self-service"),
+        body: tu("Every importer gets a private portal for their packages, loading schedule, bills and problem reports."),
     },
 ];
 
 const workflowStages = [
-    { number: '01', title: 'Expected package', body: 'The importer registers a courier reference before it reaches the China warehouse.' },
-    { number: '02', title: 'China verification', body: 'The warehouse confirms physical receipt, measurements, evidence and discrepancies.' },
-    { number: '03', title: 'Shipment assignment', body: 'Verified cargo is assigned to an air or sea consolidation and loading plan.' },
-    { number: '04', title: 'Transit visibility', body: 'Departure and movement updates stay connected to the same package record.' },
-    { number: '05', title: 'Ghana handover', body: 'Arrival, importer billing, release and collection complete the operating history.' },
+    { number: '01', title: tu("Expected package"), body: tu("The importer registers a courier reference before it reaches the China warehouse.") },
+    { number: '02', title: tu("China verification"), body: tu("The warehouse confirms physical receipt, measurements, evidence and discrepancies.") },
+    { number: '03', title: tu("Shipment assignment"), body: tu("Verified cargo is assigned to an air or sea consolidation and loading plan.") },
+    { number: '04', title: tu("Transit visibility"), body: tu("Departure and movement updates stay connected to the same package record.") },
+    { number: '05', title: tu("Ghana handover"), body: tu("Arrival, importer billing, release and collection complete the operating history.") },
 ];
 
 const preArrivalChecks = [
@@ -76,13 +76,13 @@ function WorkflowCard() {
     ];
 
     return (
-        <div className="cb-ops-card" aria-label="Example operating workflow">
+        <div className="cb-ops-card" aria-label={tu("Example operating workflow")}>
             <div className="cb-ops-top">
-                <span><Boxes size={17} /> Cargo workflow</span>
-                <small>One live record</small>
+                <span><Boxes size={17} /> {tu("Cargo workflow")}</span>
+                <small>{tu("One live record")}</small>
             </div>
             <div className="cb-ops-package">
-                <div><strong>SPH-AK-1042</strong><span>Personalized shipping mark</span></div>
+                <div><strong>{tu("SPH-AK-1042")}</strong><span>{tu("Personalized shipping mark")}</span></div>
                 <Ship size={22} />
             </div>
             <div className="cb-ops-rows">
@@ -104,7 +104,7 @@ export default function Companies() {
         <MarketingPage
             active="marketing.companies"
             title={tu("Freight operations software for China–Ghana shipping companies")}
-            description="Spanhaul gives China and Ghana freight teams one operating record, role-based workspaces and a private shipment portal for every importer."
+            description={tu("Spanhaul gives China and Ghana freight teams one operating record, role-based workspaces and a private shipment portal for every importer.")}
             routeName="marketing.companies"
         >
             <PageHero
@@ -122,7 +122,7 @@ export default function Companies() {
                 aside={<WorkflowCard />}
             />
 
-            <section className="cb-proof-strip" aria-label="Spanhaul platform scope">
+            <section className="cb-proof-strip" aria-label={tu("Spanhaul platform scope")}>
                 <div className="cb-shell cb-proof-grid">
                     <div><strong>{tu("China ↔ Ghana")}</strong><span>{tu("Purpose-built lane workflow")}</span></div>
                     <div><strong>{tu("3 workspaces")}</strong><span>{tu("Admin, China and Ghana roles")}</span></div>
@@ -134,7 +134,7 @@ export default function Companies() {
             <section className="cb-section cb-on-paper">
                 <div className="cb-shell">
                     <SectionHead
-                        eyebrow="Operational outcomes"
+                        eyebrow={tu("Operational outcomes")}
                         title={tu("A clearer day for staff. A calmer journey for importers.")}
                         lead="Spanhaul keeps each physical freight event connected to the people who need to act on it or see it."
                     />
@@ -154,13 +154,13 @@ export default function Companies() {
                 <div className="cb-shell cb-before-after">
                     <div>
                         <SectionHead
-                            eyebrow="One source of truth"
+                            eyebrow={tu("One source of truth")}
                             title={tu("Move the operation out of memory and message threads.")}
                             lead="The platform does not replace operational judgement. It gives every handoff an explicit owner, state and history."
                         />
                         <div className="cb-compare-grid">
                             <article className="cb-compare-card before">
-                                <span>Before</span>
+                                <span>{tu("Before")}</span>
                                 <h3>{tu("Teams reconstruct the story")}</h3>
                                 <ul>
                                     <li>{tu("Warehouse receipt lives in chat")}</li>
@@ -187,7 +187,7 @@ export default function Companies() {
             <section className="cb-section cb-on-paper" id="workflow">
                 <div className="cb-shell">
                     <SectionHead
-                        eyebrow="One five-stage operating record"
+                        eyebrow={tu("One five-stage operating record")}
                         title={tu("From expected package to Ghana handover.")}
                         lead="Each stage carries forward the same package identity, evidence and history, so handoffs do not depend on reconstructing a message thread."
                         center
@@ -207,7 +207,7 @@ export default function Companies() {
             <section className="cb-section cb-on-white">
                 <div className="cb-shell">
                     <SectionHead
-                        eyebrow="Role-based workflow"
+                        eyebrow={tu("Role-based workflow")}
                         title={tu("Each team sees the work in front of them.")}
                         lead="Permissions are designed around the real handoff from customer administration to China receiving and Ghana release."
                         center
@@ -233,7 +233,7 @@ export default function Companies() {
                 <div className="cb-shell cb-prearrival-grid">
                     <div>
                         <SectionHead
-                            eyebrow="Pre-arrival controls"
+                            eyebrow={tu("Pre-arrival controls")}
                             title={tu("Give Ghana operations a complete handoff before cargo lands.")}
                             lead="A practical review surface makes missing ownership, evidence, assignment or billing information visible while the team can still act."
                         />
@@ -251,7 +251,7 @@ export default function Companies() {
             <section className="cb-section cb-on-white">
                 <div className="cb-shell">
                     <SectionHead
-                        eyebrow="Transparent rollout"
+                        eyebrow={tu("Transparent rollout")}
                         title={tu("Know what is available now—and what stays gated.")}
                         lead="Payments and automatic messaging are presented separately from the core product, with no live claim before provider setup and end-to-end acceptance."
                         center
@@ -265,7 +265,7 @@ export default function Companies() {
 
             <section className="cb-section cb-on-paper" id="faq">
                 <div className="cb-shell cb-narrow">
-                    <SectionHead eyebrow="Questions, answered" title={tu("What shipping companies ask before a demo.")} center />
+                    <SectionHead eyebrow={tu("Questions, answered")} title={tu("What shipping companies ask before a demo.")} center />
                     <FaqList items={faq} />
                 </div>
             </section>

@@ -154,7 +154,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
 
                 {canManage && selected.length > 0 && (
                     <div className="bulk-bar">
-                        <strong>{allMatching ? `All ${packages.total} matching` : `${selected.length} selected`}</strong>
+                        <strong>{allMatching ? tu("All :value1 matching", { value1: packages.total }) : tu(":value1 selected", { value1: selected.length })}</strong>
                         {!allMatching && packages.total > idsOnPage.length && <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setAllMatching(true)}>{tu("Select all")} {packages.total} matching</button>}
                         {allMatching && <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setAllMatching(false)}>{tu("Back to ticked only")}</button>}
                         <span className="bulk-sep" />
@@ -191,13 +191,13 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                         <tbody>
                             {packages.data.map((pkg, i) => (
                                 <tr key={pkg.id} onContextMenu={event => openMenu(event, pkg.id)} className={selected.includes(pkg.id) ? 'row-selected' : ''}>
-                                    {canManage && <td className="sel-col"><input type="checkbox" aria-label={`Select ${pkg.internal_package_id}`} checked={allMatching || selected.includes(pkg.id)} onChange={event => toggle(pkg.id, i, event.nativeEvent.shiftKey)} /></td>}
+                                    {canManage && <td className="sel-col"><input type="checkbox" aria-label={tu("Select :value1", { value1: pkg.internal_package_id })} checked={allMatching || selected.includes(pkg.id)} onChange={event => toggle(pkg.id, i, event.nativeEvent.shiftKey)} /></td>}
                                     <td><div className="primary-cell"><strong>{pkg.courier_tracking_number || pkg.internal_package_id}</strong><span>{pkg.courier_tracking_number ? pkg.internal_package_id : tu("No tracking number yet")}</span></div></td>
                                     <td>
                                         <div className="person-cell">
                                             <Avatar name={pkg.customer?.name || pkg.shipping_mark || 'Unidentified'} tone={i % 2 ? 'blue' : 'violet'} size="sm" />
                                             <span>
-                                                <strong>{pkg.customer?.name || pkg.shipping_mark || 'Unidentified'}</strong>
+                                                <strong>{pkg.customer?.name || pkg.shipping_mark || tu("Unidentified")}</strong>
                                                 <small>{pkg.customer ? `${pkg.current_shipping_mark || pkg.customer.shipping_mark || pkg.customer.customer_code} · ${pkg.customer.customer_code}` : (pkg.shipping_mark ? tu("Shipping mark — not in system") : tu("No mark"))}</small>
                                             </span>
                                             {!pkg.customer && <span className={`needs-owner${pkg.shipping_mark ? ' not-in-system' : ''}`}>{pkg.shipping_mark ? tu("Not in system") : tu("Needs owner")}</span>}
@@ -235,7 +235,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                         <div key={pkg.id} className={`mobile-card ${selected.includes(pkg.id) ? 'row-selected' : ''}`} style={{ borderColor: selected.includes(pkg.id) ? '#16324F' : '#E4DDD1', padding: '8px 10px', gap: 4, borderRadius: 10 }} onClick={() => router.visit(route('packages.show', pkg.id))}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
                                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', flex: 1, minWidth: 0 }}>
-                                    {canManage && <input type="checkbox" aria-label={`Select ${pkg.internal_package_id}`} checked={allMatching || selected.includes(pkg.id)} onChange={event => { event.stopPropagation(); toggle(pkg.id, i, event.nativeEvent.shiftKey); }} onClick={e => e.stopPropagation()} style={{ width: 16, height: 16, accentColor: '#16324F', flex: '0 0 16px' }} />}
+                                    {canManage && <input type="checkbox" aria-label={tu("Select :value1", { value1: pkg.internal_package_id })} checked={allMatching || selected.includes(pkg.id)} onChange={event => { event.stopPropagation(); toggle(pkg.id, i, event.nativeEvent.shiftKey); }} onClick={e => e.stopPropagation()} style={{ width: 16, height: 16, accentColor: '#16324F', flex: '0 0 16px' }} />}
                                     <strong style={{ fontSize: 15, color: '#16212A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1 }}>{pkg.courier_tracking_number || pkg.internal_package_id}</strong>
                                     <span style={{ fontSize: 13, color: '#8B9299', whiteSpace: 'nowrap' }}>{pkg.actual_weight ? `${pkg.actual_weight}kg` : ''}</span>
                                 </div>
@@ -247,7 +247,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                             <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                                 <Avatar name={pkg.customer?.name || pkg.shipping_mark || 'Unidentified'} tone={i % 2 ? 'blue' : 'violet'} size="sm" />
                                 <div style={{ minWidth: 0, flex: 1, display: 'flex', gap: 4, alignItems: 'baseline', overflow: 'hidden' }}>
-                                    <strong style={{ fontSize: 14.5, color: '#16212A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pkg.customer?.name || pkg.shipping_mark || 'Unidentified'}</strong>
+                                    <strong style={{ fontSize: 14.5, color: '#16212A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pkg.customer?.name || pkg.shipping_mark || tu("Unidentified")}</strong>
                                     <small style={{ fontSize: 12, color: '#8B9299', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pkg.customer?.shipping_mark || pkg.shipping_mark || ''} {pkg.customer?.customer_code ? `· ${pkg.customer.customer_code}` : ''}</small>
                                 </div>
                                 <small style={{ fontSize: 12, color: '#8B9299', whiteSpace: 'nowrap' }}>{dateOnly(pkg.created_at)}</small>
@@ -314,7 +314,7 @@ function AssignModal({ pkg, customers, onClose }) {
                         <div className="assign-suggestion">
                             <UserCheck size={16} />
                             <span>{tu("Mark matches")} <strong>{suggested.name}</strong>.</span>
-                            <button type="button" className="btn btn-secondary btn-tiny" onClick={() => form.setData('customer_id', String(suggested.id))}>Use {suggested.name}</button>
+                            <button type="button" className="btn btn-secondary btn-tiny" onClick={() => form.setData('customer_id', String(suggested.id))}>{tu("Use")} {suggested.name}</button>
                         </div>
                     )}
                 </div>

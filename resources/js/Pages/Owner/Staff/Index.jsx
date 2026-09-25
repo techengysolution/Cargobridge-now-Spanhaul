@@ -108,13 +108,11 @@ export default function Index({ staff, filters, totals }) {
                                         </div>
                                     </td>
                                     <td><span className="role-badge">{roleLabel(user.role)}</span></td>
-                                    <td>{user.last_login_at ? new Date(user.last_login_at).toLocaleString() : 'Never'}</td>
+                                    <td>{user.last_login_at ? new Date(user.last_login_at).toLocaleString() : tu("Never")}</td>
                                     <td><StatusBadge status={user.is_active ? 'active' : 'suspended'} /></td>
                                     <td>
                                         {user.company && (
-                                            <Link className="text-button" href={route('owner.companies.show', user.company.id)}>
-                                                Manage
-                                            </Link>
+                                            <Link className="text-button" href={route('owner.companies.show', user.company.id)}> {tu("Manage")} </Link>
                                         )}
                                     </td>
                                 </tr>

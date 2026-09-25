@@ -116,7 +116,7 @@ export default function UpdatePasswordForm({ className = '' }) {
                 </div>
 
                 <div className="flex items-center gap-4">
-                    <PrimaryButton type="submit" disabled={processing}>Save</PrimaryButton>
+                    <PrimaryButton type="submit" disabled={processing}>{tu("Save")}</PrimaryButton>
 
                     <Transition
                         show={recentlySuccessful}
@@ -125,9 +125,7 @@ export default function UpdatePasswordForm({ className = '' }) {
                         leave="transition ease-in-out"
                         leaveTo="opacity-0"
                     >
-                        <p className="text-sm text-gray-600">
-                            Saved.
-                        </p>
+                        <p className="text-sm text-gray-600"> {tu("Saved.")} </p>
                     </Transition>
                 </div>
             </form>

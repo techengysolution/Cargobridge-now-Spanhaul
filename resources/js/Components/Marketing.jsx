@@ -101,7 +101,7 @@ const ROLLOUT_GROUPS = [
 
 export function RolloutGrid({ compact = false }) {
     return (
-        <div className={`cb-rollout-grid ${compact ? 'compact' : ''}`} aria-label="Spanhaul product rollout status">
+        <div className={`cb-rollout-grid ${compact ? 'compact' : ''}`} aria-label={tu("Spanhaul product rollout status")}>
             {ROLLOUT_GROUPS.map(({ tone, icon: Icon, label, title, items }) => (
                 <article className={`cb-rollout-card ${tone}`} key={label}>
                     <span className="cb-rollout-label"><Icon size={16} aria-hidden="true" />{label}</span>

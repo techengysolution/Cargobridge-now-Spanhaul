@@ -92,7 +92,7 @@ export default function Verify({ phone, status, previewCode, hasPin = false, cod
                         </div>
                     )}
                     <span className="cb-eyebrow cb-eyebrow-on-dark">{showCode ? tu("One-time verification") : tu("PIN protected")}</span>
-                    <h2 className="cb-h2">{tu("Enter your")}{' '}<span className="cb-mark">{showCode ? 'code.' : 'PIN.'}</span></h2>
+                    <h2 className="cb-h2">{tu("Enter your")}{' '}<span className="cb-mark">{showCode ? tu("code.") : 'PIN.'}</span></h2>
                     <p>
                         {showCode
                             ? <>{previewCode ? tu("Your six-digit code is shown securely on this screen") : tu("We sent a six-digit code to your registered phone number")}.
@@ -111,7 +111,7 @@ export default function Verify({ phone, status, previewCode, hasPin = false, cod
                     <div className="cb-wa-mock" aria-hidden="true">
                         <div className="cb-wa-mock-head">
                             <span className="dot"><MessageCircle size={14} /></span>
-                            <strong>Spanhaul verification</strong>
+                            <strong>{tu("Spanhaul verification")}</strong>
                         </div>
                         <p>{tu("Your one-time sign-in code")}</p>
                         <span className="cb-wa-code">{previewCode || '••••••'}</span>
@@ -213,7 +213,7 @@ export default function Verify({ phone, status, previewCode, hasPin = false, cod
                                         autoComplete={index === 0 ? 'one-time-code' : 'off'}
                                         maxLength={1}
                                         value={digit}
-                                        aria-label={`Digit ${index + 1} of ${LENGTH}`}
+                                        aria-label={tu("Digit :value1 of :value2", { value1: index + 1, value2: LENGTH })}
                                         aria-invalid={errors.code ? 'true' : undefined}
                                         onChange={event => {
                                             const value = event.target.value;

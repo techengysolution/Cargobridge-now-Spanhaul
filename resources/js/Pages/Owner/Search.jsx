@@ -27,7 +27,7 @@ export default function Search({ term, results, total }) {
     const groups = [
         {
             key: 'packages',
-            label: 'Packages',
+            label: tu("Packages"),
             icon: Package,
             rows: results.packages,
             render: (item) => (
@@ -55,7 +55,7 @@ export default function Search({ term, results, total }) {
         },
         {
             key: 'customers',
-            label: 'Importers',
+            label: tu("Importers"),
             icon: Users,
             rows: results.customers,
             render: (item) => (
@@ -68,7 +68,7 @@ export default function Search({ term, results, total }) {
         },
         {
             key: 'staff',
-            label: 'Staff',
+            label: tu("Staff"),
             icon: User,
             rows: results.staff,
             render: (item) => (
@@ -84,7 +84,7 @@ export default function Search({ term, results, total }) {
 
     return (
         <OwnerLayout>
-            <Head title={term ? `Search: ${term}` : 'Search'} />
+            <Head title={term ? tu("Search: :value1", { value1: term }) : tu("Search")} />
             <PageHeading
                 eyebrow={tu("Platform-wide")}
                 title={tu("Search")}
@@ -143,7 +143,7 @@ export default function Search({ term, results, total }) {
                                     </small>
                                     {group.badge ? group.badge(item) : null}
                                     {group.key === 'companies' && (
-                                        <Link className="text-button" href={route('owner.companies.show', item.id)}>Open</Link>
+                                        <Link className="text-button" href={route('owner.companies.show', item.id)}>{tu("Open")}</Link>
                                     )}
                                     {group.key === 'staff' && item.company_id && (
                                         <Link className="text-button" href={route('owner.companies.show', item.company_id)}>{tu("Manage")}</Link>

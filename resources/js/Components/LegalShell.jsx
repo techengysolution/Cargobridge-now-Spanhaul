@@ -29,7 +29,7 @@ export default function LegalShell({ title, updated, children }) {
                     <Link className="cb-link cb-legal-back" href={publicRoute('tracking.home')}>
                         <ArrowLeft size={15} />{' '}{tu("Back to tracking")}{' '}</Link>
 
-                    <span className="cb-eyebrow">Legal</span>
+                    <span className="cb-eyebrow">{tu("Legal")}</span>
                     <h1 className="cb-h2 cb-legal-title">{title}</h1>
                     <p className="cb-legal-updated">{tu("Last updated")}{' '}{updated}</p>
 

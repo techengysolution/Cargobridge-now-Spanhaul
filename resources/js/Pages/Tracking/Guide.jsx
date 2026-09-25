@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { PublicFooter, PublicHeader, PublicStatusBadge, publicRoute } from '@/Components/PublicSite';
-import { t } from '@/Hooks/useI18n';
+import { t, tu } from '@/Hooks/useI18n';
 import LanguageToggle from '@/Components/LanguageToggle';
 
 function StepCard({ num, icon: Icon, title, body, example, next }) {
@@ -156,7 +156,7 @@ export default function Guide() {
                                     <div>
                                         <strong>{t('guide.track.task2.illust.title', null, 'Tracking page')}</strong>
                                         <code>track.techengysolutions.com</code>
-                                        <div className="cb-guide-input-mock"><span>YT7939342259138</span><button>{t('tracking.submit', null, 'Track package')}</button></div>
+                                        <div className="cb-guide-input-mock"><span>{tu("YT7939342259138")}</span><button>{t('tracking.submit', null, 'Track package')}</button></div>
                                     </div>
                                 </div>
                             </div>

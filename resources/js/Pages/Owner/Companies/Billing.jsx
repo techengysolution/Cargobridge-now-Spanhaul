@@ -107,18 +107,18 @@ export default function Billing({ company, smsPilot = {}, subscription, billingS
                 </div>
                 <div className="panel">
                     <span>{tu("Payments recorded")}</span>
-                    <strong>{summary.payment_count}{summary.voided_count ? ` (+${summary.voided_count} voided)` : ''}</strong>
+                    <strong>{summary.payment_count}{summary.voided_count ? tu(" (+:value1 voided)", { value1: summary.voided_count }) : ''}</strong>
                 </div>
             </div>
 
             {/* SMS Pilot Cap Widget - NEW */}
             <section className="panel" style={{ padding: 16, marginBottom: 16, borderLeft: smsPilot.app_only ? '4px solid #A33A32' : smsPilot.remaining <= 20 ? '4px solid #C08A22' : '4px solid #1E8A63' }}>
                 <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Zap size={18} /><strong>{tu("SMS Pilot Cap")}</strong> {smsPilot.upgraded ? <span className="status-pill paid">Upgraded</span> : <span className="status-pill due_soon">Pilot</span>}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Zap size={18} /><strong>{tu("SMS Pilot Cap")}</strong> {smsPilot.upgraded ? <span className="status-pill paid">{tu("Upgraded")}</span> : <span className="status-pill due_soon">{tu("Pilot")}</span>}</div>
                     <div style={{ display: 'flex', gap: 16, fontSize: 16 }}>
-                        <span>Free: {smsPilot.free_limit} SMS</span>
-                        <span>Used: {smsPilot.used} / {smsPilot.free_limit}</span>
-                        <span style={{ fontWeight: 600, color: smsPilot.remaining <= 10 ? '#A33A32' : '#111' }}>Remaining: {smsPilot.remaining}</span>
+                        <span>{tu("Free:")} {smsPilot.free_limit} SMS</span>
+                        <span>{tu("Used:")} {smsPilot.used} / {smsPilot.free_limit}</span>
+                        <span style={{ fontWeight: 600, color: smsPilot.remaining <= 10 ? '#A33A32' : '#111' }}>{tu("Remaining:")} {smsPilot.remaining}</span>
                         <span>{tu("Window ends:")}{' '}{smsPilot.window_ends}</span>
                     </div>
                     {smsPilot.app_only && <span style={{ background: '#F1D9D6', color: '#8E2F28', padding: '4px 8px', borderRadius: 6, fontSize: 15, display: 'flex', alignItems: 'center', gap: 4 }}><AlertTriangle size={14} />{' '}{tu("App-only mode — SMS cap exceeded")}</span>}
@@ -135,7 +135,7 @@ export default function Billing({ company, smsPilot = {}, subscription, billingS
                     <div className="simple-tools"><button className="btn btn-secondary btn-tiny" type="button" onClick={() => setShowTopup(true)}><Plus size={14} />{tu("Record top-up")}</button></div>
                 </div>
                 <div className="usage-stat-grid">
-                    <div className="usage-stat"><strong>{usage.current.shipments}</strong><p>{tu("Billable shipments")}</p><small>{ghs(usage.current.shipments_amount)} at {ghs(usage.current.shipment_rate)}/unit · {usage.current.packages_count}{' '}{tu("pkg +")}{' '}{usage.current.consolidations_count} consol.</small></div>
+                    <div className="usage-stat"><strong>{usage.current.shipments}</strong><p>{tu("Billable shipments")}</p><small>{ghs(usage.current.shipments_amount)} at {ghs(usage.current.shipment_rate)}{tu("/unit ·")} {usage.current.packages_count}{' '}{tu("pkg +")}{' '}{usage.current.consolidations_count} {tu("consol.")}</small></div>
                     <div className="usage-stat"><strong>{usage.current.sms_count}</strong><p>{tu("SMS this month")}</p><small>{ghs(usage.current.sms_amount)}</small></div>
                     <div className="usage-stat"><strong>{usage.current.whatsapp_count}</strong><p>{tu("WhatsApp this month")}</p><small>{ghs(usage.current.whatsapp_amount)}</small></div>
                     <div className="usage-stat total"><strong>{ghs(usage.current.total)}</strong><p>{tu("Running total")}</p><small>{tu("Credit balance:")}{' '}{ghs(usage.creditBalance)}</small></div>
@@ -226,7 +226,7 @@ export default function Billing({ company, smsPilot = {}, subscription, billingS
                         <table className="data-table">
                             <thead>
                                 <tr>
-                                    <th>Date</th>
+                                    <th>{tu("Date")}</th>
                                     <th className="num">{tu("Amount")}</th>
                                     <th>{tu("Method")}</th>
                                     <th>{tu("Reference")}</th>
@@ -262,7 +262,7 @@ export default function Billing({ company, smsPilot = {}, subscription, billingS
                                                 }}
                                             >
                                                 {payment.is_void ? <RotateCcw size={13} /> : <Ban size={13} />}
-                                                {payment.is_void ? 'Restore' : 'Void'}
+                                                {payment.is_void ? tu("Restore") : tu("Void")}
                                             </button>
                                         </td>
                                     </tr>

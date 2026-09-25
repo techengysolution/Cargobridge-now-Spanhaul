@@ -1,4 +1,5 @@
 import { AlertTriangle, TriangleAlert } from 'lucide-react';
+import { tu } from '@/Hooks/useI18n';
 
 /**
  * Money-safety warnings, in the words of the person who has to act on them.
@@ -26,7 +27,7 @@ export default function WarningStrip({ warnings = [], title = 'Needs your attent
                         <div>
                             <strong>{warning.title}</strong>
                             <p>{warning.detail}</p>
-                            {warning.href && <a href={warning.href}>Open</a>}
+                            {warning.href && <a href={warning.href}>{tu("Open")}</a>}
                         </div>
                     </li>
                 ))}

@@ -13,7 +13,7 @@ export default function Schedule({ schedules = [] }) {
             description={tu("Upcoming cargo cutoffs and loading dates published by shipping companies running their China-to-Ghana operations on Spanhaul — air consolidations and sea LCL in one calendar.")}
         >
             <PageHero
-                eyebrow="Cut-off calendar"
+                eyebrow={tu("Cut-off calendar")}
                 title={tu("When the next flight leaves is")}
                 highlight="not a WhatsApp rumour."
                 lead="Shipping companies running on Spanhaul publish their loading schedules here. Cutoff, loading and estimated arrival sit on one board — the same board their importers plan against."
@@ -39,7 +39,7 @@ export default function Schedule({ schedules = [] }) {
             <section className="cb-section cb-on-white">
                 <div className="cb-shell">
                     <SectionHead
-                        eyebrow="Published departures"
+                        eyebrow={tu("Published departures")}
                         title={tu("Next departures, straight from the operators.")}
                         center
                     />
@@ -64,7 +64,7 @@ export default function Schedule({ schedules = [] }) {
                                     </span>
                                     <strong>{s.origin} → {s.destination}</strong>
                                     <span>
-                                        <span className="cb-eyebrow">Cutoff</span>{' '}
+                                        <span className="cb-eyebrow">{tu("Cutoff")}</span>{' '}
                                         <time>{formatWhen(s.cutoff_at, true)}</time>
                                         {' · '}ETA <time>{formatWhen(s.eta)}</time>
                                     </span>

@@ -1155,9 +1155,28 @@ for (const f of STAFF_UI_FILES) {
         wanted.add(m[1] ?? m[2]);
     }
 }
+/* Copy that stays English by decision (deploy/i18n-keep-english.txt: sample
+   tracking numbers, brand names, key caps). The same file is read by
+   deploy/i18n-ui-coverage.py, so the two never disagree about it. */
+const keepEnglish = new Set(
+    fs.readFileSync(path.join(projectRoot, 'deploy/i18n-keep-english.txt'), 'utf8')
+        .split('\n').map(line => line.split('#')[0].trim()).filter(Boolean),
+);
+/* A value is Chinese only if it really is: not the English copy wearing a
+   "（已翻译）" tag, and not an English sentence with one Chinese word in it. */
+const reallyChinese = value => {
+    if (typeof value !== 'string') return false;
+    if (/已翻译|待翻译|translated|TODO|TBD|FIXME/i.test(value)) return false;
+    const han = (value.match(/[\u3400-\u4dbf\u4e00-\u9fff]/g) || []).length;
+    if (han === 0) return false;
+    const words = (value.replace(/:[A-Za-z_][A-Za-z0-9_]*/g, ' ').match(/[A-Za-z]{3,}/g) || [])
+        .filter(w => !/^(spanhaul|techengy|paystack|whatsapp|sms|icums|cbm|usd|ghs|pin|otp|api|eta|csv|pdf|meta|waba|graph|dcl|cgh|excel|accra|ghana|china|tema|guangzhou|yiwu|shenzhen|id|ids|status|mode|test|live|draft|air|sea)$/i.test(w));
+    return !(han < 3 && words.length >= 4);
+};
 const uncovered = [...wanted].filter(text => {
+    if (keepEnglish.has(text.trim())) return false;
     const key = `ui.${uiSlug(text)}`;
-    return typeof dictionaries.zh[key] !== 'string' || !/[\u4e00-\u9fff]/.test(dictionaries.zh[key]);
+    return !reallyChinese(dictionaries.zh[key]);
 });
 assert(`${wanted.size} staff strings asked for a translation, every one has Chinese`,
     uncovered.length === 0, uncovered.length > 4 ? `uncovered e.g. ${uncovered.slice(0, 4).join(' | ')}` : uncovered.join(' | '));

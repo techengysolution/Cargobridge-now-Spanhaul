@@ -121,7 +121,7 @@ function ClearanceRow({ clearance, stages, riskChannels, icums, open, onToggle, 
             </div>
 
             <div className="clearance-meta">
-                {clearance.clearing_agent_name && <span>Agent: <strong>{clearance.clearing_agent_name}</strong></span>}
+                {clearance.clearing_agent_name && <span>{tu("Agent:")} <strong>{clearance.clearing_agent_name}</strong></span>}
                 {clearance.clearing_agent_id ? null : (!isAgent && <span className="clearance-unassigned">{tu("Not assigned to an agent")}</span>)}
                 {clearance.risk_channel && <span>{riskChannels[clearance.risk_channel] || clearance.risk_channel}</span>}
                 {clearance.duty_assessed !== null && (
@@ -129,9 +129,8 @@ function ClearanceRow({ clearance, stages, riskChannels, icums, open, onToggle, 
                 )}
                 {clearance.collection_code && <span>{tu("Collection code:")}{' '}<strong>{clearance.collection_code}</strong></span>}
                 {latest && (
-                    <span>
-                        Last: {labelFor(stages, latest.stage)}
-                        {latest.actor_name ? ` by ${latest.actor_name}` : ''}
+                    <span> {tu("Last:")} {labelFor(stages, latest.stage)}
+                        {latest.actor_name ? tu(" by :value1", { value1: latest.actor_name }) : ''}
                         {latest.source === 'agent' ? tu("(agent)") : ''}
                     </span>
                 )}
@@ -150,7 +149,7 @@ function ClearanceRow({ clearance, stages, riskChannels, icums, open, onToggle, 
                         </a>
                         <p className="muted-small">{tu("Opens the official customs declaration page. Search it with declaration")}{' '}
                             <strong>{clearance.boe_number}</strong>{' '}{tu("and the importer's code.")}{' '}</p>
-                        {clearance.customer?.phone && <p className="muted-small">Importer: {clearance.customer.phone}</p>}
+                        {clearance.customer?.phone && <p className="muted-small">{tu("Importer:")} {clearance.customer.phone}</p>}
                     </div>
                 </div>
             )}
@@ -185,7 +184,7 @@ function AgentAssign({ clearance, agents }) {
                         <option key={agent.id} value={agent.id}>{agent.name}{agent.phone ? ` — ${agent.phone}` : ''}</option>
                     ))}
                 </select>
-                <button type="submit" className="btn btn-secondary" disabled={form.processing}>Assign</button>
+                <button type="submit" className="btn btn-secondary" disabled={form.processing}>{tu("Assign")}</button>
             </div>
             {form.errors.clearing_agent_id && <p className="field-error">{form.errors.clearing_agent_id}</p>}
             <p className="muted-small">{tu("An agent sees only what is assigned to them.")}</p>
@@ -228,7 +227,7 @@ function AdvanceForm({ clearance, stages, riskChannels }) {
 
     return (
         <form className="clearance-form" onSubmit={submit}>
-            <FormField label="Stage" error={form.errors.stage}>
+            <FormField label={tu("Stage")} error={form.errors.stage}>
                 <select value={form.data.stage} onChange={(event) => form.setData('stage', event.target.value)}>
                     <optgroup label={tu("Move forward")}>
                         {nextStages.forward.map((stage) => (
@@ -262,7 +261,7 @@ function AdvanceForm({ clearance, stages, riskChannels }) {
                         ))}
                     </select>
                 </FormField>
-                <FormField label="Currency">
+                <FormField label={tu("Currency")}>
                     <input value={form.data.currency} onChange={(event) => form.setData('currency', event.target.value)} maxLength={8} />
                 </FormField>
             </div>
@@ -340,7 +339,7 @@ function OpenClearanceModal({ openable, riskChannels, onClose }) {
             <form className="modal" onSubmit={submit}>
                 <div className="modal-head">
                     <h2>{tu("Record a declaration")}</h2>
-                    <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}><X size={18} /></button>
+                    <button type="button" className="icon-btn" aria-label={tu("Close")} onClick={onClose}><X size={18} /></button>
                 </div>
 
                 {openable.length === 0 ? (
@@ -392,7 +391,7 @@ function OpenClearanceModal({ openable, riskChannels, onClose }) {
                         </div>
 
                         <div className="modal-footer">
-                            <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+                            <button type="button" className="btn btn-secondary" onClick={onClose}>{tu("Cancel")}</button>
                             <button type="submit" className="btn btn-primary" disabled={form.processing || !form.data.customer_id || !form.data.boe_number}>
                                 {form.processing ? tu("Recording…") : tu("Record declaration")}
                             </button>

@@ -82,7 +82,7 @@ export default function Contact({ submitted = false }) {
         >
             <section className="cb-contact-hero cb-on-dark">
                 <div className="cb-shell cb-contact-intro">
-                    <span className="cb-eyebrow cb-eyebrow-on-dark"><MessagesSquare size={14} /> 30-minute workflow review</span>
+                    <span className="cb-eyebrow cb-eyebrow-on-dark"><MessagesSquare size={14} /> {tu("30-minute workflow review")}</span>
                     <h1 className="cb-h1">{tu("Book a China–Ghana freight")}{' '}<span className="cb-mark">{tu("workflow review.")}</span></h1>
                     <p className="cb-lead">{tu("Show us how your China receiving and Ghana operations work today. We will map your process to Spanhaul and outline a realistic next step.")}</p>
                     <div className="cb-contact-next-steps" aria-label={tu("What happens next")}>
@@ -96,7 +96,7 @@ export default function Contact({ submitted = false }) {
             <section className="cb-section cb-on-paper cb-contact-section">
                 <div className="cb-shell cb-contact-grid">
                     <aside className="cb-contact-aside">
-                        <SectionHead eyebrow="A useful first conversation" title={tu("Start with your workflow, not a generic pitch.")} />
+                        <SectionHead eyebrow={tu("A useful first conversation")} title={tu("Start with your workflow, not a generic pitch.")} />
                         <CheckList items={[
                             tu("Review China receiving and Ghana operations"),
                             tu("Map staff roles and importer touchpoints"),
@@ -182,9 +182,7 @@ export default function Contact({ submitted = false }) {
                                     </label>
                                 </div>
 
-                                <label className="cb-honeypot" aria-hidden="true">
-                                    Website
-                                    <input name="website" tabIndex="-1" autoComplete="off" value={form.data.website} onChange={e => form.setData('website', e.target.value)} />
+                                <label className="cb-honeypot" aria-hidden="true"> {tu("Website")} <input name="website" tabIndex="-1" autoComplete="off" value={form.data.website} onChange={e => form.setData('website', e.target.value)} />
                                 </label>
 
                                 <label className="cb-consent">

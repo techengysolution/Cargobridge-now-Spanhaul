@@ -85,7 +85,7 @@ export default function Monitoring({ settings, latest, history = [], healthUrls 
                         <div className="form-grid monitor-settings-grid">
                             <FormField label={tu("Accountable operator email")} required error={form.errors.alert_email}><input type="email" value={form.data.alert_email} onChange={event => form.setData('alert_email', event.target.value)} /></FormField>
                             <FormField label={tu("Alert cooldown (minutes)")} required error={form.errors.alert_cooldown_minutes}><input type="number" min="15" max="1440" value={form.data.alert_cooldown_minutes} onChange={event => form.setData('alert_cooldown_minutes', event.target.value)} /></FormField>
-                            <FormField label={tu("DirectAdmin backup folder")} required error={form.errors.backup_path} className="span-2"><input value={form.data.backup_path} onChange={event => form.setData('backup_path', event.target.value)} placeholder="/home/user/backups or /backup" /><small style={{ fontSize: 14.5, color: '#6F767D' }}>{tu("Must start with /home/, /backup/, /var/backups/ or /opt/backups/ for safety.")}</small></FormField>
+                            <FormField label={tu("DirectAdmin backup folder")} required error={form.errors.backup_path} className="span-2"><input value={form.data.backup_path} onChange={event => form.setData('backup_path', event.target.value)} placeholder={tu("/home/user/backups or /backup")} /><small style={{ fontSize: 14.5, color: '#6F767D' }}>{tu("Must start with /home/, /backup/, /var/backups/ or /opt/backups/ for safety.")}</small></FormField>
                         </div>
                         <div className={`monitor-mail-state ${mailerReady ? 'ok' : 'warning'}`}>
                             <Mail size={17} /><span><strong>{mailerReady ? tu("Outgoing email is configured") : tu("Outgoing alert email needs configuration")}</strong><small>{mailerReady ? tu("Failure alerts can leave the server.") : tu("Checks and owner-panel alerts still work, but a real SMTP/mail transport must be configured for external email.")}</small></span>
@@ -129,7 +129,7 @@ export default function Monitoring({ settings, latest, history = [], healthUrls 
 
             {history.length > 0 && <section className="panel monitor-history-card">
                 <div className="panel-head border-head"><div><h2>{tu("Recent monitoring runs")}</h2><p>{tu("The latest 20 scheduled or manual checks.")}</p></div></div>
-                <div className="table-wrap"><table className="data-table"><thead><tr><th>Time</th><th>{tu("Result")}</th><th>{tu("Failures")}</th><th>{tu("Alert")}</th></tr></thead><tbody>{history.map(run => <tr key={run.id}><td>{new Date(run.created_at).toLocaleString()}</td><td><StatusBadge status={run.status} /></td><td>{run.failure_count}</td><td>{run.alert_sent_at ? `Sent ${new Date(run.alert_sent_at).toLocaleString()}` : (run.alert_error || tu("Not needed"))}</td></tr>)}</tbody></table></div>
+                <div className="table-wrap"><table className="data-table"><thead><tr><th>{tu("Time")}</th><th>{tu("Result")}</th><th>{tu("Failures")}</th><th>{tu("Alert")}</th></tr></thead><tbody>{history.map(run => <tr key={run.id}><td>{new Date(run.created_at).toLocaleString()}</td><td><StatusBadge status={run.status} /></td><td>{run.failure_count}</td><td>{run.alert_sent_at ? tu("Sent :value1", { value1: new Date(run.alert_sent_at).toLocaleString() }) : (run.alert_error || tu("Not needed"))}</td></tr>)}</tbody></table></div>
             </section>}
         </OwnerLayout>
     );

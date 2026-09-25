@@ -233,7 +233,7 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                         </div>
 
                         <div className="mark-camera-result">
-                            {photo && <img src={photo} alt="Label" style={{width:'100%', borderRadius:8, maxHeight:360, objectFit:'contain', background:'#000'}} />}
+                            {photo && <img src={photo} alt={tu("Label")} style={{width:'100%', borderRadius:8, maxHeight:360, objectFit:'contain', background:'#000'}} />}
                             {!photo && (
                                 <div style={{width:'100%', height:200, background:'#F0ECE3', borderRadius:8, display:'grid', placeItems:'center', color:'#6F767D', fontSize: 15}}>
                                     {loading ? tu('Loading photo…') : tu('No image')}

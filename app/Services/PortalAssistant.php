@@ -140,7 +140,7 @@ class PortalAssistant
                exceptions queue, and staff match it. Saying so is far more useful
                than "I can help with:". */
             return __(
-                'I cannot find :reference in your packages. If your supplier shipped it under your mark (:mark), register it as an expected package so the warehouse can match the carton to you, or contact your shipping company with this number — cargo that arrived without a registration waits in their exceptions queue until someone matches it.',
+                'I cannot find :reference in your packages. Register this number in your account: if the warehouse has already scanned the carton, it is linked to you straight away; if not, it tells them to expect it under your mark (:mark). If you believe the carton has already arrived, contact your shipping company with this number.',
                 ['reference' => $reference, 'mark' => $customer->currentShippingMark($company) ?: __('your shipping mark')]
             );
         }

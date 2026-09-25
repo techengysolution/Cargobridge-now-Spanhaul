@@ -3182,7 +3182,6 @@
   "View your shipment": "查看您的货物",
   "You are receiving this because your shipping company sends shipment updates to this address.": "您收到此邮件，是因为您的货运公司向该邮箱发送货物更新。",
   "Questions: :phone": "咨询：:phone",
-  "I cannot find :reference in your packages. If your supplier shipped it under your mark (:mark), register it as an expected package so the warehouse can match the carton to you, or contact your shipping company with this number — cargo that arrived without a registration waits in their exceptions queue until someone matches it.": "我在您的包裹中找不到 :reference。如果您的供货商是用您的唛头（:mark）寄出的，请把它登记为在途包裹，仓库就能把货匹配到您名下；或者带着这个单号联系您的货运公司 — 未登记就到达的货物会留在他们的异常清单里，等有人认领。",
   "your shipping mark": "您的唛头",
   "Yes. :package (:tracking) was received and verified at the China warehouse on :date. Current status: :status.": "是的。:package（:tracking）已于 :date 在中国仓库收货并核验。当前状态：:status。",
   ":package (:tracking) is registered but has not been received at the China warehouse yet. Current status: :status. You will get an update the moment the warehouse verifies it.": ":package（:tracking）已登记，但中国仓库尚未收货。当前状态：:status。仓库一核验，您就会收到更新。",
@@ -3225,5 +3224,10 @@
   "ui.no_importer_matches_that": "没有匹配的进口商。",
   "ui.change": "更换",
   "ui.type_a_name_code_phone_or_shipping_mark": "输入姓名、编号、电话或唛头",
-  "ui.no_importer_matches_that_check_the_spelling_or_register_": "没有匹配的进口商。请检查拼写，或先登记该进口商。"
+  "ui.no_importer_matches_that_check_the_spelling_or_register_": "没有匹配的进口商。请检查拼写，或先登记该进口商。",
+  "We already had this carton at the China warehouse. It is now in your account as :reference — no need to wait for us to match it.": "这个箱子我们已经收到，现在在您的账户中：:reference，无需等待我们匹配。",
+  "This carton is already in your account as :reference.": "这个箱子已在您的账户中：:reference。",
+  "This tracking number is already registered with :company. Please check the number, or contact your shipping company if it is not yours.": "这个运单号已在 :company 登记。请核对号码；如果不是您的货，请联系您的货运公司。",
+  "I cannot find :reference in your packages. Register this number in your account: if the warehouse has already scanned the carton, it is linked to you straight away; if not, it tells them to expect it under your mark (:mark). If you believe the carton has already arrived, contact your shipping company with this number.": "我在您的包裹中没有找到 :reference。请在您的账户中登记这个号码：如果仓库已经扫描了这个箱子，它会立即关联到您；如果没有，仓库会知道要在您的唛头 (:mark) 下等待这个包裹。如果您认为货已经到了，请带上这个号码联系您的货运公司。",
+  "ui.already_arrived_register_it_anyway_if_the_warehouse_has_": "已经到货了？也请登记——如果仓库已经扫描了这个箱子，它会立即进入您的账户。"
 }

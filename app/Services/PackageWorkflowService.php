@@ -23,7 +23,7 @@ class PackageWorkflowService
             $data['expected_at'] = now();
 
             $package = Package::create($data);
-            $this->recordHistory($package, null, 'package_expected', 'Customer registration');
+            $this->recordHistory($package, null, 'package_expected', 'Customer registration', null, 'customer');
             $this->queueNotifications($package, 'package_registered');
 
             return $package;
@@ -40,7 +40,7 @@ class PackageWorkflowService
             $package->received_by = Auth::id();
             $package->save();
 
-            $this->recordHistory($package, $previous, $package->current_status, $package->warehouse?->name ?? 'China warehouse');
+            $this->recordHistory($package, $previous, $package->current_status, $package->warehouse?->name ?? 'China warehouse', null, 'staff');
             $this->queueNotifications($package, 'warehouse_receipt');
 
             return $package->fresh(['customer', 'warehouse', 'histories']);
@@ -72,7 +72,8 @@ class PackageWorkflowService
                     $previous,
                     'received_verified_china',
                     $package->warehouse?->name ?? 'China warehouse',
-                    'Received from packing list'
+                    'Received from packing list',
+                    'staff'
                 );
 
                 $received++;
@@ -108,7 +109,8 @@ class PackageWorkflowService
                 $package->current_status,
                 $package->current_status,
                 $package->warehouse?->name,
-                'Package details updated'
+                'Package details updated',
+                'staff'
             );
 
             return $package->fresh(['customer', 'warehouse', 'histories']);
@@ -124,7 +126,7 @@ class PackageWorkflowService
 
             $previous = $package->current_status;
             $package->update(['current_status' => $newStatus]);
-            $this->recordHistory($package, $previous, $newStatus, $location, $note);
+            $this->recordHistory($package, $previous, $newStatus, $location, $note, 'staff');
             if ($notify) {
                 // Map package status to notification event for locale-aware messaging
                 $mappedEvent = $this->eventForStatus($newStatus, $eventType);
@@ -147,7 +149,7 @@ class PackageWorkflowService
             $data['condition'] = $data['condition'] ?? 'unverified';
 
             $package = Package::create($data);
-            $this->recordHistory($package, null, 'received_verified_china', $package->warehouse?->name ?? 'China warehouse', 'Received from packing list — awaiting importer match');
+            $this->recordHistory($package, null, 'received_verified_china', $package->warehouse?->name ?? 'China warehouse', 'Received from packing list — awaiting importer match', 'staff');
 
             return $package;
         });
@@ -169,7 +171,63 @@ class PackageWorkflowService
             ]);
             $package->setRelation('customer', $customer);
 
-            $this->recordHistory($package, $previous, 'received_verified_china', $package->warehouse?->name ?? 'China warehouse', 'Matched to importer '.$customer->name);
+            $this->recordHistory($package, $previous, 'received_verified_china', $package->warehouse?->name ?? 'China warehouse', 'Matched to importer '.$customer->name, 'staff');
+            $this->queueNotifications($package, 'warehouse_receipt');
+
+            return $package->fresh(['customer', 'warehouse', 'histories']);
+        });
+    }
+
+    /**
+     * An importer claims cargo the warehouse scanned but could not attribute.
+     *
+     * The carton is already physically at the warehouse; what is missing is the
+     * owner. Until now the only way to supply that was a member of staff — the
+     * importer could see that their carton had arrived, ask about it, and be
+     * told to wait, while the box sat in an exceptions queue. If the importer
+     * registers the tracking number themselves, that registration *is* the
+     * evidence: they know the number on the label, and nobody else's package can
+     * be claimed this way because a carton that already has an owner is refused
+     * here and never reaches this method.
+     *
+     * What it deliberately does NOT touch: the warehouse's own record. Photos,
+     * location, weight, dimensions, description, condition and who received it
+     * stay exactly as the receiving desk wrote them. This attaches an owner; it
+     * does not rewrite the evidence.
+     *
+     * The status only moves if the carton was standing in the unidentified
+     * queue. A carton that the warehouse has already flagged as damaged, or that
+     * has already moved on towards Ghana, keeps that status — claiming it must
+     * not walk the cargo backwards.
+     */
+    public function claimUnowned(Package $package, Customer $customer, string $source): Package
+    {
+        if ($package->company_id !== $customer->company_id) {
+            throw new \InvalidArgumentException('A package can only be claimed by an importer of the same company.');
+        }
+
+        if ($package->customer_id !== null) {
+            throw new \InvalidArgumentException('This package already belongs to an importer.');
+        }
+
+        return DB::transaction(function () use ($package, $customer, $source): Package {
+            $previous = $package->current_status;
+
+            $package->update([
+                'customer_id' => $customer->id,
+                'current_status' => $previous === 'unidentified_package' ? 'received_verified_china' : $previous,
+                'shipping_mark' => $package->shipping_mark ?: $customer->currentShippingMark(),
+            ]);
+            $package->setRelation('customer', $customer);
+
+            $this->recordHistory(
+                $package,
+                $previous,
+                $package->current_status,
+                $package->warehouse?->name ?? 'China warehouse',
+                'Claimed by '.$customer->name.' — '.$source,
+                'customer',
+            );
             $this->queueNotifications($package, 'warehouse_receipt');
 
             return $package->fresh(['customer', 'warehouse', 'histories']);
@@ -186,7 +244,7 @@ class PackageWorkflowService
             $data['received_by'] = Auth::id();
 
             $package = Package::create($data);
-            $this->recordHistory($package, null, 'unidentified_package', $package->warehouse?->name ?? 'China warehouse');
+            $this->recordHistory($package, null, 'unidentified_package', $package->warehouse?->name ?? 'China warehouse', null, 'staff');
 
             return $package;
         });
@@ -207,7 +265,15 @@ class PackageWorkflowService
         return $prefix.str_pad((string) $sequence, 3, '0', STR_PAD_LEFT);
     }
 
-    private function recordHistory(Package $package, ?string $previous, string $new, ?string $location = null, ?string $note = null): void
+    /**
+     * @param  string|null  $source  'staff' or 'customer'. Stated by the caller
+     *   because who is signed in is not the same question as whose action it was:
+     *   one browser holds all three portals, so a member of staff can be signed
+     *   into the office while an importer claims a carton in the portal. The
+     *   customer portal passes 'customer' explicitly, the desks pass 'staff'.
+     *   Left null, it falls back to who is authenticated.
+     */
+    private function recordHistory(Package $package, ?string $previous, string $new, ?string $location = null, ?string $note = null, ?string $source = null): void
     {
         StatusHistory::create([
             'company_id' => $package->company_id,
@@ -217,7 +283,7 @@ class PackageWorkflowService
             'location' => $location,
             'note' => $note,
             'changed_by' => Auth::id(),
-            'source' => Auth::check() ? 'staff' : 'customer',
+            'source' => $source ?? (Auth::check() ? 'staff' : 'customer'),
             'created_at' => now(),
         ]);
     }

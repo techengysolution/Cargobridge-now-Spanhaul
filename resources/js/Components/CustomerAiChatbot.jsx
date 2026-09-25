@@ -49,7 +49,9 @@ export default function CustomerAiChatbot({ packages = [], metrics = {}, custome
                 const received = match.received_at ? ` It was received at the China warehouse on ${new Date(match.received_at).toLocaleDateString()}.` : '';
                 return `${match.internal_package_id || match.courier_tracking_number} is ${match.current_status.replace(/_/g, ' ')}.${received} Open it in Your packages for the full journey.`;
             }
-            return `I can't find ${reference} in your packages. If your supplier sent it under your shipping mark, register it as an expected package so the warehouse can match the carton to you — or contact your shipping company with this number, because cargo that arrived unregistered waits in their exceptions queue.`;
+            // Registering the number now claims a carton the warehouse has
+            // already scanned, so the advice is worth acting on straight away.
+            return `I can't find ${reference} in your packages. Register this number in your account — if the warehouse has already scanned the carton, it is linked to you at once; if not, it tells them to expect it. If you believe it has already arrived, contact your shipping company with this number.`;
         }
         if (q.includes('where') || q.includes('status') || q.includes('在哪') || q.includes('状态') || q.includes('my package')) {
             if (!packages.length) return t('customer.ai.no_packages', null, 'You have no packages yet. Register an expected package with the tracking number from your supplier, then I can track it.');

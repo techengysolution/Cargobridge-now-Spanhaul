@@ -427,6 +427,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                                 )}
                                 <FormField label={tu("Chinese tracking number")} required error={register.errors.courier_tracking_number} className="span-2">
                                     <input value={register.data.courier_tracking_number} onChange={e => register.setData('courier_tracking_number', e.target.value)} placeholder={tu("e.g. 435322492298732 — copy from under barcode")} autoFocus />
+                                    <small style={{color:'#4f8171', fontSize: 14.5, marginTop:4, display:'block'}}>{tu("Already arrived? Register it anyway — if the warehouse has scanned this carton, it goes into your account straight away.")}</small>
                                     <small style={{color:'#6F767D', fontSize: 14.5, marginTop:4, display:'block'}}>{tu("Tip: 15 digits for Yunda. If you typed 14, you missed a digit. Copy, don’t memorize.")}</small>
                                 </FormField>
                                 <FormField label={tu("Description")} required error={register.errors.description} className="span-2">

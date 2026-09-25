@@ -1078,6 +1078,41 @@ class CustomerPortalController extends Controller
         $customer = $customers->firstWhere('id', (int) $data['customer_id']);
         abort_unless($customer, 422, 'Selected shipping company is not linked to your account.');
 
+        $tracking = trim((string) $data['courier_tracking_number']);
+
+        /* Before treating this as a new expectation, look for the number already
+           in this company's records. Three outcomes, and the middle one is the
+           point: cargo the warehouse has already scanned but could not attribute
+           belongs to whoever registers it — that registration is the claim, and
+           it saves the importer a phone call and the warehouse a chase. The query
+           is inside the customer's company by the model's own scope, so an
+           importer can never reach another company's cargo. */
+        $existing = Package::where('courier_tracking_number', $tracking)->first();
+
+        if ($existing) {
+            if ($existing->customer_id === null) {
+                $workflow->claimUnowned($existing, $customer, 'registered the tracking number in their account');
+
+                return back()->with('success', __(
+                    'We already had this carton at the China warehouse. It is now in your account as :reference — no need to wait for us to match it.',
+                    ['reference' => $existing->internal_package_id ?: $tracking]
+                ));
+            }
+
+            if ((int) $existing->customer_id === (int) $customer->id) {
+                return back()->with('success', __(
+                    'This carton is already in your account as :reference.',
+                    ['reference' => $existing->internal_package_id ?: $tracking]
+                ));
+            }
+
+            // Someone else's cargo. Say nothing about whose — that is not the
+            // customer's business, and the number is enough to raise a query.
+            return back()->withErrors([
+                'courier_tracking_number' => __('This tracking number is already registered with :company. Please check the number, or contact your shipping company if it is not yours.', ['company' => $customer->company->name]),
+            ])->withInput();
+        }
+
         $request->validate([
             'courier_tracking_number' => [
                 Rule::unique('packages')->where('company_id', $customer->company_id),
@@ -1088,6 +1123,7 @@ class CustomerPortalController extends Controller
 
         $workflow->createExpected([
             ...$data,
+            'courier_tracking_number' => $tracking,
             'company_id' => $customer->company_id,
             'shipping_mark' => $customer->currentShippingMark($customer->company),
             'quantity_unit' => 'cartons',

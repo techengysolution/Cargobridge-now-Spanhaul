@@ -448,7 +448,7 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                                                 'Accept': 'application/json',
                                             },
                                             body: JSON.stringify({ label_photo: photo, label_scan_method: method, tracking_number: trackingNumber }),
-                                        }).then(r=>r.json()).then(d=>console.log('Label photo attached', d)).catch(()=>{});
+                                        }).catch(()=>{});
                                     }
                                 }
                                 router.get(route('receive.index'), { tracking: trackingNumber }, { preserveState: true, preserveScroll: true, only: ['tracking','matchedPackage','searched','suggestions'] });

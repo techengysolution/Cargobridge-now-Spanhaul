@@ -95,8 +95,10 @@ export function t(key, params = null, fallback = undefined) {
     const { dictionary } = i18nState();
     let value = lookup(dictionary, key);
     if (typeof value !== 'string') value = lookup(bundleFor('en'), key);
-    if (typeof value !== 'string') return typeof fallback === 'string' ? fallback : '';
+    if (typeof value !== 'string') value = typeof fallback === 'string' ? fallback : '';
 
+    // Substitution runs on the fallback too: dropping to English must not cost
+    // the importer the number they asked about.
     if (params) {
         Object.entries(params).forEach(([name, replacement]) => {
             value = value.replaceAll(`:${name}`, String(replacement ?? ''));
@@ -127,16 +129,26 @@ export function uiSlug(text) {
 export function tu(text, params = null) {
     const { dictionary } = i18nState();
     const value = dictionary?.[`ui.${uiSlug(text)}`];
-    if (typeof value !== 'string') return text;
+
+    /* English has no `ui.*` entries by design — the English copy is the key,
+       written inline in the component, and duplicating it into en.json would
+       only bloat the bundle. So a miss is the normal path for an English
+       viewer, and it used to return early, *before* substituting. Every
+       `tu("· due :value1", { value1 })` therefore rendered its placeholder
+       literally in English — on the live portal. 142 call sites pass params.
+
+       Substitution happens for whichever string wins: the dictionary value when
+       there is one, the inline English otherwise. */
+    let resolved = typeof value === 'string' ? value : text;
 
     if (params) {
-        return Object.entries(params).reduce(
+        resolved = Object.entries(params).reduce(
             (acc, [name, replacement]) => acc.replaceAll(`:${name}`, String(replacement ?? '')),
-            value,
+            resolved,
         );
     }
 
-    return value;
+    return resolved;
 }
 
 /** Locales the server says it can render, for the language switcher. */

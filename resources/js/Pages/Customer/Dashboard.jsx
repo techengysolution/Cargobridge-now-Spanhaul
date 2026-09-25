@@ -1,10 +1,12 @@
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import FormField from '@/Components/FormField';
 import CustomerAiChatbot from '@/Components/CustomerAiChatbot';
+import CustomerPackageRow from '@/Components/CustomerPackageRow';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, Box, Check, CheckCircle2, CircleHelp, Clock3, Copy, CreditCard, Download, FileText, Landmark, MapPin, MessageCircle, PackagePlus, Pencil, Plane, Plus, Ship, Truck, WalletCards, X, Bell, Smartphone, Mail } from 'lucide-react';
+import { ArrowRight, Box, Check, CheckCircle2, CircleHelp, Clock3, Copy, CreditCard, Download, FileText, Image, Landmark, MapPin, MessageCircle, PackagePlus, Pencil, Plane, Plus, Search, Ship, Truck, WalletCards, X, Bell, Smartphone, Mail } from 'lucide-react';
 import { humanStatus, MethodBadge, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { useEffect, useState } from 'react';
+import { filterPackages, looksLikeTrackingNumber, PACKAGE_FILTERS } from '@/lib/packageList';
 import { tu } from '@/Hooks/useI18n';
 
 const money = (amount, currency) => `${currency} ${Number(amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -102,6 +104,12 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
     // The photo the importer tapped, if any. Closed by tapping the backdrop, the
     // Close button, or Escape — the three things a person tries.
     const [photoView, setPhotoView] = useState(null);
+    /* Finding a package used to mean scrolling: every carton was a tall card and
+       there was no way to look one up by its number. The list is already in the
+       page, so searching it costs nothing and answers as you type. */
+    const [query, setQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState('all');
+    const [openPhotos, setOpenPhotos] = useState(null);
 
     useEffect(() => {
         if (!photoView) return undefined;
@@ -109,6 +117,10 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, [photoView]);
+
+    // The search and filter logic lives in resources/js/lib/packageList.js so it
+    // can be tested directly — see preview/package-list/.
+    const filteredPackages = filterPackages(packages, query, statusFilter);
 
     const openEdit = (pkg) => {
         setEditingPackage(pkg);
@@ -351,53 +363,84 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
             )}
 
             <section className="customer-packages-card">
-                <div className="customer-section-head"><div><h2>{tu("Your packages")}</h2><p>{tu("Updates from every shipping company linked to your phone.")}{' '}{packages.filter(p=>p.current_status==='package_expected').length>0 && <small style={{color:'#6F767D'}}>{tu("— Tap pencil to fix a typo before warehouse receives.")}</small>}</p></div></div>
+                <div className="customer-section-head">
+                    <div><h2>{tu("Your packages")}</h2><p>{tu("Updates from every shipping company linked to your phone.")}{' '}{packages.filter(p=>p.current_status==='package_expected').length>0 && <small style={{color:'#6F767D'}}>{tu("— Tap pencil to fix a typo before warehouse receives.")}</small>}</p></div>
+                </div>
+
+                {/* Finding one carton among many is the everyday job here. Search
+                    matches whatever the importer has in front of them — the number
+                    off the supplier's form, our own reference, the description, or
+                    the shipment — and answers as they type, because the list is
+                    already in the page. */}
+                <div className="customer-package-tools">
+                    <label className="customer-package-search">
+                        <Search size={16} />
+                        <input
+                            type="search"
+                            value={query}
+                            onChange={e => setQuery(e.target.value)}
+                            placeholder={tu("Search a tracking number, reference or description")}
+                            aria-label={tu("Search your packages")}
+                        />
+                        {query !== '' && (
+                            <button type="button" aria-label={tu("Clear search")} onClick={() => setQuery('')}><X size={15} /></button>
+                        )}
+                    </label>
+                    <div className="customer-package-filters" role="group" aria-label={tu("Show only")}>
+                        {PACKAGE_FILTERS.map(([key, label]) => (
+                            <button
+                                key={key}
+                                type="button"
+                                className={statusFilter === key ? 'active' : ''}
+                                aria-pressed={statusFilter === key}
+                                onClick={() => setStatusFilter(key)}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {filteredPackages.length > 0 && (
+                    <p className="customer-package-count">
+                        {statusFilter === 'all' && query === ''
+                            ? tu(":count packages", { count: packages.length })
+                            : tu("Showing :shown of :count packages", { shown: filteredPackages.length, count: packages.length })}
+                    </p>
+                )}
+
+                {packages.length > 0 && filteredPackages.length === 0 && (
+                    <div className="customer-package-none">
+                        <p>{tu("No package matches :query.", { query: query || tu("that filter") })}</p>
+                        {/* A number they searched and we do not have is usually cargo
+                            on its way — offering to register it right here saves the
+                            trip back to the top of the page. */}
+                        {looksLikeTrackingNumber(query) && (
+                            <button
+                                type="button"
+                                className="btn btn-primary btn-tiny"
+                                onClick={() => {
+                                    register.setData('courier_tracking_number', query.trim());
+                                    setRegisterOpen(true);
+                                }}
+                            >
+                                <PackagePlus size={15} />{tu("Register :query", { query: query.trim() })}
+                            </button>
+                        )}
+                    </div>
+                )}
+
                 <div className="customer-package-list">
-                    {packages.map(pkg => (
-                        <div className="customer-package-row" key={pkg.id} style={{position:'relative'}}>
-                            <span className={`customer-package-mode ${pkg.shipping_method}`}>{pkg.shipping_method === 'air' ? <Plane size={20} /> : <Ship size={20} />}</span>
-                            <div className="customer-package-main">
-                                <span><strong>{pkg.description || tu("Package")}</strong><StatusBadge status={pkg.current_status} /></span>
-                                <p className="brand-chip">{pkg.company?.logo_data && <img className="company-logo-sm" src={pkg.company.logo_data} alt="" />}{pkg.courier_tracking_number || pkg.internal_package_id} · {pkg.company?.name} <small style={{color:'#8B9299'}}>({pkg.courier_tracking_number?.length || 0}{' '}{tu("digits)")}</small></p>
-                                {pkg.batch ? <p className="customer-package-batch"><Truck size={13} />{tu("On shipment")}{' '}<strong>{pkg.batch.reference}</strong>{pkg.batch.estimated_arrival_at && <span>{' '}{tu("· estimated arrival")}{' '}{new Date(pkg.batch.estimated_arrival_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>}</p> : <p className="customer-package-batch waiting"><Clock3 size={13} />{pkg.current_status==='package_expected' ? tu("Waiting for China warehouse scan — you can still edit the number") : tu("Not yet assigned to a shipment")}</p>}
-                                <div><MethodBadge method={pkg.shipping_method} />{pkg.actual_weight && <span>{pkg.actual_weight} kg</span>}{pkg.expected_quantity && <span>{pkg.expected_quantity} cartons</span>}</div>
-                                  {/* The carton itself. A weight on a screen is a claim; a photo of the box is the proof. */}
-                                {pkg.photos?.length > 0 && (
-                                    <div className="carton-photos">
-                                        <span className="carton-photos-label">
-                                            {pkg.photos.length === 1 ? tu("Your carton, photographed at the warehouse") : tu("Your carton — :pkg_photos_length photos from the warehouse", { pkg_photos_length: pkg.photos.length })}
-                                        </span>
-                                        <div className="carton-photos-strip">
-                                            {pkg.photos.slice(0, 4).map(photo => (
-                                                <button
-                                                    key={photo.id}
-                                                    type="button"
-                                                    className="carton-photo"
-                                                    onClick={() => setPhotoView({ photo, pkg })}
-                                                    aria-label={tu("Open a photo of your carton")}
-                                                >
-                                                    <img src={photo.url} alt={tu("Your carton at the warehouse")} loading="lazy" />
-                                                </button>
-                                            ))}
-                                            {pkg.photos.length > 4 && (
-                                                <button type="button" className="carton-photo carton-photo-more" onClick={() => setPhotoView({ photo: pkg.photos[4], pkg })}>
-                                                    +{pkg.photos.length - 4}
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                            <span className="customer-package-date"><small>{tu("Updated")}</small>{new Date(pkg.updated_at).toLocaleDateString()}</span>
-                            <div style={{display:'flex', gap:6, alignItems:'center'}}>
-                                {pkg.current_status==='package_expected' && (
-                                    <button type="button" className="icon-btn" aria-label={tu("Edit :value1", { value1: pkg.internal_package_id })} title={tu("Fix typo / edit")} onClick={()=>openEdit(pkg)} style={{background:'#fff', border:'1px solid #E4DDD1', borderRadius:8, padding:6}}>
-                                        <Pencil size={16} />
-                                    </button>
-                                )}
-                                <Link href={route('tracking.show', pkg.secure_token)} aria-label={tu("Track :value1", { value1: pkg.internal_package_id })} title={tu("Track :value1", { value1: pkg.internal_package_id })}><ArrowRight size={18} /></Link>
-                            </div>
-                        </div>
+                    {filteredPackages.map(pkg => (
+                        <CustomerPackageRow
+                            key={pkg.id}
+                            pkg={pkg}
+                            showCompany={companies.length > 1}
+                            photosOpen={openPhotos === pkg.id}
+                            onTogglePhotos={() => setOpenPhotos(openPhotos === pkg.id ? null : pkg.id)}
+                            onEdit={openEdit}
+                            onOpenPhoto={(photo, p) => setPhotoView({ photo, pkg: p })}
+                        />
                     ))}
                     {!packages.length && (
                         <div className="customer-empty"><PackagePlus size={34} /><h3>{tu("No packages yet")}</h3><p>{tu("Register an expected package to receive automatic updates.")}</p><button onClick={() => setRegisterOpen(true)}>{tu("Register package")}</button></div>

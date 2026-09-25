@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Browser harnesses that reproduce phone/desktop rendering and interaction defects. Install here once (npm i) and every harness under preview/ can run.",
   "dependencies": {
+    "jsdom": "^29.1.1",
     "puppeteer": "^24.0.0"
   }
 }

@@ -3229,5 +3229,20 @@
   "This carton is already in your account as :reference.": "这个箱子已在您的账户中：:reference。",
   "This tracking number is already registered with :company. Please check the number, or contact your shipping company if it is not yours.": "这个运单号已在 :company 登记。请核对号码；如果不是您的货，请联系您的货运公司。",
   "I cannot find :reference in your packages. Register this number in your account: if the warehouse has already scanned the carton, it is linked to you straight away; if not, it tells them to expect it under your mark (:mark). If you believe the carton has already arrived, contact your shipping company with this number.": "我在您的包裹中没有找到 :reference。请在您的账户中登记这个号码：如果仓库已经扫描了这个箱子，它会立即关联到您；如果没有，仓库会知道要在您的唛头 (:mark) 下等待这个包裹。如果您认为货已经到了，请带上这个号码联系您的货运公司。",
-  "ui.already_arrived_register_it_anyway_if_the_warehouse_has_": "已经到货了？也请登记——如果仓库已经扫描了这个箱子，它会立即进入您的账户。"
+  "ui.already_arrived_register_it_anyway_if_the_warehouse_has_": "已经到货了？也请登记——如果仓库已经扫描了这个箱子，它会立即进入您的账户。",
+  "ui.search_a_tracking_number_reference_or_description": "搜索运单号、编号或货品描述",
+  "ui.search_your_packages": "搜索您的包裹",
+  "ui.clear_search": "清除搜索",
+  "ui.show_only": "只显示",
+  "ui.in_ghana": "已到加纳",
+  "ui.count_packages": "共 :count 个包裹",
+  "ui.showing_shown_of_count_packages": "显示 :count 个中的 :shown 个包裹",
+  "ui.no_package_matches_query": "没有符合 :query 的包裹。",
+  "ui.that_filter": "该筛选条件",
+  "ui.register_query": "登记 :query",
+  "ui.editable": "可修改",
+  "ui.eta": "· 预计到达",
+  "ui.waiting_for_the_china_warehouse_scan": "等待中国仓库扫描",
+  "ui.1_warehouse_photo": "1 张仓库照片",
+  "ui.pkg_photos_length_warehouse_photos": ":pkg_photos_length 张仓库照片"
 }

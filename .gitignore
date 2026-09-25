@@ -41,3 +41,7 @@ Thumbs.db
 # and the server login key) lives in the workspace so a new session can work
 # without the owner. It must never reach GitHub.
 /keys/
+
+# Harness build output — rebuilt by the check itself
+preview/package-density/dist/
+preview/node_modules/

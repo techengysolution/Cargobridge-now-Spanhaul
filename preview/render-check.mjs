@@ -1427,6 +1427,26 @@ console.log('\nChinese mode — no English copy left on the page');
 
 await vite.close();
 
+/* ── placeholders always resolve ──────────────────────────────────────
+   A live defect, found while adding search to the importer portal: `tu()`
+   returned its English text early when the dictionary had no `ui.*` entry —
+   which is the normal case in English, because the English copy IS the key —
+   and the early return skipped placeholder substitution. 142 call sites pass
+   params, so English viewers saw "· due :value1" and ":charge_breakdown_cbm
+   CBM × USD ..." on the portal. English is the default locale, so this was the
+   common path, not an edge case. */
+console.log('\nplaceholders in translated copy');
+for (const locale of ['en', 'zh']) {
+    setActiveLocale(locale);
+    const substituted = i18nModule.tu('· due :value1', { value1: '12 Oct 2026' });
+    assert(`${locale}: tu() fills a placeholder${locale === 'zh' ? ' from the dictionary' : ' from the inline English'}`,
+        !substituted.includes(':value1') && substituted.includes('12 Oct 2026'), substituted);
+    const viaKey = i18nModule.t('customer.ai.answer_bill', { outstanding: '300.00' }, 'You owe :outstanding');
+    assert(`${locale}: t() fills a placeholder`, !viaKey.includes(':outstanding'), viaKey);
+    assert(`${locale}: t() fills a placeholder on its English fallback`,
+        !i18nModule.t('a.key.that.does.not.exist', { amount: '7' }, 'Balance :amount').includes(':amount'));
+}
+
 console.log(`\n${checks - failures}/${checks} checks passed · ${totalLinks} links audited, ${deadLinks} dead`);
 if (failures) {
     console.log(`${failures} FAILED`);

@@ -3222,5 +3222,8 @@
   "ui.whose_cargo_is_this": "这是谁的货？",
   "ui.optional_leave_empty_to_save_to_the_exceptions_queue_and": "可不填 — 留空则存入异常队列，之后再匹配。",
   "ui.search_name_code_phone_or_mark": "搜索姓名、编号、电话或唛头",
-  "ui.no_importer_matches_that": "没有匹配的进口商。"
+  "ui.no_importer_matches_that": "没有匹配的进口商。",
+  "ui.change": "更换",
+  "ui.type_a_name_code_phone_or_shipping_mark": "输入姓名、编号、电话或唛头",
+  "ui.no_importer_matches_that_check_the_spelling_or_register_": "没有匹配的进口商。请检查拼写，或先登记该进口商。"
 }

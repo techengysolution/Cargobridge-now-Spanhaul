@@ -1164,6 +1164,46 @@ tr.row-selected { background: var(--blue-soft); }
 .help-note-clean p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.5; color: #7a622f; }
 
 .single-layout { max-width: 800px; }
+/* --------------------------------------------------------- importer picker
+   Type-ahead for choosing an importer. Sized for a phone at the rack: a 44px
+   input, rows that are a comfortable thumb target, and the list scrolling
+   rather than the page growing. */
+.importer-picker { position: relative; }
+.importer-picker-input {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px;
+  border: 1px solid var(--line, #DCD4C6); border-radius: 6px; background: #fff;
+}
+.importer-picker-input:focus-within { border-color: var(--brand, #16324F); box-shadow: 0 0 0 3px rgba(22,50,79,.08); }
+.importer-picker-input svg { color: var(--muted, #6F767D); flex: 0 0 auto; }
+.importer-picker-input input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 16px; min-height: 42px; }
+.importer-picker-input button { border: 0; background: transparent; color: var(--muted, #6F767D); display: grid; place-items: center; width: 28px; height: 32px; cursor: pointer; }
+.importer-picker-list {
+  position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% + 4px);
+  max-height: 260px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: #fff; border: 1px solid #E4DDD1; border-radius: 8px; box-shadow: 0 18px 44px rgba(15,23,42,.14);
+}
+.importer-picker-list button {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+  border: 0; border-bottom: 1px solid #F0ECE3; background: transparent; padding: 10px 12px; cursor: pointer;
+}
+.importer-picker-list button:last-child { border-bottom: 0; }
+.importer-picker-list button.active { background: #F4F7FA; }
+.importer-option-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.importer-option-body strong { font-size: 15px; }
+.importer-option-body small { color: #6F767D; font-size: 13.5px; }
+.importer-picker-empty { padding: 12px; font-size: 14.5px; color: #6F767D; }
+.importer-chosen {
+  display: flex; align-items: center; gap: 10px; background: #E6F1EB; border: 1px solid #CFE4D8;
+  border-radius: 10px; padding: 9px 11px;
+}
+.importer-chosen-icon { display: grid; place-items: center; color: #16714F; flex: 0 0 auto; }
+.importer-chosen-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.importer-chosen-body strong { font-size: 14.5px; }
+.importer-chosen-body small { color: #4f8171; font-size: 13px; }
+@media (max-width: 680px) {
+  .importer-picker-list { max-height: 46vh; }
+}
+
 /* A result scrolled to must clear the sticky top bar, which is 64px on a phone. */
 .receive-result-anchor { scroll-margin-top: 84px; }
 .scan-clean-card { padding: 18px 20px; }

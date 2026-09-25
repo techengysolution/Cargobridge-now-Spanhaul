@@ -3,6 +3,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Boxes, Download, Filter, Link2, MoreHorizontal, Pencil, Plane, Plus, Search, UserCheck, X } from 'lucide-react';
 import { Avatar, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
+import ImporterPicker from '@/Components/ImporterPicker';
 import React, { useEffect, useState } from 'react';
 
 const PACKAGE_STATUSES = [
@@ -171,10 +172,15 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                         </select>
                         <button type="button" className="btn btn-secondary btn-tiny" disabled={!bulkBatch} onClick={() => runBulk('assign_batch', { shipment_batch_id: bulkBatch })}>{tu("Add selected")}</button>
                         <span className="bulk-sep" />
-                        <select value={bulkCustomer} onChange={event => setBulkCustomer(event.target.value)} aria-label={tu("Importer")}>
-                            <option value="">{tu("Assign to importer…")}</option>
-                            {customers.map(c => <option key={c.id} value={c.id}>{c.name} · {c.shipping_mark || c.customer_code}</option>)}
-                        </select>
+                        <div style={{minWidth: 240, flex: '1 1 240px'}}>
+                            <ImporterPicker
+                                id="bulk-importer"
+                                importers={customers}
+                                value={bulkCustomer}
+                                onChange={setBulkCustomer}
+                                placeholder={tu("Assign to importer…")}
+                            />
+                        </div>
                         <button type="button" className="btn btn-secondary btn-tiny" disabled={!bulkCustomer} onClick={() => runBulk('assign_customer', { customer_id: bulkCustomer })}>{tu("Assign selected")}</button>
                         <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setNewShipment(true)}><Plane size={14} />{tu("New shipment from selected")}</button>
                         <button type="button" className="btn btn-secondary btn-tiny" title={tu("Group one importer’s packages into a single CBM charge")} onClick={() => router.post(route('consolidations.store'), { ids: selected })}><Boxes size={14} />{tu("Group as one")}</button>
@@ -304,10 +310,13 @@ function AssignModal({ pkg, customers, onClose }) {
                             <input value={form.data.shipping_mark} onChange={event => form.setData('shipping_mark', event.target.value)} placeholder={tu("e.g. C-0042 or the name on the carton")} />
                         </FormField>
                         <FormField label={tu("Importer")} required error={form.errors.customer_id}>
-                            <select value={form.data.customer_id} onChange={event => form.setData('customer_id', event.target.value)}>
-                                <option value="">{tu("Choose importer…")}</option>
-                                {customers.map(c => <option key={c.id} value={c.id}>{c.name} · {c.shipping_mark || c.customer_code}</option>)}
-                            </select>
+                            <ImporterPicker
+                                id={`assign-${pkg.id}`}
+                                importers={customers}
+                                value={form.data.customer_id}
+                                onChange={id => form.setData('customer_id', id)}
+                                autoFocus
+                            />
                         </FormField>
                     </div>
                     {suggested && (

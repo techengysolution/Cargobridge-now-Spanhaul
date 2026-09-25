@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2, History, MapPin, Pencil, Tag, UserCheck, X } f
 import PrintLink from '@/Components/PrintLink';
 import { Avatar, humanStatus, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
+import ImporterPicker from '@/Components/ImporterPicker';
 import { useState } from 'react';
 import { tu } from '@/Hooks/useI18n';
 
@@ -108,10 +109,12 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                             <input value={assignForm.data.shipping_mark} onChange={event => assignForm.setData('shipping_mark', event.target.value)} placeholder="e.g. C-0042" />
                         </FormField>
                         <FormField label={tu("Importer")} required error={assignForm.errors.customer_id}>
-                            <select value={assignForm.data.customer_id} onChange={event => assignForm.setData('customer_id', event.target.value)}>
-                                <option value="">{tu("Choose importer…")}</option>
-                                {customers.map(c => <option key={c.id} value={c.id}>{c.name} · {c.shipping_mark || c.customer_code}</option>)}
-                            </select>
+                            <ImporterPicker
+                                id="show-assign-importer"
+                                importers={customers}
+                                value={assignForm.data.customer_id}
+                                onChange={id => assignForm.setData('customer_id', id)}
+                            />
                         </FormField>
                     </div>
                     {suggested && (

@@ -1,0 +1,9 @@
+{
+  "name": "spanhaul-preview-checks",
+  "private": true,
+  "type": "module",
+  "description": "Browser harnesses that reproduce phone/desktop rendering and interaction defects. Install here once (npm i) and every harness under preview/ can run.",
+  "dependencies": {
+    "puppeteer": "^24.0.0"
+  }
+}

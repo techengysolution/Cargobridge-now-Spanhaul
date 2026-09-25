@@ -259,18 +259,24 @@ class ImporterLedgerService
      * The statement rows as CSV. Written by hand rather than through a package:
      * the shape is fixed, and a document a bank might read should not depend on
      * a spreadsheet library being installed.
+     *
+     * The call below passes the separator and the escape explicitly. PHP 8.4
+     * deprecates leaving the escape out (its default is changing), and an empty
+     * escape is also the right choice for a file other systems read: fields are
+     * quoted and doubled, never backslash-escaped.
      */
     public function csv(array $statement): string
     {
         $out = fopen('php://temp', 'r+');
+        $csv = fn (array $fields) => fputcsv($out, $fields, ',', '"', '');
 
-        fputcsv($out, ['Statement', $statement['company']['name'] ?? '', $statement['customer']['name'] ?? '']);
-        fputcsv($out, ['Importer code', $statement['customer']['customer_code'] ?? '', 'Generated', $statement['generated_at']->toDateTimeString()]);
-        fputcsv($out, []);
-        fputcsv($out, ['Date', 'Reference', 'Description', 'Charged', 'Paid', 'Balance', 'Currency']);
+        $csv(['Statement', $statement['company']['name'] ?? '', $statement['customer']['name'] ?? '']);
+        $csv(['Importer code', $statement['customer']['customer_code'] ?? '', 'Generated', $statement['generated_at']->toDateTimeString()]);
+        $csv([]);
+        $csv(['Date', 'Reference', 'Description', 'Charged', 'Paid', 'Balance', 'Currency']);
 
         foreach ($statement['rows'] as $row) {
-            fputcsv($out, [
+            $csv([
                 $row['at'] instanceof Carbon ? $row['at']->format('Y-m-d H:i') : (string) $row['at'],
                 $row['reference'],
                 $row['description'],
@@ -281,20 +287,20 @@ class ImporterLedgerService
             ]);
         }
 
-        fputcsv($out, []);
+        $csv([]);
         foreach ($statement['totals'] as $currency => $figures) {
-            fputcsv($out, ['Total billed', $currency, number_format((float) $figures['billed'], 2, '.', '')]);
-            fputcsv($out, ['Total paid', $currency, number_format((float) $figures['paid'], 2, '.', '')]);
+            $csv(['Total billed', $currency, number_format((float) $figures['billed'], 2, '.', '')]);
+            $csv(['Total paid', $currency, number_format((float) $figures['paid'], 2, '.', '')]);
             if (($figures['refunded'] ?? 0) > 0) {
-                fputcsv($out, ['Total refunded', $currency, number_format((float) $figures['refunded'], 2, '.', '')]);
+                $csv(['Total refunded', $currency, number_format((float) $figures['refunded'], 2, '.', '')]);
             }
-            fputcsv($out, ['Outstanding', $currency, number_format((float) $figures['outstanding'], 2, '.', '')]);
+            $csv(['Outstanding', $currency, number_format((float) $figures['outstanding'], 2, '.', '')]);
         }
 
         rewind($out);
-        $csv = (string) stream_get_contents($out);
+        $csvText = (string) stream_get_contents($out);
         fclose($out);
 
-        return $csv;
+        return $csvText;
     }
 }

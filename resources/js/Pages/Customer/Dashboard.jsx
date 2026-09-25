@@ -134,7 +134,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
             <section className="customer-rollout-banner">
                 <MessageCircle size={19} />
                 <div>
-                    <strong>Every update lands here and by SMS {unreadCount > 0 && <span style={{ background: '#ef4444', color: '#fff', padding: '2px 8px', borderRadius: 12, fontSize: 14.5, marginLeft: 6 }}>{unreadCount} new</span>}</strong>
+                    <strong>Every update lands here and by SMS {unreadCount > 0 && <span style={{ background: '#A33A32', color: '#fff', padding: '2px 8px', borderRadius: 12, fontSize: 14.5, marginLeft: 6 }}>{unreadCount} new</span>}</strong>
                     <p>Shipment, bill and payment changes arrive in this portal and as text messages with tracking link ?q=TRACKING; WhatsApp adds itself automatically once Meta approves the templates.</p>
                 </div>
                 <CreditCard size={19} />
@@ -363,10 +363,10 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
 
             {updates.length > 0 && (
                 <section className="customer-updates-card">
-                    <div className="customer-section-head"><div><h2><Bell size={16} style={{ display: 'inline', marginRight: 6 }} />Updates {unreadCount > 0 && <span style={{ background: '#ef4444', color: '#fff', padding: '2px 8px', borderRadius: 12, fontSize: 14.5 }}>{unreadCount} new</span>}</h2><p>Your latest notifications — SMS + in-app, in your own language ({updates[0]?.rendered_locale || 'en'}). Each includes tracking link ?q=TRACKING.</p></div></div>
+                    <div className="customer-section-head"><div><h2><Bell size={16} style={{ display: 'inline', marginRight: 6 }} />Updates {unreadCount > 0 && <span style={{ background: '#A33A32', color: '#fff', padding: '2px 8px', borderRadius: 12, fontSize: 14.5 }}>{unreadCount} new</span>}</h2><p>Your latest notifications — SMS + in-app, in your own language ({updates[0]?.rendered_locale || 'en'}). Each includes tracking link ?q=TRACKING.</p></div></div>
                     <div className="customer-update-list">
                         {updates.map(u => (
-                            <div className="customer-update-row" key={u.id} style={{ opacity: u.read_at ? 0.85 : 1, borderLeft: u.read_at ? '3px solid #E4DDD1' : '3px solid #3b82f6' }}>
+                            <div className="customer-update-row" key={u.id} style={{ opacity: u.read_at ? 0.85 : 1, borderLeft: u.read_at ? '3px solid #E4DDD1' : `3px solid ${brandColor}` }}>
                                 <div style={{ flex: 1 }}><p style={{ fontWeight: u.read_at ? 400 : 600 }}>{u.rendered_message}</p><small style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 4 }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>{u.channel === 'sms' ? <Smartphone size={12} /> : u.channel === 'whatsapp' ? <MessageCircle size={12} /> : u.channel === 'app' ? <Bell size={12} /> : <Mail size={12} />} {u.channel}</span>· {humanStatus(u.event_type)} · {u.package?.internal_package_id || ''}{u.package?.courier_tracking_number ? ` · ${u.package.courier_tracking_number}` : ''} {u.package?.current_status && <StatusBadge status={u.package.current_status} />}</small></div>
                                 <span style={{ fontSize: 14.5, whiteSpace: 'nowrap' }}>{new Date(u.created_at).toLocaleDateString()} {new Date(u.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                             </div>

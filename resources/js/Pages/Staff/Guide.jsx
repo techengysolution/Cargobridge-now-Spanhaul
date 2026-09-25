@@ -36,7 +36,7 @@ export default function Guide() {
                     ))}
                 </div>
                 <div style={{marginTop:10, fontSize: 14.5, color:'#6F767D', display:'flex', gap:6, alignItems:'center'}}>
-                    <CheckCircle2 size={14} style={{color:'#16a34a'}} /> {t('guide.overview.tip', null, 'Record only what you physically see. Courier “delivered” ≠ warehouse verified.')}
+                    <CheckCircle2 size={14} style={{color:'#16714F'}} /> {t('guide.overview.tip', null, 'Record only what you physically see. Courier “delivered” ≠ warehouse verified.')}
                 </div>
             </section>
 

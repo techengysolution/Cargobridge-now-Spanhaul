@@ -56,7 +56,7 @@ class CustomerPortalController extends Controller
                 'company' => [
                     'id' => $invite->company_id,
                     'name' => $invite->company?->name ?? 'this company',
-                    'brand_color' => $invite->company?->brand_color ?? '#2563eb',
+                    'brand_color' => $invite->company?->brand_color ?? '#16324F',
                     'logo_data' => $invite->company?->logo_data,
                 ],
             ]);
@@ -68,7 +68,7 @@ class CustomerPortalController extends Controller
             'company' => [
                 'id' => $invite->company->id,
                 'name' => $invite->company->name,
-                'brand_color' => $invite->company->brand_color,
+                'brand_color' => $invite->company->brand_color ?: '#16324F',
                 'logo_data' => $invite->company->logo_data,
             ],
         ]);
@@ -196,7 +196,7 @@ class CustomerPortalController extends Controller
             'token' => $invite->token,
             'company' => [
                 'name' => $invite->company->name,
-                'brand_color' => $invite->company->brand_color,
+                'brand_color' => $invite->company->brand_color ?: '#16324F',
                 'logo_data' => $invite->company->logo_data,
             ],
             'phone' => GhanaPhone::display((string) $pending['phone']),
@@ -476,7 +476,7 @@ class CustomerPortalController extends Controller
             if ($customer && $customer->company) {
                 $branding = [
                     'name' => $customer->company->name,
-                    'brand_color' => $customer->company->brand_color,
+                    'brand_color' => $customer->company->brand_color ?: '#16324F',
                     'logo_data' => $customer->company->logo_data,
                 ];
             }
@@ -603,7 +603,7 @@ class CustomerPortalController extends Controller
                 'china_warehouse_address' => $customer->company->china_warehouse_address,
                 'warehouse_address_block' => $customer->company->personalizedWarehouseAddress($customer),
                 'support_phone' => $customer->company->support_phone,
-                'brand_color' => $customer->company->brand_color,
+                'brand_color' => $customer->company->brand_color ?: '#16324F',
                 'logo_data' => $customer->company->logo_data,
             ]),
                           // Carton photos the warehouse chose to share travel with the package, so the

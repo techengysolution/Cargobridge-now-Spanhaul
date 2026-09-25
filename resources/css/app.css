@@ -848,7 +848,7 @@ tr.row-selected { background: var(--blue-soft); }
 .health-check svg { flex: 0 0 auto; margin-top: 1px; }
 .health-check strong { display: block; color: #17262E; font-size: 15px; }
 .health-check small { color: #77839a; font-size: 13.5px; }
-.health-check.ok svg { color: #16a34a; }
+.health-check.ok svg { color: #16714F; }
 .health-check.warning svg { color: #A5761B; }
 .health-check.fail svg { color: #A33A32; }
 .platform-health-score.attention { color: #A33A32; }
@@ -1050,7 +1050,7 @@ tr.row-selected { background: var(--blue-soft); }
 .guide-links h2{font-size: 16px;margin:0 0 12px}
 .guide-links-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .guide-link-card{padding:14px;display:flex;gap:10px;align-items:center;border-radius: 5px;background:#fff;border:1px solid var(--line);text-decoration:none;color:inherit;transition:all .15s}
-.guide-link-card:hover{border-color:#3b82f6;box-shadow:0 4px 12px rgba(59,130,246,.12);transform:translateY(-1px)}
+.guide-link-card:hover{border-color:#16324F;box-shadow:0 4px 12px rgba(22,50,79,.12);transform:translateY(-1px)}
 .guide-link-card strong{display:block;font-size: 14.5px}
 .guide-link-card small{color:var(--muted);font-size: 12px}
 @media(max-width:900px){.guide-journey{flex-wrap:wrap}.guide-journey-line{display:none}.guide-qa-grid{grid-template-columns:1fr}.guide-links-grid{grid-template-columns:1fr 1fr}}

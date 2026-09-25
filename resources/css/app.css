@@ -1164,6 +1164,8 @@ tr.row-selected { background: var(--blue-soft); }
 .help-note-clean p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.5; color: #7a622f; }
 
 .single-layout { max-width: 800px; }
+/* A result scrolled to must clear the sticky top bar, which is 64px on a phone. */
+.receive-result-anchor { scroll-margin-top: 84px; }
 .scan-clean-card { padding: 18px 20px; }
 .scan-clean-head { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
 .scan-clean-head h2 { font-size: 17px; margin: 0; }
@@ -1201,9 +1203,13 @@ tr.row-selected { background: var(--blue-soft); }
 }
 
 /* Mark Camera — prototype */
-.mark-camera-overlay { position: fixed; inset: 0; z-index: 90; background: rgba(8,17,30,.6); display: grid; place-items: center; padding: 20px; }
-.mark-camera-modal { width: min(420px, 100%); background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
-.mark-camera-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #E4DDD1; }
+/* The scan panel has to fit a phone: the photo used to take the whole screen
+   and the field and buttons fell below it, with no way to scroll to them. The
+   panel is now the scroll container (like .modal) and never taller than the
+   viewport, so the actions are always reachable; the header stays put. */
+.mark-camera-overlay { position: fixed; inset: 0; z-index: 90; background: rgba(8,17,30,.6); display: grid; place-items: center; padding: 16px; }
+.mark-camera-modal { width: min(420px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; -webkit-overflow-scrolling: touch; background: #fff; border-radius: 6px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.mark-camera-head { position: sticky; top: 0; z-index: 2; background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #E4DDD1; }
 .mark-camera-head strong { display: flex; align-items: center; gap: 8px; font-size: 16px; }
 .mark-camera-head button { width: 28px; height: 33px; display: grid; place-items: center; border: 0; background: #F0ECE3; border-radius: 4px; cursor: pointer; }
 .mark-camera-view { padding: 16px; position: relative; }
@@ -1673,12 +1679,16 @@ tr.row-selected { background: var(--blue-soft); }
   line-height: 1;
 }
 
+/* Same phone trap as the scan panel: a tall photo plus its caption can be
+   taller than the screen, and a centred non-scrolling overlay then has no way
+   back to the Close button. */
 .carton-lightbox {
   position: fixed; inset: 0; z-index: 80; display: grid; place-items: center;
-  padding: 24px; background: rgba(16, 27, 33, .88);
+  padding: 16px; background: rgba(16, 27, 33, .88); overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
-.carton-lightbox figure { margin: 0; max-width: min(880px, 100%); background: var(--panel); border-radius: 6px; overflow: hidden; }
-.carton-lightbox img { display: block; max-width: 100%; max-height: 72vh; object-fit: contain; background: var(--ink); margin: 0 auto; }
+.carton-lightbox figure { margin: 0; max-width: min(880px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; background: var(--panel); border-radius: 6px; overflow: hidden; }
+.carton-lightbox img { display: block; max-width: 100%; min-height: 0; max-height: 72vh; object-fit: contain; background: var(--ink); margin: 0 auto; }
 .carton-lightbox figcaption {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 13px 16px; border-top: 1px solid var(--line);

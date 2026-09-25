@@ -14,6 +14,8 @@ import { tu } from '@/Hooks/useI18n';
 export default function TrackingLabelScanner({ onDetected, renderTrigger = null }) {
     const [open, setOpen] = useState(false);
     const [photo, setPhoto] = useState(null);
+    const detectedRef = useRef(null);
+    const modalRef = useRef(null);
     const [detected, setDetected] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -206,6 +208,19 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         }
     };
 
+    /* The number is what the reader needs next; on a small screen it must not
+       appear off-screen. scrollIntoView on the nearest scrollable ancestor. */
+    useEffect(() => {
+        if (detected && detectedRef.current) {
+            detectedRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+    }, [detected]);
+
+    /* A second scan starts at the top of the panel, not where the last one left off. */
+    useEffect(() => {
+        if (open && modalRef.current) modalRef.current.scrollTop = 0;
+    }, [open]);
+
     const apply = () => {
         if (detected && onDetected) {
             onDetected({ tracking: detected, photo: photo, method: scanMethod });
@@ -226,14 +241,26 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
 
             {open && (
                 <div className="mark-camera-overlay">
-                    <div className="mark-camera-modal">
+                    <div className="mark-camera-modal" ref={modalRef}>
                         <div className="mark-camera-head">
                             <strong><ScanLine size={16} /> {tu('Scan courier label')}</strong>
                             <button onClick={close}><X size={16} /></button>
                         </div>
 
                         <div className="mark-camera-result">
-                            {photo && <img src={photo} alt={tu("Label")} style={{width:'100%', borderRadius:8, maxHeight:360, objectFit:'contain', background:'#000'}} />}
+                            {photo && (
+                                <img
+                                    src={photo}
+                                    alt={tu("Label")}
+                                    style={{
+                                        width: '100%', borderRadius: 8, objectFit: 'contain', background: '#000',
+                                        /* While reading, the photo is the point. Once the number is
+                                           there, it becomes a thumbnail: on a phone the field and the
+                                           "Use this number" button have to be reachable without scrolling. */
+                                        maxHeight: detected ? 'min(16vh, 120px)' : 'min(34vh, 300px)',
+                                    }}
+                                />
+                            )}
                             {!photo && (
                                 <div style={{width:'100%', height:200, background:'#F0ECE3', borderRadius:8, display:'grid', placeItems:'center', color:'#6F767D', fontSize: 15}}>
                                     {loading ? tu('Loading photo…') : tu('No image')}
@@ -244,7 +271,7 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                             {detected && <div style={{marginTop:8, fontSize: 15, color:'#0a8f63', fontWeight:600}}>✓ {detected}</div>}
                             {error && <div className="ai-error-clean" style={{marginTop:10, fontSize: 15, whiteSpace:'pre-wrap'}}><AlertTriangle size={14} /> {error}</div>}
 
-                            <div className="mark-detected" style={{marginTop:12}}>
+                            <div className="mark-detected" ref={detectedRef} style={{marginTop:12}}>
                                 <label>{tu('Tracking number')}</label>
                                 <input value={detected} onChange={e => setDetected(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''))} placeholder="e.g. 773429255526095" style={{width:'100%', height:42, padding:'0 12px', border:'1px solid #DCD4C6', borderRadius:8, marginTop:6, fontFamily:'monospace', fontSize: 16, fontWeight:700}} />
                                 <small style={{fontSize: 14.5, color:'#6F767D', marginTop:6, display:'block'}}>

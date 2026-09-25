@@ -126,6 +126,16 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
     const search = event => { event.preventDefault(); router.get(route('receive.index'), { tracking: query }, { preserveState: false }); };
     const receive = event => { event.preventDefault(); matchedForm.post(route('receive.store', matchedPackage.id)); };
 
+    const resultsRef = useRef(null);
+
+    /* A search or a scan answers below the search card. Bring the answer to the
+       reader: on a phone the card can be a full screen down from where they tapped. */
+    useEffect(() => {
+        if (searched && resultsRef.current) {
+            resultsRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }, [searched, tracking, matchedPackage?.id, suggestions.length]);
+
     // Errors arrive after a round trip, so the operator is already past the top
     // of the form. Bring the failure to where they are looking.
     useEffect(() => {
@@ -450,6 +460,12 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                             )}
                         </div>
                     </div>
+
+                    {/* Everything a search produces — the match, the near-miss list, the
+                        idle card — starts here. On a phone this is below the fold, so the
+                        answer is brought up under the sticky header instead of leaving the
+                        reader looking at the search box wondering whether it worked. */}
+                    <div ref={resultsRef} className="receive-result-anchor" />
 
                     {!searched && (
                         <div className="receive-idle-clean">

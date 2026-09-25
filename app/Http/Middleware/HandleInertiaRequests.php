@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\PaystackService;
+use App\Services\StaffNotificationService;
 use Illuminate\Support\Facades\Schema;
 use App\Services\WhatsAppCloudService;
 use Illuminate\Http\Request;
@@ -112,6 +113,11 @@ class HandleInertiaRequests extends Middleware
                     'brand_color' => $request->attributes->get('customer')->company->brand_color,
                     'logo_data' => $request->attributes->get('customer')->company->logo_data,
                 ] : null,
+            ] : null,
+            // The staff inbox badge. Only for staff — the owner portal and the
+            // importer portal have their own surfaces and must not carry it.
+            'staff_alerts' => fn () => $user && $user->company_id ? [
+                'unread' => app(StaffNotificationService::class)->unreadCountFor($user->id),
             ] : null,
             'rollout' => [
                 'whatsapp_live' => ! config('services.notifications.simulate', true)

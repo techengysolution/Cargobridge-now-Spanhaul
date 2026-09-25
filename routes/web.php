@@ -6,6 +6,7 @@ use App\Http\Controllers\CompanyPaystackController;
 use App\Http\Controllers\CompanyReportController;
 use App\Http\Controllers\CompanySettingsController;
 use App\Http\Controllers\ConsolidationController;
+use App\Http\Controllers\ClearanceController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerPortalController;
 use App\Http\Controllers\DashboardController;
@@ -33,6 +34,7 @@ use App\Http\Controllers\PackageController;
 use App\Http\Controllers\PaystackWebhookController;
 use App\Http\Controllers\PortalRedirectController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\StaffAlertController;
 use App\Http\Controllers\ShipmentBatchController;
 use App\Http\Controllers\UsageBillingController;
 use App\Http\Controllers\SystemHealthController;
@@ -299,6 +301,15 @@ Route::domain($staffDomain)->group(function () {
         Route::post('/support/return-owner', [SupportAccessController::class, 'returnToOwner'])->name('support.return-owner');
 
         Route::middleware('company.staff')->group(function () {
+            // The Ghana team's customs worklist, and the staff inbox. Both are
+            // for every role: whoever is standing at the port records the stage,
+            // and everyone in the company is told about it.
+            Route::get('/clearance', [ClearanceController::class, 'index'])->name('clearance.index');
+            Route::post('/clearance', [ClearanceController::class, 'store'])->name('clearance.store');
+            Route::post('/clearance/{clearance}/stage', [ClearanceController::class, 'advance'])->name('clearance.advance');
+            Route::get('/alerts', [StaffAlertController::class, 'index'])->name('staff.alerts.index');
+            Route::post('/alerts/read', [StaffAlertController::class, 'markAllRead'])->name('staff.alerts.read');
+
             Route::get('/packages', [PackageController::class, 'index'])->name('packages.index');
             // Keep this static route above /packages/{package}, otherwise
             // Laravel would try to model-bind the word "export" as a package.

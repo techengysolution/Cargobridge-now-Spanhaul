@@ -248,6 +248,15 @@ class PackageWorkflowService
         $locale = $this->localeFor($customer);
         $channels = $customer->preferred_channels ?: config('services.notifications.default_channels', ['sms']);
 
+        // A status can carry its own channel rule. Entering customs is one: the
+        // importer sees it in their portal, but is not texted about it, because
+        // clearing has several steps and only the moments they can act on are
+        // worth a message. The rule lives in config/customs.php.
+        $status = $package->current_status;
+        if (! empty(config('customs.package_status_channels.'.$status))) {
+            $channels = (array) config('customs.package_status_channels.'.$status);
+        }
+
         foreach ($channels as $channel) {
             if ($channel === 'whatsapp'
                 && ! app(WhatsAppCloudService::class)->configured()

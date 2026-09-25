@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { BarChart3, Bell, BookOpen, Boxes, Building2, CalendarDays, ChevronDown, ChevronRight, ExternalLink, Eye, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, UsersRound, WalletCards, X , Ruler } from 'lucide-react';
+import { BarChart3, Bell, BookOpen, Boxes, Building2, CalendarDays, ChevronDown, ChevronRight, ExternalLink, Eye, Landmark, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, UsersRound, WalletCards, X , Ruler } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import LanguageToggle from '@/Components/LanguageToggle';
 import TrackingLabelScanner from '@/Components/TrackingLabelScanner';
@@ -9,7 +9,8 @@ import useModalAccessibility from '@/Hooks/useModalAccessibility';
 
 export default function OperationsLayout({ children }) {
     useModalAccessibility();
-    const { auth, flash, support_preview, rollout = {} } = usePage().props;
+    const { auth, flash, support_preview, rollout = {}, staff_alerts = {} } = usePage().props;
+    const staffAlerts = staff_alerts?.unread || 0;
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [toastTone, setToastTone] = useState(flash?.error ? 'error' : 'success');
     const [toast, setToast] = useState(flash?.success || flash?.error || '');
@@ -33,6 +34,11 @@ export default function OperationsLayout({ children }) {
             { route: 'schedules.index', label: t('staff.nav.loading_dates', null, 'Loading dates'), icon: CalendarDays },
             { route: 'batches.index', label: t('staff.nav.shipments', null, 'Shipments'), icon: Plane },
             { route: 'consolidations.index', label: t('staff.nav.bills', null, 'Bills & consolidations'), icon: Boxes },
+            // Customs clearing is the Ghana team's day, but every role can
+            // look: whoever answers the phone when an importer asks where
+            // their container is needs to be able to answer.
+            { route: 'clearance.index', label: t('staff.nav.clearance', null, 'Customs clearance'), icon: Landmark },
+            { route: 'staff.alerts.index', label: t('staff.nav.alerts', null, 'Alerts'), icon: Bell },
         ];
         const manage = isAdmin ? [{ route: 'customers.index', label: t('staff.nav.customers', null, 'Customers'), icon: Users }, { route: 'team.index', label: t('staff.nav.team', null, 'Team & staff'), icon: UsersRound }, { route: 'notifications.index', label: t('staff.nav.notifications', null, 'Notifications'), icon: Bell }, { route: 'usage.index', label: t('staff.nav.usage', null, 'Usage & billing'), icon: WalletCards }, { route: 'reports.index', label: t('staff.nav.reports', null, 'Reports'), icon: BarChart3 }, { route: 'company.settings.edit', label: t('staff.nav.settings', null, 'Company settings'), icon: Building2 }] : [];
         const help = [{ route: 'staff.guide', label: t('staff.nav.guide', null, 'Guide'), icon: BookOpen }];
@@ -79,7 +85,7 @@ export default function OperationsLayout({ children }) {
             <div className="sidebar-bottom"><Link href={route('profile.edit')} className={`nav-item ${active('profile.edit') ? 'active' : ''}`}><Settings size={19}/><span>{t('staff.account', null, 'My account')}</span></Link><div className="user-card"><Avatar name={auth.user?.name} tone="amber"/><div><strong>{auth.user?.name}</strong><span>{humanStatus(role)}</span></div><button type="button" className="icon-btn" aria-label={t('staff.signout', null, 'Sign out')} title={t('staff.signout', null, 'Sign out')} onClick={() => router.post('/logout')}><ChevronRight size={18}/></button></div></div>
         </aside>
         <div className="main-shell">
-            <header className="topbar"><button type="button" className="icon-btn menu-button" aria-label={t('staff.open_nav', null, 'Open navigation')} title={t('staff.open_nav', null, 'Open navigation')} onClick={() => setSidebarOpen(true)}><Menu size={22}/></button><form className="global-search" action={route('packages.index')} role="search"><Search size={18}/><input name="search" aria-label={t('staff.search_label', null, 'Search packages, tracking numbers or customers')} placeholder={t('staff.search_placeholder', null, 'Search tracking no., package or customer')}/>{/Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'}</form><LanguageToggle className="app-lang-toggle topbar-lang" /><div className="topbar-actions"><Link className="tracking-preview" aria-label="Open customer tracking" title="Open customer tracking" href={route('tracking.home')}><ExternalLink size={16}/><span>{t('staff.customer_tracking', null, 'Customer tracking')}</span></Link>{isAdmin&&<Link className="icon-btn notification-button" aria-label={t('staff.open_notifications', null, 'Open notifications')} title={t('staff.open_notifications', null, 'Open notifications')} href={route('notifications.index')}><Bell size={19}/></Link>}</div></header>
+            <header className="topbar"><button type="button" className="icon-btn menu-button" aria-label={t('staff.open_nav', null, 'Open navigation')} title={t('staff.open_nav', null, 'Open navigation')} onClick={() => setSidebarOpen(true)}><Menu size={22}/></button><form className="global-search" action={route('packages.index')} role="search"><Search size={18}/><input name="search" aria-label={t('staff.search_label', null, 'Search packages, tracking numbers or customers')} placeholder={t('staff.search_placeholder', null, 'Search tracking no., package or customer')}/>{/Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'}</form><LanguageToggle className="app-lang-toggle topbar-lang" /><div className="topbar-actions"><Link className="tracking-preview" aria-label="Open customer tracking" title="Open customer tracking" href={route('tracking.home')}><ExternalLink size={16}/><span>{t('staff.customer_tracking', null, 'Customer tracking')}</span></Link><Link className="icon-btn notification-button" aria-label={t('staff.open_notifications', null, 'Open notifications')} title={t('staff.open_notifications', null, 'Open notifications')} href={route('staff.alerts.index')}><Bell size={19}/>{staffAlerts > 0 && <span className="notification-badge">{staffAlerts > 99 ? '99+' : staffAlerts}</span>}</Link></div></header>
             {support_preview?.type === 'staff' && <div className="support-preview-banner"><Eye size={17}/><span>{t('staff.previewing', null, 'You are previewing the staff portal as')} <strong>{support_preview.staff_name}</strong>.</span><button onClick={() => router.post(route('support.return-owner'))}>{t('staff.return_owner', null, 'Return to owner portal')}</button></div>}
             <main className="app-content">{children}</main>
             <nav className="mobile-bottom-nav" aria-label={t('staff.nav.mobile_nav', null, 'Mobile navigation')} style={{ display: sidebarOpen ? 'none' : undefined }}>

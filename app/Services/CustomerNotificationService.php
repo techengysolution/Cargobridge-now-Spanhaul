@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Jobs\SendNotificationJob;
 use App\Models\Consolidation;
+use App\Models\CustomsClearance;
+use App\Models\CustomsClearanceEvent;
 use App\Models\Customer;
 use App\Models\ImporterPayment;
 use App\Models\LoadingSchedule;
@@ -467,10 +469,84 @@ class CustomerNotificationService
         return (string) $value;
     }
 
+    /**
+     * A consignment moving through customs.
+     *
+     * Spanhaul has no feed from ICUMS, so this is the stage a person recorded —
+     * the clearing agent or the Ghana team — and the importer is told from here.
+     *
+     * The owner's rule decides the channels: the working stages of clearing are
+     * quiet (visible in the importer's portal, no text message), and only the
+     * two moments they can act on are sent as a text. 'app' is always included,
+     * so a quiet stage is never a silent one — the importer can always look.
+     *
+     * Returns the channels actually used, which is recorded on the event so
+     * "who was told what" can be answered after a complaint.
+     */
+    public function sendCustomsStage(CustomsClearance $clearance, CustomsClearanceEvent $event): array
+    {
+        $customer = $clearance->customer;
+
+        // Consent governs messaging, never the record. An importer who has not
+        // consented to be contacted still sees their own consignment's
+        // timeline in their portal; they are simply not messaged about it.
+        if (! $customer || ! $customer->communication_consent) {
+            return [];
+        }
+
+        $locale = $this->localeFor($customer);
+        $stage = $event->stage;
+
+        $params = [
+            'name' => $customer->name,
+            'reference' => (string) ($clearance->batch->reference ?? ''),
+            'boe' => (string) $clearance->boe_number,
+            'place' => (string) ($clearance->collection_point ?: $customer->company?->ghana_office_address ?: 'our Ghana office'),
+            'code' => (string) ($clearance->collection_code ?: ''),
+            'link' => self::trackLink(),
+        ];
+
+        $amount = $clearance->duty_assessed !== null
+            ? trim($clearance->currency.' '.number_format((float) $clearance->duty_assessed, 2))
+            : '';
+        $params['amount'] = $amount;
+
+        $message = $this->trans($locale, 'notifications.customs.'.$stage, $params);
+        $sms = $this->trans($locale, 'notifications.customs.sms_'.$stage, $params);
+
+        // The importer always gets the portal record; the text only goes out on
+        // the stages the owner chose to text about.
+        $allowed = (array) config('customs.channels.'.$stage, ['app']);
+        $channels = ['app'];
+        if (in_array('sms', $allowed, true) || in_array('whatsapp', $allowed, true) || in_array('email', $allowed, true)) {
+            foreach ($customer->preferred_channels ?: config('services.notifications.default_channels', ['sms']) as $preferred) {
+                if ($preferred !== 'app') {
+                    $channels[] = $preferred;
+                }
+            }
+        }
+
+        $sent = $this->createNotifications($customer, $message, 'customs_'.$stage, [
+            'locale' => $locale,
+            'channels' => array_values(array_unique($channels)),
+            'shipment_batch_id' => $clearance->shipment_batch_id,
+            'consolidation_id' => $clearance->consolidation_id,
+            'idempotency_scope' => 'customs:'.$clearance->id.':'.$stage.':'.$event->id,
+            'sms_message' => $sms,
+        ]);
+
+        return $sent > 0 ? array_values(array_unique($channels)) : [];
+    }
+
     private function createNotifications(Customer $customer, string $message, string $event, array $context): int
     {
         $created = 0;
-        foreach ($customer->preferred_channels ?: config('services.notifications.default_channels', ['sms']) as $channel) {
+        // A stage with its own channel rule passes the list in; everything else
+        // keeps using the importer's own preference, exactly as before.
+        $channels = $context['channels']
+            ?? ($customer->preferred_channels ?: config('services.notifications.default_channels', ['sms']));
+
+        foreach ($channels as $channel) {
             if ($channel === 'whatsapp'
                 && ! app(WhatsAppCloudService::class)->configured()
                 && app(SmsGatewayService::class)->configured()) {

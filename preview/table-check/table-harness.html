@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spanhaul mobile table harness</title>
+<link rel="stylesheet" href="__CSS__">
+</head>
+<body>
+<!-- A: the control portal's own companies page — a table with NO mobile card fallback -->
+<div id="scenario-a" class="panel list-panel">
+  <div class="list-tabs simple-tools"><div><h2>Company accounts</h2><p>2 shipping companies · 2 active · 0 suspended</p></div></div>
+  <form class="filter-bar" onsubmit="return false">
+    <div class="table-search"><input placeholder="Search name, contact or email" aria-label="Search companies"></div>
+    <select aria-label="Filter by plan"><option>All plans</option></select>
+    <select aria-label="Filter by status"><option>All statuses</option></select>
+  </form>
+  <div class="table-wrap">
+    <table class="data-table owner-companies-table">
+      <thead><tr><th>Company</th><th>Primary contact</th><th>Plan</th><th>Monthly</th><th>Staff</th><th>SMS</th><th>Paystack</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>GoldCoast Cargo Ltd</td><td>Kwame Mensah</td><td>growth</td><td>GHS 1,200</td><td>4 / 10</td><td>45 left</td><td>connected</td><td>active</td><td>Edit</td></tr>
+        <tr><td>Atlantic Freight Services</td><td>Ama Boateng</td><td>starter</td><td>GHS 600</td><td>2 / 5</td><td>88 left</td><td>not set</td><td>active</td><td>Edit</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- B: a list page that DOES ship mobile cards, as a following sibling of the wrapper -->
+<div id="scenario-b" class="panel list-panel">
+  <div class="table-wrap">
+    <table class="data-table package-table">
+      <thead><tr><th>Package</th><th>Status</th></tr></thead>
+      <tbody><tr><td>CGH-260925-001</td><td>Received</td></tr></tbody>
+    </table>
+  </div>
+  <div class="mobile-card-list"><div class="mobile-card"><div class="mobile-card-top"><strong>CGH-260925-001</strong><span>Received</span></div></div></div>
+</div>
+
+<!-- C: mobile cards nested INSIDE the wrapper (dashboard / notifications pattern) -->
+<div id="scenario-c" class="panel">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Package</th><th>Customer</th></tr></thead>
+      <tbody><tr><td>CGH-260925-002</td><td>Adjoa Sarpong</td></tr></tbody>
+    </table>
+    <div class="mobile-card-list"><div class="mobile-card"><div class="mobile-card-top"><strong>CGH-260925-002</strong><span>Adjoa Sarpong</span></div></div></div>
+  </div>
+</div>
+</body>
+</html>

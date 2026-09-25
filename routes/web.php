@@ -12,6 +12,7 @@ use App\Http\Controllers\CustomerPortalController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ImporterBillingController;
+use App\Http\Controllers\ImporterDocumentController;
 use App\Http\Controllers\ImporterPaymentController;
 use App\Http\Controllers\LoadingScheduleController;
 use App\Http\Controllers\MarketingController;
@@ -230,6 +231,16 @@ Route::domain($customerDomain)->group(function () {
         Route::post('/problems', [CustomerPortalController::class, 'reportProblem'])->name('customer.problems.store');
         Route::post('/notifications/read', [CustomerPortalController::class, 'markNotificationsRead'])->name('customer.notifications.read');
         Route::post('/bills/{consolidation}/pay', [ImporterPaymentController::class, 'initialize'])->middleware('throttle:5,1')->name('customer.bills.pay');
+
+        // The importer's own paperwork: the bill, a payment receipt, and a
+        // running statement they can print or download as a file. Each route
+        // re-checks that the record belongs to the customer this session signed
+        // in as — the portal knows people by phone, so there is no user to hang
+        // a company scope on.
+        Route::get('/documents/bill/{consolidation}', [ImporterDocumentController::class, 'bill'])->name('customer.documents.bill');
+        Route::get('/documents/receipt/{payment}', [ImporterDocumentController::class, 'receipt'])->name('customer.documents.receipt');
+        Route::get('/documents/statement.csv', [ImporterDocumentController::class, 'statementCsv'])->name('customer.documents.statement.csv');
+        Route::get('/documents/statement', [ImporterDocumentController::class, 'statement'])->name('customer.documents.statement');
         Route::post('/chat', [CustomerPortalController::class, 'chat'])->middleware('throttle:20,1')->name('customer.chat');
         Route::post('/logout', [CustomerPortalController::class, 'logout'])->name('customer.logout');
     });
@@ -302,7 +313,9 @@ Route::domain($staffDomain)->group(function () {
     Route::middleware('guest')->get('/login', [AuthenticatedSessionController::class, 'create'])->middleware('cache.headers:no_store')->name('staff.login');
     Route::get('/', [PortalRedirectController::class, 'staffHome']);
 
-    Route::middleware(['auth', 'verified'])->group(function () {
+    // 'agent.scope' lets a clearing agent reach the customs worklist and
+    // nothing else — see ConfineClearingAgent. It does nothing for staff.
+    Route::middleware(['auth', 'verified', 'agent.scope'])->group(function () {
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
         Route::post('/support/return-owner', [SupportAccessController::class, 'returnToOwner'])->name('support.return-owner');
 
@@ -313,6 +326,12 @@ Route::domain($staffDomain)->group(function () {
             Route::get('/clearance', [ClearanceController::class, 'index'])->name('clearance.index');
             Route::post('/clearance', [ClearanceController::class, 'store'])->name('clearance.store');
             Route::post('/clearance/{clearance}/stage', [ClearanceController::class, 'advance'])->name('clearance.advance');
+            // Handing a consignment to a clearing agent is the company's act,
+            // not the agent's: an agent who could assign themselves work could
+            // read any consignment in the company.
+            Route::post('/clearance/{clearance}/agent', [ClearanceController::class, 'assign'])
+                ->middleware('staff.role:company_admin,ghana_operations')
+                ->name('clearance.assign');
             Route::get('/alerts', [StaffAlertController::class, 'index'])->name('staff.alerts.index');
             Route::post('/alerts/read', [StaffAlertController::class, 'markAllRead'])->name('staff.alerts.read');
 

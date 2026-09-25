@@ -9,6 +9,7 @@ use App\Models\ImporterPayment;
 use App\Models\Package;
 use App\Models\ShipmentBatch;
 use App\Support\Barcode;
+use App\Support\PackageTotals;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -45,7 +46,7 @@ class DocumentController extends Controller
             'consolidation' => $consolidation,
             'customer' => $consolidation->customer,
             'packages' => $consolidation->packages,
-            'totals' => $this->packageTotals($consolidation->packages),
+            'totals' => PackageTotals::of($consolidation->packages),
             'documentDate' => now(),
         ]);
     }
@@ -86,7 +87,7 @@ class DocumentController extends Controller
             'company' => $company,
             'batch' => $shipmentBatch,
             'packages' => $shipmentBatch->packages,
-            'totals' => $this->packageTotals($shipmentBatch->packages),
+            'totals' => PackageTotals::of($shipmentBatch->packages),
             'documentDate' => now(),
         ]);
     }
@@ -153,26 +154,6 @@ class DocumentController extends Controller
     }
 
     /** Counts and weights a bill or manifest needs, never negative, never null. */
-    private function packageTotals(iterable $packages): array
-    {
-        $cartons = 0;
-        $weight = 0.0;
-        $cbm = 0.0;
-
-        foreach ($packages as $package) {
-            $cartons += (int) ($package->received_quantity ?: $package->expected_quantity ?: 1);
-            $weight += (float) ($package->actual_weight ?? 0);
-            $cbm += (float) $package->cbm;
-        }
-
-        return [
-            'packages' => is_countable($packages) ? count($packages) : iterator_count($packages),
-            'cartons' => $cartons,
-            'weight' => round($weight, 3),
-            'cbm' => round($cbm, 3),
-        ];
-    }
-
     /** Refuse quietly rather than leaking the existence of another company's record. */
     private function authoriseCompany(int $companyId, int $recordCompanyId): void
     {

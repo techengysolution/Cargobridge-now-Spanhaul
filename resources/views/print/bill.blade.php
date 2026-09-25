@@ -133,7 +133,6 @@
                 <tr><td class="k">{{ number_format((float) $consolidation->total_cbm, 3) }} CBM × USD {{ $money($consolidation->rate_per_cbm) }} = USD {{ $money($consolidation->computedCharge() / (float) $consolidation->fx_rate) }}, converted at {{ $money($consolidation->fx_rate) }}</td>
                     <td class="num">{{ $currency }} {{ $money($charge) }}</td></tr>
             @endif
-                <td class="num">{{ $currency }} {{ $money($charge) }}</td></tr>
             <tr><td class="k">Amount received</td><td class="num">{{ $currency }} {{ $money($consolidation->amount_paid) }}</td></tr>
             <tr><td>Outstanding balance</td><td class="num">{{ $currency }} {{ $money($outstanding) }}</td></tr>
         </table>

@@ -497,11 +497,17 @@ class CustomerNotificationService
         $locale = $this->localeFor($customer);
         $stage = $event->stage;
 
+        // The collection notice has to answer four questions or the importer
+        // still has to phone: where, when, what to bring, and the code. Where
+        // the office left a detail blank, the sentence still reads — a fallback
+        // in words beats a blank space in a message somebody acts on.
         $params = [
             'name' => $customer->name,
             'reference' => (string) ($clearance->batch->reference ?? ''),
             'boe' => (string) $clearance->boe_number,
             'place' => (string) ($clearance->collection_point ?: $customer->company?->ghana_office_address ?: 'our Ghana office'),
+            'hours' => (string) ($clearance->collection_hours ?: 'during our opening hours'),
+            'bring' => (string) ($clearance->collection_instructions ?: 'your collection code and a photo ID for the importer named on the consignment'),
             'code' => (string) ($clearance->collection_code ?: ''),
             'link' => self::trackLink(),
         ];

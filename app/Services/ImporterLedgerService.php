@@ -1,0 +1,300 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Consolidation;
+use App\Models\Customer;
+use App\Models\ImporterPayment;
+use Illuminate\Support\Carbon;
+
+/**
+ * One importer's running account with one shipping company.
+ *
+ * The ledger is assembled from the two places money actually lives in this
+ * system, which are deliberately different things:
+ *
+ *   • a **bill** is a confirmed consolidation, and it is the charge;
+ *   • **payments** taken online exist as `importer_payments` rows, each with a
+ *     date, a gateway reference and a receipt;
+ *   • **payments taken by hand** at the counter are recorded as a new
+ *     `amount_paid` on the bill, with the office's note. There is no per-payment
+ *     row for them, by design — the bill is the record.
+ *
+ * So the ledger shows a row per bill, a row per online payment, a row per
+ * refund, and — where the office has recorded money that no online payment
+ * accounts for — one row for that, dated when the bill's balance last changed.
+ * The arithmetic closes: billed, less money in, plus refunds, equals the
+ * outstanding figure the rest of the system reports. A test asserts exactly
+ * that, including part payments made by hand and online refunds.
+ *
+ * This is a statement, not a payment processor: nothing here writes money.
+ */
+class ImporterLedgerService
+{
+    /** Online payment states that represent money that moved. */
+    private const SETTLED = ['success', 'part_refunded', 'refunded'];
+
+    /**
+     * Build the statement for one importer with one company.
+     *
+     * @return array<string, mixed>
+     */
+    public function forCustomer(Customer $customer, int $recentLimit = 200): array
+    {
+        $bills = Consolidation::withoutGlobalScopes()
+            ->where('customer_id', $customer->id)
+            ->where('status', 'confirmed')
+            ->orderBy('confirmed_at')
+            ->orderBy('id')
+            ->get();
+
+        $payments = ImporterPayment::withoutGlobalScopes()
+            ->where('customer_id', $customer->id)
+            ->whereIn('status', self::SETTLED)
+            ->orderBy('paid_at')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('consolidation_id');
+
+        $rows = [];
+
+        foreach ($bills as $bill) {
+            $charge = $bill->finalCharge();
+            $currency = strtoupper((string) ($bill->currency ?: 'GHS'));
+
+            if ($charge !== null) {
+                $rows[] = [
+                    'at' => $bill->confirmed_at ?? $bill->created_at,
+                    'kind' => 'bill',
+                    'reference' => (string) $bill->reference,
+                    'description' => 'Shipping bill '.$bill->reference,
+                    // A bill quoted in dollars carries its arithmetic with it,
+                    // exactly as the bill itself does.
+                    'note' => $bill->quotedInDollars() && ($breakdown = $bill->chargeBreakdown())
+                        ? sprintf(
+                            '%s CBM × USD %s = USD %s, at %s per USD 1.00',
+                            $breakdown['cbm'] ?? '—',
+                            $breakdown['rate'] ?? '—',
+                            $breakdown['quoted_total'] ?? '—',
+                            $breakdown['fx_rate'] ?? '—',
+                        )
+                        : null,
+                    'debit' => round((float) $charge, 2),
+                    'credit' => null,
+                    'currency' => $currency,
+                    'link' => null,
+                ];
+            }
+
+            $online = 0.0;
+            $refunded = 0.0;
+
+            foreach ($payments->get($bill->id, collect()) as $payment) {
+                $paidAt = $payment->paid_at ?? $payment->created_at;
+
+                $rows[] = [
+                    'at' => $paidAt,
+                    'kind' => 'payment',
+                    'reference' => (string) $payment->reference,
+                    'description' => 'Payment received — '.$this->channelLabel($payment),
+                    'note' => $payment->provider_reference ? 'Gateway reference '.$payment->provider_reference : null,
+                    'debit' => null,
+                    'credit' => round((float) $payment->amount, 2),
+                    'currency' => strtoupper((string) ($payment->currency ?: $currency)),
+                    'link' => route('customer.documents.receipt', $payment->id, false),
+                ];
+                $online += (float) $payment->amount;
+
+                if ((float) $payment->refunded_amount > 0) {
+                    $rows[] = [
+                        'at' => $payment->refunded_at ?? $paidAt,
+                        'kind' => 'refund',
+                        'reference' => (string) ($payment->refund_reference ?: $payment->reference),
+                        'description' => 'Refund of payment '.$payment->reference,
+                        'note' => null,
+                        'debit' => round((float) $payment->refunded_amount, 2),
+                        'credit' => null,
+                        'currency' => strtoupper((string) ($payment->currency ?: $currency)),
+                        'link' => null,
+                    ];
+                    $refunded += (float) $payment->refunded_amount;
+                }
+            }
+
+            // Money the office recorded by hand: whatever the bill shows as paid
+            // that no online payment (or refund) accounts for. One row, dated
+            // when the balance last moved, because that is the truth the data
+            // can support — inventing a row per counter visit would be fiction.
+            $byHand = round((float) $bill->amount_paid - ($online - $refunded), 2);
+
+            if ($byHand > 0.009) {
+                $rows[] = [
+                    'at' => $bill->last_payment_at ?? $bill->updated_at ?? $bill->confirmed_at,
+                    'kind' => 'counter_payment',
+                    'reference' => (string) $bill->reference,
+                    'description' => 'Payment recorded by the office'.($this->officeNote($bill) ? ' — '.$this->officeNote($bill) : ''),
+                    'note' => 'Received at the office and entered on bill '.$bill->reference.'.',
+                    'debit' => null,
+                    'credit' => $byHand,
+                    'currency' => $currency,
+                    'link' => null,
+                ];
+            }
+        }
+
+        // Oldest first, and on the same day a bill comes before the money paid
+        // against it — the order the story happened in.
+        usort($rows, function (array $a, array $b): int {
+            $order = ['bill' => 0, 'payment' => 1, 'counter_payment' => 1, 'refund' => 2];
+
+            $at = $a['at'] instanceof Carbon ? $a['at']->getTimestamp() : strtotime((string) $a['at']);
+            $bt = $b['at'] instanceof Carbon ? $b['at']->getTimestamp() : strtotime((string) $b['at']);
+
+            return [$at, $order[$a['kind']] ?? 9, $a['reference']] <=> [$bt, $order[$b['kind']] ?? 9, $b['reference']];
+        });
+
+        // A running balance per currency: a company that bills in cedis and
+        // quotes in dollars must never see the two added together.
+        $balances = [];
+        $totals = [];
+        foreach ($rows as $index => $row) {
+            $currency = $row['currency'];
+            $totals[$currency] ??= ['billed' => 0.0, 'paid' => 0.0, 'refunded' => 0.0, 'outstanding' => 0.0];
+            $balances[$currency] ??= 0.0;
+
+            $balances[$currency] = round($balances[$currency] + (float) ($row['debit'] ?? 0) - (float) ($row['credit'] ?? 0), 2);
+            $rows[$index]['balance'] = $balances[$currency];
+
+            if ($row['kind'] === 'bill') {
+                $totals[$currency]['billed'] = round($totals[$currency]['billed'] + (float) $row['debit'], 2);
+            } elseif ($row['kind'] === 'refund') {
+                $totals[$currency]['refunded'] = round($totals[$currency]['refunded'] + (float) $row['debit'], 2);
+            } else {
+                $totals[$currency]['paid'] = round($totals[$currency]['paid'] + (float) $row['credit'], 2);
+            }
+        }
+
+        foreach ($totals as $currency => $figures) {
+            // Outstanding is what the last line of the statement says: what was
+            // billed, less what came in, plus what was handed back. A refund
+            // increases what is owed — it is money leaving the account again —
+            // so subtracting it here would understate the balance by exactly
+            // the refunded amount. (Found by the reconciliation test.)
+            $totals[$currency]['outstanding'] = round($figures['billed'] - $figures['paid'] + $figures['refunded'], 2);
+        }
+
+        $currencies = array_keys($totals);
+        sort($currencies);
+
+        return [
+            'company' => [
+                'id' => $customer->company_id,
+                'name' => $customer->company?->name,
+                'support_phone' => $customer->company?->support_phone,
+                'support_email' => $customer->company?->support_email,
+                'brand_color' => $customer->company?->brand_color ?: '#16324F',
+                'logo_data' => $customer->company?->logo_data,
+            ],
+            'customer' => [
+                'id' => $customer->id,
+                'name' => $customer->name,
+                'customer_code' => $customer->customer_code,
+                'phone' => $customer->phone,
+            ],
+            'currency' => count($currencies) === 1 ? $currencies[0] : null,
+            'currencies' => $currencies,
+            'rows' => $recentLimit > 0 ? array_slice($rows, -$recentLimit) : [],
+            'row_count' => count($rows),
+            'totals' => $totals,
+            'generated_at' => now(),
+        ];
+    }
+
+    /**
+     * The short version for the importer's own screen: the last few movements
+     * and the figures, without asking them to open the statement to see whether
+     * anything is owed.
+     *
+     * @return array<string, mixed>
+     */
+    public function summary(Customer $customer, int $limit = 6): array
+    {
+        $statement = $this->forCustomer($customer, $limit);
+        $statement['rows'] = array_reverse($statement['rows']);
+
+        return $statement;
+    }
+
+    /** How the money arrived, in words an importer recognises. */
+    private function channelLabel(ImporterPayment $payment): string
+    {
+        $channel = strtolower((string) ($payment->channel ?: $payment->gateway ?: 'online'));
+
+        return match (true) {
+            str_contains($channel, 'card') => 'card',
+            str_contains($channel, 'momo') || str_contains($channel, 'mobile') => 'mobile money',
+            str_contains($channel, 'bank') => 'bank transfer',
+            str_contains($channel, 'paystack') => 'Paystack',
+            default => str_replace('_', ' ', $channel),
+        };
+    }
+
+    /**
+     * The office's own words from the bill's payment note, with the lines the
+     * gateway wrote itself filtered out. Returns null when the note holds
+     * nothing a person typed.
+     */
+    private function officeNote(Consolidation $bill): ?string
+    {
+        $lines = preg_split('/\R/', (string) $bill->payment_note) ?: [];
+        $human = collect($lines)
+            ->map(fn ($line) => trim((string) $line))
+            ->reject(fn (string $line) => $line === '' || str_starts_with($line, 'Paystack '))
+            ->values();
+
+        return $human->isEmpty() ? null : $human->take(2)->implode(' · ');
+    }
+
+    /**
+     * The statement rows as CSV. Written by hand rather than through a package:
+     * the shape is fixed, and a document a bank might read should not depend on
+     * a spreadsheet library being installed.
+     */
+    public function csv(array $statement): string
+    {
+        $out = fopen('php://temp', 'r+');
+
+        fputcsv($out, ['Statement', $statement['company']['name'] ?? '', $statement['customer']['name'] ?? '']);
+        fputcsv($out, ['Importer code', $statement['customer']['customer_code'] ?? '', 'Generated', $statement['generated_at']->toDateTimeString()]);
+        fputcsv($out, []);
+        fputcsv($out, ['Date', 'Reference', 'Description', 'Charged', 'Paid', 'Balance', 'Currency']);
+
+        foreach ($statement['rows'] as $row) {
+            fputcsv($out, [
+                $row['at'] instanceof Carbon ? $row['at']->format('Y-m-d H:i') : (string) $row['at'],
+                $row['reference'],
+                $row['description'],
+                $row['debit'] !== null ? number_format((float) $row['debit'], 2, '.', '') : '',
+                $row['credit'] !== null ? number_format((float) $row['credit'], 2, '.', '') : '',
+                number_format((float) $row['balance'], 2, '.', ''),
+                $row['currency'],
+            ]);
+        }
+
+        fputcsv($out, []);
+        foreach ($statement['totals'] as $currency => $figures) {
+            fputcsv($out, ['Total billed', $currency, number_format((float) $figures['billed'], 2, '.', '')]);
+            fputcsv($out, ['Total paid', $currency, number_format((float) $figures['paid'], 2, '.', '')]);
+            if (($figures['refunded'] ?? 0) > 0) {
+                fputcsv($out, ['Total refunded', $currency, number_format((float) $figures['refunded'], 2, '.', '')]);
+            }
+            fputcsv($out, ['Outstanding', $currency, number_format((float) $figures['outstanding'], 2, '.', '')]);
+        }
+
+        rewind($out);
+        $csv = (string) stream_get_contents($out);
+        fclose($out);
+
+        return $csv;
+    }
+}

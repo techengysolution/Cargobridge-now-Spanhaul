@@ -2,7 +2,7 @@ import CustomerLayout from '@/Layouts/CustomerLayout';
 import FormField from '@/Components/FormField';
 import CustomerAiChatbot from '@/Components/CustomerAiChatbot';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, Box, Check, CheckCircle2, CircleHelp, Clock3, CreditCard, MapPin, MessageCircle, PackagePlus, Pencil, Plane, Plus, Ship, Truck, WalletCards, X, Bell, Smartphone, Mail } from 'lucide-react';
+import { ArrowRight, Box, Check, CheckCircle2, CircleHelp, Clock3, Copy, CreditCard, Download, FileText, Landmark, MapPin, MessageCircle, PackagePlus, Pencil, Plane, Plus, Ship, Truck, WalletCards, X, Bell, Smartphone, Mail } from 'lucide-react';
 import { humanStatus, MethodBadge, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { useEffect, useState } from 'react';
 
@@ -21,7 +21,7 @@ const copyText = async text => {
     field.remove();
 };
 
-export default function Dashboard({ customer, companies, packages, loadingSchedules, metrics, updates = [], charges = [], paystack = { enabled: false }, focus = null, recent = [], unreadCount = 0 }) {
+export default function Dashboard({ customer, companies, packages, loadingSchedules, metrics, updates = [], charges = [], clearances = [], payments = [], statement = null, paystack = { enabled: false }, focus = null, recent = [], unreadCount = 0 }) {
     const activeCompany = focus ? companies.find(c => c.company_id === focus) : companies[0];
     const brandColor = activeCompany?.brand_color || '#16324F';
     const [registerOpen, setRegisterOpen] = useState(false);
@@ -144,6 +144,35 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                 </div>
             </section>
 
+            {/* Ready to collect is the one thing an importer must act on, so it
+                sits above everything else: where, when, what to bring, and the
+                code to present at the gate. */}
+            {clearances.filter(c => c.collection).map(c => (
+                <section className="customer-collection-card" key={`collect-${c.id}`}>
+                    <div className="customer-collection-head">
+                        <span className="customer-collection-mark"><CheckCircle2 size={20} /></span>
+                        <div>
+                            <h2>Your cargo is ready for collection</h2>
+                            <p>{c.reference ? `Consignment ${c.reference}` : 'Your consignment'}{c.destination ? ` · ${c.destination}` : ''}{c.ready_at ? ` · ready since ${new Date(c.ready_at).toLocaleDateString()}` : ''}</p>
+                        </div>
+                    </div>
+                    <div className="customer-collection-body">
+                        <div className="customer-collection-code">
+                            <span>Collection code</span>
+                            <strong>{c.collection.code}</strong>
+                            <button type="button" onClick={() => copyText(c.collection.code).then(() => setCopied(`code-${c.id}`))}>
+                                {copied === `code-${c.id}` ? <Check size={14} /> : <Copy size={14} />} {copied === `code-${c.id}` ? 'Copied' : 'Copy code'}
+                            </button>
+                        </div>
+                        <dl className="customer-collection-facts">
+                            <div><dt><MapPin size={14} /> Where</dt><dd>{c.collection.point || 'Ask your shipping company'}</dd></div>
+                            <div><dt><Clock3 size={14} /> When</dt><dd>{c.collection.hours || 'During the company’s opening hours'}</dd></div>
+                            <div><dt><FileText size={14} /> What to bring</dt><dd>{c.collection.bring || 'The collection code above and a photo ID for the importer named on the consignment.'}</dd></div>
+                        </dl>
+                    </div>
+                </section>
+            ))}
+
             {companies.length > 1 && (
                 <section className="customer-focus-bar">
                     <span>Viewing:</span>
@@ -199,6 +228,11 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                                 <dl><div><dt>Charge</dt><dd>{money(charge.charge, charge.currency)}</dd></div><div><dt>Paid</dt><dd>{money(charge.paid, charge.currency)}</dd></div><div><dt>Outstanding</dt><dd>{money(charge.outstanding, charge.currency)}</dd></div></dl>
                                 {charge.breakdown && charge.breakdown.fx_rate ? <small className="cell-note">{`${charge.breakdown.cbm} CBM × USD ${charge.breakdown.rate} = USD ${charge.breakdown.quoted_total}, at ${charge.breakdown.fx_rate} per USD 1.00`}</small> : null}
                                 <StatusBadge status={charge.bill_status || charge.status} />
+                                {charge.bill_url && (
+                                    <a className="customer-doc-link" href={charge.bill_url} target="_blank" rel="noreferrer noopener">
+                                        <Download size={14} /> Bill
+                                    </a>
+                                )}
                                 {Number(charge.outstanding) > 0 && (charge.can_pay ? (
                                     <form className="customer-pay-form" onSubmit={event => { event.preventDefault(); try { window.spanhaulTrack && window.spanhaulTrack('bill_pay_clicked'); } catch {} payment.post(route('customer.bills.pay', charge.id)); }}>
                                         {!customer.email && <input type="email" aria-label={`Receipt email for ${charge.reference}`} required value={payment.data.email} onChange={event => payment.setData('email', event.target.value)} placeholder="Email for Paystack receipt" />}
@@ -209,6 +243,110 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                         ))}
                     </div>
                     {(payment.errors.email || payment.errors.payment) && <p className="customer-payment-error" role="alert">{payment.errors.email || payment.errors.payment}</p>}
+                </section>
+            )}
+
+            {/* Customs clearing: the stages a person at the port recorded, in
+                order, with the agent's name on it. Nothing here is read from
+                ICUMS — the official page is one tap away for the declaration
+                itself. */}
+            {clearances.length > 0 && (
+                <section className="customer-customs-card">
+                    <div className="customer-section-head"><div><h2><Landmark size={16} style={{ display: 'inline', marginRight: 6 }} />Customs clearing</h2><p>Recorded by the team at the port as each step happens. The duties and the declaration number are what customs assessed.</p></div></div>
+                    <div className="customer-clearance-list">
+                        {clearances.map(c => (
+                            <article key={c.id} className="customer-clearance">
+                                <header>
+                                    <div>
+                                        <strong>{c.reference || 'Consignment'}{c.destination ? ` · ${c.destination}` : ''}</strong>
+                                        <small>Declaration {c.boe_number}{c.agent_name ? ` · agent: ${c.agent_name}${c.agent_phone ? ` (${c.agent_phone})` : ''}` : ''}</small>
+                                    </div>
+                                    <span className={`stage-pill stage-${c.stage}`}>{c.stage_label}</span>
+                                </header>
+                                <div className="stage-track" aria-hidden="true">
+                                    {c.stages.map((stage, index) => (
+                                        <span key={stage.key} className={index <= c.position ? 'done' : ''} title={stage.label} />
+                                    ))}
+                                </div>
+                                <dl className="customer-clearance-facts">
+                                    {c.risk_label && <div><dt>Risk channel</dt><dd>{c.risk_label}</dd></div>}
+                                    {c.duty_assessed !== null && <div><dt>Duty assessed</dt><dd>{money(c.duty_assessed, c.currency || 'GHS')}</dd></div>}
+                                    {c.duty_paid !== null && <div><dt>Duty paid</dt><dd>{money(c.duty_paid, c.currency || 'GHS')}</dd></div>}
+                                    {c.released_at && <div><dt>Released</dt><dd>{new Date(c.released_at).toLocaleDateString()}</dd></div>}
+                                    {c.ready_at && <div><dt>Ready to collect</dt><dd>{new Date(c.ready_at).toLocaleDateString()}</dd></div>}
+                                </dl>
+                                {c.events.length > 0 && (
+                                    <ol className="customer-clearance-events">
+                                        {[...c.events].reverse().map((event, index) => (
+                                            <li key={index}>
+                                                <span className="customer-clearance-dot" aria-hidden="true" />
+                                                <div>
+                                                    <strong>{event.label}</strong>
+                                                    {event.note ? <p>{event.note}</p> : null}
+                                                    <small>{event.at ? new Date(event.at).toLocaleDateString() : ''} {event.recorded_by ? `· recorded by ${event.recorded_by}` : `· ${event.by}`}</small>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ol>
+                                )}
+                                <a className="customer-doc-link" href={c.icums_url} target="_blank" rel="noreferrer noopener">
+                                    <ExternalLink size={14} /> {c.icums_label || 'Check on ICUMS'}
+                                </a>
+                            </article>
+                        ))}
+                    </div>
+                </section>
+            )}
+
+            {/* The running statement: every bill and every payment in order,
+                with the balance after each line, and the whole thing available
+                as a printable page or a file. */}
+            {statement && statement.rows.length > 0 && (
+                <section className="customer-statement-card">
+                    <div className="customer-section-head"><div><h2><FileText size={16} style={{ display: 'inline', marginRight: 6 }} />Statement & receipts</h2><p>Your running account with {statement.company?.name || 'your shipping company'} — bills, payments and the balance after each line.</p></div></div>
+                    <div className="customer-statement-downloads">
+                        <a className="customer-doc-link" href={route('customer.documents.statement', { customer_id: statement.customer?.id })} target="_blank" rel="noreferrer noopener"><FileText size={14} /> Statement (print)</a>
+                        <a className="customer-doc-link" href={route('customer.documents.statement.csv', { customer_id: statement.customer?.id })}><Download size={14} /> Statement (CSV)</a>
+                    </div>
+                    <table className="customer-statement-table">
+                        <thead><tr><th>Date</th><th>What it was</th><th>Charged</th><th>Paid</th><th>Balance</th></tr></thead>
+                        <tbody>
+                            {statement.rows.map((row, index) => (
+                                <tr key={index}>
+                                    <td>{row.at ? new Date(row.at).toLocaleDateString() : '—'}</td>
+                                    <td>
+                                        {row.description}
+                                        {row.note ? <small className="cell-note">{row.note}</small> : null}
+                                        {row.link ? <a className="customer-doc-link" href={row.link} target="_blank" rel="noreferrer noopener"><Download size={12} /> Receipt</a> : null}
+                                    </td>
+                                    <td className="num">{row.debit !== null ? money(row.debit, row.currency) : ''}</td>
+                                    <td className="num">{row.credit !== null ? money(row.credit, row.currency) : ''}</td>
+                                    <td className="num">{money(row.balance, row.currency)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                        <tfoot>
+                            {Object.entries(statement.totals || {}).map(([currency, figures]) => (
+                                <tr key={currency}>
+                                    <td colSpan={2}>Billed {money(figures.billed, currency)} · paid {money(figures.paid, currency)}</td>
+                                    <td colSpan={3} className="num">Outstanding {money(figures.outstanding, currency)}</td>
+                                </tr>
+                            ))}
+                        </tfoot>
+                    </table>
+                    {statement.row_count > statement.rows.length && <p className="cell-note">Showing the {statement.rows.length} most recent movements of {statement.row_count} — the downloaded statement has them all.</p>}
+                    {payments.length > 0 && (
+                        <div className="customer-payment-list">
+                            <h3>Payments received</h3>
+                            {payments.map(payment => (
+                                <div key={payment.id}>
+                                    <span><strong>{money(payment.amount, payment.currency)}</strong> · {payment.consolidation_reference || 'bill'}{payment.channel ? ` · ${payment.channel}` : ''}{payment.refunded > 0 ? ` · refunded ${money(payment.refunded, payment.currency)}` : ''}</span>
+                                    <small>{payment.paid_at ? new Date(payment.paid_at).toLocaleDateString() : ''} · {payment.reference}</small>
+                                    <a className="customer-doc-link" href={payment.receipt_url} target="_blank" rel="noreferrer noopener"><Download size={14} /> Receipt</a>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </section>
             )}
 

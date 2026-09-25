@@ -20,7 +20,13 @@ use Inertia\Response;
  */
 class TeamController extends Controller
 {
-    private const ROLES = ['company_admin', 'china_warehouse', 'ghana_operations'];
+    /**
+     * The roles a company can create. 'clearing_agent' is deliberately in this
+     * list: the agent who clears the cargo at the port is not the company's
+     * staff, but they do need a login of their own — and that login is confined
+     * to the customs worklist (see ConfineClearingAgent).
+     */
+    private const ROLES = ['company_admin', 'china_warehouse', 'ghana_operations', 'clearing_agent'];
 
     public function index(Request $request): Response
     {

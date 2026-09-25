@@ -3,6 +3,7 @@
 use App\Http\Middleware\AddContentSecurityPolicy;
 use App\Http\Middleware\ConfigurableLocale;
 use App\Http\Middleware\AddSecurityHeaders;
+use App\Http\Middleware\ConfineClearingAgent;
 use App\Http\Middleware\ConfineToInternalPortals;
 use App\Http\Middleware\EnsureCompanyStaff;
 use App\Http\Middleware\EnsureCustomerAuthenticated;
@@ -88,6 +89,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'staff.role' => EnsureRole::class,
             'customer.auth' => EnsureCustomerAuthenticated::class,
             'internal.portal' => ConfineToInternalPortals::class,
+            // A clearing agent is confined to the customs worklist: the port is
+            // their job, and the rest of the company's books are not.
+            'agent.scope' => ConfineClearingAgent::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

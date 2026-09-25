@@ -5,15 +5,18 @@ namespace App\Http\Controllers;
 use App\Jobs\SendNotificationJob;
 use App\Models\Company;
 use App\Models\Consolidation;
+use App\Models\CustomsClearance;
 use App\Models\Customer;
 use App\Models\CustomerAccessCode;
 use App\Models\CustomerInvite;
 use App\Models\CustomerProblemReport;
+use App\Models\ImporterPayment;
 use App\Models\LoadingSchedule;
 use App\Models\Notification;
 use App\Models\Package;
 use App\Models\PackageAttachment;
 use App\Services\PackageWorkflowService;
+use App\Services\ImporterLedgerService;
 use App\Services\PaystackService;
 use App\Services\SmsGatewayService;
 use App\Services\WhatsAppCloudService;
@@ -555,6 +558,10 @@ class CustomerPortalController extends Controller
         }
 
         $visible = $focus !== null ? $customers->where('company_id', $focus) : $customers;
+        // The importer portal signs in with a phone, not a user: the company
+        // scope on these models never applies here, so every query below is
+        // scoped by the customer ids this session proved it owns.
+
         $ids = $visible->pluck('id');
         $recent = collect($request->session()->get('customer_recent', []))
             ->filter(fn ($companyId) => $customers->pluck('company_id')->contains($companyId))
@@ -628,6 +635,13 @@ class CustomerPortalController extends Controller
             });
         }
 
+        // The statement follows the company in view, because that is whose
+        // books these are: a phone linked to two shipping companies reads two
+        // separate statements, never one combined balance.
+        $statement = ($primary = $visible->first())
+            ? app(ImporterLedgerService::class)->summary($primary->loadMissing('company'), 6)
+            : null;
+
         return Inertia::render('Customer/Dashboard', [
             'customer' => ['name' => $customers->first()->name, 'phone' => $customers->first()->phone, 'email' => $customers->first()->email],
             'focus' => $focus,
@@ -695,12 +709,94 @@ class CustomerPortalController extends Controller
                     'due_at' => $consolidation->bill_due_at,
                     'bill_sent_at' => $consolidation->bill_sent_at,
                     'bill_status' => $consolidation->billStatus(),
+                    // The bill itself, as the importer's own downloadable document.
+                    'bill_url' => route('customer.documents.bill', $consolidation->id),
                     'can_pay' => app(PaystackService::class)->configured()
                         && $consolidation->company?->paystack_connection_status === 'connected'
                         && $consolidation->company?->paystack_mode === app(PaystackService::class)->mode()
                         && $consolidation->currency === 'GHS'
                         && (float) $consolidation->outstandingAmount() > 0,
                 ]),
+            // Customs clearing, drawn for the importer: the stages a person at
+            // the port actually recorded, the agent clearing it, and — when the
+            // goods are ready — where to collect them, when, what to bring and
+            // the code to present. Nothing here is read from ICUMS; it is what
+            // the company's own people (or their agent) recorded.
+            'clearances' => CustomsClearance::withoutGlobalScopes()
+                ->whereIn('customer_id', $ids)
+                ->with([
+                    'batch:id,reference,shipping_method,destination,actual_arrival_at',
+                    'events' => fn ($q) => $q->orderBy('created_at')->orderBy('id'),
+                ])
+                ->orderByDesc('updated_at')
+                ->limit(10)
+                ->get()
+                ->map(fn (CustomsClearance $clearance) => [
+                    'id' => $clearance->id,
+                    'boe_number' => $clearance->boe_number,
+                    'stage' => $clearance->stage,
+                    'stage_label' => $clearance->stageLabel(),
+                    'stages' => collect(config('customs.stages', []))->map(
+                        fn ($label, $key) => ['key' => $key, 'label' => $label]
+                    )->values(),
+                    'position' => $clearance->stagePosition(),
+                    'reference' => $clearance->batch?->reference,
+                    'shipping_method' => $clearance->batch?->shipping_method,
+                    'destination' => $clearance->batch?->destination,
+                    'risk_channel' => $clearance->risk_channel,
+                    'risk_label' => config('customs.risk_channels.'.$clearance->risk_channel),
+                    'duty_assessed' => $clearance->duty_assessed !== null ? (float) $clearance->duty_assessed : null,
+                    'duty_paid' => $clearance->duty_paid !== null ? (float) $clearance->duty_paid : null,
+                    'currency' => $clearance->currency,
+                    'agent_name' => $clearance->clearing_agent_name,
+                    'agent_phone' => $clearance->clearing_agent_phone,
+                    'released_at' => optional($clearance->released_at)->toIso8601String(),
+                    'ready_at' => optional($clearance->ready_for_collection_at)->toIso8601String(),
+                    'collection' => $clearance->collection_code ? [
+                        'code' => $clearance->collection_code,
+                        'point' => $clearance->collection_point,
+                        'hours' => $clearance->collection_hours,
+                        'bring' => $clearance->collection_instructions,
+                    ] : null,
+                    'events' => $clearance->events->map(fn ($event) => [
+                        'stage' => $event->stage,
+                        'label' => $event->stageLabel(),
+                        'note' => $event->note,
+                        'at' => optional($event->created_at)->toIso8601String(),
+                        'by' => $event->source === 'agent' ? 'your clearing agent' : 'the '.(($clearance->customer?->company?->name) ?: 'shipping').' team',
+                        'recorded_by' => $event->actor_name,
+                    ])->values(),
+                    'icums_url' => config('customs.icums.tracking_url'),
+                    'icums_label' => config('customs.icums.label'),
+                ]),
+
+            // Payments taken online, each with the receipt the importer can
+            // download. Counter payments have no row of their own — the bill is
+            // the record — so they appear on the statement instead.
+            'payments' => ImporterPayment::withoutGlobalScopes()
+                ->whereIn('customer_id', $ids)
+                ->whereIn('status', ['success', 'part_refunded', 'refunded'])
+                ->with('consolidation:id,reference')
+                ->latest('paid_at')
+                ->limit(10)
+                ->get()
+                ->map(fn (ImporterPayment $payment) => [
+                    'id' => $payment->id,
+                    'reference' => $payment->reference,
+                    'amount' => (float) $payment->amount,
+                    'refunded' => (float) $payment->refunded_amount,
+                    'currency' => $payment->currency,
+                    'channel' => $payment->channel,
+                    'paid_at' => optional($payment->paid_at ?? $payment->created_at)->toIso8601String(),
+                    'consolidation_reference' => $payment->consolidation?->reference,
+                    'receipt_url' => route('customer.documents.receipt', $payment->id),
+                ]),
+
+            // The running statement for the company currently in view. The
+            // importer portal is per company (a phone can be linked to more
+            // than one shipping company), so the statement is per company too.
+            'statement' => $statement,
+
             'paystack' => [
                 'enabled' => app(PaystackService::class)->configured(),
                 'mode' => app(PaystackService::class)->mode(),

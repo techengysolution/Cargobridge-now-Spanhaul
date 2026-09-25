@@ -129,6 +129,67 @@ class CustomsClearanceService
     }
 
     /**
+     * Put a consignment in one named clearing agent's hands — or take it out.
+     *
+     * Assignment is not a stage, so it stays out of the stage history the
+     * importer reads; it is an internal hand-over, recorded in the activity
+     * trail and told to the company's staff. From here the agent's own scoped
+     * login sees this consignment on their worklist and can record stages on it,
+     * and only on it.
+     *
+     * A null agent un-assigns, leaving whatever free-text agent details the
+     * office had typed in place.
+     */
+    public function assignAgent(CustomsClearance $clearance, ?User $agent, ?User $actor = null): CustomsClearance
+    {
+        if ($agent) {
+            $belongs = $agent->role === 'clearing_agent'
+                && $agent->is_active
+                && $agent->company_id === $clearance->company_id;
+
+            if (! $belongs) {
+                throw ValidationException::withMessages([
+                    'clearing_agent_id' => 'Choose one of this company\'s own clearing-agent logins.',
+                ]);
+            }
+        }
+
+        $clearance->update([
+            'clearing_agent_id' => $agent?->id,
+            'clearing_agent_name' => $agent?->name ?: $clearance->clearing_agent_name,
+            'clearing_agent_phone' => $agent?->phone ?: $clearance->clearing_agent_phone,
+            'updated_by' => $actor?->id,
+        ]);
+
+        $clearance = $clearance->fresh();
+
+        $this->staff->record(
+            eventType: $agent ? 'customs_agent_assigned' : 'customs_agent_cleared',
+            title: $agent
+                ? 'Clearing agent '.$agent->name.' assigned — '.($clearance->customer->name ?? 'importer')
+                : 'Clearing agent removed — '.($clearance->customer->name ?? 'importer'),
+            body: sprintf(
+                'Declaration %s on %s%s.',
+                $clearance->boe_number,
+                $clearance->batch->reference ?? 'the consignment',
+                $agent ? ' is now on '.$agent->name.'\'s worklist.' : ' is back with the office.',
+            ),
+            link: route('clearance.index', [], false).'?focus='.$clearance->id,
+            subject: $clearance,
+        );
+
+        $this->activity->record(
+            'customs.agent_assigned',
+            $clearance,
+            $agent
+                ? 'Clearing agent '.$agent->name.' assigned to declaration '.$clearance->boe_number.'.'
+                : 'Clearing agent removed from declaration '.$clearance->boe_number.'.',
+        );
+
+        return $clearance;
+    }
+
+    /**
      * Append the event, then tell the importer and the staff.
      *
      * The event is written before anything is sent: the story is the source of

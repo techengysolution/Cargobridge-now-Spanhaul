@@ -15,7 +15,7 @@ import React, { useMemo, useState } from 'react';
  * The importer is told from this screen, which is why every stage button says
  * whether it texts them. Recording a stage is never just a note to self.
  */
-export default function ClearanceIndex({ clearances, stages, riskChannels, icums, focus, openable }) {
+export default function ClearanceIndex({ clearances, stages, riskChannels, icums, focus, openable, isAgent = false, agents = [] }) {
     const [openId, setOpenId] = useState(focus || null);
     const [opening, setOpening] = useState(false);
     const rows = clearances?.data || [];
@@ -25,22 +25,25 @@ export default function ClearanceIndex({ clearances, stages, riskChannels, icums
             <Head title="Customs clearance" />
             <div className="page">
                 <PageHeading
-                    title="Customs clearance"
-                    subtitle="What is clearing at the port, and what each importer has been told."
+                    title={isAgent ? 'Your consignments at the port' : 'Customs clearance'}
+                    subtitle={isAgent
+                        ? 'The consignments the office has handed to you. Record each stage as it happens; the importer and the office are told from here.'
+                        : 'What is clearing at the port, and what each importer has been told.'}
                     actions={
-                        <button type="button" className="btn btn-primary" onClick={() => setOpening(true)}>
-                            <Plus size={17} /> Record a declaration
-                        </button>
+                        isAgent ? null : (
+                            <button type="button" className="btn btn-primary" onClick={() => setOpening(true)}>
+                                <Plus size={17} /> Record a declaration
+                            </button>
+                        )
                     }
                 />
 
                 <div className="clearance-note">
                     <Landmark size={17} />
                     <p>
-                        Clearance stages are recorded by the Ghana team or the clearing agent. They are not read from
-                        ICUMS — there is no feed — so anything shown here was recorded by a person who was there.
-                        Every stage appears in the importer&apos;s portal, and the stages marked “texts the importer”
-                        also go out as an SMS.
+                        {isAgent
+                            ? 'This login is limited to clearing: the consignments assigned to you, and the stages you record on them. Everything you record here appears in the importer\u2019s portal and on the company\u2019s screens.'
+                            : 'Clearance stages are recorded by the Ghana team or the clearing agent. They are not read from ICUMS — there is no feed — so anything shown here was recorded by a person who was there. Every stage appears in the importer\u2019s portal, and the stages marked \u201Ctexts the importer\u201D also go out as an SMS.'}
                     </p>
                 </div>
 
@@ -61,6 +64,8 @@ export default function ClearanceIndex({ clearances, stages, riskChannels, icums
                                 icums={icums}
                                 open={openId === row.id}
                                 onToggle={() => setOpenId(openId === row.id ? null : row.id)}
+                                isAgent={isAgent}
+                                agents={agents}
                             />
                         ))}
                     </div>
@@ -86,7 +91,7 @@ export default function ClearanceIndex({ clearances, stages, riskChannels, icums
     );
 }
 
-function ClearanceRow({ clearance, stages, riskChannels, icums, open, onToggle }) {
+function ClearanceRow({ clearance, stages, riskChannels, icums, open, onToggle, isAgent = false, agents = [] }) {
     const latest = clearance.events?.[0];
     const importer = clearance.customer?.name || 'Importer';
     const reference = clearance.batch?.reference || '';
@@ -117,6 +122,7 @@ function ClearanceRow({ clearance, stages, riskChannels, icums, open, onToggle }
 
             <div className="clearance-meta">
                 {clearance.clearing_agent_name && <span>Agent: <strong>{clearance.clearing_agent_name}</strong></span>}
+                {clearance.clearing_agent_id ? null : (!isAgent && <span className="clearance-unassigned">Not assigned to an agent</span>)}
                 {clearance.risk_channel && <span>{riskChannels[clearance.risk_channel] || clearance.risk_channel}</span>}
                 {clearance.duty_assessed !== null && (
                     <span>Duty assessed: <strong>{clearance.currency} {Number(clearance.duty_assessed).toFixed(2)}</strong></span>
@@ -136,6 +142,9 @@ function ClearanceRow({ clearance, stages, riskChannels, icums, open, onToggle }
                     <AdvanceForm clearance={clearance} stages={stages} riskChannels={riskChannels} />
 
                     <div className="clearance-side">
+                        {!isAgent && agents.length > 0 && (
+                            <AgentAssign clearance={clearance} agents={agents} />
+                        )}
                         <a className="btn btn-secondary" href={icums.tracking_url} target="_blank" rel="noreferrer noopener">
                             <ExternalLink size={15} /> {icums.label || 'Check on ICUMS'}
                         </a>
@@ -148,6 +157,41 @@ function ClearanceRow({ clearance, stages, riskChannels, icums, open, onToggle }
                 </div>
             )}
         </div>
+    );
+}
+
+/**
+ * Hand the consignment to one of the company's clearing-agent logins — or take
+ * it back. The agent then sees this consignment, and only this one, on their own
+ * worklist.
+ */
+function AgentAssign({ clearance, agents }) {
+    const form = useForm({ clearing_agent_id: clearance.clearing_agent_id || '' });
+
+    const submit = (event) => {
+        event.preventDefault();
+        form.post(route('clearance.assign', clearance.id), { preserveScroll: true });
+    };
+
+    return (
+        <form className="clearance-assign" onSubmit={submit}>
+            <label htmlFor={`agent-${clearance.id}`}>Clearing agent</label>
+            <div className="clearance-assign-row">
+                <select
+                    id={`agent-${clearance.id}`}
+                    value={form.data.clearing_agent_id}
+                    onChange={(event) => form.setData('clearing_agent_id', event.target.value)}
+                >
+                    <option value="">Office (nobody assigned)</option>
+                    {agents.map((agent) => (
+                        <option key={agent.id} value={agent.id}>{agent.name}{agent.phone ? ` — ${agent.phone}` : ''}</option>
+                    ))}
+                </select>
+                <button type="submit" className="btn btn-secondary" disabled={form.processing}>Assign</button>
+            </div>
+            {form.errors.clearing_agent_id && <p className="field-error">{form.errors.clearing_agent_id}</p>}
+            <p className="muted-small">An agent sees only what is assigned to them.</p>
+        </form>
     );
 }
 
@@ -250,11 +294,11 @@ function AdvanceForm({ clearance, stages, riskChannels }) {
                         </FormField>
                     </div>
                     <div className="form-grid-2">
-                        <FormField label="Opening hours">
+                        <FormField label="Opening hours" hint="Sent to the importer with the collection notice.">
                             <input value={form.data.collection_hours} onChange={(event) => form.setData('collection_hours', event.target.value)}
                                 placeholder="e.g. Mon–Sat, 8:00–17:00" maxLength={120} />
                         </FormField>
-                        <FormField label="What to bring">
+                        <FormField label="What to bring" hint="Sent to the importer too — say it once, here.">
                             <input value={form.data.collection_instructions} onChange={(event) => form.setData('collection_instructions', event.target.value)}
                                 placeholder="e.g. ID and this code" maxLength={1000} />
                         </FormField>

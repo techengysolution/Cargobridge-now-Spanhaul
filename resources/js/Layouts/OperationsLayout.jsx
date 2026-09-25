@@ -18,6 +18,10 @@ export default function OperationsLayout({ children }) {
     const isAdmin = role === 'company_admin';
     const isChina = role === 'china_warehouse';
     const isGhana = role === 'ghana_operations';
+    // A clearing agent is not the company's staff: this login reaches the
+    // customs worklist and nothing else, so the layout offers nothing else.
+    // Showing a menu that bounces them back would be worse than no menu.
+    const isAgent = role === 'clearing_agent';
     // Companies that weigh and measure on arrival get the desk for it.
     const recordsDetailsInGhana = ['ghana', 'both'].includes(auth.company?.cargo_detail_stage);
     useEffect(() => {
@@ -26,7 +30,9 @@ export default function OperationsLayout({ children }) {
     }, [flash?.success, flash?.error]);
 
     const navGroups = useMemo(() => {
-        const workspace = [
+        const workspace = isAgent ? [
+            { route: 'clearance.index', label: t('staff.nav.clearance', null, 'Customs clearance'), icon: Landmark },
+        ] : [
             { route: 'dashboard', label: role === 'ghana_operations' ? t('staff.nav.ghana_overview', null, 'Ghana overview') : role === 'china_warehouse' ? t('staff.nav.warehouse_overview', null, 'Warehouse overview') : t('staff.nav.company_overview', null, 'Company overview'), icon: LayoutDashboard },
             ...(isAdmin || isChina ? [{ route: 'receive.index', label: t('staff.nav.fast_receive', null, 'Fast receive'), icon: ScanLine }] : []),
             ...(recordsDetailsInGhana && (isAdmin || isGhana) ? [{ route: 'packages.details', label: t('staff.nav.cargo_details', null, 'Cargo details'), icon: Ruler }] : []),
@@ -40,10 +46,10 @@ export default function OperationsLayout({ children }) {
             { route: 'clearance.index', label: t('staff.nav.clearance', null, 'Customs clearance'), icon: Landmark },
             { route: 'staff.alerts.index', label: t('staff.nav.alerts', null, 'Alerts'), icon: Bell },
         ];
-        const manage = isAdmin ? [{ route: 'customers.index', label: t('staff.nav.customers', null, 'Customers'), icon: Users }, { route: 'team.index', label: t('staff.nav.team', null, 'Team & staff'), icon: UsersRound }, { route: 'notifications.index', label: t('staff.nav.notifications', null, 'Notifications'), icon: Bell }, { route: 'usage.index', label: t('staff.nav.usage', null, 'Usage & billing'), icon: WalletCards }, { route: 'reports.index', label: t('staff.nav.reports', null, 'Reports'), icon: BarChart3 }, { route: 'company.settings.edit', label: t('staff.nav.settings', null, 'Company settings'), icon: Building2 }] : [];
-        const help = [{ route: 'staff.guide', label: t('staff.nav.guide', null, 'Guide'), icon: BookOpen }];
+        const manage = isAdmin && !isAgent ? [{ route: 'customers.index', label: t('staff.nav.customers', null, 'Customers'), icon: Users }, { route: 'team.index', label: t('staff.nav.team', null, 'Team & staff'), icon: UsersRound }, { route: 'notifications.index', label: t('staff.nav.notifications', null, 'Notifications'), icon: Bell }, { route: 'usage.index', label: t('staff.nav.usage', null, 'Usage & billing'), icon: WalletCards }, { route: 'reports.index', label: t('staff.nav.reports', null, 'Reports'), icon: BarChart3 }, { route: 'company.settings.edit', label: t('staff.nav.settings', null, 'Company settings'), icon: Building2 }] : [];
+        const help = isAgent ? [] : [{ route: 'staff.guide', label: t('staff.nav.guide', null, 'Guide'), icon: BookOpen }];
         return [{ label: t('staff.workspace', null, 'WORKSPACE'), items: workspace }, ...(manage.length ? [{ label: t('staff.manage', null, 'MANAGE'), items: manage }] : []), { label: t('staff.help', null, 'HELP'), items: help }];
-    }, [role]);
+    }, [role, isAgent]);
 
     const active = name => route().current(name) || route().current(name.replace('.index', '.*'));
 
@@ -51,13 +57,17 @@ export default function OperationsLayout({ children }) {
     // packages, the scanner, the one desk they work at, and everything else.
     // The scanner sits in the raised middle button so the camera is one tap
     // away from any screen — no detour through a page first.
-    const deskItem = isAdmin || isChina
+    const deskItem = isAgent
+        ? { route: 'clearance.index', label: t('staff.nav.clearance', null, 'Customs'), icon: Landmark }
+        : isAdmin || isChina
         ? { route: 'receive.index', label: t('staff.nav.fast_receive', null, 'Receive'), icon: ScanLine }
         : (recordsDetailsInGhana && isGhana
             ? { route: 'packages.details', label: t('staff.nav.cargo_details', null, 'Cargo details'), icon: Ruler }
             : { route: 'batches.index', label: t('staff.nav.shipments', null, 'Shipments'), icon: Plane });
 
-    const bottomNav = [
+    const bottomNav = isAgent ? [
+        { route: 'clearance.index', label: t('staff.nav.clearance', null, 'Customs'), icon: Landmark },
+    ] : [
         { route: 'dashboard', label: t('staff.nav.home', null, 'Home'), icon: LayoutDashboard },
         { route: 'packages.index', label: t('staff.nav.packages', null, 'Packages'), icon: Package },
         { scan: true, label: t('staff.nav.scan', null, 'Scan'), icon: ScanLine, primary: true },
@@ -85,7 +95,7 @@ export default function OperationsLayout({ children }) {
             <div className="sidebar-bottom"><Link href={route('profile.edit')} className={`nav-item ${active('profile.edit') ? 'active' : ''}`}><Settings size={19}/><span>{t('staff.account', null, 'My account')}</span></Link><div className="user-card"><Avatar name={auth.user?.name} tone="amber"/><div><strong>{auth.user?.name}</strong><span>{humanStatus(role)}</span></div><button type="button" className="icon-btn" aria-label={t('staff.signout', null, 'Sign out')} title={t('staff.signout', null, 'Sign out')} onClick={() => router.post('/logout')}><ChevronRight size={18}/></button></div></div>
         </aside>
         <div className="main-shell">
-            <header className="topbar"><button type="button" className="icon-btn menu-button" aria-label={t('staff.open_nav', null, 'Open navigation')} title={t('staff.open_nav', null, 'Open navigation')} onClick={() => setSidebarOpen(true)}><Menu size={22}/></button><form className="global-search" action={route('packages.index')} role="search"><Search size={18}/><input name="search" aria-label={t('staff.search_label', null, 'Search packages, tracking numbers or customers')} placeholder={t('staff.search_placeholder', null, 'Search tracking no., package or customer')}/>{/Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'}</form><LanguageToggle className="app-lang-toggle topbar-lang" /><div className="topbar-actions"><Link className="tracking-preview" aria-label="Open customer tracking" title="Open customer tracking" href={route('tracking.home')}><ExternalLink size={16}/><span>{t('staff.customer_tracking', null, 'Customer tracking')}</span></Link><Link className="icon-btn notification-button" aria-label={t('staff.open_notifications', null, 'Open notifications')} title={t('staff.open_notifications', null, 'Open notifications')} href={route('staff.alerts.index')}><Bell size={19}/>{staffAlerts > 0 && <span className="notification-badge">{staffAlerts > 99 ? '99+' : staffAlerts}</span>}</Link></div></header>
+            <header className="topbar"><button type="button" className="icon-btn menu-button" aria-label={t('staff.open_nav', null, 'Open navigation')} title={t('staff.open_nav', null, 'Open navigation')} onClick={() => setSidebarOpen(true)}><Menu size={22}/></button>{!isAgent && <form className="global-search" action={route('packages.index')} role="search"><Search size={18}/><input name="search" aria-label={t('staff.search_label', null, 'Search packages, tracking numbers or customers')} placeholder={t('staff.search_placeholder', null, 'Search tracking no., package or customer')}/>{/Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'}</form>}<LanguageToggle className="app-lang-toggle topbar-lang" /><div className="topbar-actions">{!isAgent && <Link className="tracking-preview" aria-label="Open customer tracking" title="Open customer tracking" href={route('tracking.home')}><ExternalLink size={16}/><span>{t('staff.customer_tracking', null, 'Customer tracking')}</span></Link>}{!isAgent && <Link className="icon-btn notification-button" aria-label={t('staff.open_notifications', null, 'Open notifications')} title={t('staff.open_notifications', null, 'Open notifications')} href={route('staff.alerts.index')}><Bell size={19}/>{staffAlerts > 0 && <span className="notification-badge">{staffAlerts > 99 ? '99+' : staffAlerts}</span>}</Link>}</div></header>
             {support_preview?.type === 'staff' && <div className="support-preview-banner"><Eye size={17}/><span>{t('staff.previewing', null, 'You are previewing the staff portal as')} <strong>{support_preview.staff_name}</strong>.</span><button onClick={() => router.post(route('support.return-owner'))}>{t('staff.return_owner', null, 'Return to owner portal')}</button></div>}
             <main className="app-content">{children}</main>
             <nav className="mobile-bottom-nav" aria-label={t('staff.nav.mobile_nav', null, 'Mobile navigation')} style={{ display: sidebarOpen ? 'none' : undefined }}>

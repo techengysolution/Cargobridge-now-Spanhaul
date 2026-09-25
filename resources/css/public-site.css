@@ -2632,3 +2632,59 @@
    for backward compatibility if any cached bundle still references them. */
 .ai-chat-fab, .ai-chat-panel { display: none !important; }
 
+
+/* ════════════════════════════════════════════════════════════════════
+   Phone pass — 2026-09-25 (see the long note in app.css).
+
+   The public pages are read on the same phones as the app, and their
+   micro-copy had drifted down to 9.5–11px: an eyebrow label, a form hint, a
+   footer heading, the shipment-card caption. On a 390px screen that is
+   squinting, not styling. Every selector here was measured by
+   preview/mobile-audit; the sizes are the smallest that still fit their box.
+   ════════════════════════════════════════════════════════════════════ */
+@media (max-width: 680px) {
+  .cb-eyebrow, .cb-eyebrow-on-dark { font-size: 12px; }
+  .cb-logo-tagline { font-size: 12px; }
+  .cb-chip, .cb-leg time, .cb-lane-meta span { font-size: 12.5px; }
+  .cb-quote-kicker, .cb-rollout-label { font-size: 12px; }
+  .cb-field-hint, .cb-submit-note, .cb-fine-print, .cb-hero-microcopy,
+  .cb-footer-col h4, .cb-prearrival-card span, .cb-compare-card span,
+  .cb-privacy-layer-grid span, .cb-guide-status-name, .cb-airtable-note { font-size: 12.5px; }
+  /* Mock UI: the shipment card and the message preview are drawn at real
+     proportions, so their captions only go as far as the drawing allows. */
+  .cb-shipment-card-head small, .cb-journey-step small, .cb-wa-mock time { font-size: 12px; }
+
+  /* The header logo is a link on every public page: a 44px tap floor, and
+     text links inside paragraphs get the same padding treatment the rest of
+     the site already uses so they are not one-pixel-wide targets. */
+  .cb-logo { min-height: 44px; }
+  .cb-link { min-height: 44px; }
+
+  /* Footer links: the tap floor, and the inline-link padding trick switched
+     off for them. In a footer column each link already owns its row, so the
+     trick's negative margin buys nothing there — it only lifts each link's tap
+     area on top of the one below it, which is what the audit caught. Block
+     boxes, no negative margin, 44px. */
+  .cb-site .cb-footer-col li a,
+  .cb-site .cb-footer-col li button { display: flex; align-items: center; min-height: 44px; padding: 0; margin: 0; }
+  .cb-footer-col a, .cb-footer-col button { display: flex; align-items: center; min-height: 44px; }
+
+  /* Second pass of the type floor — the components whose own rule was more
+     specific than the list in the first pass, so they had to be named. The
+     privacy pills set their size with a `font:` shorthand on a more specific
+     selector, so they are named at the same specificity. */
+  .cb-hero-badge, .cb-leg small, .cb-ops-package span, .cb-guide-status small { font-size: 12.5px; }
+  .cb-privacy-layer-grid article > span { font-size: 12.5px; }
+
+  /* The footer's "Get the app" is a link drawn as a button; the base rule in
+     this file sets min-height 24px, so the tap floor has to be set here too,
+     after it, not in app.css where it would be overridden. */
+  .cb-footer-get-app { min-height: 44px; }
+
+  /* The bottom row of the footer — "Get the app · Privacy · Terms" — is a line
+     of 24px-tall links sitting shoulder to shoulder. They get the same padded
+     tap area the rest of the site already uses for inline links; the negative
+     margin means the row does not move by a pixel. */
+  .cb-footer-bottom button, .cb-footer-bottom a,
+  .cb-legal a { padding-top: 10px; padding-bottom: 10px; margin-top: -10px; margin-bottom: -10px; }
+}

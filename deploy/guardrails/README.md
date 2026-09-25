@@ -19,6 +19,8 @@ bash deploy/guardrails/run-all.sh
 | `04-extracted-components.mjs` | A component under `resources/js/Components/` calling a `setXxx()` it does not declare or import. | `CustomerPackageRow.jsx` was extracted from the dashboard and kept calling the page's `setOpenPhotos` — and later `setPhotoView`, on a branch only a customer with five warehouse photos would reach. |
 | `05-stale-test-bed.sh` | Files on the test bed that are not in the repo (needs SSH; skipped offline). | The bed is updated by extracting a tarball and never deletes anything, so leftovers accumulate and make its results quietly wrong. |
 | `06-no-absolute-staging.sh` | `git add -A` / `git add .` in the working tree's shell history or a staged `.env`. | 300–400 `D public/build/...` entries appear after every snapshot; `git add -A` would commit those deletions and break the live site's assets. |
+| `07-no-vendor-names.sh` | A payment, SMS or AI provider's name in a string a customer can read. | The owner found "Paystack" on the importer's bill page: *"Nothing about the name of any integrated service should be mentioned … it can be said in a general way, like an instant online payment process."* |
+| `08-phone-layout.sh` | A screen that scrolls sideways, pushes content past the edge, overlaps two controls, clips a field, or buries a control under the bottom bar at 390×844. | The consolidation screen reached the owner's phone with half its form fields zero pixels wide: the form grid collapses to one column on a phone, but `span-2` still asked for two, so the browser invented a phantom column. No PHP test could see it. |
 
 Everything here is read-only. Nothing edits the repo, the server, or the live
 site; the only one that touches the network is `05`, and `run-all.sh` skips it

@@ -277,7 +277,13 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .package-match-card { padding: 18px; }.match-head { display: flex; justify-content: space-between; gap: 15px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }.match-head h2 { font-size: 17px; margin: 5px 0 3px; }.match-head p { color: var(--muted); font-size: 12px; margin: 0; }
 .matched-details { padding-top: 15px; display: grid; grid-template-columns: 1.5fr 1.3fr .7fr .65fr; gap: 16px; }.matched-details > div { min-width: 0; display: flex; flex-direction: column; }.matched-details small { color: #7e8999; font-size: 11px; margin-bottom: 5px; }.matched-details strong { font-size: 13px; }.matched-customer { flex-direction: row !important; gap: 8px; align-items: center; }.matched-customer > span { display: flex; flex-direction: column; }.matched-customer small { margin-bottom: 3px; }.matched-customer em { color: #8B9299; font-size: 11px; font-style: normal; margin-top: 3px; }
 .verification-card { padding: 18px; }.section-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }.section-title > div { display: flex; align-items: center; gap: 9px; }.section-title > div > span { width: 24px; height: 28px; display: grid; place-items: center; border-radius: 4px; background: var(--blue); color: #fff; font-size: 12px; font-weight: 800; }.section-title h2 { margin: 0; font-size: 16px; }.section-title small { color: #8591a2; font-size: 11px; }
-.form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }.form-grid label, .notes-field { min-width: 0; display: flex; flex-direction: column; gap: 6px; }.form-grid label > span, .notes-field > span, .field-label { color: #526075; font-size: 13px; font-weight: 700; }.form-grid label > span b, .notes-field > span b, .field-label b { color: var(--red); }.form-grid input, .form-grid select, .form-grid textarea, .notes-field textarea { width: 100%; height: 40px; padding: 0 10px; border: 1px solid #DCD4C6; border-radius: 4px; background: #fff; outline: 0; font-size: 14.5px; }.form-grid textarea { padding-top: 10px; height: 75px; resize: vertical; }.span-2 { grid-column: span 2; }
+.form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }.form-grid label, .notes-field { min-width: 0; display: flex; flex-direction: column; gap: 6px; }.form-grid label > span, .notes-field > span, .field-label { color: #526075; font-size: 13px; font-weight: 700; }.form-grid label > span b, .notes-field > span b, .field-label b { color: var(--red); }.form-grid input, .form-grid select, .form-grid textarea, .notes-field textarea { width: 100%; height: 40px; padding: 0 10px; border: 1px solid #DCD4C6; border-radius: 4px; background: #fff; outline: 0; font-size: 14.5px; }.form-grid textarea { padding-top: 10px; height: 75px; resize: vertical; }/* `1 / -1` (the whole row) rather than `span 2`. On a phone the form grid
+   collapses to a single column, but `span 2` still asks for two tracks —
+   the browser then invents a 348px implicit column and squeezes the real
+   one to 0px, so every field after the first rendered with no width at all
+   (found by preview/mobile-audit at 390px, 2026-09-25). `1 / -1` is the
+   whole row in both the two-column and the one-column layout. */
+.span-2 { grid-column: 1 / -1; }
 .form-hint { color: var(--muted); font-size: 13.5px; line-height: 1.45; }
 .measurement-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }.input-with-unit { height: 40px; display: flex; align-items: center; gap: 7px; border: 1px solid #DCD4C6; border-radius: 4px; padding-left: 9px; background: #fff; }.input-with-unit:focus-within { border-color: #8faeea; box-shadow: 0 0 0 3px rgba(22, 50, 79,.07); }.input-with-unit svg { color: #8894a4; }.input-with-unit input { min-width: 0; flex: 1; height: 38px; border: 0; outline: 0; padding: 0; }.input-with-unit b { height: 38px; display: flex; align-items: center; padding: 0 9px; border-left: 1px solid #e1e6ec; color: #8B9299; font-size: 11px; font-weight: 700; }.scale-glyph { color: #718096; font-size: 12px; font-weight: 800; }
 .condition-block { margin-top: 16px; }.condition-options { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; margin-top: 8px; }.condition-options button { min-height: 39px; display: flex; align-items: center; gap: 7px; border: 1px solid #DCD4C6; background: #fff; border-radius: 4px; color: #667386; text-align: left; padding: 7px 9px; font-size: 12px; font-weight: 650; }.condition-options button > span { width: 16px; height: 19px; border: 1px solid #cbd3dd; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; }.condition-options button.selected { border-color: #73af95; color: #16714F; background: #E6F1EB; }.condition-options button.selected > span { border-color: var(--green); background: var(--green); color: white; }
@@ -2107,3 +2113,138 @@ tr.row-selected { background: var(--blue-soft); }
 .customer-payment-list>div>span{flex:1;font-size:12.2px}
 .customer-payment-list>div>small{color:var(--muted);font-size:10.8px}
 @media(max-width:760px){.customer-collection-body{grid-template-columns:1fr}.customer-collection-facts{grid-template-columns:1fr}.customer-statement-table th,.customer-statement-table td{padding-left:12px;padding-right:12px}.customer-clearance-list{padding:0 12px}}
+
+/* ════════════════════════════════════════════════════════════════════
+   Phone pass — 2026-09-25.
+
+   The owner's rule: this app is supposed to be at its best on a phone, and
+   the mobile display, feel and experience come first. So the app was
+   measured instead of guessed at — preview/mobile-audit renders every one of
+   the 63 screens at 390×844 with the real stylesheet and reports what a
+   person feels rather than what looks tidy in a diff: sideways drift,
+   content past the edge, controls too small for a thumb, text too small to
+   read without zooming, controls sitting on top of each other, and controls
+   left stranded under the fixed bottom bar.
+
+   Each entry below is one of those findings. Nothing here is cosmetic
+   opinion, and nothing here changes behaviour, labels or page structure.
+   ════════════════════════════════════════════════════════════════════ */
+@media (max-width: 680px) {
+  /* ── Touch ─────────────────────────────────────────────────────────
+     Apple and Google both treat 44px as comfortable. The recurring misses:
+     the close button on every slide-over (40 wide), the password eye
+     (30×35), the small blue text buttons (35–40), and the "return to sign
+     in" link. These are all inline-flex or grid, so the extra height stays
+     inside the row rather than landing on the row below. */
+  .icon-btn { min-width: 44px; min-height: 44px; }
+  .password-eye { width: 44px; height: 44px; }
+  .internal-guest-back { display: inline-flex; align-items: center; min-height: 44px; }
+  .modal-steps span, .method-options > button { min-height: 44px; }
+
+  /* A field a thumb has to hit: 44px tall everywhere, including the screens
+     that are not built from .form-grid — sign-in, the search boxes, filters,
+     the guest pages. Number spinners and checkboxes are exempt: 44px of
+     checkbox is a bug, not an improvement. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select, textarea { min-height: 44px; }
+  input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; }
+  /* Wrappers that were built around a shorter field, so the taller field has
+     somewhere to sit instead of hanging out of the box. */
+  .customer-search-box > div, .login-input, .scan-input-wrap { height: auto; min-height: 44px; }
+
+  /* ── Type floor ────────────────────────────────────────────────────
+     Nothing a person has to read sits under 12.5px on a phone. This is the
+     measured list of everything that did; each selector is the component the
+     audit pointed at. Badge height is set with it so that raising the text
+     does not grow every table row. */
+  small, dt, .login-options label, .login-options a, .login-public-link,
+  .alert-body small, .person-cell > span > small, .warehouse-chip small,
+  .internal-guest-brand > small { font-size: 12.5px; }
+  .status { font-size: 12.5px; height: 30px; }
+  .customer-payment-list > div > small, .customer-charge-list dt,
+  .selected-customer-card em, .batch-package-list small, .method-options small,
+  .attachment-drop small, .review-box dt, .modal-head p, .modal-steps span,
+  .staff-account-list small, .company-recent-list small, .owner-count-cards span,
+  .billing-shared-summary span, .customer-charge-identity small,
+  .customer-footer span, .login-proof small, .owner-mode small,
+  .invite-actions small, .schedule-explainer p, .customer-rollout-banner p,
+  .customer-user small, .customer-user > span { font-size: 12.5px; }
+  .notes-field > span, .form-grid label > span, .field-label { font-size: 13.5px; }
+
+  /* Second pass of the same floor: the components whose own rule was more
+     specific than the first list, so they had to be named one by one. Same
+     source as everything else here — the audit, at 390px. */
+  .summary-tile small, .customer-stats span, .primary-cell span,
+  .customer-charge-list article > div small, .customer-package-desc,
+  .billing-action-column p, .paystack-soon, .paystack-state small,
+  .paystack-explainer small, .paystack-connected small,
+  .company-profile-card dt, .data-table th { font-size: 12.5px; }
+
+  /* The smallest labels left after the two passes above, found by widening the
+     audit's own filter (it had been ignoring any run of text shorter than a
+     dozen characters, which is exactly what a label is). 10.5px schedule
+     labels, the package's shipment line, the footer's "Get the app", the
+     small action buttons, and the customer footer's own 11px. */
+  .btn-sm, .schedule-date-line span, .schedule-card footer span,
+  .schedule-card footer button, .customer-package-shipment { font-size: 12.5px; }
+  /* Its own rule was written with :nth-child, which outranks the line above. */
+  .schedule-card footer > span:nth-child(2) { font-size: 12.5px; }
+  .customer-footer { font-size: 12.5px; }
+
+  /* The document chips on a package (bill, receipt, statement), and the
+     customer's status filters — the first thing a thumb reaches for. */
+  .customer-doc-link, .customer-package-filters button { min-height: 44px; }
+
+  /* The arrow at the end of a package row is how the row is opened on a phone,
+     and it was an 18px icon in an unsized box. It becomes the row's real
+     target; the row's own height is set by its content, so this costs nothing
+     in density (preview/package-density still holds the phone median at 90px). */
+  .customer-package-actions a, .customer-package-actions button {
+    min-width: 44px; min-height: 44px; display: grid; place-items: center;
+  }
+  /* Which adds 6px to every row, so 6px comes back out of the row's own
+     padding. The list keeps the size the owner approved (phone median 85px,
+     held by preview/package-density) and gains a control you can actually
+     hit. */
+  .customer-package-row { padding-top: 8px; padding-bottom: 8px; }
+
+  /* Buttons on the account screens and the filter rows, measured at 32–40px:
+     the Breeze account forms, the "Open" text buttons, the package filter
+     pills. All of them sit in wrapping rows, so the extra height is free. */
+  button.inline-flex, a.rounded-md, .text-button, .tab-row > a, .tab-row > button,
+  .cb-btn { min-height: 44px; }
+
+  /* The status pill in a charge row is a single line that must not run off the
+     card. It fitted at 11px; once the text was raised to a readable size it
+     needed permission to wrap. */
+  .paystack-soon { white-space: normal; max-width: 100%; }
+
+  /* The tracking number on a package row stays a text link. Making it 44px
+     tall was tried three ways and each cost something real: a 44px title row
+     breaks the row budget the owner set for this exact list ("the card is too
+     big" — preview/package-density holds the phone median at 90px), and
+     growing the link itself with padding puts its tap area on top of the
+     "Editable" chip below it. The row already carries an arrow link to the
+     same page at full size, which is the target the thumb uses — the audit
+     knows that now and stops asking for the same thing twice. */
+
+  /* The last of the measured small targets: the two "Get the app" links, the
+     customer sign-in link, and the pagination buttons. All sit in rows with
+     room to grow, so they get the floor outright rather than a padded trick. */
+  .customer-get-app, .login-public-link a, .customer-menu-button,
+  .pagination button, .schedule-card footer button { min-height: 44px; }
+  /* The customer header: the menu button is how the whole navigation opens,
+     and the sign-out button is how you leave — both were 32×38. The header is
+     64px tall on a phone, so 44 fits without moving anything. */
+  .customer-menu-button, .customer-user button { min-width: 44px; }
+  .customer-user button { min-height: 44px; }
+  .customer-get-app, .login-public-link a { display: inline-flex; align-items: center; }
+  .pagination button { min-width: 44px; }
+
+  /* ── The floating assistant button ─────────────────────────────────
+     It is fixed to the bottom-right corner, 48px tall, and the audit caught
+     it sitting on the footer's "Get the app" link at 390px. Reserve the room
+     — but only on pages that actually show the button, so nobody else gets
+     an empty strip at the bottom of the page. */
+  .customer-portal:has(.customer-ai-fab) .customer-footer { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+}

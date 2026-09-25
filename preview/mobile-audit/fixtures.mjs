@@ -1,0 +1,132 @@
+/* Fixtures for the mobile audit.
+ *
+ * The audit renders REAL page components in a real browser at phone width, so
+ * every screen below needs the props its controller would send. These are built
+ * from the controllers' own shapes — ConsolidationController::show(),
+ * CustomerPortalController::dashboard(), WarehouseReceiveController::index() —
+ * and kept deliberately small: this is a layout audit, not a data test.
+ *
+ * A page with no fixture here still gets rendered with empty props (most list
+ * pages survive it and show their empty state, which is worth auditing too);
+ * if it throws, the audit reports it as not covered instead of pretending.
+ */
+
+const customer = { id: 5, name: 'Joshua Binka', customer_code: 'C-0005', phone: '233549253380', location: 'Teshie', shipping_mark: 'GT(JOSHUA-TESHIE-005)' };
+const batch = { id: 7, reference: 'SH-0007', status: 'in_transit', estimated_arrival_at: '2026-10-12T00:00:00Z', carrier: 'Goldfileds' };
+const company = { id: 4, name: 'Goldfileds Translog', slug: 'goldfileds', brand_color: '#16324F', cargo_detail_stage: 'china', billing_style: 'cedis' };
+
+const pack = (id, tracking, status, extra = {}) => ({
+    id,
+    courier_tracking_number: tracking,
+    internal_package_id: `CGH-260925-0${id}`,
+    shipping_mark: 'GT(JOSHUA-TESHIE-005)',
+    description: 'Mixed household goods, kitchenware and fabrics',
+    current_status: status,
+    shipping_method: 'air',
+    actual_weight: '18.40',
+    received_quantity: 1,
+    expected_quantity: 1,
+    length_cm: 70, width_cm: 50, height_cm: 40,
+    warehouse_location: 'A-04',
+    customer, batch,
+    created_at: '2026-09-25T09:00:00Z',
+    received_at: '2026-09-25T10:00:00Z',
+    updated_at: '2026-09-25T11:00:00Z',
+    secure_token: `tok-${id}`,
+    photos: id === 5 ? [{ id: 'p1', url: 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' }] : [],
+    ...extra,
+});
+
+const PACKAGES = [
+    pack(1, '9823019410490', 'received_verified_china'),
+    pack(2, '131147069470', 'package_expected'),
+    pack(3, '435322492298732', 'in_transit', { shipping_method: 'sea' }),
+    pack(4, '777000111222', 'ready_for_collection'),
+    pack(5, '555111222333', 'received_verified_china'),
+];
+
+const paginated = (rows) => ({
+    data: rows, total: rows.length, from: rows.length ? 1 : 0, to: rows.length, current_page: 1, last_page: 1,
+    links: [{ url: null, label: 'Previous', active: false }, { url: '/?page=1', label: '1', active: true }, { url: null, label: 'Next', active: false }],
+});
+
+const staffAuth = { user: { id: 1, name: 'Company Admin', email: 'admin@goldfileds.test', role: 'company_admin' }, company };
+const ownerAuth = { user: { id: 2, name: 'Owner', email: 'owner@techengysolutions.com', role: 'system_admin' }, company };
+
+export const FIXTURES = {
+    'Customer/Dashboard.jsx': {
+        props: {
+            customer, companies: [{ ...company, customer_id: customer.id, warehouse_address_block: 'Guangzhou Warehouse · +86 85131364357' }],
+            packages: PACKAGES, loadingSchedules: [], metrics: { packages: 5, in_transit: 1, ready: 1, expected: 1, delivered: 0, outstanding: 144 },
+            updates: [{ id: 1, title: 'Carton received in China', body: '9823019410490 was scanned at the Guangzhou warehouse.', created_at: '2026-09-25T10:00:00Z' }],
+            charges: [{ id: 2, reference: 'CONS-00002', company: 'Goldfileds Translog', currency: 'GHS', charge: 144, paid: 0, outstanding: 144, status: 'unpaid', bill_status: 'ready_to_send', confirmed_at: '2026-09-25T09:00:00Z', due_at: '2026-10-02', bill_url: '#', breakdown: null, can_pay: false }],
+            clearances: [], payments: [], statement: null, paystack: { enabled: false }, focus: null, recent: [], unreadCount: 2,
+        },
+    },
+    'Dashboard.jsx': { props: { metrics: { packages: 128, awaiting: 12, in_transit: 40, ready: 9, collected: 200, exceptions: 3 }, recentPackages: PACKAGES.slice(0, 3), exceptions: [], batches: [batch], activity: [], unreadCount: 3 } },
+    'Packages/Index.jsx': { props: { packages: paginated(PACKAGES), filters: { search: '', status: '', method: '', awaiting_owner: null, from: '', to: '' }, awaitingOwner: 12, customers: [customer], batches: [batch] } },
+    'Packages/Details.jsx': { props: { package: PACKAGES[0], warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }], canManage: true } },
+    'Packages/Show.jsx': { props: { package: PACKAGES[0], histories: [{ id: 1, source: 'staff', note: 'Received & verified', created_at: '2026-09-25T10:00:00Z', user: { name: 'Ama Boateng' } }], charges: [] } },
+    'Consolidations/Index.jsx': { props: { consolidations: paginated([{ id: 2, reference: 'CONS-00002', status: 'confirmed', total_cbm: 0.6, currency: 'GHS', charge_amount: 144, amount_paid: 0, settlement_status: 'unpaid', outstanding_amount: 144, bill_status: 'ready_to_send', packages_count: 3, customer, created_at: '2026-09-25T09:00:00Z', creator: { id: 3, name: 'Worlesy' } }]), filters: {} } },
+    'Consolidations/Show.jsx': { props: {
+        consolidation: { id: 2, reference: 'CONS-00002', status: 'confirmed', currency: 'GHS', rate_currency: 'GHS', rate_per_cbm: 240, fx_rate: null, total_cbm: 0.6, charge_amount: 144, amount_paid: 0, cbm_overridden: false, bill_due_at: '2026-10-02', created_at: '2026-09-25T09:00:00Z', customer, creator: { id: 3, name: 'Worlesy' }, bill_sender: null },
+        packages: PACKAGES.slice(0, 3), computedCbm: 0.6, computedCharge: 144,
+        settlement: { charge: 144, paid: 0, outstanding: 144, status: 'unpaid', bill_status: 'ready_to_send', due_at: '2026-10-02', sent_at: null, sent_by: null, last_reminder_at: null },
+        progress: [
+            { key: 'grouped', label: 'Cartons grouped', done: true, current: false, hint: 'The packages are charged as one group.' },
+            { key: 'confirmed', label: 'Confirmed for billing', done: true, current: false, hint: 'Locks the customer charge so an issued bill cannot move.' },
+            { key: 'sent', label: 'Bill sent', done: false, current: true, hint: 'The importer gets the amount, the due date and the online payment link.' },
+            { key: 'paid', label: 'Paid', done: false, current: false, hint: 'Recorded automatically from an online payment, or by hand for cash and mobile money.' },
+        ],
+        cargo: { total: 3, counts: { received_verified_china: 3 }, stage: 'received_verified_china', all_at_one_stage: true },
+        payments: [], canManageFinance: true, paystack: { enabled: false, company_connected: false, mode: 'test' },
+    } },
+    'Receive/Index.jsx': { props: { tracking: '9823019410490', matchedPackage: PACKAGES[0], searched: true, suggestions: [], warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }], awaitingOwner: [], importers: [customer] } },
+    'Customers/Index.jsx': { props: { customers: paginated([customer]), filters: {} } },
+    'Reports/Index.jsx': { props: { summary: { billed: 48200, collected: 31000, outstanding: 17200, packages: 128 }, currenciesExcluded: [], currency: 'GHS', ageing: [{ bucket: '0-30', amount: 12000 }, { bucket: '31-60', amount: 4000 }], topDebtors: [{ name: 'Joshua Binka', outstanding: 1440 }], monthly: [{ month: 'Sep', billed: 12000, collected: 9000 }] } },
+    'Settings/Company.jsx': { props: { company: { ...company, contact_name: 'Kofi', contact_email: 'ops@goldfileds.test', contact_phone: '+233 20 000 0000', support_email: 'help@goldfileds.test', support_phone: '+233 20 000 0001', china_warehouse_address: 'Guangzhou Warehouse, Baiyun', ghana_office_address: 'Accra', china_warehouse_contact: '+86 85131364357', warehouse_receiver_prefix: 'GT', usd_rate_per_cbm: '180.00', ghs_per_usd: '12.7500', logo_data: null }, warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou', is_active: true }], staff: [], paystack: { enabled: false, company_connected: false, mode: 'test' }, canManageWarehouses: true } },
+    'Batches/Index.jsx': { props: { batches: paginated([batch]), filters: {} } },
+    'Schedules/Index.jsx': { props: { schedules: paginated([{ id: 3, reference: 'SCH-0003', status: 'published', method: 'sea', cargo_cutoff_at: '2026-10-01T00:00:00Z', estimated_arrival_at: '2026-10-12T00:00:00Z', rate_per_cbm: 240, currency: 'GHS', carrier: 'MSC' }]), filters: {} } },
+    'Clearance/Index.jsx': { props: { clearances: paginated([{ id: 4, package_id: 1, status: 'documents_pending', duty_assessed: null, duty_paid: null, currency: 'GHS', package: PACKAGES[0], customer }]), filters: {} } },
+    'Notifications/Index.jsx': { props: { notifications: paginated([{ id: 9, channel: 'sms', subject: 'Carton received', body: '9823019410490 was scanned at the Guangzhou warehouse.', status: 'sent', created_at: '2026-09-25T10:00:00Z', sent_at: '2026-09-25T10:00:01Z' }]), filters: {} } },
+    'Alerts/Index.jsx': { props: { alerts: paginated([{ id: 2, severity: 'high', title: 'Cargo waiting on an owner', body: 'One carton has been at the China warehouse for 6 days without an importer.', created_at: '2026-09-19T10:00:00Z', read_at: null }]), filters: {} } },
+    'Team/Index.jsx': { props: { users: paginated([{ id: 1, name: 'Ama Boateng', email: 'ama@goldfileds.test', role: 'china_warehouse', is_active: true, created_at: '2026-08-01T00:00:00Z' }]), invites: [] } },
+    'Profile/Edit.jsx': { props: { mustVerifyEmail: false, status: null } },
+    'Staff/ChinaDashboard.jsx': { props: { metrics: { awaiting: 12, received_today: 34, ready: 8, exceptions: 2 }, batches: [batch], recentPackages: PACKAGES.slice(0, 4), warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01' }], awaitingOwner: 5 } },
+    'Staff/GhanaDashboard.jsx': { props: { metrics: { arrived: 21, cleared: 14, ready: 8, collected: 40 }, clearances: [], recentPackages: PACKAGES.slice(0, 4), offices: [{ id: 1, name: 'Accra Office' }] } },
+    'Owner/Dashboard.jsx': { props: { metrics: { companies: 2, users: 9, packages: 340, messages: 1200, revenue: 48200 }, companies: [{ id: 4, name: 'Goldfileds Translog', plan: 'pilot', status: 'active', packages_count: 210 }, { id: 6, name: 'JK Cargo', plan: 'pilot', status: 'active', packages_count: 130 }], alerts: [], health: { db: 'ok', queue: 'ok', sms: 'ok' } } },
+    'Owner/Companies/Index.jsx': { props: { companies: paginated([{ id: 4, name: 'Goldfileds Translog', slug: 'goldfileds', plan: 'pilot', status: 'active', staff_limit: 10, activated_at: '2026-08-01T00:00:00Z', paystack_connection_status: null }]), filters: {} } },
+    'Owner/Monitoring.jsx': { props: { checks: [{ key: 'db', label: 'Database', status: 'ok', detail: '2ms' }, { key: 'queue', label: 'Queue', status: 'warn', detail: '3 pending' }, { key: 'sms', label: 'SMS', status: 'ok', detail: 'balance 4210' }], metrics: { notifications_24h: 7, failed: 0, queue_depth: 3, disk: '41%' }, runbook: {} } },
+    'Owner/Search.jsx': { props: { query: 'joshua', results: { packages: PACKAGES.slice(0, 2), customers: [customer], companies: [company], users: [] }, searched: true } },
+    'Owner/Shipments/Index.jsx': { props: { batches: paginated([batch]), filters: {} } },
+    'Owner/Staff/Index.jsx': { props: { staff: paginated([{ id: 1, name: 'Ama Boateng', email: 'ama@goldfileds.test', role: 'china_warehouse', is_active: true, company: { name: 'Goldfileds Translog' } }]), filters: {} } },
+    'Owner/Reports/Index.jsx': { props: { summary: { billed: 48200, collected: 31000 }, rows: [{ company: 'Goldfileds Translog', billed: 30000, collected: 20000 }] } },
+    'Owner/Activity/Index.jsx': { props: { activities: paginated([{ id: 1, description: 'Confirmed CONS-00002 for billing.', created_at: '2026-09-25T09:00:00Z', user: { name: 'Worlesy' }, company: { name: 'Goldfileds Translog' } }]), filters: {} } },
+    'Owner/SalesEnquiries/Index.jsx': { props: { enquiries: paginated([{ id: 1, company_name: 'Sunrise Imports', contact_name: 'Kofi', phone: '233200000000', message: 'We import from Yiwu every month.', created_at: '2026-09-25T08:00:00Z', status: 'new' }]), filters: {} } },
+    'Owner/Notifications/Index.jsx': { props: { notifications: paginated([{ id: 3, channel: 'email', subject: 'Daily health summary', status: 'sent', created_at: '2026-09-25T06:00:00Z' }]), filters: {} } },
+    'Owner/Companies/Show.jsx': { props: { company: { ...company, plan: 'pilot', status: 'active', staff_limit: 10, activated_at: '2026-08-01T00:00:00Z', users: [], counts: { packages: 210, customers: 42 } }, usage: { sms: 120, email: 40 }, payments: [] } },
+    'Owner/Companies/Billing.jsx': { props: { company, usage: { sms: 120, email: 40, whatsapp: 0 }, prices: { sms: 0.05, email: 0.001 }, statement: { totals: { GHS: { billed: 120, paid: 60, outstanding: 60 } }, lines: [] } } },
+    'Owner/Companies/Edit.jsx': { props: { company: { ...company, plan: 'pilot', status: 'active', staff_limit: 10, timezone: 'Africa/Accra' } } },
+    'Owner/Integrations/WhatsApp.jsx': { props: { connection: { configured: false, simulation: true, phone_number_id: null, waba_id: null, graph_version: 'v21.0' }, readiness: {} } },
+};
+
+/* Which signed-in user these props assume. The audit renders each page under
+   the role that actually uses it — a warehouse clerk's menu is not the
+   owner's, and the mobile navigation is a large part of what is being audited. */
+export const AUTH = {
+    default: staffAuth,
+    'Owner/Dashboard.jsx': ownerAuth,
+    'Owner/Companies/Index.jsx': ownerAuth,
+    'Owner/Monitoring.jsx': ownerAuth,
+    'Owner/Search.jsx': ownerAuth,
+    'Owner/Shipments/Index.jsx': ownerAuth,
+    'Owner/Staff/Index.jsx': ownerAuth,
+    'Owner/Reports/Index.jsx': ownerAuth,
+    'Owner/Activity/Index.jsx': ownerAuth,
+    'Owner/SalesEnquiries/Index.jsx': ownerAuth,
+    'Owner/Notifications/Index.jsx': ownerAuth,
+    'Owner/Companies/Show.jsx': ownerAuth,
+    'Owner/Companies/Billing.jsx': ownerAuth,
+    'Owner/Companies/Edit.jsx': ownerAuth,
+    'Owner/Integrations/WhatsApp.jsx': ownerAuth,
+};

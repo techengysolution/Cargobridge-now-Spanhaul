@@ -16,7 +16,26 @@ cd preview/scan-check
 npm i puppeteer          # once per machine; Chrome libs: see check.mjs header
 node check.mjs           # the stylesheet in public/build
 node check.mjs --legacy --css <old stylesheet>   # must FAIL
+node containing-block.mjs   # the anchoring trap, side by side
 ```
+
+`check.mjs` also asserts **in the source** that both camera overlays render
+through a portal onto `<body>`. That is not style — see below.
+
+## The anchoring trap (2026-09-25, second report)
+
+The panel opened from the **bottom bar's Scan button** was pinned to that bar:
+it is blurred (`backdrop-filter: blur(12px)`), and a blurred element becomes the
+containing block for `position: fixed` descendants. The overlay box measured
+71px tall at the bottom of the screen, so the panel was drawn around it — the
+tracking field and **Use this number** fell below the bottom of the screen and
+scrolling the page could not bring them back. Measured on a 390×720 browser:
+panel `top 461 → bottom 909` on a 720-tall screen.
+
+Both overlays now render through `createPortal` onto `<body>`, where `fixed`
+means the screen whatever they were opened from. `containing-block.mjs` prints
+the same measurement for the nested and the portaled layout, and writes
+`shots/containing-block-{nested,portaled}.png`.
 
 It renders the component's real markup with the real stylesheet at three phone
 sizes, with a portrait label photo, and reports for each:

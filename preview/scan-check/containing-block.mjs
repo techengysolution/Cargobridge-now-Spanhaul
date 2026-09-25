@@ -38,6 +38,8 @@ ${inside === 'nested'
 
 const browser = await puppeteer.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 let bad = 0;
+const shotDir = path.join(here, 'shots');
+fs.mkdirSync(shotDir, { recursive: true });
 
 for (const mode of ['nested', 'portaled']) {
     const tab = await browser.newPage();
@@ -61,6 +63,8 @@ for (const mode of ['nested', 'portaled']) {
     console.log(`${pass ? '  ✓' : '  ✗'} overlay ${mode === 'nested' ? 'inside the bottom bar (as shipped)' : 'outside it (portaled)'}`);
     console.log(`      overlay box: ${r.overlayBox}   modal: top ${r.modalTop} → bottom ${r.modalBottom} (screen is 720 tall)`);
     console.log(`      "Use this number" bottom edge: ${r.useBottom} → ${r.useOnScreen ? 'on screen' : 'OFF SCREEN'}`);
+    /* the top of the page, exactly as the phone sees it */
+    await tab.screenshot({ path: path.join(shotDir, `containing-block-${mode}.png`) });
     await tab.close();
 }
 

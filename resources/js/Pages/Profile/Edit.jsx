@@ -6,6 +6,7 @@ import DeleteUserForm from './Partials/DeleteUserForm';
 import LanguageForm from './Partials/LanguageForm';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm';
+import { tu } from '@/Hooks/useI18n';
 
 export default function Edit({ mustVerifyEmail, status, canDeleteAccount = true }) {
     const role = usePage().props.auth.user?.role;
@@ -13,11 +14,11 @@ export default function Edit({ mustVerifyEmail, status, canDeleteAccount = true 
 
     return (
         <Layout>
-            <Head title="My account" />
+            <Head title={tu("My account")} />
             <PageHeading
                 eyebrow="Account & security"
-                title="My account"
-                description="Keep your profile, sign-in email and password up to date."
+                title={tu("My account")}
+                description={tu("Keep your profile, sign-in email and password up to date.")}
             />
 
             <div className="profile-stack">

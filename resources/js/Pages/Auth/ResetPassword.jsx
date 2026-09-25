@@ -5,6 +5,7 @@ import PasswordInput from '@/Components/PasswordInput';
 import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, useForm } from '@inertiajs/react';
+import { tu } from '@/Hooks/useI18n';
 
 export default function ResetPassword({ token, email }) {
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -24,9 +25,9 @@ export default function ResetPassword({ token, email }) {
 
     return (
         <GuestLayout>
-            <Head title="Reset Password" />
-            <h1 className="internal-auth-title">Choose a new password</h1>
-            <p className="internal-auth-intro">Use at least eight characters and avoid a password used on another service.</p>
+            <Head title={tu("Reset Password")} />
+            <h1 className="internal-auth-title">{tu("Choose a new password")}</h1>
+            <p className="internal-auth-intro">{tu("Use at least eight characters and avoid a password used on another service.")}</p>
 
             <form onSubmit={submit}>
                 <div>
@@ -85,9 +86,7 @@ export default function ResetPassword({ token, email }) {
                 </div>
 
                 <div className="mt-4 flex items-center justify-end">
-                    <PrimaryButton type="submit" disabled={processing}>
-                        Reset Password
-                    </PrimaryButton>
+                    <PrimaryButton type="submit" disabled={processing}>{tu("Reset Password")}{' '}</PrimaryButton>
                 </div>
             </form>
         </GuestLayout>

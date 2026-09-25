@@ -4,6 +4,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, useForm } from '@inertiajs/react';
+import { tu } from '@/Hooks/useI18n';
 
 export default function ForgotPassword({ status }) {
     const { data, setData, post, processing, errors } = useForm({
@@ -18,13 +19,10 @@ export default function ForgotPassword({ status }) {
 
     return (
         <GuestLayout>
-            <Head title="Forgot Password" />
+            <Head title={tu("Forgot Password")} />
 
-            <h1 className="internal-auth-title">Reset your password</h1>
-            <p className="mb-4 text-sm text-gray-600">
-                Enter your account email and we will send a secure link that
-                lets you choose a new password.
-            </p>
+            <h1 className="internal-auth-title">{tu("Reset your password")}</h1>
+            <p className="mb-4 text-sm text-gray-600">{tu("Enter your account email and we will send a secure link that lets you choose a new password.")}{' '}</p>
 
             {status && (
                 <div className="mb-4 text-sm font-medium text-green-600">
@@ -47,9 +45,7 @@ export default function ForgotPassword({ status }) {
                 <InputError message={errors.email} className="mt-2" />
 
                 <div className="mt-4 flex items-center justify-end">
-                    <PrimaryButton type="submit" disabled={processing}>
-                        Email Password Reset Link
-                    </PrimaryButton>
+                    <PrimaryButton type="submit" disabled={processing}>{tu("Email Password Reset Link")}{' '}</PrimaryButton>
                 </div>
             </form>
         </GuestLayout>

@@ -4,6 +4,7 @@ import NavLink from '@/Components/NavLink';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { tu } from '@/Hooks/useI18n';
 
 export default function AuthenticatedLayout({ header, children }) {
     const user = usePage().props.auth.user;
@@ -70,9 +71,7 @@ export default function AuthenticatedLayout({ header, children }) {
                                             href={route('logout')}
                                             method="post"
                                             as="button"
-                                        >
-                                            Log Out
-                                        </Dropdown.Link>
+                                        >{tu("Log Out")}{' '}</Dropdown.Link>
                                     </Dropdown.Content>
                                 </Dropdown>
                             </div>
@@ -154,9 +153,7 @@ export default function AuthenticatedLayout({ header, children }) {
                                 method="post"
                                 href={route('logout')}
                                 as="button"
-                            >
-                                Log Out
-                            </ResponsiveNavLink>
+                            >{tu("Log Out")}{' '}</ResponsiveNavLink>
                         </div>
                     </div>
                 </div>

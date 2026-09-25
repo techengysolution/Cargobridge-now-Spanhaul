@@ -7,6 +7,7 @@ import Pagination from '@/Components/Pagination';
 import PasswordInput from '@/Components/PasswordInput';
 import FormField from '@/Components/FormField';
 import { PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
+import { tu } from '@/Hooks/useI18n';
 
 const PLANS = ['pilot', 'starter', 'growth', 'enterprise'];
 export default function Index({ companies, filters, totals }) {
@@ -51,7 +52,7 @@ export default function Index({ companies, filters, totals }) {
                 <div className="list-tabs simple-tools">
                     <div>
                         <h2>{tu("Company accounts")}</h2>
-                        <p>{totals.all} shipping companies · {totals.active} active · {totals.suspended} suspended</p>
+                        <p>{totals.all}{' '}{tu("shipping companies ·")}{' '}{totals.active}{' '}{tu("active ·")}{' '}{totals.suspended} suspended</p>
                     </div>
                 </div>
 
@@ -109,13 +110,13 @@ export default function Index({ companies, filters, totals }) {
                                             <CompanyLogo company={company} size={32} />
                                             <span>
                                                 <strong>{company.name}</strong>
-                                                <small>{company.slug} · {company.customers_count} importers · {company.packages_count} pkgs</small>
+                                                <small>{company.slug} · {company.customers_count}{' '}{tu("importers ·")}{' '}{company.packages_count} pkgs</small>
                                             </span>
                                         </div>
                                     </td>
                                     <td>
                                         <div className="primary-cell">
-                                            <strong>{company.contact_name || 'Not set'}</strong>
+                                            <strong>{company.contact_name || tu("Not set")}</strong>
                                             <span>{company.contact_email || company.support_email}</span>
                                         </div>
                                     </td>
@@ -127,13 +128,13 @@ export default function Index({ companies, filters, totals }) {
                                     </td>
                                     <td>{company.users_count} / {company.staff_limit}</td>
                                     <td>
-                                        <span title={`Used ${company.sms_pilot_used}/${company.sms_pilot_free_limit}, ${company.sms_pilot_remaining} left`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 15, padding: '2px 6px', borderRadius: 4, background: company.sms_pilot_app_only ? '#F1D9D6' : company.sms_pilot_remaining <= 10 ? '#F8F0DD' : '#E6F1EB', color: company.sms_pilot_app_only ? '#8E2F28' : company.sms_pilot_remaining <= 10 ? '#8A6116' : '#16714F' }}>
+                                        <span title={tu("Used :company_sms_pilot_used/:company_sms_pilot_free_limit, :company_sms_pilot_remaining left", { company_sms_pilot_used: company.sms_pilot_used, company_sms_pilot_free_limit: company.sms_pilot_free_limit, company_sms_pilot_remaining: company.sms_pilot_remaining })} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 15, padding: '2px 6px', borderRadius: 4, background: company.sms_pilot_app_only ? '#F1D9D6' : company.sms_pilot_remaining <= 10 ? '#F8F0DD' : '#E6F1EB', color: company.sms_pilot_app_only ? '#8E2F28' : company.sms_pilot_remaining <= 10 ? '#8A6116' : '#16714F' }}>
                                             <Zap size={12} />{company.sms_pilot_remaining} left {company.sms_pilot_app_only && <AlertTriangle size={12} />}
                                         </span>
                                     </td>
                                     <td>
                                         <span style={{ fontSize: 14.5, padding: '2px 6px', borderRadius: 4, background: company.paystack_connection_status === 'connected' ? '#E6F1EB' : '#F0ECE3', color: company.paystack_connection_status === 'connected' ? '#16714F' : '#6F767D' }}>
-                                            <CreditCard size={11} style={{ display: 'inline', marginRight: 3 }} />{company.paystack_connection_status || 'not set'}{company.paystack_mode ? ` · ${company.paystack_mode}` : ''}
+                                            <CreditCard size={11} style={{ display: 'inline', marginRight: 3 }} />{company.paystack_connection_status || tu("not set")}{company.paystack_mode ? ` · ${company.paystack_mode}` : ''}
                                         </span>
                                     </td>
                                     <td><StatusBadge status={company.status} /></td>
@@ -232,4 +233,3 @@ export default function Index({ companies, filters, totals }) {
     );
 }
 
-import { tu } from '@/Hooks/useI18n';

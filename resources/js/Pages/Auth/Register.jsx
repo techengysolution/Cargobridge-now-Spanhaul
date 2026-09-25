@@ -5,6 +5,7 @@ import PasswordInput from '@/Components/PasswordInput';
 import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
+import { tu } from '@/Hooks/useI18n';
 
 export default function Register() {
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -105,9 +106,7 @@ export default function Register() {
                     <Link
                         href={route('login')}
                         className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
-                    >
-                        Already registered?
-                    </Link>
+                    >{tu("Already registered?")}{' '}</Link>
 
                     <PrimaryButton className="ms-4" disabled={processing}>
                         Register

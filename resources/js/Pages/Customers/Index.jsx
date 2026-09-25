@@ -52,13 +52,13 @@ export default function Index({ customers, filters }) {
                 <FormField label={tu("Full name")} required error={errors.name}>
                     <input required value={data.name} onChange={event => setData('name', event.target.value)} />
                 </FormField>
-                <FormField label={tu("City / location")} required error={errors.location} hint="Included in new warehouse shipping marks.">
-                    <input required value={data.location} onChange={event => setData('location', event.target.value)} placeholder="e.g. Accra" />
+                <FormField label={tu("City / location")} required error={errors.location} hint={tu("Included in new warehouse shipping marks.")}>
+                    <input required value={data.location} onChange={event => setData('location', event.target.value)} placeholder={tu("e.g. Accra")} />
                 </FormField>
                 <FormField label={tu("Phone")} required error={errors.phone}>
                     <input required value={data.phone} onChange={event => setData('phone', event.target.value)} placeholder="+233..." />
                 </FormField>
-                <FormField label="WhatsApp number">
+                <FormField label={tu("WhatsApp number")}>
                     <input value={data.whatsapp_number} onChange={event => setData('whatsapp_number', event.target.value)} placeholder="+233..." />
                 </FormField>
                 <FormField label={tu("Email")} error={errors.email}>
@@ -101,7 +101,7 @@ export default function Index({ customers, filters }) {
                 />
                 <span>
                     <strong>{tu("Customer communication consent recorded")}</strong>
-                    <small>The customer agrees to receive shipment updates on the selected channels.</small>
+                    <small>{tu("The customer agrees to receive shipment updates on the selected channels.")}</small>
                 </span>
             </label>
         </>
@@ -113,21 +113,21 @@ export default function Index({ customers, filters }) {
             <PageHeading
                 eyebrow="Your importers"
                 title={tu("Customers")}
-                description="Manage contact details, how each importer is contacted, and their access."
+                description={tu("Manage contact details, how each importer is contacted, and their access.")}
                 actions={<PrimaryButton icon={Plus} onClick={() => setCreateOpen(true)}>{tu("Add customer")}</PrimaryButton>}
             />
 
             <div className="customer-stats">
-                <div><strong>{customers.total}</strong><span>Total customers</span></div>
+                <div><strong>{customers.total}</strong><span>{tu("Total customers")}</span></div>
                 <div><strong>{customers.data.filter(customer => customer.is_active).length}</strong><span>{tu("Active on this page")}</span></div>
-                <div><strong>{customers.data.filter(customer => customer.preferred_channels?.includes('sms')).length}</strong><span>SMS enabled</span></div>
-                <div><strong>{customers.data.filter(customer => customer.preferred_channels?.includes('whatsapp')).length}</strong><span>WhatsApp enabled</span></div>
-                <div><strong>{customers.data.reduce((total, customer) => total + customer.packages_count, 0)}</strong><span>Recorded packages</span></div>
+                <div><strong>{customers.data.filter(customer => customer.preferred_channels?.includes('sms')).length}</strong><span>{tu("SMS enabled")}</span></div>
+                <div><strong>{customers.data.filter(customer => customer.preferred_channels?.includes('whatsapp')).length}</strong><span>{tu("WhatsApp enabled")}</span></div>
+                <div><strong>{customers.data.reduce((total, customer) => total + customer.packages_count, 0)}</strong><span>{tu("Recorded packages")}</span></div>
             </div>
 
             <div className="panel list-panel">
                 <div className="list-tabs simple-tools">
-                    <div><h2>{tu("Customer directory")}</h2><p>Contact and notification preferences</p></div>
+                    <div><h2>{tu("Customer directory")}</h2><p>{tu("Contact and notification preferences")}</p></div>
                     <div className="list-tools">
                         <form className="table-search" role="search" onSubmit={event => { event.preventDefault(); router.get(route('customers.index'), { search }); }}>
                             <Search size={17} />
@@ -139,7 +139,7 @@ export default function Index({ customers, filters }) {
                 <div className="table-wrap">
                     <table className="data-table customer-table">
                         <thead>
-                            <tr><th>{tu("Customer")}</th><th>{tu("Contact")}</th><th>Preferred channel</th><th>{tu("Packages")}</th><th>{tu("Status")}</th><th /></tr>
+                            <tr><th>{tu("Customer")}</th><th>{tu("Contact")}</th><th>{tu("Preferred channel")}</th><th>{tu("Packages")}</th><th>{tu("Status")}</th><th /></tr>
                         </thead>
                         <tbody>
                             {customers.data.map((customer, index) => (
@@ -150,7 +150,7 @@ export default function Index({ customers, filters }) {
                                             <span><strong>{customer.name}</strong><small>{customer.shipping_mark || customer.customer_code}{customer.shipping_mark ? ` · ${customer.customer_code}` : ''}</small></span>
                                         </div>
                                     </td>
-                                    <td><div className="primary-cell"><strong>{customer.phone}</strong><span>{customer.location || 'Location not recorded'} · {customer.email || 'No email'}</span></div></td>
+                                    <td><div className="primary-cell"><strong>{customer.phone}</strong><span>{customer.location || tu("Location not recorded")} · {customer.email || tu("No email")}</span></div></td>
                                     <td>
                                         <span className="channel-cell">
                                             {customer.preferred_channels?.includes('sms') && <Smartphone size={15} />}
@@ -167,15 +167,14 @@ export default function Index({ customers, filters }) {
                                                 <Eye size={14} /> Preview
                                             </button>
                                             <button type="button" className="btn btn-secondary btn-tiny" onClick={() => { setPinFor(customer); setPinValue(''); }}>
-                                                <KeyRound size={14} /> Set PIN
-                                            </button>
+                                                <KeyRound size={14} />{' '}{tu("Set PIN")}{' '}</button>
                                             <button type="button" className="btn btn-secondary btn-tiny" onClick={() => openEdit(customer)}>
                                                 <Pencil size={14} /> Edit
                                             </button>
                                             <button
                                                 type="button"
                                                 className={`btn btn-secondary btn-tiny ${customer.is_active ? 'danger-ghost' : ''}`}
-                                                onClick={() => (!customer.is_active || window.confirm(`Deactivate ${customer.name}? They will be unable to open their customer portal until reactivated.`)) && router.post(route('customers.toggle', customer.id))}
+                                                onClick={() => (!customer.is_active || window.confirm(tu("Deactivate :customer_name? They will be unable to open their customer portal until reactivated.", { customer_name: customer.name }))) && router.post(route('customers.toggle', customer.id))}
                                             >
                                                 <Power size={14} /> {customer.is_active ? 'Deactivate' : 'Reactivate'}
                                             </button>
@@ -201,7 +200,7 @@ export default function Index({ customers, filters }) {
                                 <span className="active-customer" style={{ fontSize: 12 }}><i />{customer.is_active ? 'Active' : 'Inactive'}</span>
                             </div>
                             <div style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 13, color: '#6F767D' }}>
-                                <span style={{ whiteSpace: 'nowrap' }}>{customer.location || 'No location'}</span>
+                                <span style={{ whiteSpace: 'nowrap' }}>{customer.location || tu("No location")}</span>
                                 <span>·</span>
                                 <span>{customer.packages_count} pkgs</span>
                                 <span>·</span>
@@ -223,9 +222,9 @@ export default function Index({ customers, filters }) {
                     <form className="modal" onSubmit={submitCreate}>
                         <div className="modal-head">
                             <div>
-                                <span className="eyebrow">Customer record</span>
+                                <span className="eyebrow">{tu("Customer record")}</span>
                                 <h2>{tu("Add customer")}</h2>
-                                <p>Communication consent is required for automatic updates.</p>
+                                <p>{tu("Communication consent is required for automatic updates.")}</p>
                             </div>
                             <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setCreateOpen(false)}><X size={20} /></button>
                         </div>
@@ -234,7 +233,7 @@ export default function Index({ customers, filters }) {
                         </div>
                         <div className="modal-footer">
                             <SecondaryButton onClick={() => setCreateOpen(false)}>{tu("Cancel")}</SecondaryButton>
-                            <PrimaryButton type="submit" icon={Check}>Create customer</PrimaryButton>
+                            <PrimaryButton type="submit" icon={Check}>{tu("Create customer")}</PrimaryButton>
                         </div>
                     </form>
                 </div>
@@ -248,7 +247,7 @@ export default function Index({ customers, filters }) {
                             <div>
                                 <span className="eyebrow">{editing.customer_code}</span>
                                 <h2>Edit {editing.name}</h2>
-                                <p>Turning consent off stops all automatic updates to this importer immediately.</p>
+                                <p>{tu("Turning consent off stops all automatic updates to this importer immediately.")}</p>
                             </div>
                             <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setEditing(null)}><X size={20} /></button>
                         </div>
@@ -257,7 +256,7 @@ export default function Index({ customers, filters }) {
                         </div>
                         <div className="modal-footer">
                             <SecondaryButton onClick={() => setEditing(null)}>{tu("Cancel")}</SecondaryButton>
-                            <PrimaryButton type="submit" icon={Check}>Save changes</PrimaryButton>
+                            <PrimaryButton type="submit" icon={Check}>{tu("Save changes")}</PrimaryButton>
                         </div>
                     </form>
                 </div>
@@ -273,19 +272,19 @@ export default function Index({ customers, filters }) {
                         <div className="modal-head">
                             <div>
                                 <span className="eyebrow">{pinFor.name}</span>
-                                <h2>Set a new PIN</h2>
-                                <p>Give it to {pinFor.name} securely. It signs them in with their phone number.</p>
+                                <h2>{tu("Set a new PIN")}</h2>
+                                <p>{tu("Give it to")}{' '}{pinFor.name}{' '}{tu("securely. It signs them in with their phone number.")}</p>
                             </div>
                             <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setPinFor(null)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
-                            <FormField label="New PIN (4-8 digits)" required>
+                            <FormField label={tu("New PIN (4-8 digits)")} required>
                                 <input value={pinValue} onChange={event => setPinValue(event.target.value.replace(/\D/g, '').slice(0, 8))} inputMode="numeric" autoFocus />
                             </FormField>
                         </div>
                         <div className="modal-footer">
                             <SecondaryButton onClick={() => setPinFor(null)}>{tu("Cancel")}</SecondaryButton>
-                            <PrimaryButton type="submit" disabled={pinValue.length < 4}>Save PIN</PrimaryButton>
+                            <PrimaryButton type="submit" disabled={pinValue.length < 4}>{tu("Save PIN")}</PrimaryButton>
                         </div>
                     </form>
                 </div>

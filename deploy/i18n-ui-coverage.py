@@ -30,6 +30,36 @@ CALL = re.compile(r"""tu\(\s*'((?:[^'\\]|\\.)+)'|tu\(\s*"((?:[^"\\]|\\.)+)\"""")
 # untranslated or an English copy-paste — either way the screen would lie.
 HAN = re.compile(r'[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]')
 
+# Copy that stays English on purpose (brand names, keyboard keys, sample data).
+# The file records the reason for every line; see its header.
+KEEP_FILE = ROOT / 'deploy' / 'i18n-keep-english.txt'
+
+# "Translated" written into the value, e.g. `Send bill（已翻译）` — an entry that
+# has Chinese in it and still shows English to the reader.
+PLACEHOLDER = re.compile(r'（已翻译）|（待译）|TODO|FIXME')
+
+
+def english_remains(value: str, english: str) -> bool:
+    """True when the value still carries the English sentence it translates,
+    allowing for the punctuation and length differences of a real translation."""
+    stripped = value.strip()
+    if stripped == english.strip():
+        return True
+    # a run of five or more English words straight from the source is a leak,
+    # not a loanword ("Paystack" or "Spanhaul" alone is fine)
+    words = [w for w in re.findall(r"[A-Za-z][A-Za-z'’.-]*", english) if len(w) > 2]
+    if len(words) < 5:
+        return False
+    runs = re.findall(r"[A-Za-z][A-Za-z'’.,-]*(?:\s+[A-Za-z][A-Za-z'’.,-]*){4,}", stripped)
+    return any(run.strip(' .,') in english for run in runs)
+
+
+def kept_in_english() -> set:
+    if not KEEP_FILE.exists():
+        return set()
+    lines = KEEP_FILE.read_text(encoding='utf-8').splitlines()
+    return {line.split('#')[0].strip() for line in lines if line.split('#')[0].strip()}
+
 
 def slug(text: str) -> str:
     return re.sub(r'[^a-z0-9]+', '_', text.lower()).strip('_')[:56] or 'x'
@@ -47,12 +77,21 @@ def main() -> int:
     zh = json.loads((ROOT / 'lang/zh.json').read_text(encoding='utf-8'))
     en = json.loads((ROOT / 'lang/en.json').read_text(encoding='utf-8'))
 
-    seen, missing, duplicated = {}, [], [k for k in en if k.startswith('ui.')]
+    keep = kept_in_english()
+    seen, missing, duplicated, kept = {}, [], [k for k in en if k.startswith('ui.')], []
     for source, text in call_sites():
         key = f'ui.{slug(text)}'
         seen.setdefault(key, text)
+        if text.strip() in keep:
+            kept.append((source, text, key))
+            continue
         value = zh.get(key)
-        if not isinstance(value, str) or not HAN.search(value):
+        # Three ways a key fails to be translated: no entry, an entry with no
+        # Chinese at all, or an entry that is a placeholder / the English back
+        # again. The last two were shipped once — the page looked translated in
+        # the dictionary and rendered English to the reader.
+        if (not isinstance(value, str) or not HAN.search(value)
+                or PLACEHOLDER.search(value) or english_remains(value, text)):
             missing.append((source, text, key))
 
     print(f'{len(seen)} ui keys referenced from {len(list(call_sites()))} call sites')
@@ -60,6 +99,9 @@ def main() -> int:
         print(f'  ! {len(duplicated)} ui.* keys duplicated in en.json (they only bloat the bundle)')
     for source, text, key in sorted(set((s, t, k) for s, t, k in missing)):
         print(f'  missing Chinese  {key}  <- {text!r}  ({source})')
+    if kept:
+        across = sorted({t.strip() for _, t, _ in kept})
+        print(f'  kept in English by policy: {len(across)} — ' + ' · '.join(across))
 
     if '--stubs' in sys.argv:
         print('\n# paste into deploy/i18n-ui-map.py and translate:')

@@ -6,6 +6,7 @@ import TextInput from '@/Components/TextInput';
 import { Transition } from '@headlessui/react';
 import { useForm } from '@inertiajs/react';
 import { useRef } from 'react';
+import { tu } from '@/Hooks/useI18n';
 
 export default function UpdatePasswordForm({ className = '' }) {
     const passwordInput = useRef();
@@ -48,14 +49,9 @@ export default function UpdatePasswordForm({ className = '' }) {
     return (
         <section className={className}>
             <header>
-                <h2 className="text-lg font-medium text-gray-900">
-                    Update Password
-                </h2>
+                <h2 className="text-lg font-medium text-gray-900">{tu("Update Password")}{' '}</h2>
 
-                <p className="mt-1 text-sm text-gray-600">
-                    Use at least eight characters and avoid a password used on
-                    another service.
-                </p>
+                <p className="mt-1 text-sm text-gray-600">{tu("Use at least eight characters and avoid a password used on another service.")}{' '}</p>
             </header>
 
             <form onSubmit={updatePassword} className="mt-6 space-y-6">

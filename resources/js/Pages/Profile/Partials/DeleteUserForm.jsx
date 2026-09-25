@@ -7,6 +7,7 @@ import PasswordInput from '@/Components/PasswordInput';
 import TextInput from '@/Components/TextInput';
 import { useForm } from '@inertiajs/react';
 import { useRef, useState } from 'react';
+import { tu } from '@/Hooks/useI18n';
 
 export default function DeleteUserForm({ className = '' }) {
     const [confirmingUserDeletion, setConfirmingUserDeletion] = useState(false);
@@ -49,32 +50,18 @@ export default function DeleteUserForm({ className = '' }) {
     return (
         <section className={`space-y-6 ${className}`}>
             <header>
-                <h2 className="text-lg font-medium text-gray-900">
-                    Delete Account
-                </h2>
+                <h2 className="text-lg font-medium text-gray-900">{tu("Delete Account")}{' '}</h2>
 
-                <p className="mt-1 text-sm text-gray-600">
-                    Permanently remove your staff login. Your company’s shipment,
-                    package and customer records will remain available to other
-                    authorised staff.
-                </p>
+                <p className="mt-1 text-sm text-gray-600">{tu("Permanently remove your staff login. Your company’s shipment, package and customer records will remain available to other authorised staff.")}{' '}</p>
             </header>
 
-            <DangerButton onClick={confirmUserDeletion}>
-                Delete Account
-            </DangerButton>
+            <DangerButton onClick={confirmUserDeletion}>{tu("Delete Account")}{' '}</DangerButton>
 
             <Modal show={confirmingUserDeletion} onClose={closeModal}>
                 <form onSubmit={deleteUser} className="p-6">
-                    <h2 className="text-lg font-medium text-gray-900">
-                        Are you sure you want to delete your account?
-                    </h2>
+                    <h2 className="text-lg font-medium text-gray-900">{tu("Are you sure you want to delete your account?")}{' '}</h2>
 
-                    <p className="mt-1 text-sm text-gray-600">
-                        You will immediately lose access, but company operational
-                        records will be retained. Enter your password to confirm
-                        that you want to remove this staff login.
-                    </p>
+                    <p className="mt-1 text-sm text-gray-600">{tu("You will immediately lose access, but company operational records will be retained. Enter your password to confirm that you want to remove this staff login.")}{' '}</p>
 
                     <div className="mt-6">
                         <InputLabel
@@ -107,9 +94,7 @@ export default function DeleteUserForm({ className = '' }) {
                             Cancel
                         </SecondaryButton>
 
-                        <DangerButton type="submit" className="ms-3" disabled={processing}>
-                            Delete Account
-                        </DangerButton>
+                        <DangerButton type="submit" className="ms-3" disabled={processing}>{tu("Delete Account")}{' '}</DangerButton>
                     </div>
                 </form>
             </Modal>

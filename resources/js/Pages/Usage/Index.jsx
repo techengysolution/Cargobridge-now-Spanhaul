@@ -17,53 +17,50 @@ export default function Index({ company, usage, warnings = [], smsAccount = null
     const nextTier = tiers.find(([threshold]) => Number(threshold) > current.shipments);
 
     return <OperationsLayout>
-        <Head title="Usage & billing" />
-        <PageHeading eyebrow="Platform billing" title="Usage & billing"
-            description={`Live platform usage for ${company.name} — the same counts and unit prices Techengy bills on. Nothing here is estimated by hand.`} />
+        <Head title={tu("Usage & billing")} />
+        <PageHeading eyebrow="Platform billing" title={tu("Usage & billing")}
+            description={tu("Live platform usage for :company_name — the same counts and unit prices Techengy bills on. Nothing here is estimated by hand.", { company_name: company.name })} />
 
         <WarningStrip warnings={warnings} title={tu("Before it costs you")} />
 
         {smsAccount && smsAccount.state !== 'unknown' && (
             <div className={`usage-note ${smsAccount.state === 'ok' ? '' : smsAccount.state === 'low' ? 'amber' : 'amber'}`}>
-                <strong>{tu("Customer text updates.")}</strong> {Number(smsAccount.balance).toLocaleString()} message credits left on the sending account
-                {smsAccount.age_hours !== null ? ` (last checked ${smsAccount.age_hours < 1 ? 'just now' : `${smsAccount.age_hours}h ago`})` : ''}.
+                <strong>{tu("Customer text updates.")}</strong> {Number(smsAccount.balance).toLocaleString()}{' '}{tu("message credits left on the sending account")}{' '}{smsAccount.age_hours !== null ? tu("(last checked :value1)", { value1: smsAccount.age_hours < 1 ? 'just now' : `${smsAccount.age_hours}h ago` }) : ''}.
                 {smsAccount.state !== 'ok' && ` ${tu("TechEngy has been alerted.")}`}
             </div>
         )}
 
         {pilot && (
             pilot.upgraded
-                ? <div className="usage-note green"><strong>{tu("Paid plan.")}</strong> SMS messaging is active and uncapped.</div>
+                ? <div className="usage-note green"><strong>{tu("Paid plan.")}</strong>{' '}{tu("SMS messaging is active and uncapped.")}</div>
                 : pilot.app_only
-                    ? <div className="usage-note amber"><strong>{tu("Free pilot used up.")}</strong> Updates are now delivered inside the app only. SMS resumes automatically once this account is upgraded to a paid plan.</div>
-                    : <div className="usage-note"><strong>{tu("Free pilot.")}</strong> {pilot.used} of {pilot.free_limit} free SMS used. After {pilot.remaining} more (or when your pilot ends on {pilot.window_ends}), updates switch to the app only — until you upgrade to a paid plan.</div>
+                    ? <div className="usage-note amber"><strong>{tu("Free pilot used up.")}</strong>{' '}{tu("Updates are now delivered inside the app only. SMS resumes automatically once this account is upgraded to a paid plan.")}</div>
+                    : <div className="usage-note"><strong>{tu("Free pilot.")}</strong> {pilot.used} of {pilot.free_limit}{' '}{tu("free SMS used. After")}{' '}{pilot.remaining}{' '}{tu("more (or when your pilot ends on")}{' '}{pilot.window_ends}{tu("), updates switch to the app only — until you upgrade to a paid plan.")}</div>
         )}
 
         <div className="usage-stat-grid">
             <div className="usage-stat"><span className="usage-icon"><Package size={19} /></span><strong>{current.shipments}</strong><p>{tu("Billable shipments")}</p><small>{money(current.shipments_amount)} at {money(current.shipment_rate)}/unit</small></div>
-            <div className="usage-stat"><span className="usage-icon"><Smartphone size={19} /></span><strong>{current.sms_count}</strong><p>SMS sent</p><small>{money(current.sms_amount)} at {money(current.sms_rate)}/SMS</small></div>
-            <div className="usage-stat"><span className="usage-icon"><MessageCircle size={19} /></span><strong>{current.whatsapp_count}</strong><p>WhatsApp sent</p><small>{money(current.whatsapp_amount)} at {money(current.whatsapp_rate)}/message</small></div>
-            <div className="usage-stat total"><span className="usage-icon"><WalletCards size={19} /></span><strong>{money(current.total)}</strong><p>Running total this month</p><small>Credit balance: {money(creditBalance)}</small></div>
+            <div className="usage-stat"><span className="usage-icon"><Smartphone size={19} /></span><strong>{current.sms_count}</strong><p>{tu("SMS sent")}</p><small>{money(current.sms_amount)} at {money(current.sms_rate)}/SMS</small></div>
+            <div className="usage-stat"><span className="usage-icon"><MessageCircle size={19} /></span><strong>{current.whatsapp_count}</strong><p>{tu("WhatsApp sent")}</p><small>{money(current.whatsapp_amount)} at {money(current.whatsapp_rate)}/message</small></div>
+            <div className="usage-stat total"><span className="usage-icon"><WalletCards size={19} /></span><strong>{money(current.total)}</strong><p>{tu("Running total this month")}</p><small>{tu("Credit balance:")}{' '}{money(creditBalance)}</small></div>
         </div>
 
-        <div className="usage-note">
-            Billable shipments this month: {current.packages_count} package(s) + {current.consolidations_count} consolidation(s) = <strong>{current.shipments}</strong>. A consolidation groups several packages of one importer into a single unit, so it is metered and reported as one — not a hundred.
-        </div>
-        {current.rebate_percent > 0 && <p className="usage-note green">Volume rebate active this month: −{current.rebate_percent}% on the shipment unit.</p>}
-        {nextTier && <p className="usage-note">Next rebate at {Number(nextTier[0]).toLocaleString()} shipments/month — {Number(nextTier[0]) - current.shipments} to go.</p>}
+        <div className="usage-note">{tu("Billable shipments this month:")}{' '}{current.packages_count}{' '}{tu("package(s) +")}{' '}{current.consolidations_count}{' '}{tu("consolidation(s) =")}{' '}<strong>{current.shipments}</strong>{tu(". A consolidation groups several packages of one importer into a single unit, so it is metered and reported as one — not a hundred.")}{' '}</div>
+        {current.rebate_percent > 0 && <p className="usage-note green">{tu("Volume rebate active this month: −")}{current.rebate_percent}{tu("% on the shipment unit.")}</p>}
+        {nextTier && <p className="usage-note">{tu("Next rebate at")}{' '}{Number(nextTier[0]).toLocaleString()}{' '}{tu("shipments/month —")}{' '}{Number(nextTier[0]) - current.shipments}{' '}{tu("to go.")}</p>}
 
         <section className="panel">
-            <div className="panel-head border-head"><div><h2>How they stack</h2><p>The volume rebate and the prepay bonus combine — there is no hidden catch.</p></div></div>
+            <div className="panel-head border-head"><div><h2>{tu("How they stack")}</h2><p>{tu("The volume rebate and the prepay bonus combine — there is no hidden catch.")}</p></div></div>
             <div className="usage-price-list">
-                <div><strong>{money(current.shipment_rate)}</strong><span>per shipment at {current.shipments.toLocaleString()}/month</span></div>
+                <div><strong>{money(current.shipment_rate)}</strong><span>{tu("per shipment at")}{' '}{current.shipments.toLocaleString()}/month</span></div>
                 <div><strong>+{Math.round((pricing.topup_bonus || 0) * 100)}%</strong><span>{tu("extra credit on an annual prepay")}</span></div>
-                <div><strong>{tu("Both")}</strong><span>apply together — a big volume tier lowers every unit, then an annual prepay adds +{Math.round((pricing.topup_bonus || 0) * 100)}% credit for the whole year. No hidden catches.</span></div>
+                <div><strong>{tu("Both")}</strong><span>{tu("apply together — a big volume tier lowers every unit, then an annual prepay adds +")}{Math.round((pricing.topup_bonus || 0) * 100)}{tu("% credit for the whole year. No hidden catches.")}</span></div>
             </div>
-            {tiers.map(([threshold, rate]) => <p key={threshold} className="usage-note">Move {Number(threshold).toLocaleString()}+ shipments/month and the unit drops to {money(rate)}.</p>)}
+            {tiers.map(([threshold, rate]) => <p key={threshold} className="usage-note">Move {Number(threshold).toLocaleString()}{tu("+ shipments/month and the unit drops to")}{' '}{money(rate)}.</p>)}
         </section>
 
         <section className="panel">
-            <div className="panel-head border-head"><div><h2>Statements</h2><p>Issued monthly by the platform operator; credits are applied automatically at issue time.</p></div></div>
+            <div className="panel-head border-head"><div><h2>Statements</h2><p>{tu("Issued monthly by the platform operator; credits are applied automatically at issue time.")}</p></div></div>
             <div className="table-wrap">
                 <table className="data-table">
                     <thead><tr><th>Period</th><th>{tu("Shipments")}</th><th>SMS</th><th>WhatsApp</th><th>{tu("Total")}</th><th>Credits</th><th>{tu("Balance due")}</th><th>{tu("Status")}</th></tr></thead>
@@ -76,12 +73,12 @@ export default function Index({ company, usage, warnings = [], smsAccount = null
                         </tr>)}
                     </tbody>
                 </table>
-                {!statements.length && <div className="empty-state"><WalletCards size={30} /><h3>No statements yet</h3><p>Your first statement is issued at the end of the first billing month.</p></div>}
+                {!statements.length && <div className="empty-state"><WalletCards size={30} /><h3>{tu("No statements yet")}</h3><p>{tu("Your first statement is issued at the end of the first billing month.")}</p></div>}
             </div>
         </section>
 
         <section className="panel">
-            <div className="panel-head border-head"><div><h2>{tu("Credit top-ups")}</h2><p>Prepaid usage credit. The +{Math.round((pricing.topup_bonus || 0) * 100)}% Prepay Bonus is added only when you record a full-year prepay.</p></div></div>
+            <div className="panel-head border-head"><div><h2>{tu("Credit top-ups")}</h2><p>{tu("Prepaid usage credit. The +")}{Math.round((pricing.topup_bonus || 0) * 100)}{tu("% Prepay Bonus is added only when you record a full-year prepay.")}</p></div></div>
             <div className="table-wrap">
                 <table className="data-table">
                     <thead><tr><th>{tu("Date")}</th><th>{tu("Type")}</th><th>{tu("Amount")}</th><th>{tu("Bonus")}</th><th>Reference</th></tr></thead>
@@ -95,17 +92,17 @@ export default function Index({ company, usage, warnings = [], smsAccount = null
                         </tr>)}
                     </tbody>
                 </table>
-                {!topups.length && <div className="empty-state"><WalletCards size={30} /><h3>No top-ups yet</h3><p>Top up usage credit through the platform operator and it appears here instantly.</p></div>}
+                {!topups.length && <div className="empty-state"><WalletCards size={30} /><h3>{tu("No top-ups yet")}</h3><p>{tu("Top up usage credit through the platform operator and it appears here instantly.")}</p></div>}
             </div>
         </section>
 
         <section className="panel">
-            <div className="panel-head border-head"><div><h2>{tu("Published unit prices")}</h2><p>What each billable unit costs; rebates apply automatically by monthly shipment volume.</p></div></div>
+            <div className="panel-head border-head"><div><h2>{tu("Published unit prices")}</h2><p>{tu("What each billable unit costs; rebates apply automatically by monthly shipment volume.")}</p></div></div>
             <div className="usage-price-list">
-                <div><strong>{money(pricing.units.shipment)}</strong><span>per billable shipment (a consolidation counts as one unit)</span></div>
-                <div><strong>{money(pricing.units.sms)}</strong><span>per SMS (updates + OTP)</span></div>
-                <div><strong>{money(pricing.units.whatsapp)}</strong><span>per WhatsApp message</span></div>
-                {tiers.map(([threshold, rate]) => <div key={threshold}><strong>{money(rate)}</strong><span>per shipment at {Number(threshold).toLocaleString()}/month</span></div>)}
+                <div><strong>{money(pricing.units.shipment)}</strong><span>{tu("per billable shipment (a consolidation counts as one unit)")}</span></div>
+                <div><strong>{money(pricing.units.sms)}</strong><span>{tu("per SMS (updates + OTP)")}</span></div>
+                <div><strong>{money(pricing.units.whatsapp)}</strong><span>{tu("per WhatsApp message")}</span></div>
+                {tiers.map(([threshold, rate]) => <div key={threshold}><strong>{money(rate)}</strong><span>{tu("per shipment at")}{' '}{Number(threshold).toLocaleString()}/month</span></div>)}
             </div>
         </section>
     </OperationsLayout>;

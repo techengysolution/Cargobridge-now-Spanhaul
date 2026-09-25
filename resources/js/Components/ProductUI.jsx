@@ -7,7 +7,7 @@ export function Logo({ dark = true }) {
         {dark
             ? <SpanhaulSidebarLockup height={34} />
             : <SpanhaulHorizontalLockup height={30} dark={false} />}
-        <div className="brand-name"><small>China · Ghana</small></div>
+        <div className="brand-name"><small>{tu("China · Ghana")}</small></div>
     </div>;
 }
 

@@ -97,25 +97,26 @@ function WorkflowCard() {
         </div>
     );
 }
+import { tu } from '@/Hooks/useI18n';
 
 export default function Companies() {
     return (
         <MarketingPage
             active="marketing.companies"
-            title="Freight operations software for China–Ghana shipping companies"
+            title={tu("Freight operations software for China–Ghana shipping companies")}
             description="Spanhaul gives China and Ghana freight teams one operating record, role-based workspaces and a private shipment portal for every importer."
             routeName="marketing.companies"
         >
             <PageHero
-                eyebrow={<><Building2 size={14} /> For shipping companies</>}
-                title="Run China–Ghana freight without the"
+                eyebrow={<><Building2 size={14} />{' '}{tu("For shipping companies")}</>}
+                title={tu("Run China–Ghana freight without the")}
                 highlight="spreadsheet handoffs."
                 lead="Spanhaul connects China warehouse receipt, consolidation, Ghana operations, importer visibility and billing in one company-isolated platform."
                 actions={(
                     <>
-                        <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('shipping-companies-hero')}>Book a workflow review <ArrowRight size={17} /></Link>
-                        <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('marketing.pricing')}>How pricing works</Link>
-                        <small className="cb-hero-microcopy">For shipping-company operators—not consumer freight quotes.</small>
+                        <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('shipping-companies-hero')}>{tu("Book a workflow review")}{' '}<ArrowRight size={17} /></Link>
+                        <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('marketing.pricing')}>{tu("How pricing works")}</Link>
+                        <small className="cb-hero-microcopy">{tu("For shipping-company operators—not consumer freight quotes.")}</small>
                     </>
                 )}
                 aside={<WorkflowCard />}
@@ -123,10 +124,10 @@ export default function Companies() {
 
             <section className="cb-proof-strip" aria-label="Spanhaul platform scope">
                 <div className="cb-shell cb-proof-grid">
-                    <div><strong>China ↔ Ghana</strong><span>Purpose-built lane workflow</span></div>
-                    <div><strong>3 workspaces</strong><span>Admin, China and Ghana roles</span></div>
-                    <div><strong>One portal</strong><span>Private importer visibility</span></div>
-                    <div><strong>Your company</strong><span>Isolated records and branding</span></div>
+                    <div><strong>{tu("China ↔ Ghana")}</strong><span>{tu("Purpose-built lane workflow")}</span></div>
+                    <div><strong>{tu("3 workspaces")}</strong><span>{tu("Admin, China and Ghana roles")}</span></div>
+                    <div><strong>{tu("One portal")}</strong><span>{tu("Private importer visibility")}</span></div>
+                    <div><strong>{tu("Your company")}</strong><span>{tu("Isolated records and branding")}</span></div>
                 </div>
             </section>
 
@@ -134,7 +135,7 @@ export default function Companies() {
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow="Operational outcomes"
-                        title="A clearer day for staff. A calmer journey for importers."
+                        title={tu("A clearer day for staff. A calmer journey for importers.")}
                         lead="Spanhaul keeps each physical freight event connected to the people who need to act on it or see it."
                     />
                     <div className="cb-card-grid">
@@ -154,28 +155,28 @@ export default function Companies() {
                     <div>
                         <SectionHead
                             eyebrow="One source of truth"
-                            title="Move the operation out of memory and message threads."
+                            title={tu("Move the operation out of memory and message threads.")}
                             lead="The platform does not replace operational judgement. It gives every handoff an explicit owner, state and history."
                         />
                         <div className="cb-compare-grid">
                             <article className="cb-compare-card before">
                                 <span>Before</span>
-                                <h3>Teams reconstruct the story</h3>
+                                <h3>{tu("Teams reconstruct the story")}</h3>
                                 <ul>
-                                    <li>Warehouse receipt lives in chat</li>
-                                    <li>Loading sheets drift from package records</li>
-                                    <li>Importers ask staff for every update</li>
-                                    <li>Payment status is hard to see across teams</li>
+                                    <li>{tu("Warehouse receipt lives in chat")}</li>
+                                    <li>{tu("Loading sheets drift from package records")}</li>
+                                    <li>{tu("Importers ask staff for every update")}</li>
+                                    <li>{tu("Payment status is hard to see across teams")}</li>
                                 </ul>
                             </article>
                             <article className="cb-compare-card after">
-                                <span>With Spanhaul</span>
-                                <h3>The shipment record tells the story</h3>
+                                <span>{tu("With Spanhaul")}</span>
+                                <h3>{tu("The shipment record tells the story")}</h3>
                                 <CheckList items={[
-                                    'Receipt evidence and discrepancies stay attached',
-                                    'Packages are assigned to named consolidations',
-                                    'Confirmed events reach the importer portal',
-                                    'China and Ghana teams can see bill status',
+                                    tu("Receipt evidence and discrepancies stay attached"),
+                                    tu("Packages are assigned to named consolidations"),
+                                    tu("Confirmed events reach the importer portal"),
+                                    tu("China and Ghana teams can see bill status"),
                                 ]} />
                             </article>
                         </div>
@@ -187,7 +188,7 @@ export default function Companies() {
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow="One five-stage operating record"
-                        title="From expected package to Ghana handover."
+                        title={tu("From expected package to Ghana handover.")}
                         lead="Each stage carries forward the same package identity, evidence and history, so handoffs do not depend on reconstructing a message thread."
                         center
                     />
@@ -207,16 +208,16 @@ export default function Companies() {
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow="Role-based workflow"
-                        title="Each team sees the work in front of them."
+                        title={tu("Each team sees the work in front of them.")}
                         lead="Permissions are designed around the real handoff from customer administration to China receiving and Ghana release."
                         center
                     />
                     <div className="cb-role-grid">
                         {[
-                            { icon: Building2, role: 'Company administrators', text: 'Invite importers, manage staff, configure warehouse details, review operations and manage billing.' },
-                            { icon: PackageCheck, role: 'China warehouse', text: 'Find expected packages, verify physical receipt, record evidence or discrepancies, and prepare loading.' },
-                            { icon: MapPin, role: 'Ghana operations', text: 'Follow inbound consolidations, record customs and arrival milestones, manage bills, release and collection.' },
-                            { icon: LockKeyhole, role: 'Importers', text: 'Track only their own cargo, copy their personal warehouse address, review bills and report a problem privately.' },
+                            { icon: Building2, role: 'Company administrators', text: tu("Invite importers, manage staff, configure warehouse details, review operations and manage billing.") },
+                            { icon: PackageCheck, role: 'China warehouse', text: tu("Find expected packages, verify physical receipt, record evidence or discrepancies, and prepare loading.") },
+                            { icon: MapPin, role: 'Ghana operations', text: tu("Follow inbound consolidations, record customs and arrival milestones, manage bills, release and collection.") },
+                            { icon: LockKeyhole, role: 'Importers', text: tu("Track only their own cargo, copy their personal warehouse address, review bills and report a problem privately.") },
                         ].map(({ icon: Icon, role, text }) => (
                             <article className="cb-role-card" key={role}>
                                 <Icon size={22} />
@@ -233,16 +234,16 @@ export default function Companies() {
                     <div>
                         <SectionHead
                             eyebrow="Pre-arrival controls"
-                            title="Give Ghana operations a complete handoff before cargo lands."
+                            title={tu("Give Ghana operations a complete handoff before cargo lands.")}
                             lead="A practical review surface makes missing ownership, evidence, assignment or billing information visible while the team can still act."
                         />
                         <CheckList items={preArrivalChecks} />
                     </div>
                     <aside className="cb-prearrival-card">
-                        <span>Shipment readiness</span>
-                        <strong>Five checks on one operating record</strong>
-                        <p>Teams still make the freight decisions. Spanhaul makes the evidence, ownership and next action easier to verify.</p>
-                        <Link className="cb-link" href={workflowReviewHref('pre-arrival-checklist')}>Map this to your process <ArrowRight size={16} /></Link>
+                        <span>{tu("Shipment readiness")}</span>
+                        <strong>{tu("Five checks on one operating record")}</strong>
+                        <p>{tu("Teams still make the freight decisions. Spanhaul makes the evidence, ownership and next action easier to verify.")}</p>
+                        <Link className="cb-link" href={workflowReviewHref('pre-arrival-checklist')}>{tu("Map this to your process")}{' '}<ArrowRight size={16} /></Link>
                     </aside>
                 </div>
             </section>
@@ -251,20 +252,20 @@ export default function Companies() {
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow="Transparent rollout"
-                        title="Know what is available now—and what stays gated."
+                        title={tu("Know what is available now—and what stays gated.")}
                         lead="Payments and automatic messaging are presented separately from the core product, with no live claim before provider setup and end-to-end acceptance."
                         center
                     />
                     <RolloutGrid />
                     <div className="cb-section-action">
-                        <Link className="cb-link" href={workflowReviewHref('rollout-plan')}>Discuss your rollout plan <ArrowRight size={16} /></Link>
+                        <Link className="cb-link" href={workflowReviewHref('rollout-plan')}>{tu("Discuss your rollout plan")}{' '}<ArrowRight size={16} /></Link>
                     </div>
                 </div>
             </section>
 
             <section className="cb-section cb-on-paper" id="faq">
                 <div className="cb-shell cb-narrow">
-                    <SectionHead eyebrow="Questions, answered" title="What shipping companies ask before a demo." center />
+                    <SectionHead eyebrow="Questions, answered" title={tu("What shipping companies ask before a demo.")} center />
                     <FaqList items={faq} />
                 </div>
             </section>

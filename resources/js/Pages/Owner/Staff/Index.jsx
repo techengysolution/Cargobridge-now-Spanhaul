@@ -4,11 +4,12 @@ import { Search, Users } from 'lucide-react';
 import { useState } from 'react';
 import Pagination from '@/Components/Pagination';
 import { Avatar, PageHeading, StatusBadge } from '@/Components/ProductUI';
+import { tu } from '@/Hooks/useI18n';
 
 const ROLES = [
-    { value: 'company_admin', label: 'Company administrator' },
-    { value: 'china_warehouse', label: 'China warehouse' },
-    { value: 'ghana_operations', label: 'Ghana operations' },
+    { value: 'company_admin', label: tu("Company administrator") },
+    { value: 'china_warehouse', label: tu("China warehouse") },
+    { value: 'ghana_operations', label: tu("Ghana operations") },
 ];
 
 export default function Index({ staff, filters, totals }) {
@@ -38,7 +39,7 @@ export default function Index({ staff, filters, totals }) {
                 <div className="list-tabs simple-tools">
                     <div>
                         <h2>{tu("Staff accounts")}</h2>
-                        <p>{totals.all} accounts · {totals.active} active · {totals.disabled} disabled · {Object.entries(totals.by_role||{}).map(([r,c])=>`${r}: ${c}`).join(' · ')}</p>
+                        <p>{totals.all}{' '}{tu("accounts ·")}{' '}{totals.active}{' '}{tu("active ·")}{' '}{totals.disabled}{' '}{tu("disabled ·")}{' '}{Object.entries(totals.by_role||{}).map(([r,c])=>`${r}: ${c}`).join(' · ')}</p>
                     </div>
                 </div>
 
@@ -136,4 +137,3 @@ export default function Index({ staff, filters, totals }) {
     );
 }
 
-import { tu } from '@/Hooks/useI18n';

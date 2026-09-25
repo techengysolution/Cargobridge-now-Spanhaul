@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { tu } from '@/Hooks/useI18n';
 
 /**
  * Password input with a show/hide eye toggle.
@@ -36,8 +37,8 @@ export default function PasswordInput({ bare = false, className = '', isFocused 
             type="button"
             className="password-eye"
             onClick={() => setVisible((v) => !v)}
-            aria-label={visible ? 'Hide password' : 'Show password'}
-            title={visible ? 'Hide password' : 'Show password'}
+            aria-label={visible ? tu("Hide password") : tu("Show password")}
+            title={visible ? tu("Hide password") : tu("Show password")}
         >
             {visible ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>

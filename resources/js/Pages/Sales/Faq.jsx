@@ -2,6 +2,7 @@ import { FaqList, MarketingPage, PageHero } from '@/Components/Marketing';
 import { SectionHead, SupportCta, workflowReviewHref } from '@/Components/PublicSite';
 import { Link } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
+import { tu } from '@/Hooks/useI18n';
 
 export default function Faq({ groups = [] }) {
     const flat = groups.flatMap((group) => group.items);
@@ -23,23 +24,22 @@ export default function Faq({ groups = [] }) {
         <MarketingPage
             active="marketing.faq"
             routeName="marketing.faq"
-            title="Frequently asked questions"
-            description="How Spanhaul tracking, billing, notifications and setup work for China-to-Ghana shipping companies and their importers — real answers, no signup wall."
+            title={tu("Frequently asked questions")}
+            description={tu("How Spanhaul tracking, billing, notifications and setup work for China-to-Ghana shipping companies and their importers — real answers, no signup wall.")}
             schema={schema}
         >
             <PageHero
                 eyebrow="Answers"
-                title="The questions importers and forwarders"
+                title={tu("The questions importers and forwarders")}
                 highlight="actually ask us."
                 lead="Everything below is how the platform behaves today — not a promise about v2. If your question is not here, the workflow review call covers it in minutes."
                 actions={(
-                    <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('faq-hero')}>
-                        Ask the rest on a call <ArrowRight size={17} />
+                    <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('faq-hero')}>{tu("Ask the rest on a call")}{' '}<ArrowRight size={17} />
                     </Link>
                 )}
                 aside={(
                     <div className="cb-quote-card">
-                        <span className="cb-quote-kicker">Jump to</span>
+                        <span className="cb-quote-kicker">{tu("Jump to")}</span>
                         <ul>
                             {groups.map((group) => (
                                 <li key={group.id}>

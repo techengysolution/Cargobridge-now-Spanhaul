@@ -189,8 +189,8 @@ function BatchModal({ title, form, onSubmit, onClose, submitLabel }) {
                 <div className="modal-head"><div><span className="eyebrow">{tu("Shipment planning")}</span><h2>{title}</h2><p>{tu("Group eligible packages for one operational journey.")}</p></div><button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={onClose}><X size={20} /></button></div>
                 <div className="modal-body">
                     <div className="method-options">
-                        <button type="button" className={form.data.shipping_method === 'air' ? 'selected' : ''} onClick={() => form.setData('shipping_method', 'air')}><Plane size={21} /><span><strong>{tu("Air freight")}</strong><small>Guangzhou → Accra</small></span></button>
-                        <button type="button" className={form.data.shipping_method === 'sea' ? 'selected' : ''} onClick={() => form.setData('shipping_method', 'sea')}><Ship size={21} /><span><strong>{tu("Sea freight")}</strong><small>Shenzhen → Tema</small></span></button>
+                        <button type="button" className={form.data.shipping_method === 'air' ? 'selected' : ''} onClick={() => form.setData('shipping_method', 'air')}><Plane size={21} /><span><strong>{tu("Air freight")}</strong><small>{tu("Guangzhou → Accra")}</small></span></button>
+                        <button type="button" className={form.data.shipping_method === 'sea' ? 'selected' : ''} onClick={() => form.setData('shipping_method', 'sea')}><Ship size={21} /><span><strong>{tu("Sea freight")}</strong><small>{tu("Shenzhen → Tema")}</small></span></button>
                     </div>
                     <div className="form-grid">
                         <FormField label={tu("Batch reference")} required error={form.errors.reference}><input value={form.data.reference} onChange={e => form.setData('reference', e.target.value)} /></FormField>

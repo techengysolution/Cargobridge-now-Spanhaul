@@ -17,7 +17,7 @@ import {
 import { useEffect, useState } from 'react';
 import { captureMarketingAttribution } from '@/lib/marketingAttribution';
 import LanguageToggle from '@/Components/LanguageToggle';
-import { t } from '@/Hooks/useI18n';
+import { t, tu } from '@/Hooks/useI18n';
 
 /* ════════════════════════════════════════════════════════════════════
    Spanhaul — shared public-site chrome.
@@ -86,7 +86,7 @@ export function SpanhaulLogo({ dark = true, href = null }) {
     const mark = (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
             <SpanhaulHorizontalLockup height={dark ? 38 : 42} dark={dark} />
-            <small className="cb-logo-tagline">China · Ghana</small>
+            <small className="cb-logo-tagline">{tu("China · Ghana")}</small>
         </span>
     );
 
@@ -291,22 +291,22 @@ export function SupportCta({ id = 'support', marketing = false }) {
             <div className="cb-shell cb-cta-inner">
                 <div className="cb-col" style={{ gap: 16 }}>
                     <span className="cb-eyebrow cb-eyebrow-on-dark">
-                        {marketing ? <><Building2 size={14} /> Built around your operation</> : <><Headphones size={14} /> {t('site.support.eyebrow_public', null, 'Need an update?')}</>}
+                        {marketing ? <><Building2 size={14} />{' '}{tu("Built around your operation")}</> : <><Headphones size={14} /> {t('site.support.eyebrow_public', null, 'Need an update?')}</>}
                     </span>
                     <h2 className="cb-h2">
-                        {marketing ? 'See how your team would run freight in Spanhaul.' : t('site.support.heading_public', null, 'Your shipment should not be a mystery.')}
+                        {marketing ? tu("See how your team would run freight in Spanhaul.") : t('site.support.heading_public', null, 'Your shipment should not be a mystery.')}
                     </h2>
                     <p className="cb-lead">
                         {marketing
-                            ? 'Tell us how your China and Ghana teams work today. We will shape the conversation around your volume, roles and customer journey.'
+                            ? tu("Tell us how your China and Ghana teams work today. We will shape the conversation around your volume, roles and customer journey.")
                             : t('site.support.body_public', null, 'Track one package with its ID, or open your private account to see every shipment and update linked to you.')}
                     </p>
                 </div>
                 <div className="cb-cta-actions">
                     {marketing ? (
                         <>
-                            <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('closing-cta')}>Book a workflow review <ArrowRight size={16} /></Link>
-                            <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('marketing.pricing')}>Explore pricing</Link>
+                            <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('closing-cta')}>{tu("Book a workflow review")}{' '}<ArrowRight size={16} /></Link>
+                            <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('marketing.pricing')}>{tu("Explore pricing")}</Link>
                         </>
                     ) : (
                         <>

@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Bell, BellRing, CheckCheck, ExternalLink } from 'lucide-react';
 import { PageHeading } from '@/Components/ProductUI';
 import React from 'react';
+import { tu } from '@/Hooks/useI18n';
 
 /**
  * The staff inbox.
@@ -28,13 +29,11 @@ export default function AlertsIndex({ alerts, unreadCount, canSeeOutboundLog }) 
                         <>
                             {canSeeOutboundLog && (
                                 <Link className="btn btn-secondary" href={route('notifications.index')}>
-                                    <ExternalLink size={15} /> Message log
-                                </Link>
+                                    <ExternalLink size={15} />{' '}{tu("Message log")}{' '}</Link>
                             )}
                             {unreadCount > 0 && (
                                 <button type="button" className="btn btn-primary" onClick={markAllRead}>
-                                    <CheckCheck size={16} /> Mark all as read
-                                </button>
+                                    <CheckCheck size={16} />{' '}{tu("Mark all as read")}{' '}</button>
                             )}
                         </>
                     }
@@ -49,8 +48,8 @@ export default function AlertsIndex({ alerts, unreadCount, canSeeOutboundLog }) 
                 {rows.length === 0 ? (
                     <div className="empty-state">
                         <Bell size={30} />
-                        <h3>Nothing yet</h3>
-                        <p>Alerts appear here as your consignments move.</p>
+                        <h3>{tu("Nothing yet")}</h3>
+                        <p>{tu("Alerts appear here as your consignments move.")}</p>
                     </div>
                 ) : (
                     <ul className="alert-list">
@@ -79,7 +78,7 @@ export default function AlertsIndex({ alerts, unreadCount, canSeeOutboundLog }) 
                 )}
 
                 {alerts?.links?.length > 3 && (
-                    <nav className="pagination" aria-label="Alert pages">
+                    <nav className="pagination" aria-label={tu("Alert pages")}>
                         {alerts.links.map((link, index) =>
                             link.url ? (
                                 <Link key={index} href={link.url} className={link.active ? 'active' : ''} dangerouslySetInnerHTML={{ __html: link.label }} />

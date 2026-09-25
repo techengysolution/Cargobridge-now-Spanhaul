@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Download, History } from 'lucide-react';
 import Pagination from '@/Components/Pagination';
 import { Avatar, PageHeading } from '@/Components/ProductUI';
+import { tu } from '@/Hooks/useI18n';
 
 const ACTION_LABEL = {
     'company.created': 'Company created',
@@ -50,7 +51,7 @@ export default function Index({ entries, filters, actions, companies }) {
                 eyebrow={tu("Platform-wide")}
                 title={tu("Activity log")}
                 description={tu("Every change made in the control panel, with who made it and when. Export for compliance.")}
-                actions={<a className="btn btn-secondary" href={exportUrl}><Download size={16} /> Export CSV</a>}
+                actions={<a className="btn btn-secondary" href={exportUrl}><Download size={16} />{' '}{tu("Export CSV")}</a>}
             />
 
             <div className="panel list-panel">
@@ -72,7 +73,7 @@ export default function Index({ entries, filters, actions, companies }) {
                     {(filters.action || filters.company) && (
                         <button type="button" className="filter-chip" onClick={() => router.get(route('owner.activity.index'))}>{tu("Clear filters")}</button>
                     )}
-                    <a className="btn btn-tiny btn-secondary" href={exportUrl} style={{ marginLeft: 'auto' }}><Download size={13} /> CSV (5k latest)</a>
+                    <a className="btn btn-tiny btn-secondary" href={exportUrl} style={{ marginLeft: 'auto' }}><Download size={13} />{' '}{tu("CSV (5k latest)")}</a>
                 </div>
 
                 {entries.data.map((entry) => (
@@ -108,4 +109,3 @@ export default function Index({ entries, filters, actions, companies }) {
     );
 }
 
-import { tu } from '@/Hooks/useI18n';

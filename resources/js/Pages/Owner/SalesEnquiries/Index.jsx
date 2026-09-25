@@ -4,13 +4,14 @@ import OwnerLayout from '@/Layouts/OwnerLayout';
 import { Head, router, useForm } from '@inertiajs/react';
 import { Building2, Inbox, Mail, Phone, Search, CheckCircle, ExternalLink } from 'lucide-react';
 import { Fragment, useState } from 'react';
+import { tu } from '@/Hooks/useI18n';
 
 const STATUS_LABELS = {
-    new: 'New',
-    contacted: 'Contacted',
-    qualified: 'Qualified',
-    won: 'Won',
-    not_a_fit: 'Not a fit',
+    new: tu('New'),
+    contacted: tu('Contacted'),
+    qualified: tu('Qualified'),
+    won: tu('Won'),
+    not_a_fit: tu('Not a fit'),
 };
 
 const VOLUME_LABELS = {
@@ -68,17 +69,17 @@ function EnquiryEditor({ enquiry, statuses, onClose }) {
                     <a href={`mailto:${enquiry.work_email}`}><Mail size={15} />{enquiry.work_email}</a>
                     <a href={`tel:${String(enquiry.phone).replace(/[^+\d]/g, '')}`}><Phone size={15} />{enquiry.phone}</a>
                     <div style={{ marginTop: 8, display: 'flex', gap: 6 }}>
-                        <a className="btn btn-tiny btn-secondary" href={mailto}><Mail size={12} /> Email template</a>
-                        <button type="button" className="btn btn-tiny btn-secondary" onClick={quickContacted}><CheckCircle size={12} /> Mark contacted</button>
+                        <a className="btn btn-tiny btn-secondary" href={mailto}><Mail size={12} />{' '}{tu("Email template")}</a>
+                        <button type="button" className="btn btn-tiny btn-secondary" onClick={quickContacted}><CheckCircle size={12} />{' '}{tu("Mark contacted")}</button>
                     </div>
                 </div>
                 <div>
                     <span className="detail-label">{tu("Operation")}</span>
                     <strong>{VOLUME_LABELS[enquiry.monthly_shipments] || enquiry.monthly_shipments}</strong>
-                    <span>{PROCESS_LABELS[enquiry.current_process] || enquiry.current_process || 'Current process not supplied'}</span>
-                    <small>Consent recorded {new Date(enquiry.consent_recorded_at).toLocaleString()}</small>
-                    {enquiry.notification_sent_at && <small className="sales-email-status sent">Sales email sent {new Date(enquiry.notification_sent_at).toLocaleString()}</small>}
-                    {enquiry.notification_failed_at && !enquiry.notification_sent_at && <small className="sales-email-status failed">Sales email delivery failed — follow up from this inbox</small>}
+                    <span>{PROCESS_LABELS[enquiry.current_process] || enquiry.current_process || tu("Current process not supplied")}</span>
+                    <small>{tu("Consent recorded")}{' '}{new Date(enquiry.consent_recorded_at).toLocaleString()}</small>
+                    {enquiry.notification_sent_at && <small className="sales-email-status sent">{tu("Sales email sent")}{' '}{new Date(enquiry.notification_sent_at).toLocaleString()}</small>}
+                    {enquiry.notification_failed_at && !enquiry.notification_sent_at && <small className="sales-email-status failed">{tu("Sales email delivery failed — follow up from this inbox")}</small>}
                     {!enquiry.notification_sent_at && !enquiry.notification_failed_at && <small className="sales-email-status">{tu("Email status was not recorded for this earlier enquiry")}</small>}
                 </div>
             </div>
@@ -94,10 +95,10 @@ function EnquiryEditor({ enquiry, statuses, onClose }) {
                 <span className="detail-label">{tu("First-touch attribution")}</span>
                 <dl>
                     <div><dt>{tu("Source")}</dt><dd>{enquiry.utm_source || enquiry.source || 'website'}</dd></div>
-                    <div><dt>{tu("Medium")}</dt><dd>{enquiry.utm_medium || 'Not tagged'}</dd></div>
-                    <div><dt>{tu("Campaign")}</dt><dd>{enquiry.utm_campaign || 'Not tagged'}</dd></div>
-                    <div><dt>{tu("CTA / content")}</dt><dd>{enquiry.utm_content || 'Not tagged'}</dd></div>
-                    <div><dt>{tu("Landing page")}</dt><dd>{enquiry.landing_page || 'Not recorded'}</dd></div>
+                    <div><dt>{tu("Medium")}</dt><dd>{enquiry.utm_medium || tu("Not tagged")}</dd></div>
+                    <div><dt>{tu("Campaign")}</dt><dd>{enquiry.utm_campaign || tu("Not tagged")}</dd></div>
+                    <div><dt>{tu("CTA / content")}</dt><dd>{enquiry.utm_content || tu("Not tagged")}</dd></div>
+                    <div><dt>{tu("Landing page")}</dt><dd>{enquiry.landing_page || tu("Not recorded")}</dd></div>
                     <div><dt>{tu("Referrer")}</dt><dd title={enquiry.referrer || undefined}>{referrerLabel(enquiry.referrer)}</dd></div>
                 </dl>
             </div>
@@ -109,7 +110,7 @@ function EnquiryEditor({ enquiry, statuses, onClose }) {
                         {statuses.map(status => <option value={status} key={status}>{STATUS_LABELS[status]}</option>)}
                     </select>
                     {form.errors.status && <small className="field-error">{form.errors.status}</small>}
-                    <small>To close this enquiry, move the status away from "New" (for example "Won" or "Not a fit") and press "Save follow-up".</small>
+                    <small>{tu("To close this enquiry, move the status away from \"New\" (for example \"Won\" or \"Not a fit\") and press \"Save follow-up\".")}</small>
                 </label>
                 <label>
                     <span>{tu("Follow-up notes")}</span>
@@ -119,7 +120,7 @@ function EnquiryEditor({ enquiry, statuses, onClose }) {
             </div>
             <div className="sales-enquiry-actions">
                 <button type="button" className="btn btn-secondary" onClick={onClose}>{tu("Hide details")}</button>
-                <button type="submit" className="btn btn-primary" disabled={form.processing}>{form.processing ? 'Saving…' : 'Save follow-up'}</button>
+                <button type="submit" className="btn btn-primary" disabled={form.processing}>{form.processing ? tu("Saving…") : tu("Save follow-up")}</button>
             </div>
         </form>
     );
@@ -149,7 +150,7 @@ export default function Index({ enquiries, filters, counts, statuses }) {
 
             <div className="sales-enquiry-stats" aria-label={tu("Sales enquiry totals")}>
                 <div><span>{tu("All enquiries")}</span><strong>{total}</strong></div>
-                <div style={counts.new>0?{ background:'#F8F0DD' }:undefined}><span>New</span><strong>{counts.new}</strong>{counts.new>0 && <small> • needs reply</small>}</div>
+                <div style={counts.new>0?{ background:'#F8F0DD' }:undefined}><span>New</span><strong>{counts.new}</strong>{counts.new>0 && <small>{' '}{tu("• needs reply")}</small>}</div>
                 <div><span>{tu("Qualified")}</span><strong>{counts.qualified}</strong></div>
                 <div><span>Won</span><strong>{counts.won}</strong></div>
             </div>
@@ -158,7 +159,7 @@ export default function Index({ enquiries, filters, counts, statuses }) {
                 <div className="list-tabs simple-tools">
                     <div>
                         <h2>{tu("Lead inbox")}</h2>
-                        <p>{tu("Contact details are retained for up to two years after the last activity.")} Enquiries go to info@techengysolutions.com.</p>
+                        <p>{tu("Contact details are retained for up to two years after the last activity.")}{' '}{tu("Enquiries go to info@techengysolutions.com.")}</p>
                     </div>
                 </div>
 
@@ -183,14 +184,14 @@ export default function Index({ enquiries, filters, counts, statuses }) {
                             {enquiries.data.map(enquiry => (
                                 <Fragment key={enquiry.id}>
                                     <tr style={enquiry.status==='new'?{ background:'#F8F0DD' }:undefined}>
-                                        <td><div className="owner-table-company"><span className="sales-company-icon"><Building2 size={17} /></span><span><strong>{enquiry.company_name}</strong><small>{PROCESS_LABELS[enquiry.current_process] || 'Process not supplied'} · {enquiry.utm_source || enquiry.source || 'website'}</small></span></div></td>
+                                        <td><div className="owner-table-company"><span className="sales-company-icon"><Building2 size={17} /></span><span><strong>{enquiry.company_name}</strong><small>{PROCESS_LABELS[enquiry.current_process] || tu("Process not supplied")} · {enquiry.utm_source || enquiry.source || 'website'}</small></span></div></td>
                                         <td><strong>{enquiry.contact_name}</strong><br /><small>{enquiry.work_email}</small><br/><small>{enquiry.phone}</small></td>
                                         <td>{VOLUME_LABELS[enquiry.monthly_shipments] || enquiry.monthly_shipments}</td>
                                         <td>{new Date(enquiry.created_at).toLocaleDateString('en-GB')}<br/><small>{new Date(enquiry.created_at).toLocaleTimeString()}</small></td>
                                         <td><span className={`sales-status sales-status-${enquiry.status}`}>{STATUS_LABELS[enquiry.status]}</span></td>
                                         <td>
                                             <div style={{ display: 'flex', gap: 4, flexDirection: 'column' }}>
-                                                <button type="button" className="text-button" onClick={() => setOpenId(openId === enquiry.id ? null : enquiry.id)} aria-expanded={openId === enquiry.id}>{openId === enquiry.id ? 'Hide details' : 'Review'}</button>
+                                                <button type="button" className="text-button" onClick={() => setOpenId(openId === enquiry.id ? null : enquiry.id)} aria-expanded={openId === enquiry.id}>{openId === enquiry.id ? tu("Hide details") : 'Review'}</button>
                                                 <a className="text-button" style={{ fontSize: 14.5 }} href={`mailto:${enquiry.work_email}`}><Mail size={11} /> Email</a>
                                             </div>
                                         </td>
@@ -213,4 +214,3 @@ export default function Index({ enquiries, filters, counts, statuses }) {
     );
 }
 
-import { tu } from '@/Hooks/useI18n';

@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { BarChart3, Building2, Download, Package, Plane, TrendingUp, Users } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeading } from '@/Components/ProductUI';
+import { tu } from '@/Hooks/useI18n';
 
 const STATUS_LABEL = {
     paid: 'Paid',
@@ -49,8 +50,8 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                 description={tu("What moved, and what is owed. Volume per company per month, and subscription revenue. Export to Excel for accounting.")}
                 actions={
                     <>
-                        <a className="btn btn-secondary" href={route('owner.reports.export.volume', { months: span })}><Download size={16} /> Export volume CSV</a>
-                        <a className="btn btn-secondary" href={route('owner.reports.export.revenue')}><Download size={16} /> Export revenue CSV</a>
+                        <a className="btn btn-secondary" href={route('owner.reports.export.volume', { months: span })}><Download size={16} />{' '}{tu("Export volume CSV")}</a>
+                        <a className="btn btn-secondary" href={route('owner.reports.export.revenue')}><Download size={16} />{' '}{tu("Export revenue CSV")}</a>
                     </>
                 }
             />
@@ -59,7 +60,7 @@ export default function Index({ months, periods, totals, volume, revenue, genera
                 <Metric icon={Building2} label={tu("Companies")} value={totals.companies} note={`${totals.active_companies} active`} />
                 <Metric icon={Users} label={tu("Importers")} value={totals.importers} note="Across all companies" />
                 <Metric icon={Package} label={tu("Packages")} value={totals.packages} note="All time, platform-wide" />
-                <Metric icon={Plane} label={tu("Open shipments")} value={totals.open_shipments} note={`of ${totals.shipments} total batches`} />
+                <Metric icon={Plane} label={tu("Open shipments")} value={totals.open_shipments} note={tu("of :totals_shipments total batches", { totals_shipments: totals.shipments })} />
             </section>
 
             <section className="panel">
@@ -235,4 +236,3 @@ export default function Index({ months, periods, totals, volume, revenue, genera
     );
 }
 
-import { tu } from '@/Hooks/useI18n';

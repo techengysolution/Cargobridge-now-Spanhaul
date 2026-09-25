@@ -145,6 +145,10 @@ setActiveLocale('en');
 
 setActiveLocale('en');
 
+/* Record every page this harness renders, with the exact props it rendered.
+   The Chinese sweep at the bottom replays these; a separate set of fixtures
+   would rot the moment a page gains a prop. */
+const renderedPages = [];
 async function renderPage(componentPath, props) {
     const module = await vite.ssrLoadModule(componentPath);
     const Component = module.default;
@@ -171,6 +175,19 @@ async function renderPage(componentPath, props) {
 
     return container.textContent + container.innerHTML;
 }
+
+/* Replay-able wrapper: same call, same result, one bookmark. */
+{
+    const inner = renderPage;
+    renderPage = async function (componentPath, props) {
+        const result = await inner(componentPath, props);
+        if (!renderedPages.some((page) => page.componentPath === componentPath && page.props === props)) {
+            renderedPages.push({ componentPath, props });
+        }
+        return result;
+    };
+}
+
 
 const q = selector => container.querySelectorAll(selector);
 const text = () => container.textContent;
@@ -1291,6 +1308,94 @@ for (const page of PUBLIC_PAGES) {
         const source = fs.readFileSync(path.join(projectRoot, file), 'utf8');
         assert(`${label}: keeps its cards next to the table it hides on a phone`, source.includes('mobile-card-list') && source.includes('table-wrap'));
     }
+}
+
+/* ── the zh sweep ────────────────────────────────────────────────────
+   The owner's complaint on 25 September: "there are some English text still
+   appearing on most of the pages even when in translated mode".
+
+   Every page the harness rendered is rendered again with the Chinese
+   dictionary, and the copy that was wrapped for translation on that page must
+   no longer be on screen in English. Fixture data is not copy (a warehouse
+   named "Guangzhou Warehouse" stays English because the database says so), and
+   neither is anything the team listed in deploy/i18n-keep-english.txt.      */
+
+console.log('\nChinese mode — no English copy left on the page');
+{
+    const keepPath = path.join(projectRoot, 'deploy/i18n-keep-english.txt');
+    const keep = fs.readFileSync(keepPath, 'utf8')
+        .split('\n').map((line) => line.split('#')[0].trim()).filter(Boolean);
+
+    /* The English strings this file asked to have translated, read from the
+       source so the check cannot drift from what the fixer wrapped. */
+    const wrappedIn = (file) => {
+        const src = fs.readFileSync(path.join(projectRoot, file), 'utf8');
+        const out = new Set();
+        for (const m of src.matchAll(/tu\(\s*'((?:[^'\\]|\\.)+)'|tu\(\s*"((?:[^"\\]|\\.)+)"/g)) {
+            out.add((m[1] ?? m[2]).replace(/\\'/g, "'").replace(/\\"/g, '"'));
+        }
+        return [...out];
+    };
+
+    const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    /* English sitting inside a Chinese sentence is part of the translation —
+       "手机号 ID、WABA ID、令牌" keeps the product's own name, which is right.
+       Only English standing on its own is a leak. CJK punctuation counts as
+       Chinese here, so a "、" on either side is enough to tell the difference. */
+    const CJK = /[\u3000-\u303f\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/;
+    const standsAlone = (haystack, needle) => {
+        let from = 0;
+        for (;;) {
+            const at = haystack.indexOf(needle, from);
+            if (at === -1) return false;
+            const before = haystack.slice(Math.max(0, at - 4), at);
+            const after = haystack.slice(at + needle.length, at + needle.length + 4);
+            if (!CJK.test(before) && !CJK.test(after)) return true;
+            from = at + 1;
+        }
+    };
+    const pages = renderedPages.slice();
+    const failures = [];
+    let checked = 0;
+
+    /* The switcher in LanguageToggle is a plain link, so changing language
+       reloads the page and re-evaluates every module. Static lists at module
+       scope (navigation, FAQ data) hold whatever language was active when the
+       file was imported, which is correct there but wrong here unless the
+       harness re-imports them too. */
+    const reloadModules = () => {
+        vite.moduleGraph?.invalidateAll?.();
+    };
+    setActiveLocale('zh');
+    reloadModules();
+    for (const { componentPath, props } of pages) {
+        let fixture = '';
+        try { fixture = JSON.stringify(props) ?? ''; } catch { fixture = ''; }
+        await renderPage(componentPath, props);
+        const rendered = text();
+        for (const english of wrappedIn(componentPath)) {
+            checked += 1;
+            if (keep.includes(english)) continue;                 // a decision, recorded in the keep file
+            if (english.includes(':')) continue;                  // carries a parameter: another sentence shape
+            if (english.length < 6) continue;                     // "SMS", "kg", "OK" — too short to judge
+            if (!/[A-Za-z]{4,}/.test(english)) continue;          // numbers, symbols, CJK
+            if (fixture.includes(english)) continue;              // the fixture put that English on screen, not the copy
+            if (!dictionaries.zh[`ui.${uiSlug(english)}`]) continue;  // no entry yet: the coverage tool reports it
+            if (standsAlone(rendered, english) && new RegExp(`\\b${escape(english)}\\b`).test(rendered)) {
+                failures.push(`${componentPath.replace('resources/js/', '')}: ${JSON.stringify(english.slice(0, 56))}`);
+            }
+        }
+    }
+    setActiveLocale('en');
+    reloadModules();
+
+    if (failures.length) {
+        for (const line of failures) console.log(`      still English  ${line}`);
+    }
+    assert(`zh — ${checked} wrapped strings across ${pages.length} rendered pages show Chinese, not English`,
+        failures.length === 0,
+        failures.length > 6 ? `${failures.length} still English, e.g. ${failures.slice(0, 6).join(' · ')}` : failures.join(' · '));
 }
 
 /* ── done ──────────────────────────────────────────────────────────── */

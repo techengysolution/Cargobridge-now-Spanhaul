@@ -3,7 +3,7 @@ import { CircleHelp, Download, LayoutDashboard, LogOut, Menu, PackagePlus, X } f
 import { useEffect, useState } from 'react';
 import LanguageToggle from '@/Components/LanguageToggle';
 import { FlashToast, Logo } from '@/Components/ProductUI';
-import { t } from '@/Hooks/useI18n';
+import { t, tu } from '@/Hooks/useI18n';
 import useModalAccessibility from '@/Hooks/useModalAccessibility';
 
 export default function CustomerLayout({ children, onRegister, onProblem }) {
@@ -83,8 +83,8 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
                     <span>
                         {support_preview.initiated_by === 'staff'
                             ? (support_preview.chained_owner
-                                ? `You are previewing this customer’s portal as staff ${support_preview.staff_name || ''} (owner → staff → customer chain for training).`
-                                : `You are previewing this customer’s portal as staff ${support_preview.staff_name || ''}.`)
+                                ? tu("You are previewing this customer’s portal as staff :value1 (owner → staff → customer chain for training).", { value1: support_preview.staff_name || '' })
+                                : tu("You are previewing this customer’s portal as staff :value1.", { value1: support_preview.staff_name || '' }))
                             : t('portal.previewing', null, 'You are previewing this customer’s portal.')}
                     </span>
                     {support_preview.initiated_by === 'staff' ? (
@@ -96,7 +96,7 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
             )}
             <main className="customer-main">{children}</main>
             <footer className="customer-footer">
-                <span>© 2026 Spanhaul</span>
+                <span>{tu("© 2026 Spanhaul")}</span>
                 <span>{t('portal.foot_line', null, 'Simple, secure shipment visibility')}</span>
                 <button type="button" className="customer-get-app" onClick={() => window.spanhaulInstall && window.spanhaulInstall()}>
                     <Download size={13} /> {t('portal.get_app', null, 'Get the app')}

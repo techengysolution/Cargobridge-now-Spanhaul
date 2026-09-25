@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import { AlertTriangle, Building2, CheckCircle2, Globe2, History, Package, Plane, Plus, Users, XCircle, Bell, DollarSign, Inbox, Activity } from 'lucide-react';
 import CompanyLogo from '@/Components/CompanyLogo';
 import { Avatar, PageHeading, StatusBadge } from '@/Components/ProductUI';
+import { tu } from '@/Hooks/useI18n';
 
 function OwnerMetric({ icon: Icon, label, value, note, color, href }) {
     const content = (
@@ -34,8 +35,7 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
                 description={tu("Manage every shipping company and monitor activity across the platform.")}
                 actions={
                     <Link className="btn btn-primary" href={route('owner.companies.index')}>
-                        <Plus size={17} />Add shipping company
-                    </Link>
+                        <Plus size={17} />{tu("Add shipping company")}{' '}</Link>
                 }
             />
 
@@ -44,9 +44,9 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
                 <OwnerMetric icon={Users} label={tu("Company staff")} value={metrics.staff} note={`${metrics.customers} importers`} color="green" href={route('owner.staff.index')} />
                 <OwnerMetric icon={Package} label={tu("Packages")} value={metrics.packages} note="Across all companies" color="amber" href={route('owner.search')} />
                 <OwnerMetric icon={Plane} label={tu("Active shipments")} value={metrics.active_shipments} note="Air + sea open" color="red" href={route('owner.shipments.index')} />
-                <OwnerMetric icon={Bell} label={"Failed notifications"} value={metrics.failed_notifications || 0} note={`${metrics.queued_notifications || 0} queued`} color={metrics.failed_notifications > 0 ? "red" : "green"} href={route('owner.monitoring.index')} />
-                <OwnerMetric icon={DollarSign} label={"Collected this month"} value={`$${Number(metrics.collected_this_month||0).toLocaleString()}`} note={`${metrics.overdue_accounts||0} overdue`} color={metrics.overdue_accounts>0?"red":"green"} href={route('owner.reports.index')} />
-                <OwnerMetric icon={Inbox} label={"New enquiries"} value={metrics.new_enquiries || 0} note="Need first reply" color={metrics.new_enquiries>0?"amber":"blue"} href={route('owner.sales-enquiries.index')} />
+                <OwnerMetric icon={Bell} label={tu("Failed notifications")} value={metrics.failed_notifications || 0} note={`${metrics.queued_notifications || 0} queued`} color={metrics.failed_notifications > 0 ? "red" : "green"} href={route('owner.monitoring.index')} />
+                <OwnerMetric icon={DollarSign} label={tu("Collected this month")} value={`$${Number(metrics.collected_this_month||0).toLocaleString()}`} note={`${metrics.overdue_accounts||0} overdue`} color={metrics.overdue_accounts>0?"red":"green"} href={route('owner.reports.index')} />
+                <OwnerMetric icon={Inbox} label={tu("New enquiries")} value={metrics.new_enquiries || 0} note="Need first reply" color={metrics.new_enquiries>0?"amber":"blue"} href={route('owner.sales-enquiries.index')} />
                 <OwnerMetric icon={Activity} label={"Monitoring"} value={health.state} note={health.summary} color={health.state==='operational'?'green': health.state==='warning'?'amber':'red'} href={route('owner.monitoring.index')} />
             </section>
 
@@ -67,7 +67,7 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
                                     <strong>{company.name}</strong>
                                     <small>
                                         {company.plan} · {company.users_count} staff
-                                        {company.subscription ? ` · ${company.subscription.currency} ${Number(company.subscription.amount).toLocaleString()}` : ' · not billed'}
+                                        {company.subscription ? ` · ${company.subscription.currency} ${Number(company.subscription.amount).toLocaleString()}` : tu("· not billed")}
                                     </small>
                                 </span>
                                 <span className="owner-company-stat"><strong>{company.customers_count}</strong><small>importers</small></span>
@@ -89,7 +89,7 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
                     <div className="panel-head">
                         <div>
                             <h2>{tu("Platform health")}</h2>
-                            <p>Live checks: DB, SMS, Paystack, WhatsApp, queue, notifications, TLS</p>
+                            <p>{tu("Live checks: DB, SMS, Paystack, WhatsApp, queue, notifications, TLS")}</p>
                         </div>
                         <Link className="text-button" href={route('owner.monitoring.index')}>Monitoring</Link>
                     </div>
@@ -141,7 +141,7 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
                                     <td>
                                         <div className="primary-cell">
                                             <strong>{pkg.courier_tracking_number || pkg.internal_package_id}</strong>
-                                            <span>{pkg.courier_tracking_number ? pkg.internal_package_id : 'No tracking number yet'}</span>
+                                            <span>{pkg.courier_tracking_number ? pkg.internal_package_id : tu("No tracking number yet")}</span>
                                         </div>
                                     </td>
                                     <td>{pkg.customer?.name || 'Unidentified'}</td>
@@ -167,7 +167,7 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
                         <h2>{tu("Control panel activity")}</h2>
                         <p>{tu("Who changed what, most recent first")}</p>
                     </div>
-                    <Link className="text-button" href={route('owner.activity.index')}><History size={13} /> Full log</Link>
+                    <Link className="text-button" href={route('owner.activity.index')}><History size={13} />{' '}{tu("Full log")}</Link>
                 </div>
                 {recentActivity.map((entry) => (
                     <div className="activity-row" key={entry.id}>
@@ -190,4 +190,3 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
     );
 }
 
-import { tu } from '@/Hooks/useI18n';

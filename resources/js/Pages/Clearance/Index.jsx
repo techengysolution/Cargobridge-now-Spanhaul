@@ -4,6 +4,7 @@ import { ExternalLink, Landmark, Plus, Ship, X } from 'lucide-react';
 import { PageHeading } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import React, { useMemo, useState } from 'react';
+import { tu } from '@/Hooks/useI18n';
 
 /**
  * The Ghana team's customs worklist.
@@ -22,18 +23,17 @@ export default function ClearanceIndex({ clearances, stages, riskChannels, icums
 
     return (
         <OperationsLayout>
-            <Head title="Customs clearance" />
+            <Head title={tu("Customs clearance")} />
             <div className="page">
                 <PageHeading
-                    title={isAgent ? 'Your consignments at the port' : 'Customs clearance'}
+                    title={isAgent ? tu("Your consignments at the port") : tu("Customs clearance")}
                     subtitle={isAgent
-                        ? 'The consignments the office has handed to you. Record each stage as it happens; the importer and the office are told from here.'
-                        : 'What is clearing at the port, and what each importer has been told.'}
+                        ? tu("The consignments the office has handed to you. Record each stage as it happens; the importer and the office are told from here.")
+                        : tu("What is clearing at the port, and what each importer has been told.")}
                     actions={
                         isAgent ? null : (
                             <button type="button" className="btn btn-primary" onClick={() => setOpening(true)}>
-                                <Plus size={17} /> Record a declaration
-                            </button>
+                                <Plus size={17} />{' '}{tu("Record a declaration")}{' '}</button>
                         )
                     }
                 />
@@ -42,16 +42,16 @@ export default function ClearanceIndex({ clearances, stages, riskChannels, icums
                     <Landmark size={17} />
                     <p>
                         {isAgent
-                            ? 'This login is limited to clearing: the consignments assigned to you, and the stages you record on them. Everything you record here appears in the importer\u2019s portal and on the company\u2019s screens.'
-                            : 'Clearance stages are recorded by the Ghana team or the clearing agent. They are not read from ICUMS — there is no feed — so anything shown here was recorded by a person who was there. Every stage appears in the importer\u2019s portal, and the stages marked \u201Ctexts the importer\u201D also go out as an SMS.'}
+                            ? tu("This login is limited to clearing: the consignments assigned to you, and the stages you record on them. Everything you record here appears in the importer’s portal and on the company’s screens.")
+                            : tu("Clearance stages are recorded by the Ghana team or the clearing agent. They are not read from ICUMS — there is no feed — so anything shown here was recorded by a person who was there. Every stage appears in the importer’s portal, and the stages marked “texts the importer” also go out as an SMS.")}
                     </p>
                 </div>
 
                 {rows.length === 0 ? (
                     <div className="empty-state">
                         <Landmark size={30} />
-                        <h3>No consignment is in clearing</h3>
-                        <p>When cargo arrives and a declaration is lodged, record it here.</p>
+                        <h3>{tu("No consignment is in clearing")}</h3>
+                        <p>{tu("When cargo arrives and a declaration is lodged, record it here.")}</p>
                     </div>
                 ) : (
                     <div className="clearance-list">
@@ -72,7 +72,7 @@ export default function ClearanceIndex({ clearances, stages, riskChannels, icums
                 )}
 
                 {clearances?.links?.length > 3 && (
-                    <nav className="pagination" aria-label="Clearance pages">
+                    <nav className="pagination" aria-label={tu("Clearance pages")}>
                         {clearances.links.map((link, index) =>
                             link.url ? (
                                 <Link key={index} href={link.url} className={link.active ? 'active' : ''} dangerouslySetInnerHTML={{ __html: link.label }} />
@@ -103,7 +103,7 @@ function ClearanceRow({ clearance, stages, riskChannels, icums, open, onToggle, 
                 <div className="clearance-who">
                     <strong>{importer}</strong>
                     <span className="clearance-ref">
-                        <Ship size={13} /> {reference || 'no shipment'}
+                        <Ship size={13} /> {reference || tu("no shipment")}
                         {clearance.batch?.destination ? ` · ${clearance.batch.destination}` : ''}
                     </span>
                 </div>
@@ -122,17 +122,17 @@ function ClearanceRow({ clearance, stages, riskChannels, icums, open, onToggle, 
 
             <div className="clearance-meta">
                 {clearance.clearing_agent_name && <span>Agent: <strong>{clearance.clearing_agent_name}</strong></span>}
-                {clearance.clearing_agent_id ? null : (!isAgent && <span className="clearance-unassigned">Not assigned to an agent</span>)}
+                {clearance.clearing_agent_id ? null : (!isAgent && <span className="clearance-unassigned">{tu("Not assigned to an agent")}</span>)}
                 {clearance.risk_channel && <span>{riskChannels[clearance.risk_channel] || clearance.risk_channel}</span>}
                 {clearance.duty_assessed !== null && (
-                    <span>Duty assessed: <strong>{clearance.currency} {Number(clearance.duty_assessed).toFixed(2)}</strong></span>
+                    <span>{tu("Duty assessed:")}{' '}<strong>{clearance.currency} {Number(clearance.duty_assessed).toFixed(2)}</strong></span>
                 )}
-                {clearance.collection_code && <span>Collection code: <strong>{clearance.collection_code}</strong></span>}
+                {clearance.collection_code && <span>{tu("Collection code:")}{' '}<strong>{clearance.collection_code}</strong></span>}
                 {latest && (
                     <span>
                         Last: {labelFor(stages, latest.stage)}
                         {latest.actor_name ? ` by ${latest.actor_name}` : ''}
-                        {latest.source === 'agent' ? ' (agent)' : ''}
+                        {latest.source === 'agent' ? tu("(agent)") : ''}
                     </span>
                 )}
             </div>
@@ -146,12 +146,10 @@ function ClearanceRow({ clearance, stages, riskChannels, icums, open, onToggle, 
                             <AgentAssign clearance={clearance} agents={agents} />
                         )}
                         <a className="btn btn-secondary" href={icums.tracking_url} target="_blank" rel="noreferrer noopener">
-                            <ExternalLink size={15} /> {icums.label || 'Check on ICUMS'}
+                            <ExternalLink size={15} /> {icums.label || tu("Check on ICUMS")}
                         </a>
-                        <p className="muted-small">
-                            Opens the official customs declaration page. Search it with declaration{' '}
-                            <strong>{clearance.boe_number}</strong> and the importer&apos;s code.
-                        </p>
+                        <p className="muted-small">{tu("Opens the official customs declaration page. Search it with declaration")}{' '}
+                            <strong>{clearance.boe_number}</strong>{' '}{tu("and the importer's code.")}{' '}</p>
                         {clearance.customer?.phone && <p className="muted-small">Importer: {clearance.customer.phone}</p>}
                     </div>
                 </div>
@@ -175,14 +173,14 @@ function AgentAssign({ clearance, agents }) {
 
     return (
         <form className="clearance-assign" onSubmit={submit}>
-            <label htmlFor={`agent-${clearance.id}`}>Clearing agent</label>
+            <label htmlFor={`agent-${clearance.id}`}>{tu("Clearing agent")}</label>
             <div className="clearance-assign-row">
                 <select
                     id={`agent-${clearance.id}`}
                     value={form.data.clearing_agent_id}
                     onChange={(event) => form.setData('clearing_agent_id', event.target.value)}
                 >
-                    <option value="">Office (nobody assigned)</option>
+                    <option value="">{tu("Office (nobody assigned)")}</option>
                     {agents.map((agent) => (
                         <option key={agent.id} value={agent.id}>{agent.name}{agent.phone ? ` — ${agent.phone}` : ''}</option>
                     ))}
@@ -190,7 +188,7 @@ function AgentAssign({ clearance, agents }) {
                 <button type="submit" className="btn btn-secondary" disabled={form.processing}>Assign</button>
             </div>
             {form.errors.clearing_agent_id && <p className="field-error">{form.errors.clearing_agent_id}</p>}
-            <p className="muted-small">An agent sees only what is assigned to them.</p>
+            <p className="muted-small">{tu("An agent sees only what is assigned to them.")}</p>
         </form>
     );
 }
@@ -232,13 +230,13 @@ function AdvanceForm({ clearance, stages, riskChannels }) {
         <form className="clearance-form" onSubmit={submit}>
             <FormField label="Stage" error={form.errors.stage}>
                 <select value={form.data.stage} onChange={(event) => form.setData('stage', event.target.value)}>
-                    <optgroup label="Move forward">
+                    <optgroup label={tu("Move forward")}>
                         {nextStages.forward.map((stage) => (
                             <option key={stage.key} value={stage.key}>{stage.label}</option>
                         ))}
                     </optgroup>
                     {nextStages.back.length > 0 && (
-                        <optgroup label="Correct an earlier stage">
+                        <optgroup label={tu("Correct an earlier stage")}>
                             {nextStages.back.map((stage) => (
                                 <option key={stage.key} value={stage.key}>{stage.label}</option>
                             ))}
@@ -250,15 +248,15 @@ function AdvanceForm({ clearance, stages, riskChannels }) {
             {selected && (
                 <p className={`channel-hint ${selected.texts_importer ? 'loud' : 'quiet'}`}>
                     {selected.texts_importer
-                        ? 'The importer is texted this stage as well as seeing it in their portal.'
-                        : 'The importer sees this stage in their portal. No text message is sent.'}
+                        ? tu("The importer is texted this stage as well as seeing it in their portal.")
+                        : tu("The importer sees this stage in their portal. No text message is sent.")}
                 </p>
             )}
 
             <div className="form-grid-2">
-                <FormField label="Risk channel" hint="What customs assigned, if known.">
+                <FormField label={tu("Risk channel")} hint={tu("What customs assigned, if known.")}>
                     <select value={form.data.risk_channel} onChange={(event) => form.setData('risk_channel', event.target.value)}>
-                        <option value="">Not known yet</option>
+                        <option value="">{tu("Not known yet")}</option>
                         {Object.entries(riskChannels).map(([key, label]) => (
                             <option key={key} value={key}>{label}</option>
                         ))}
@@ -271,11 +269,11 @@ function AdvanceForm({ clearance, stages, riskChannels }) {
 
             {needsDuty && (
                 <div className="form-grid-2">
-                    <FormField label="Duty assessed" error={form.errors.duty_assessed} hint="Leave blank if not yet assessed.">
+                    <FormField label={tu("Duty assessed")} error={form.errors.duty_assessed} hint={tu("Leave blank if not yet assessed.")}>
                         <input type="number" step="0.01" min="0" value={form.data.duty_assessed}
                             onChange={(event) => form.setData('duty_assessed', event.target.value)} />
                     </FormField>
-                    <FormField label="Duty paid" error={form.errors.duty_paid}>
+                    <FormField label={tu("Duty paid")} error={form.errors.duty_paid}>
                         <input type="number" step="0.01" min="0" value={form.data.duty_paid}
                             onChange={(event) => form.setData('duty_paid', event.target.value)} />
                     </FormField>
@@ -285,33 +283,33 @@ function AdvanceForm({ clearance, stages, riskChannels }) {
             {isReady && (
                 <>
                     <div className="form-grid-2">
-                        <FormField label="Collection code" error={form.errors.collection_code} hint="What the importer presents at the gate.">
+                        <FormField label={tu("Collection code")} error={form.errors.collection_code} hint={tu("What the importer presents at the gate.")}>
                             <input value={form.data.collection_code} onChange={(event) => form.setData('collection_code', event.target.value)} maxLength={32} />
                         </FormField>
-                        <FormField label="Collect from" error={form.errors.collection_point}>
+                        <FormField label={tu("Collect from")} error={form.errors.collection_point}>
                             <input value={form.data.collection_point} onChange={(event) => form.setData('collection_point', event.target.value)}
-                                placeholder="e.g. Tema warehouse, gate 2" maxLength={190} />
+                                placeholder={tu("e.g. Tema warehouse, gate 2")} maxLength={190} />
                         </FormField>
                     </div>
                     <div className="form-grid-2">
-                        <FormField label="Opening hours" hint="Sent to the importer with the collection notice.">
+                        <FormField label={tu("Opening hours")} hint={tu("Sent to the importer with the collection notice.")}>
                             <input value={form.data.collection_hours} onChange={(event) => form.setData('collection_hours', event.target.value)}
-                                placeholder="e.g. Mon–Sat, 8:00–17:00" maxLength={120} />
+                                placeholder={tu("e.g. Mon–Sat, 8:00–17:00")} maxLength={120} />
                         </FormField>
-                        <FormField label="What to bring" hint="Sent to the importer too — say it once, here.">
+                        <FormField label={tu("What to bring")} hint={tu("Sent to the importer too — say it once, here.")}>
                             <input value={form.data.collection_instructions} onChange={(event) => form.setData('collection_instructions', event.target.value)}
-                                placeholder="e.g. ID and this code" maxLength={1000} />
+                                placeholder={tu("e.g. ID and this code")} maxLength={1000} />
                         </FormField>
                     </div>
                 </>
             )}
 
-            <FormField label="Note (optional)" hint="Kept with the stage, for the record.">
+            <FormField label={tu("Note (optional)")} hint={tu("Kept with the stage, for the record.")}>
                 <input value={form.data.note} onChange={(event) => form.setData('note', event.target.value)} maxLength={1000} />
             </FormField>
 
             <button type="submit" className="btn btn-primary" disabled={form.processing}>
-                {form.processing ? 'Recording…' : 'Record this stage'}
+                {form.processing ? tu("Recording…") : tu("Record this stage")}
             </button>
         </form>
     );
@@ -337,19 +335,19 @@ function OpenClearanceModal({ openable, riskChannels, onClose }) {
     };
 
     return (
-        <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Record a declaration">
+        <div className="modal-layer" role="dialog" aria-modal="true" aria-label={tu("Record a declaration")}>
             <div className="modal-scrim" onClick={onClose} />
             <form className="modal" onSubmit={submit}>
                 <div className="modal-head">
-                    <h2>Record a declaration</h2>
+                    <h2>{tu("Record a declaration")}</h2>
                     <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}><X size={18} /></button>
                 </div>
 
                 {openable.length === 0 ? (
-                    <div className="modal-body"><p className="muted-small">Every arrived consignment already has a customs record.</p></div>
+                    <div className="modal-body"><p className="muted-small">{tu("Every arrived consignment already has a customs record.")}</p></div>
                 ) : (
                     <div className="modal-body">
-                        <FormField label="Which consignment?" error={form.errors.customer_id || form.errors.shipment_batch_id}>
+                        <FormField label={tu("Which consignment?")} error={form.errors.customer_id || form.errors.shipment_batch_id}>
                             <div className="openable-list">
                                 {openable.map((row) => {
                                     const chosen = form.data.customer_id === row.customer_id && form.data.shipment_batch_id === row.shipment_batch_id;
@@ -364,19 +362,19 @@ function OpenClearanceModal({ openable, riskChannels, onClose }) {
                             </div>
                         </FormField>
 
-                        <FormField label="Declaration number (BOE)" error={form.errors.boe_number}
-                            hint="Required — it is what links this record to the official ICUMS page.">
+                        <FormField label={tu("Declaration number (BOE)")} error={form.errors.boe_number}
+                            hint={tu("Required — it is what links this record to the official ICUMS page.")}>
                             <input value={form.data.boe_number} onChange={(event) => form.setData('boe_number', event.target.value)}
-                                placeholder="From the clearing agent" maxLength={64} />
+                                placeholder={tu("From the clearing agent")} maxLength={64} />
                         </FormField>
 
                         <div className="form-grid-2">
-                            <FormField label="UCR number">
+                            <FormField label={tu("UCR number")}>
                                 <input value={form.data.ucr_number} onChange={(event) => form.setData('ucr_number', event.target.value)} maxLength={64} />
                             </FormField>
-                            <FormField label="Risk channel">
+                            <FormField label={tu("Risk channel")}>
                                 <select value={form.data.risk_channel} onChange={(event) => form.setData('risk_channel', event.target.value)}>
-                                    <option value="">Not known yet</option>
+                                    <option value="">{tu("Not known yet")}</option>
                                     {Object.entries(riskChannels).map(([key, label]) => (
                                         <option key={key} value={key}>{label}</option>
                                     ))}
@@ -385,10 +383,10 @@ function OpenClearanceModal({ openable, riskChannels, onClose }) {
                         </div>
 
                         <div className="form-grid-2">
-                            <FormField label="Clearing agent" error={form.errors.clearing_agent_name}>
+                            <FormField label={tu("Clearing agent")} error={form.errors.clearing_agent_name}>
                                 <input value={form.data.clearing_agent_name} onChange={(event) => form.setData('clearing_agent_name', event.target.value)} maxLength={190} />
                             </FormField>
-                            <FormField label="Agent phone">
+                            <FormField label={tu("Agent phone")}>
                                 <input value={form.data.clearing_agent_phone} onChange={(event) => form.setData('clearing_agent_phone', event.target.value)} maxLength={40} />
                             </FormField>
                         </div>
@@ -396,7 +394,7 @@ function OpenClearanceModal({ openable, riskChannels, onClose }) {
                         <div className="modal-footer">
                             <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
                             <button type="submit" className="btn btn-primary" disabled={form.processing || !form.data.customer_id || !form.data.boe_number}>
-                                {form.processing ? 'Recording…' : 'Record declaration'}
+                                {form.processing ? tu("Recording…") : tu("Record declaration")}
                             </button>
                         </div>
                     </div>

@@ -206,7 +206,7 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                 eyebrow={tu("China warehouse")}
                 title={tu("Fast warehouse receive")}
                 description={tu("Clear a whole day's arrivals quickly, or verify one package in detail.")}
-                actions={<div className="warehouse-chip"><Warehouse size={16} /><span><strong>{warehouses[0]?.name || 'Configure warehouse'}</strong><small>{tu("Receiving desk")}</small></span></div>}
+                actions={<div className="warehouse-chip"><Warehouse size={16} /><span><strong>{warehouses[0]?.name || tu("Configure warehouse")}</strong><small>{tu("Receiving desk")}</small></span></div>}
             />
 
             {awaitingOwner.length > 0 && (
@@ -440,7 +440,7 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                             }} />
                             {scannedLabelPhoto && (
                                 <div className="receive-label-preview" style={{display:'flex', gap:10, alignItems:'center', background:'#E6F1EB', border:'1px solid #CFE4D8', borderRadius:10, padding:10}}>
-                                    <img src={scannedLabelPhoto} alt="Scanned label" style={{width:64, height:64, objectFit:'cover', borderRadius:6, border:'1px solid #d1d5db', flex:'0 0 auto'}} />
+                                    <img src={scannedLabelPhoto} alt={tu("Scanned label")} style={{width:64, height:64, objectFit:'cover', borderRadius:6, border:'1px solid #d1d5db', flex:'0 0 auto'}} />
                                     <div style={{fontSize: 14.5, lineHeight:1.4, minWidth:0}}>
                                         <strong style={{color:'#16714F'}}>{tu('Photo saved with this package')}</strong><br/>
                                         <span style={{color:'#6F767D', wordBreak:'break-all'}}>{tu('Attached to')} {query}</span><br/>
@@ -500,7 +500,7 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                             </div>
                             {scannedLabelPhoto && (
                                 <div className="panel receive-label-preview" style={{padding:12, display:'flex', gap:12, alignItems:'center', border:'1px solid #CFE4D8', background:'#E6F1EB', borderRadius:10}}>
-                                    <img src={scannedLabelPhoto} alt="Label proof" style={{width:96, height:96, objectFit:'cover', borderRadius:8, flex:'0 0 auto'}} />
+                                    <img src={scannedLabelPhoto} alt={tu("Label proof")} style={{width:96, height:96, objectFit:'cover', borderRadius:8, flex:'0 0 auto'}} />
                                     <div style={{fontSize: 15, lineHeight:1.5, minWidth:0}}>
                                         <strong>{tu('Label photo attached')}</strong><br/>
                                         <span style={{color:'#6F767D', wordBreak:'break-all'}}>{tu('Saved with')} {matchedPackage?.courier_tracking_number}</span>
@@ -510,7 +510,7 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                             <div className="panel verification-card">
                                 <div className="section-title"><div><span>2</span><h2>{tu("Record physical details")}</h2></div></div>
                                                                 {detailsInGhana && (
-                                    <p className="form-note">{"Your company records weight and measurements when the cargo reaches Ghana. Receive the carton here with its tracking number; the details are recorded later on the Cargo details page."}</p>
+                                    <p className="form-note">{tu("Your company records weight and measurements when the cargo reaches Ghana. Receive the carton here with its tracking number; the details are recorded later on the Cargo details page.")}</p>
                                 )}
 <div className="form-grid measurement-grid">
                                     <FormField label={tu("China warehouse")} required error={matchedForm.errors.warehouse_id}>
@@ -567,12 +567,12 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                                                         <div style={{display:'flex', gap:8, alignItems:'center', flexWrap:'wrap'}}>
                                                             <strong style={{fontSize: 16}}>{s.internal_package_id}</strong>
                                                             <StatusBadge status="package_expected" />
-                                                            {s.is_one_char_off && <span style={{background:'#dcfce7', color:'#16714F', fontSize: 13, padding:'3px 8px', borderRadius:999, fontWeight:700}}>1 digit off</span>}
+                                                            {s.is_one_char_off && <span style={{background:'#dcfce7', color:'#16714F', fontSize: 13, padding:'3px 8px', borderRadius:999, fontWeight:700}}>{tu("1 digit off")}</span>}
                                                             <span style={{fontSize: 14.5, color:'#6F767D'}}>dist {s.distance}</span>
                                                         </div>
                                                         <div style={{marginTop:8, fontSize: 15, lineHeight:1.5}}>
-                                                            <div style={{display:'flex', flexWrap:'wrap', gap:6, alignItems:'center'}}><span style={{color:'#6F767D', fontSize: 14.5}}>Scanned (label):</span> <code style={{background:'#F0ECE3', padding:'3px 8px', borderRadius:6, fontWeight:700, fontSize: 15, wordBreak:'break-all'}}>{s.scanned}</code> <span style={{color:'#6F767D', fontSize: 14.5}}>({s.scanned.length} digits)</span></div>
-                                                            <div style={{display:'flex', flexWrap:'wrap', gap:6, alignItems:'center', marginTop:6}}><span style={{color:'#6F767D', fontSize: 14.5}}>Expected (typed):</span> <code style={{background:'#F8F0DD', padding:'3px 8px', borderRadius:6, fontSize: 15, wordBreak:'break-all'}}>{s.courier_tracking_number}</code> <span style={{color:'#6F767D', fontSize: 14.5}}>({s.courier_tracking_number.length} digits)</span></div>
+                                                            <div style={{display:'flex', flexWrap:'wrap', gap:6, alignItems:'center'}}><span style={{color:'#6F767D', fontSize: 14.5}}>{tu("Scanned (label):")}</span> <code style={{background:'#F0ECE3', padding:'3px 8px', borderRadius:6, fontWeight:700, fontSize: 15, wordBreak:'break-all'}}>{s.scanned}</code> <span style={{color:'#6F767D', fontSize: 14.5}}>({s.scanned.length}{' '}{tu("digits)")}</span></div>
+                                                            <div style={{display:'flex', flexWrap:'wrap', gap:6, alignItems:'center', marginTop:6}}><span style={{color:'#6F767D', fontSize: 14.5}}>{tu("Expected (typed):")}</span> <code style={{background:'#F8F0DD', padding:'3px 8px', borderRadius:6, fontSize: 15, wordBreak:'break-all'}}>{s.courier_tracking_number}</code> <span style={{color:'#6F767D', fontSize: 14.5}}>({s.courier_tracking_number.length}{' '}{tu("digits)")}</span></div>
                                                             {s.hint && <div style={{marginTop:8, color:'#A5761B', fontSize: 14.5, lineHeight:1.5, background:'#F8F0DD', padding:'6px 8px', borderRadius:6, border:'1px dashed #C08A22'}}><Info size={12} style={{display:'inline', verticalAlign:'middle', marginRight:4}} /> {s.hint}</div>}
                                                             <div style={{marginTop:8, display:'flex', flexWrap:'wrap', gap:6, alignItems:'center'}}><strong>{s.customer_name}</strong> <small style={{color:'#6F767D'}}>({s.customer_code})</small> <span style={{color:'#8B9299'}}>·</span> <span>{s.description || '—'}</span> <span style={{color:'#8B9299'}}>·</span> <span>{s.expected_quantity} cartons</span> <MethodBadge method={s.shipping_method} /></div>
                                                         </div>
@@ -593,7 +593,7 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
 
                                             {scannedLabelPhoto && (
                                                 <div className="receive-label-preview" style={{marginBottom:12, display:'flex', gap:10, alignItems:'center', background:'#E6F1EB', border:'1px solid #CFE4D8', borderRadius:8, padding:10}}>
-                                                    <img src={scannedLabelPhoto} alt="Label proof" style={{width:80, height:80, objectFit:'cover', borderRadius:6, flex:'0 0 auto'}} />
+                                                    <img src={scannedLabelPhoto} alt={tu("Label proof")} style={{width:80, height:80, objectFit:'cover', borderRadius:6, flex:'0 0 auto'}} />
                                                     <div style={{fontSize: 14.5}}><strong>{tu('Photo will be saved with package')}</strong></div>
                                                 </div>
                                             )}
@@ -644,7 +644,7 @@ export default function Index({ tracking, matchedPackage, searched, suggestions 
                                 </div>
                                 {scannedLabelPhoto && (
                                     <div className="receive-label-preview" style={{marginBottom:12, display:'flex', gap:10, alignItems:'center', background:'#E6F1EB', border:'1px solid #CFE4D8', borderRadius:8, padding:10}}>
-                                        <img src={scannedLabelPhoto} alt="Label proof" style={{width:80, height:80, objectFit:'cover', borderRadius:6, flex:'0 0 auto'}} />
+                                        <img src={scannedLabelPhoto} alt={tu("Label proof")} style={{width:80, height:80, objectFit:'cover', borderRadius:6, flex:'0 0 auto'}} />
                                         <div style={{fontSize: 14.5}}><strong>{tu('Photo will be saved with package')}</strong></div>
                                     </div>
                                 )}

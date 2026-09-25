@@ -121,7 +121,7 @@ export default function MarkCamera({ onDetected }) {
                             </div>
                         ) : (
                             <div className="mark-camera-result">
-                                <img src={photo} alt="Captured mark" style={{width:'100%', borderRadius:8}} />
+                                <img src={photo} alt={tu("Captured mark")} style={{width:'100%', borderRadius:8}} />
                                 <div className="mark-detected">
                                     <label>{tu("Detected mark (edit if needed)")}</label>
                                     <input value={detected} onChange={e => setDetected(e.target.value)} placeholder="C-0042" style={{width:'100%', height:40, padding:'0 10px', border:'1px solid #DCD4C6', borderRadius:7, marginTop:6}} />

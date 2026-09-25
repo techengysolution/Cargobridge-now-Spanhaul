@@ -77,7 +77,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                         )}
                         {canManage && (
                             <button type="button" className="btn btn-secondary" onClick={() => setEditing(value => !value)}>
-                                {editing ? <X size={17} /> : <Pencil size={17} />} {editing ? 'Cancel' : 'Add or edit details'}
+                                {editing ? <X size={17} /> : <Pencil size={17} />} {editing ? 'Cancel' : tu("Add or edit details")}
                             </button>
                         )}
                         <Link className="btn btn-secondary" href={route('packages.index')}><ArrowLeft size={17} />{tu("Back")}</Link>
@@ -89,9 +89,9 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                 still missing so staff know to come back and finish it. */}
             {!detailsComplete && (
                 <div className="panel detail-incomplete">
-                    <strong>Physical details not recorded yet</strong>
-                    <p>This package was received from a packing list. Add its weight, measurements and shelf location when the carton has been inspected.</p>
-                    {canManage && !editing && <button type="button" className="btn btn-primary" onClick={() => setEditing(true)}><Pencil size={16} /> Record details now</button>}
+                    <strong>{tu("Physical details not recorded yet")}</strong>
+                    <p>{tu("This package was received from a packing list. Add its weight, measurements and shelf location when the carton has been inspected.")}</p>
+                    {canManage && !editing && <button type="button" className="btn btn-primary" onClick={() => setEditing(true)}><Pencil size={16} />{' '}{tu("Record details now")}</button>}
                 </div>
             )}
 
@@ -99,12 +99,12 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                 <form className="panel assign-panel" onSubmit={assign}>
                     <div className="panel-head border-head">
                         <div>
-                            <h2>Match this package to its importer</h2>
-                            <p>No importer registered this tracking number. Read the shipping mark on the carton and attach it to the right customer — they'll be notified it was received.</p>
+                            <h2>{tu("Match this package to its importer")}</h2>
+                            <p>{tu("No importer registered this tracking number. Read the shipping mark on the carton and attach it to the right customer — they'll be notified it was received.")}</p>
                         </div>
                     </div>
                     <div className="form-grid">
-                        <FormField label="Shipping mark on the carton" error={assignForm.errors.shipping_mark}>
+                        <FormField label={tu("Shipping mark on the carton")} error={assignForm.errors.shipping_mark}>
                             <input value={assignForm.data.shipping_mark} onChange={event => assignForm.setData('shipping_mark', event.target.value)} placeholder="e.g. C-0042" />
                         </FormField>
                         <FormField label={tu("Importer")} required error={assignForm.errors.customer_id}>
@@ -131,7 +131,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
             {canManage && editing && (
                 <form className="panel detail-edit" onSubmit={save}>
                     <div className="panel-head border-head">
-                        <div><h2>Package details</h2><p>Changes are saved to the audit trail. The status is not affected.</p></div>
+                        <div><h2>{tu("Package details")}</h2><p>{tu("Changes are saved to the audit trail. The status is not affected.")}</p></div>
                     </div>
 
                     <div className="form-grid measurement-grid">
@@ -158,7 +158,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                         <FormField label={tu("Height (cm)")}><input type="number" step="0.1" value={form.data.height_cm} onChange={event => form.setData('height_cm', event.target.value)} /></FormField>
                         <FormField label={tu("Condition")} error={form.errors.condition}>
                             <select value={form.data.condition} onChange={event => form.setData('condition', event.target.value)}>
-                                <option value="unverified">Not inspected yet</option>
+                                <option value="unverified">{tu("Not inspected yet")}</option>
                                 <option value="good">{tu("Good condition")}</option>
                                 <option value="damaged">{tu("Damaged")}</option>
                                 <option value="incomplete">{tu("Incomplete")}</option>
@@ -167,7 +167,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                         </FormField>
                         <FormField label={tu("Warehouse")} error={form.errors.warehouse_id}>
                             <select value={form.data.warehouse_id} onChange={event => form.setData('warehouse_id', event.target.value)}>
-                                <option value="">Not received</option>
+                                <option value="">{tu("Not received")}</option>
                                 {warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
                             </select>
                         </FormField>
@@ -181,7 +181,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
 
                     <div className="form-actions">
                         <button type="submit" className="btn btn-primary" disabled={form.processing}>
-                            <CheckCircle2 size={17} /> {form.processing ? 'Saving…' : 'Save details'}
+                            <CheckCircle2 size={17} /> {form.processing ? tu("Saving…") : tu("Save details")}
                         </button>
                     </div>
                 </form>
@@ -237,18 +237,18 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
             {eta && (
                 <div className="panel" style={{marginBottom:16, border: eta.is_delayed ? '1px solid #E3C6C2' : '1px solid #EDF1F6', background: eta.is_delayed ? '#F7E9E7' : '#f0f7ff', padding:14}}>
                     <div style={{display:'flex', gap:10, alignItems:'center', flexWrap:'wrap'}}>
-                        <span style={{fontSize: 15, fontWeight:700, background: eta.is_delayed ? '#A33A32' : '#16324F', color:'#fff', borderRadius:6, padding:'4px 8px'}}>{eta.is_delayed ? '⚠ Delayed' : 'AI ETA'}</span>
-                        <span style={{fontSize: 16}}><strong>{eta.method?.toUpperCase()}</strong> · {eta.days_in_transit !== null ? `${eta.days_in_transit} days in transit` : 'Not yet departed'}</span>
-                        <span style={{fontSize: 15, color:'#4A5560'}}>Predicted: {eta.avg_date} (range {eta.min_date} - {eta.max_date})</span>
-                        {eta.is_delayed && <span style={{fontSize: 14.5, color:'#A33A32', fontWeight:600}}>Past max {eta.max_date} — auto alert will be sent</span>}
+                        <span style={{fontSize: 15, fontWeight:700, background: eta.is_delayed ? '#A33A32' : '#16324F', color:'#fff', borderRadius:6, padding:'4px 8px'}}>{eta.is_delayed ? tu("⚠ Delayed") : tu("AI ETA")}</span>
+                        <span style={{fontSize: 16}}><strong>{eta.method?.toUpperCase()}</strong> · {eta.days_in_transit !== null ? tu(":eta_days_in_transit days in transit", { eta_days_in_transit: eta.days_in_transit }) : tu("Not yet departed")}</span>
+                        <span style={{fontSize: 15, color:'#4A5560'}}>Predicted: {eta.avg_date}{' '}{tu("(range")}{' '}{eta.min_date} - {eta.max_date})</span>
+                        {eta.is_delayed && <span style={{fontSize: 14.5, color:'#A33A32', fontWeight:600}}>{tu("Past max")}{' '}{eta.max_date}{' '}{tu("— auto alert will be sent")}</span>}
                     </div>
                     <div style={{fontSize: 14.5, color:'#6F767D', marginTop:6, display:'flex', gap:12, flexWrap:'wrap'}}>
                         {eta.departed_at && <span>Departed: {new Date(eta.departed_at).toLocaleDateString()}</span>}
                         <span>Confidence: {eta.confidence}</span>
                         {eta.source === 'historical' ? (
-                            <span style={{color:'#0a8f63', fontWeight:600}}>Based on your last {eta.historical_count} {eta.method} shipments (avg {eta.historical_avg} days) — not generic</span>
+                            <span style={{color:'#0a8f63', fontWeight:600}}>{tu("Based on your last")}{' '}{eta.historical_count} {eta.method}{' '}{tu("shipments (avg")}{' '}{eta.historical_avg}{' '}{tu("days) — not generic")}</span>
                         ) : (
-                            <span>Based on industry norms (air 5-9d, sea 32-42d) — will improve as you ship more</span>
+                            <span>{tu("Based on industry norms (air 5-9d, sea 32-42d) — will improve as you ship more")}</span>
                         )}
                     </div>
                 </div>
@@ -266,20 +266,20 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                         <Avatar name={pkg.customer?.name || 'Unidentified'} tone="violet" />
                         <span>
                             <small>{tu("Customer")}</small>
-                            <strong>{pkg.customer?.name || pkg.shipping_mark || 'Unidentified package'}</strong>
+                            <strong>{pkg.customer?.name || pkg.shipping_mark || tu("Unidentified package")}</strong>
                             <em>{pkg.customer
                                 ? ((pkg.current_shipping_mark || pkg.customer.shipping_mark || pkg.customer.customer_code) + ' · ' + pkg.customer.customer_code + ' · ' + (pkg.customer.phone || ''))
-                                : (pkg.shipping_mark ? 'Shipping mark — not found in system' : 'Awaiting customer match')}</em>
+                                : (pkg.shipping_mark ? tu("Shipping mark — not found in system") : tu("Awaiting customer match"))}</em>
                         </span>
                     </div>
 
                     <div className="info-grid show-info-grid">
                         <div><span>{tu("Supplier")}</span><strong>{pkg.supplier || '—'}</strong></div>
-                        <div><span>{tu("Actual weight")}</span><strong>{pkg.actual_weight ? `${pkg.actual_weight} kg` : 'Not recorded'}</strong></div>
+                        <div><span>{tu("Actual weight")}</span><strong>{pkg.actual_weight ? `${pkg.actual_weight} kg` : tu("Not recorded")}</strong></div>
                         <div><span>{tu("Quantity")}</span><strong>{pkg.received_quantity || pkg.expected_quantity || '—'} {pkg.quantity_unit}</strong></div>
-                        <div><span>{tu("Dimensions")}</span><strong>{pkg.length_cm ? `${pkg.length_cm} × ${pkg.width_cm} × ${pkg.height_cm} cm` : 'Not recorded'}</strong></div>
-                        <div><span>{tu("Condition")}</span><strong>{pkg.condition ? humanStatus(pkg.condition) : 'Not inspected'}</strong></div>
-                        <div><span>{tu("Warehouse")}</span><strong>{pkg.warehouse?.name || 'Not received'}</strong></div>
+                        <div><span>{tu("Dimensions")}</span><strong>{pkg.length_cm ? `${pkg.length_cm} × ${pkg.width_cm} × ${pkg.height_cm} cm` : tu("Not recorded")}</strong></div>
+                        <div><span>{tu("Condition")}</span><strong>{pkg.condition ? humanStatus(pkg.condition) : tu("Not inspected")}</strong></div>
+                        <div><span>{tu("Warehouse")}</span><strong>{pkg.warehouse?.name || tu("Not received")}</strong></div>
                         <div><span>{tu("Storage location")}</span><strong>{pkg.warehouse_location || '—'}</strong></div>
                         <div><span>{tu("Details recorded")}</span><strong>{detailsStamp(pkg)}</strong></div>
                     </div>
@@ -287,7 +287,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
 
                 <section className="panel package-history-card">
                     <div className="panel-head border-head">
-                        <div><h2>Status history</h2><p>Immutable operational record</p></div>
+                        <div><h2>{tu("Status history")}</h2><p>{tu("Immutable operational record")}</p></div>
                         <History size={19} />
                     </div>
                     <div className="status-timeline production-timeline">

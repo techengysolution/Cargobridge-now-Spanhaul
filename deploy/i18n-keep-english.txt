@@ -1,0 +1,23 @@
+# Copy that stays in English on purpose.
+#
+# One entry per line, matched against the English text exactly. Anything here
+# is skipped by deploy/i18n-ui-coverage.py and by the zh sweep in
+# preview/render-check.mjs, and is reported as "kept in English by policy"
+# rather than counted as untranslated.
+#
+# Adding a line is a decision, not a convenience: a wrong entry hides real
+# English from a Chinese reader, which is the defect this whole mechanism
+# exists to prevent. Give a reason next to every entry.
+#
+# ── brand and legal identity ────────────────────────────────────────────
+Techengy Solutions                      # company name — never translated
+Spanhaul                                # product name
+# ── keyboards, codes and protocols ──────────────────────────────────────
+Ctrl K                                  # a keyboard shortcut; the keys are printed on the keyboard
+# ── page titles that already end in the product name ────────────────────
+:title | Spanhaul                       # browser tab: "<page> | Spanhaul" — the product name is not translated
+# ── proper nouns of third-party services ────────────────────────────────
+WhatsApp Cloud API                      # Meta's product name
+WhatsApp                                # Meta's product name, on its own
+# ── sample data shown inside screenshots and examples ───────────────────
+DCL(AMA-ACCRA-021)                      # an example shipping mark

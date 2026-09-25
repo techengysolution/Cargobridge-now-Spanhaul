@@ -43,7 +43,7 @@ export default function Index({ consolidations, filters }) {
             <PageHeading
                 eyebrow="Shared China–Ghana finance"
                 title={tu("Bills & consolidations")}
-                description="Group one importer's packages into one bill. China and Ghana teams see the same confirmed charge, paid amount and outstanding balance; authorised Ghana staff and administrators manage reminders."
+                description={tu("Group one importer's packages into one bill. China and Ghana teams see the same confirmed charge, paid amount and outstanding balance; authorised Ghana staff and administrators manage reminders.")}
                 actions={
                     <button type="button" className="btn btn-primary btn-sm" onClick={fetchSuggestions} disabled={loading} style={{display:'inline-flex', alignItems:'center', gap:6}}>
                         <Sparkles size={14} /> {loading ? tu('Analyzing…') : tu('AI Suggest Groups')}
@@ -79,7 +79,7 @@ export default function Index({ consolidations, filters }) {
                                             <span style={{fontSize: 13, padding:'2px 6px', borderRadius:4, background: s.confidence==='high' ? '#dcfce7' : s.confidence==='medium' ? '#fef9c3' : '#F1D9D6', color: s.confidence==='high' ? '#16714F' : '#8A6116'}}>{s.confidence}</span>
                                         </div>
                                         <div style={{fontSize: 14.5, color:'#6F767D', marginTop:6, lineHeight:1.4}}>
-                                            <Calculator size={12} /> {s.count} packages · {s.total_cbm} CBM · {s.total_weight} kg<br/>
+                                            <Calculator size={12} /> {s.count}{' '}{tu("packages ·")}{' '}{s.total_cbm}{' '}{tu("CBM ·")}{' '}{s.total_weight} kg<br/>
                                             {s.reason}
                                             {s.ai_explanation && <><br/><em style={{color:'#16324F'}}>AI: {s.ai_explanation}</em></>}
                                         </div>
@@ -108,7 +108,7 @@ export default function Index({ consolidations, filters }) {
                         onChange={(event) => router.get(route('consolidations.index'), { status: event.target.value || undefined }, { preserveState: true })}
                         aria-label={tu("Filter by status")}
                     >
-                        <option value="">Draft and confirmed</option>
+                        <option value="">{tu("Draft and confirmed")}</option>
                         <option value="draft">{tu("Draft")}</option>
                         <option value="confirmed">Confirmed</option>
                     </select>
@@ -124,8 +124,8 @@ export default function Index({ consolidations, filters }) {
                                 <th>Reference</th>
                                 <th>{tu("Importer")}</th>
                                 <th>{tu("Packages")}</th>
-                                <th className="num">Volume (CBM)</th>
-                                <th className="num">Rate / CBM</th>
+                                <th className="num">{tu("Volume (CBM)")}</th>
+                                <th className="num">{tu("Rate / CBM")}</th>
                                 <th className="num">{tu("Charge")}</th>
                                 <th className="num">Paid</th>
                                 <th className="num">Outstanding</th>
@@ -160,7 +160,7 @@ export default function Index({ consolidations, filters }) {
                         <div className="empty-state">
                             <Boxes size={30} />
                             <h3>{tu("No consolidations yet")}</h3>
-                            <p>On the Packages page, tick several packages of one importer and press “Group as one” or use AI Suggest Groups.</p>
+                            <p>{tu("On the Packages page, tick several packages of one importer and press “Group as one” or use AI Suggest Groups.")}</p>
                         </div>
                     )}
                 </div>

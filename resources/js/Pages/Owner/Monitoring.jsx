@@ -3,6 +3,7 @@ import FormField from '@/Components/FormField';
 import { Head, router, useForm } from '@inertiajs/react';
 import { Activity, CheckCircle2, ExternalLink, Mail, Play, ShieldCheck, Smartphone, TriangleAlert, HelpCircle, Wrench } from 'lucide-react';
 import { PageHeading, PrimaryButton, StatusBadge } from '@/Components/ProductUI';
+import { tu } from '@/Hooks/useI18n';
 
 const HELP = {
     'Database': 'If this fails: check DB credentials in .env, check disk space, restart MySQL. No data loss — queries just fail.',
@@ -54,15 +55,15 @@ export default function Monitoring({ settings, latest, history = [], healthUrls 
                 <span className="monitor-overview-icon">{latest?.status === 'healthy' ? <CheckCircle2 size={28} /> : <TriangleAlert size={28} />}</span>
                 <div>
                     <span className="eyebrow">{tu("LATEST AUTOMATED RUN")}</span>
-                    <h2>{latest ? (latest.status === 'healthy' ? 'All monitored systems passed' : `${latest.failure_count} check(s) need attention`) : 'No automated result yet'}</h2>
-                    <p>{latest ? `Checked ${new Date(latest.created_at).toLocaleString()} · scheduled ${schedule.toLowerCase()}` : `The scheduler will run ${schedule.toLowerCase()}, or run it now.`}</p>
+                    <h2>{latest ? (latest.status === 'healthy' ? tu("All monitored systems passed") : tu(":latest_failure_count check(s) need attention", { latest_failure_count: latest.failure_count })) : tu("No automated result yet")}</h2>
+                    <p>{latest ? tu("Checked :value1 · scheduled :value2", { value1: new Date(latest.created_at).toLocaleString(), value2: schedule.toLowerCase() }) : tu("The scheduler will run :value1, or run it now.", { value1: schedule.toLowerCase() })}</p>
                 </div>
-                <StatusBadge status={latest?.status || 'not run'} />
+                <StatusBadge status={latest?.status || tu("not run")} />
             </section>
 
             {latest && <section className="monitor-check-grid">
                 {latest.checks.map((check, index) => {
-                    const help = HELP[check.label] || HELP[Object.keys(HELP).find(k => check.label.includes(k))] || 'Check the detail and follow the hint.';
+                    const help = HELP[check.label] || HELP[Object.keys(HELP).find(k => check.label.includes(k))] || tu("Check the detail and follow the hint.");
                     return (
                         <article className={`panel ${check.ok ? 'ok' : 'failed'}`} key={`${check.label}-${index}`} style={{ position: 'relative' }}>
                             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
@@ -84,10 +85,10 @@ export default function Monitoring({ settings, latest, history = [], healthUrls 
                         <div className="form-grid monitor-settings-grid">
                             <FormField label={tu("Accountable operator email")} required error={form.errors.alert_email}><input type="email" value={form.data.alert_email} onChange={event => form.setData('alert_email', event.target.value)} /></FormField>
                             <FormField label={tu("Alert cooldown (minutes)")} required error={form.errors.alert_cooldown_minutes}><input type="number" min="15" max="1440" value={form.data.alert_cooldown_minutes} onChange={event => form.setData('alert_cooldown_minutes', event.target.value)} /></FormField>
-                            <FormField label={tu("DirectAdmin backup folder")} required error={form.errors.backup_path} className="span-2"><input value={form.data.backup_path} onChange={event => form.setData('backup_path', event.target.value)} placeholder="/home/user/backups or /backup" /><small style={{ fontSize: 14.5, color: '#6F767D' }}>Must start with /home/, /backup/, /var/backups/ or /opt/backups/ for safety.</small></FormField>
+                            <FormField label={tu("DirectAdmin backup folder")} required error={form.errors.backup_path} className="span-2"><input value={form.data.backup_path} onChange={event => form.setData('backup_path', event.target.value)} placeholder="/home/user/backups or /backup" /><small style={{ fontSize: 14.5, color: '#6F767D' }}>{tu("Must start with /home/, /backup/, /var/backups/ or /opt/backups/ for safety.")}</small></FormField>
                         </div>
                         <div className={`monitor-mail-state ${mailerReady ? 'ok' : 'warning'}`}>
-                            <Mail size={17} /><span><strong>{mailerReady ? 'Outgoing email is configured' : 'Outgoing alert email needs configuration'}</strong><small>{mailerReady ? 'Failure alerts can leave the server.' : 'Checks and owner-panel alerts still work, but a real SMTP/mail transport must be configured for external email.'}</small></span>
+                            <Mail size={17} /><span><strong>{mailerReady ? tu("Outgoing email is configured") : tu("Outgoing alert email needs configuration")}</strong><small>{mailerReady ? tu("Failure alerts can leave the server.") : tu("Checks and owner-panel alerts still work, but a real SMTP/mail transport must be configured for external email.")}</small></span>
                         </div>
                         <div className="integration-form-actions"><PrimaryButton type="submit" icon={ShieldCheck}>{tu("Save monitoring settings")}</PrimaryButton></div>
                     </form>
@@ -96,9 +97,9 @@ export default function Monitoring({ settings, latest, history = [], healthUrls 
                 <section className="panel external-monitor-card">
                     <div className="panel-head border-head"><div><h2>{tu("Independent outage monitoring")}</h2><p>{tu("An external uptime provider can still alert you if this entire server goes offline.")}</p></div></div>
                     <div className="external-health-list">
-                        {Object.entries(healthUrls).map(([label, url]) => <div key={label}><Activity size={17} /><span><strong>{label}</strong><code>{url}</code></span><a href={url} target="_blank" rel="noreferrer" aria-label={`Open ${label} health endpoint`}><ExternalLink size={15} /></a></div>)}
+                        {Object.entries(healthUrls).map(([label, url]) => <div key={label}><Activity size={17} /><span><strong>{label}</strong><code>{url}</code></span><a href={url} target="_blank" rel="noreferrer" aria-label={tu("Open :label health endpoint", { label: label })}><ExternalLink size={15} /></a></div>)}
                     </div>
-                    <p className="monitor-note">Add all three URLs to UptimeRobot, Better Stack or another independent service, using the accountable operator email above. A healthy endpoint returns HTTP 200 with no private system details.</p>
+                    <p className="monitor-note">{tu("Add all three URLs to UptimeRobot, Better Stack or another independent service, using the accountable operator email above. A healthy endpoint returns HTTP 200 with no private system details.")}</p>
                 </section>
             </div>
 
@@ -116,7 +117,7 @@ export default function Monitoring({ settings, latest, history = [], healthUrls 
                     <form onSubmit={saveDevice}>
                         <div className="form-grid">
                             <FormField label={tu("Tester")} required error={device.errors.device_tester}><input value={device.data.device_tester} onChange={event => device.setData('device_tester', event.target.value)} placeholder={tu("Name")} /></FormField>
-                            <FormField label={tu("Phone and browser")} required error={device.errors.device_details}><input value={device.data.device_details} onChange={event => device.setData('device_details', event.target.value)} placeholder="e.g. Tecno Spark 10 · Chrome" /></FormField>
+                            <FormField label={tu("Phone and browser")} required error={device.errors.device_details}><input value={device.data.device_details} onChange={event => device.setData('device_details', event.target.value)} placeholder={tu("e.g. Tecno Spark 10 · Chrome")} /></FormField>
                             <FormField label={tu("Result")} required error={device.errors.device_result}><select value={device.data.device_result} onChange={event => device.setData('device_result', event.target.value)}><option value="passed">{tu("Passed")}</option><option value="failed">{tu("Failed")}</option></select></FormField>
                             <FormField label={tu("Notes")} error={device.errors.device_notes}><textarea value={device.data.device_notes} onChange={event => device.setData('device_notes', event.target.value)} placeholder={tu("What was tested or what needs fixing?")} /></FormField>
                         </div>
@@ -128,10 +129,9 @@ export default function Monitoring({ settings, latest, history = [], healthUrls 
 
             {history.length > 0 && <section className="panel monitor-history-card">
                 <div className="panel-head border-head"><div><h2>{tu("Recent monitoring runs")}</h2><p>{tu("The latest 20 scheduled or manual checks.")}</p></div></div>
-                <div className="table-wrap"><table className="data-table"><thead><tr><th>Time</th><th>{tu("Result")}</th><th>{tu("Failures")}</th><th>{tu("Alert")}</th></tr></thead><tbody>{history.map(run => <tr key={run.id}><td>{new Date(run.created_at).toLocaleString()}</td><td><StatusBadge status={run.status} /></td><td>{run.failure_count}</td><td>{run.alert_sent_at ? `Sent ${new Date(run.alert_sent_at).toLocaleString()}` : (run.alert_error || 'Not needed')}</td></tr>)}</tbody></table></div>
+                <div className="table-wrap"><table className="data-table"><thead><tr><th>Time</th><th>{tu("Result")}</th><th>{tu("Failures")}</th><th>{tu("Alert")}</th></tr></thead><tbody>{history.map(run => <tr key={run.id}><td>{new Date(run.created_at).toLocaleString()}</td><td><StatusBadge status={run.status} /></td><td>{run.failure_count}</td><td>{run.alert_sent_at ? `Sent ${new Date(run.alert_sent_at).toLocaleString()}` : (run.alert_error || tu("Not needed"))}</td></tr>)}</tbody></table></div>
             </section>}
         </OwnerLayout>
     );
 }
 
-import { tu } from '@/Hooks/useI18n';

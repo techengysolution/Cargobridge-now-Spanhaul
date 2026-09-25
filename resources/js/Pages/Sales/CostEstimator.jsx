@@ -3,6 +3,7 @@ import { SectionHead, SupportCta, workflowReviewHref } from '@/Components/Public
 import { Link } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
+import { tu } from '@/Hooks/useI18n';
 
 const fmt = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
 
@@ -34,27 +35,26 @@ export default function CostEstimator({ lanes }) {
         <MarketingPage
             active="marketing.calculator"
             routeName="marketing.calculator"
-            title="Shipment sizing & transit estimator"
-            description="Work out chargeable weight and the realistic Guangzhou/Yiwu to Tema transit window for your air or sea consolidation before you ask a forwarder for a quote. Free, no signup."
+            title={tu("Shipment sizing & transit estimator")}
+            description={tu("Work out chargeable weight and the realistic Guangzhou/Yiwu to Tema transit window for your air or sea consolidation before you ask a forwarder for a quote. Free, no signup.")}
         >
             <PageHero
                 eyebrow="Estimator"
-                title="Know what your cargo will"
+                title={tu("Know what your cargo will")}
                 highlight="be measured like before you ask."
                 lead="Forwarders bill on chargeable weight — the greater of actual weight or volume. Enter your shipment and see which side wins, plus the honest transit window for the lane. No account, no email, no invented prices."
                 actions={(
-                    <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('calculator-hero')}>
-                        Get real quotes from the source <ArrowRight size={17} />
+                    <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('calculator-hero')}>{tu("Get real quotes from the source")}{' '}<ArrowRight size={17} />
                     </Link>
                 )}
                 aside={(
                     <div className="cb-quote-card">
-                        <span className="cb-quote-kicker">Why this matters</span>
+                        <span className="cb-quote-kicker">{tu("Why this matters")}</span>
                         <CheckList dark items={[
-                            'Light, bulky cargo almost always bills by volume',
-                            'Machines and liquids bill by actual weight',
-                            'The gap between the two is the surprise fee',
-                            'This tool shows the gap before booking does',
+                            tu("Light, bulky cargo almost always bills by volume"),
+                            tu("Machines and liquids bill by actual weight"),
+                            tu("The gap between the two is the surprise fee"),
+                            tu("This tool shows the gap before booking does"),
                         ]} />
                     </div>
                 )}
@@ -62,10 +62,10 @@ export default function CostEstimator({ lanes }) {
 
             <section className="cb-section cb-on-white">
                 <div className="cb-shell" style={{ maxWidth: '780px' }}>
-                    <SectionHead eyebrow="The calculator" title="Three numbers in, the billable truth out." center />
+                    <SectionHead eyebrow="The calculator" title={tu("Three numbers in, the billable truth out.")} center />
 
                     <form className="cb-form-card" onSubmit={(e) => e.preventDefault()}>
-                        <div className="cb-hero-actions" role="group" aria-label="Shipping mode">
+                        <div className="cb-hero-actions" role="group" aria-label={tu("Shipping mode")}>
                             {Object.entries(lanes).filter(([key]) => key !== 'note').map(([key, l]) => (
                                 <button
                                     type="button"
@@ -81,7 +81,7 @@ export default function CostEstimator({ lanes }) {
 
                         <div className="cb-form-grid">
                             <label className="cb-field">
-                                <span>Total volume in cubic metres (m³) *</span>
+                                <span>{tu("Total volume in cubic metres (m³) *")}</span>
                                 <input
                                     name="volume"
                                     type="number"
@@ -93,10 +93,10 @@ export default function CostEstimator({ lanes }) {
                                     onChange={(e) => setVolume(e.target.value)}
                                     required
                                 />
-                                <span className="cb-field-hint">Carton length × width × height, summed. One carton of 0.6 × 0.5 × 0.4 m is 0.12 m³.</span>
+                                <span className="cb-field-hint">{tu("Carton length × width × height, summed. One carton of 0.6 × 0.5 × 0.4 m is 0.12 m³.")}</span>
                             </label>
                             <label className="cb-field">
-                                <span>Gross weight in kg (optional)</span>
+                                <span>{tu("Gross weight in kg (optional)")}</span>
                                 <input
                                     name="weight"
                                     type="number"
@@ -107,17 +107,17 @@ export default function CostEstimator({ lanes }) {
                                     value={weight}
                                     onChange={(e) => setWeight(e.target.value)}
                                 />
-                                <span className="cb-field-hint">Scale weight of the full consignment. Leave blank to size by volume alone.</span>
+                                <span className="cb-field-hint">{tu("Scale weight of the full consignment. Leave blank to size by volume alone.")}</span>
                             </label>
                         </div>
 
                         {ready && (
                             <div className="cb-result-card" role="status" aria-live="polite">
-                                <ResultRow label="Volume weight" value={`${fmt(volumetric)} kg`} />
-                                {hasActual && <ResultRow label="Actual weight" value={`${fmt(actual)} kg`} />}
-                                <ResultRow label="Chargeable weight" value={`${fmt(chargeable)} kg (${byVolume ? 'volume' : 'weight'} rules)`} strong />
+                                <ResultRow label={tu("Volume weight")} value={`${fmt(volumetric)} kg`} />
+                                {hasActual && <ResultRow label={tu("Actual weight")} value={`${fmt(actual)} kg`} />}
+                                <ResultRow label={tu("Chargeable weight")} value={`${fmt(chargeable)} kg (${byVolume ? 'volume' : 'weight'} rules)`} strong />
                                 <div className="cb-result-badges">
-                                    <span className="cb-chip">Typical transit: {lane.transit_days_min}–{lane.transit_days_max} days</span>
+                                    <span className="cb-chip">{tu("Typical transit:")}{' '}{lane.transit_days_min}–{lane.transit_days_max} days</span>
                                     <span className="cb-chip">{`1 m³ = ${fmt(lane.volumetric_divisor)} kg`}</span>
                                 </div>
                             </div>
@@ -132,21 +132,21 @@ export default function CostEstimator({ lanes }) {
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow="What to do with this number"
-                        title="Walk into every quote conversation already knowing the maths."
+                        title={tu("Walk into every quote conversation already knowing the maths.")}
                         center
                     />
                     <div className="cb-card-grid">
                         <article className="cb-card">
-                            <h3>Compare like for like</h3>
-                            <p>Ask any forwarder to quote against the same chargeable weight and you compare rates, not wordings. Two quotes for the “same” 2 m³ can differ by the weight basis alone.</p>
+                            <h3>{tu("Compare like for like")}</h3>
+                            <p>{tu("Ask any forwarder to quote against the same chargeable weight and you compare rates, not wordings. Two quotes for the “same” 2 m³ can differ by the weight basis alone.")}</p>
                         </article>
                         <article className="cb-card">
-                            <h3>Budget the freight honestly</h3>
-                            <p>Chargeable weight × the rate per kg your company publishes is the freight line. Duties, clearing and delivery are separate — and the people moving cargo through Spanhaul see all of them on one record.</p>
+                            <h3>{tu("Budget the freight honestly")}</h3>
+                            <p>{tu("Chargeable weight × the rate per kg your company publishes is the freight line. Duties, clearing and delivery are separate — and the people moving cargo through Spanhaul see all of them on one record.")}</p>
                         </article>
                         <article className="cb-card">
-                            <h3>Plan around cutoffs</h3>
-                            <p>Air moves several times a week; sea loads to a published cutoff. The <Link href="/schedule">cutoff calendar</Link> shows what your company publishes — register early enough and a carton never misses its ship.</p>
+                            <h3>{tu("Plan around cutoffs")}</h3>
+                            <p>{tu("Air moves several times a week; sea loads to a published cutoff. The")}{' '}<Link href="/schedule">{tu("cutoff calendar")}</Link>{' '}{tu("shows what your company publishes — register early enough and a carton never misses its ship.")}</p>
                         </article>
                     </div>
                 </div>

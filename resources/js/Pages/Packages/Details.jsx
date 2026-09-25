@@ -121,18 +121,18 @@ export default function Details({ company, rows = [], waiting = 0 }) {
     return <OperationsLayout>
         <Head title={tu("Cargo details to record")} />
         <PageHeading eyebrow={tu("Ghana arrival")} title={tu("Cargo details to record")}
-            description={`${company.name} — {"Weigh and measure cartons that arrived without details, so bills and importer records are complete."}`} />
+            description={tu(":company_name — Weigh and measure cartons that arrived without details, so bills and importer records are complete.", { company_name: company.name })} />
 
         <section className="panel">
             <div className="panel-head border-head">
                 <div>
-                    <h2><Ruler size={17} /> {waiting === 1 ? '1 carton is waiting for details' : `${waiting} cartons are waiting for details`}</h2>
-                    <p>{"Recording a weight or a measurement does not change a package's status. It only completes what the importer will be billed on."}</p>
+                    <h2><Ruler size={17} /> {waiting === 1 ? tu("1 carton is waiting for details") : tu(":waiting cartons are waiting for details", { waiting: waiting })}</h2>
+                    <p>{tu("Recording a weight or a measurement does not change a package's status. It only completes what the importer will be billed on.")}</p>
                 </div>
             </div>
 
             {rows.length === 0
-                ? <p className="empty-note">{"Every arrived carton has its details recorded. Nothing is waiting."}</p>
+                ? <p className="empty-note">{tu("Every arrived carton has its details recorded. Nothing is waiting.")}</p>
                 : <div className="table-wrap">
                     <table className="data-table">
                         <thead>
@@ -155,7 +155,7 @@ export default function Details({ company, rows = [], waiting = 0 }) {
                     </table>
                 </div>}
 
-            {waiting > rows.length ? <p className="empty-note">{`${waiting - rows.length} more are waiting — save these and the next page loads.`}</p> : null}
+            {waiting > rows.length ? <p className="empty-note">{tu(":value1 more are waiting — save these and the next page loads.", { value1: waiting - rows.length })}</p> : null}
         </section>
     </OperationsLayout>;
 }

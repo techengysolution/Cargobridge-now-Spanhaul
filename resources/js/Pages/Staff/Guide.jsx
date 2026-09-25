@@ -2,7 +2,7 @@ import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link } from '@inertiajs/react';
 import { Boxes, Package, Plane, ScanLine, Search, MapPin, CheckCircle2, ArrowRight } from 'lucide-react';
 import { PageHeading } from '@/Components/ProductUI';
-import { t } from '@/Hooks/useI18n';
+import { t, tu } from '@/Hooks/useI18n';
 import { useState } from 'react';
 
 export default function Guide() {
@@ -21,7 +21,7 @@ export default function Guide() {
                 <div style={{display:'flex', gap:8, overflowX:'auto', paddingBottom:4}}>
                     {[
                         { icon: Package, label: 'Expected', active: false },
-                        { icon: ScanLine, label: 'China ✓', active: true },
+                        { icon: ScanLine, label: tu("China ✓"), active: true },
                         { icon: Boxes, label: 'Ready', active: false },
                         { icon: Plane, label: 'Transit', active: false },
                         { icon: MapPin, label: 'Ghana', active: false },
@@ -74,9 +74,9 @@ export default function Guide() {
                         <li>{t('guide.ship.step3', null, 'Each stage notifies customer automatically (SMS + app, in their language).')}</li>
                     </ol>
                     <div style={{marginTop:12, display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))', gap:8, fontSize: 14.5}}>
-                        <div style={{padding:8, background:'#E6F1EB', borderRadius:6}}><strong>Received</strong><br/><small>Verified in China</small></div>
-                        <div style={{padding:8, background:'#eff6ff', borderRadius:6}}><strong>In transit</strong><br/><small>On the way</small></div>
-                        <div style={{padding:8, background:'#fefce8', borderRadius:6}}><strong>Ready</strong><br/><small>Collect in Ghana</small></div>
+                        <div style={{padding:8, background:'#E6F1EB', borderRadius:6}}><strong>Received</strong><br/><small>{tu("Verified in China")}</small></div>
+                        <div style={{padding:8, background:'#eff6ff', borderRadius:6}}><strong>{tu("In transit")}</strong><br/><small>{tu("On the way")}</small></div>
+                        <div style={{padding:8, background:'#fefce8', borderRadius:6}}><strong>Ready</strong><br/><small>{tu("Collect in Ghana")}</small></div>
                     </div>
                     <div style={{marginTop:12}}>
                         <Link href={route('batches.index')} className="btn btn-primary btn-sm"><Plane size={14} /> {t('guide.links.shipments', null, 'Shipments')}</Link>
@@ -88,10 +88,10 @@ export default function Guide() {
                 <section className="panel" style={{padding:18}}>
                     <h2 style={{fontSize: 17, margin:'0 0 8px'}}>{t('guide.task.help', null, 'Common questions')}</h2>
                     <div style={{display:'flex', flexDirection:'column', gap:10, fontSize: 16, lineHeight:1.6}}>
-                        <div><strong>Shipping mark?</strong> {t('guide.help.mark', null, 'Code on carton like C-0042. Links package to importer automatically.')}</div>
-                        <div><strong>Camera blocked?</strong> {t('guide.help.camera', null, 'Tap Reset permissions → Scan label again → Allow. Or use Upload photo — scans barcode without camera.')}</div>
-                        <div><strong>No owner?</strong> {t('guide.help.owner', null, 'Go to Packages → Awaiting owner → Match to importer by name on carton.')}</div>
-                        <div><strong>Where is package?</strong> {t('guide.help.where', null, 'Top search → tracking number → full timeline. Copy link to send customer.')}</div>
+                        <div><strong>{tu("Shipping mark?")}</strong> {t('guide.help.mark', null, 'Code on carton like C-0042. Links package to importer automatically.')}</div>
+                        <div><strong>{tu("Camera blocked?")}</strong> {t('guide.help.camera', null, 'Tap Reset permissions → Scan label again → Allow. Or use Upload photo — scans barcode without camera.')}</div>
+                        <div><strong>{tu("No owner?")}</strong> {t('guide.help.owner', null, 'Go to Packages → Awaiting owner → Match to importer by name on carton.')}</div>
+                        <div><strong>{tu("Where is package?")}</strong> {t('guide.help.where', null, 'Top search → tracking number → full timeline. Copy link to send customer.')}</div>
                     </div>
                 </section>
             )}

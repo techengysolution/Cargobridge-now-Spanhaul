@@ -35,7 +35,7 @@ import {
     publicRoute,
     publicStatusLabel,
 } from '@/Components/PublicSite';
-import { availableLocales, i18nState, t } from '@/Hooks/useI18n';
+import { availableLocales, i18nState, t, tu } from '@/Hooks/useI18n';
 import LanguageToggle from '@/Components/LanguageToggle';
 
 /* ════════════════════════════════════════════════════════════════════
@@ -333,7 +333,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                     <small>{t('tracking.current_stage', null, 'Current stage')}</small>
                                     <strong>{publicStatusLabel(pkg.current_status)}</strong>
                                     <span>{eta ? `${t('tracking.eta_prefix', null, 'Estimated arrival')} ${eta}` : t('tracking.stage_updates_on', null, 'Stage updates enabled')}</span>
-                                    {aiEta && <small style={{display:'block', marginTop:6, fontSize: 14.5, color: aiEta.is_delayed ? '#A33A32' : '#6F767D'}}>{aiEta.is_delayed ? `⚠ ${t('tracking.delayed', null, 'Delayed')} — ${aiEta.days_in_transit} ${t('tracking.days_in_transit', null, 'days in transit')} (expected ${aiEta.avg_date})` : `${t('tracking.predicted', null, 'Predicted')} ${aiEta.avg_date} ${aiEta.min_date && aiEta.max_date ? `(${aiEta.min_date} - ${aiEta.max_date})` : ''} · ${aiEta.method?.toUpperCase()} ${aiEta.days_in_transit !== null ? `· ${aiEta.days_in_transit} ${t('tracking.days', null, 'days')}` : ''} ${aiEta.source==='historical' ? `· ${t('tracking.based_on', null, 'Based on last')} ${aiEta.historical_count} ${t('tracking.shipments', null, 'shipments')}` : ''}`}</small>}
+                                    {aiEta && <small style={{display:'block', marginTop:6, fontSize: 14.5, color: aiEta.is_delayed ? '#A33A32' : '#6F767D'}}>{aiEta.is_delayed ? tu("⚠ :value1 — :aieta_days_in_transit :value3 (expected :aieta_avg_date)", { value1: t('tracking.delayed', null, 'Delayed'), aieta_days_in_transit: aiEta.days_in_transit, value3: t('tracking.days_in_transit', null, 'days in transit'), aieta_avg_date: aiEta.avg_date }) : `${t('tracking.predicted', null, 'Predicted')} ${aiEta.avg_date} ${aiEta.min_date && aiEta.max_date ? `(${aiEta.min_date} - ${aiEta.max_date})` : ''} · ${aiEta.method?.toUpperCase()} ${aiEta.days_in_transit !== null ? `· ${aiEta.days_in_transit} ${t('tracking.days', null, 'days')}` : ''} ${aiEta.source==='historical' ? `· ${t('tracking.based_on', null, 'Based on last')} ${aiEta.historical_count} ${t('tracking.shipments', null, 'shipments')}` : ''}`}</small>}
                                     {aiEta?.min_date && aiEta?.max_date && !aiEta.is_delayed && <small style={{ display: 'block', marginTop: 4, fontSize: 13, color: '#8B9299' }}>{t('tracking.eta_range_note', null, 'Range shows earliest to latest based on history — your package usually lands inside.')}</small>}
                                 </div>
                             </div>

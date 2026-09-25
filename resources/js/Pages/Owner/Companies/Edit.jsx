@@ -4,6 +4,7 @@ import { ArrowLeft, Save } from 'lucide-react';
 import CompanyLogo from '@/Components/CompanyLogo';
 import FormField from '@/Components/FormField';
 import { PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
+import { tu } from '@/Hooks/useI18n';
 
 const PLANS = ['pilot', 'starter', 'growth', 'enterprise'];
 
@@ -43,11 +44,8 @@ export default function Edit({ company }) {
                 actions={
                     <>
                         <Link className="btn btn-secondary" href={route('owner.companies.show', company.id)}>
-                            <ArrowLeft size={17} />Back to company
-                        </Link>
-                        <PrimaryButton icon={Save} onClick={submit} disabled={form.processing}>
-                            Save changes
-                        </PrimaryButton>
+                            <ArrowLeft size={17} />{tu("Back to company")}{' '}</Link>
+                        <PrimaryButton icon={Save} onClick={submit} disabled={form.processing}>{tu("Save changes")}{' '}</PrimaryButton>
                     </>
                 }
             />
@@ -155,4 +153,3 @@ export default function Edit({ company }) {
     );
 }
 
-import { tu } from '@/Hooks/useI18n';

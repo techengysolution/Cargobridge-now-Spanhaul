@@ -26,7 +26,7 @@ export default function Index({ company, months, periodChoices, currency, curren
     return <OperationsLayout>
         <Head title={tu("Reports")} />
         <PageHeading eyebrow={tu("Your books")} title={tu("Reports")}
-            description={`${company.name} — volume, billing, collections and outstanding balances, counted from the records in this system.`}
+            description={tu(":company_name — volume, billing, collections and outstanding balances, counted from the records in this system.", { company_name: company.name })}
             actions={<a className="btn btn-secondary" href={route('reports.export')}><ArrowDownToLine size={17} />{tu("Export importer balances (CSV)")}</a>} />
 
         <div className="report-period">
@@ -40,29 +40,28 @@ export default function Index({ company, months, periodChoices, currency, curren
 
         {currenciesExcluded.length > 0 && (
             <div className="usage-note amber">
-                <strong>{"More than one currency on this account."}</strong> These figures cover {currency} only.
-                Consolidations in {currenciesExcluded.join(', ')} are counted separately and never added to {currency} totals.
+                <strong>{tu("More than one currency on this account.")}</strong>{' '}{tu("These figures cover")}{' '}{currency}{' '}{tu("only. Consolidations in")}{' '}{currenciesExcluded.join(', ')}{' '}{tu("are counted separately and never added to")}{' '}{currency} totals.
             </div>
         )}
 
         <div className="report-cards">
-            <div className="report-card"><span className="report-icon"><WalletCards size={18} /></span><span>Billed — all time</span><strong>{money(summary.billed)}</strong><small>{tu("Confirmed bills raised on importers")}</small></div>
-            <div className="report-card"><span className="report-icon"><TrendingUp size={18} /></span><span>Collected — all time</span><strong>{money(summary.collected)}</strong><small>{tu("Received against bills, net of refunds")}</small></div>
-            <div className="report-card outstanding"><span className="report-icon"><AlertTriangle size={18} /></span><span>Outstanding now</span><strong>{money(summary.outstanding)}</strong><small>{tu("Still to collect")}</small></div>
-            <div className="report-card"><span className="report-icon"><Users size={18} /></span><span>Importers owing</span><strong>{summary.importersOwing}</strong><small>{tu("With an unpaid balance")}</small></div>
+            <div className="report-card"><span className="report-icon"><WalletCards size={18} /></span><span>{tu("Billed — all time")}</span><strong>{money(summary.billed)}</strong><small>{tu("Confirmed bills raised on importers")}</small></div>
+            <div className="report-card"><span className="report-icon"><TrendingUp size={18} /></span><span>{tu("Collected — all time")}</span><strong>{money(summary.collected)}</strong><small>{tu("Received against bills, net of refunds")}</small></div>
+            <div className="report-card outstanding"><span className="report-icon"><AlertTriangle size={18} /></span><span>{tu("Outstanding now")}</span><strong>{money(summary.outstanding)}</strong><small>{tu("Still to collect")}</small></div>
+            <div className="report-card"><span className="report-icon"><Users size={18} /></span><span>{tu("Importers owing")}</span><strong>{summary.importersOwing}</strong><small>{tu("With an unpaid balance")}</small></div>
         </div>
 
         <section className="panel">
             <div className="panel-head border-head">
                 <div>
                     <h2>{tu("Volume — last")} {months} {tu("months")}</h2>
-                    <p>{"Cargo read into the warehouse in China. Counted by the day it was received."}</p>
+                    <p>{tu("Cargo read into the warehouse in China. Counted by the day it was received.")}</p>
                 </div>
                 <span className="report-total">{[`${moved.packages} ${tu("packages")}`, `${moved.cartons} ${tu("cartons")}`, moved.cbm > 0 ? `${moved.cbm.toFixed(3)} CBM` : null, `${moved.weight.toFixed(2)} kg`].filter(Boolean).join(" · ")}</span>
             </div>
             <div className="table-wrap">
                 <table className="data-table">
-                    <thead><tr><th>{tu("Month")}</th><th className="num">{tu("Packages")}</th><th className="num">{tu("Cartons")}</th><th className="num">CBM</th><th className="num">Weight (kg)</th></tr></thead>
+                    <thead><tr><th>{tu("Month")}</th><th className="num">{tu("Packages")}</th><th className="num">{tu("Cartons")}</th><th className="num">CBM</th><th className="num">{tu("Weight (kg)")}</th></tr></thead>
                     <tbody>
                         {series.map(month => <tr key={month.period}>
                             <td><strong>{month.label}</strong></td>
@@ -80,7 +79,7 @@ export default function Index({ company, months, periodChoices, currency, curren
             <div className="panel-head border-head">
                 <div>
                     <h2>{tu("Billing and collections — last")} {months} {tu("months")}</h2>
-                    <p>{"Each row is a month of billing: what was billed then, and how much of it has come in since — cash, mobile money, transfer or online checkout. It rises as older bills are paid."}</p>
+                    <p>{tu("Each row is a month of billing: what was billed then, and how much of it has come in since — cash, mobile money, transfer or online checkout. It rises as older bills are paid.")}</p>
                 </div>
             </div>
             <div className="table-wrap">
@@ -117,7 +116,7 @@ export default function Index({ company, months, periodChoices, currency, curren
             <div className="panel-head border-head">
                 <div>
                     <h2>{tu("Who owes us, and for how long")}</h2>
-                    <p>{"Importers with money outstanding, largest debt first. Age is counted from when the bill was issued."}</p>
+                    <p>{tu("Importers with money outstanding, largest debt first. Age is counted from when the bill was issued.")}</p>
                 </div>
             </div>
             {balances.length ? <div className="table-wrap">
@@ -135,14 +134,14 @@ export default function Index({ company, months, periodChoices, currency, curren
                         </tr>)}
                     </tbody>
                 </table>
-            </div> : <p className="muted-cell">{"Nothing is outstanding. Every confirmed bill has been paid in full."}</p>}
+            </div> : <p className="muted-cell">{tu("Nothing is outstanding. Every confirmed bill has been paid in full.")}</p>}
         </section>
 
         <section className="panel">
             <div className="panel-head border-head">
                 <div>
                     <h2>{tu("Ageing of outstanding money")}</h2>
-                    <p>{"How long the unpaid money has been waiting. The oldest band is the one that needs a phone call."}</p>
+                    <p>{tu("How long the unpaid money has been waiting. The oldest band is the one that needs a phone call.")}</p>
                 </div>
             </div>
             <div className="ageing-grid">
@@ -155,7 +154,7 @@ export default function Index({ company, months, periodChoices, currency, curren
         </section>
 
         <p className="report-foot">
-            <Download size={14} /> {"The CSV export contains every importer with an outstanding balance, for your bookkeeper."}
+            <Download size={14} /> {tu("The CSV export contains every importer with an outstanding balance, for your bookkeeper.")}
         </p>
     </OperationsLayout>;
 }

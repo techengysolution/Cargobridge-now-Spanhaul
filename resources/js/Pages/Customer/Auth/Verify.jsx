@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { SpanhaulLogo, publicRoute } from '@/Components/PublicSite';
+import { tu } from '@/Hooks/useI18n';
 
 /* ════════════════════════════════════════════════════════════════════
    Customer verification.
@@ -75,7 +76,7 @@ export default function Verify({ phone, status, previewCode, hasPin = false, cod
     return (
         <div className="cb-site cb-auth">
             <Head>
-                <title>{showCode ? 'Verify your phone' : 'Enter your PIN'}</title>
+                <title>{showCode ? tu("Verify your phone") : tu("Enter your PIN")}</title>
                 <meta name="robots" content="noindex" />
             </Head>
 
@@ -90,20 +91,19 @@ export default function Verify({ phone, status, previewCode, hasPin = false, cod
                             <strong style={{ color: branding.brand_color || '#fff' }}>{branding.name}</strong>
                         </div>
                     )}
-                    <span className="cb-eyebrow cb-eyebrow-on-dark">{showCode ? 'One-time verification' : 'PIN protected'}</span>
-                    <h2 className="cb-h2">Enter your <span className="cb-mark">{showCode ? 'code.' : 'PIN.'}</span></h2>
+                    <span className="cb-eyebrow cb-eyebrow-on-dark">{showCode ? tu("One-time verification") : tu("PIN protected")}</span>
+                    <h2 className="cb-h2">{tu("Enter your")}{' '}<span className="cb-mark">{showCode ? 'code.' : 'PIN.'}</span></h2>
                     <p>
                         {showCode
-                            ? <>{previewCode ? 'Your six-digit code is shown securely on this screen' : 'We sent a six-digit code to your registered phone number'}.
-                               {' '}It expires after ten minutes.</>
-                            : <>Use the private PIN you chose for the account
-                               {lastFour ? <> ending in <strong style={{ color: '#fff' }}> {lastFour}</strong></> : ' on file'}.</>}
+                            ? <>{previewCode ? tu("Your six-digit code is shown securely on this screen") : tu("We sent a six-digit code to your registered phone number")}.
+                               {' '}{tu("It expires after ten minutes.")}</>
+                            : <>{tu("Use the private PIN you chose for the account")}{' '}{lastFour ? <>{' '}{tu("ending in")}{' '}<strong style={{ color: '#fff' }}> {lastFour}</strong></> : tu("on file")}.</>}
                     </p>
 
                     <ul className="cb-auth-points">
-                        <li><ShieldCheck size={17} /> {showCode ? 'Your code is single-use and stored hashed.' : 'Your PIN is stored as a secure hash.'}</li>
-                        <li><Clock3 size={17} /> Five wrong attempts restart the secure sign-in flow.</li>
-                        <li><Check size={17} /> Nothing about your cargo is revealed by this page.</li>
+                        <li><ShieldCheck size={17} /> {showCode ? tu("Your code is single-use and stored hashed.") : tu("Your PIN is stored as a secure hash.")}</li>
+                        <li><Clock3 size={17} />{' '}{tu("Five wrong attempts restart the secure sign-in flow.")}</li>
+                        <li><Check size={17} />{' '}{tu("Nothing about your cargo is revealed by this page.")}</li>
                     </ul>
                 </div>
 
@@ -113,16 +113,16 @@ export default function Verify({ phone, status, previewCode, hasPin = false, cod
                             <span className="dot"><MessageCircle size={14} /></span>
                             <strong>Spanhaul verification</strong>
                         </div>
-                        <p>Your one-time sign-in code</p>
+                        <p>{tu("Your one-time sign-in code")}</p>
                         <span className="cb-wa-code">{previewCode || '••••••'}</span>
-                        <time>{previewCode ? 'Securely shown in-app' : 'Sent privately to your phone'}</time>
+                        <time>{previewCode ? tu("Securely shown in-app") : tu("Sent privately to your phone")}</time>
                     </div>
                 )}
 
                 <div className="cb-auth-brand-foot">
                     <span>© {new Date().getFullYear()} Spanhaul</span>
                     <span>·</span>
-                    <span>China–Ghana shipment visibility</span>
+                    <span>{tu("China–Ghana shipment visibility")}</span>
                 </div>
             </aside>
 
@@ -130,20 +130,19 @@ export default function Verify({ phone, status, previewCode, hasPin = false, cod
             <main className="cb-auth-panel">
                 <div className="cb-auth-top">
                     <Link className="cb-btn cb-btn-ghost-light cb-btn-sm" href={publicRoute('customer.login')}>
-                        <ArrowLeft size={15} /> Use another account
-                    </Link>
+                        <ArrowLeft size={15} />{' '}{tu("Use another account")}{' '}</Link>
                 </div>
 
                 <div className="cb-auth-panel-inner">
                     <div className="cb-auth-head">
-                        <span className="cb-eyebrow"><KeyRound size={14} /> Secure sign-in</span>
-                        <h1 className="cb-h2">{showCode ? 'Verify your account' : 'Enter your PIN'}</h1>
+                        <span className="cb-eyebrow"><KeyRound size={14} />{' '}{tu("Secure sign-in")}</span>
+                        <h1 className="cb-h2">{showCode ? tu("Verify your account") : tu("Enter your PIN")}</h1>
                         <p>
                             {showCode
                                 ? previewCode
-                                    ? 'Type the six-digit setup code shown below.'
-                                    : 'Type the six-digit code we sent to your registered phone number.'
-                                : 'Enter your 4–8 digit personal PIN to open your shipments.'}
+                                    ? tu("Type the six-digit setup code shown below.")
+                                    : tu("Type the six-digit code we sent to your registered phone number.")
+                                : tu("Enter your 4–8 digit personal PIN to open your shipments.")}
                         </p>
                     </div>
 
@@ -157,8 +156,7 @@ export default function Verify({ phone, status, previewCode, hasPin = false, cod
                         <div className="cb-alert cb-alert-gold" role="status">
                             <Info size={17} />
                             <span>
-                                <strong>Test mode.</strong> SMS/WhatsApp sending is switched off, so your code is
-                                shown here instead: <strong>{previewCode}</strong>
+                                <strong>{tu("Test mode.")}</strong>{' '}{tu("SMS/WhatsApp sending is switched off, so your code is shown here instead:")}{' '}<strong>{previewCode}</strong>
                             </span>
                         </div>
                     )}
@@ -166,7 +164,7 @@ export default function Verify({ phone, status, previewCode, hasPin = false, cod
                     {!showCode && (
                         <form onSubmit={event => { event.preventDefault(); pinForm.post(publicRoute('customer.login-pin')); }} className="cb-col" style={{ gap: 18 }} noValidate>
                             <div className="cb-field">
-                                <label className="cb-field-label" htmlFor="customer-pin">Your PIN (4–8 digits)</label>
+                                <label className="cb-field-label" htmlFor="customer-pin">{tu("Your PIN (4–8 digits)")}</label>
                                 <input
                                     id="customer-pin"
                                     className="cb-input"
@@ -183,12 +181,10 @@ export default function Verify({ phone, status, previewCode, hasPin = false, cod
                                         <Info size={16} /> <span>{pinForm.errors.pin}</span>
                                     </span>
                                 )}
-                                <span className="cb-otp-note">
-                                    Forgot your PIN? Your shipping company can set a new one for you.
-                                </span>
+                                <span className="cb-otp-note">{tu("Forgot your PIN? Your shipping company can set a new one for you.")}{' '}</span>
                             </div>
                             <button className="cb-btn cb-btn-gold cb-btn-lg cb-btn-block" type="submit" disabled={pinForm.processing || pinForm.data.pin.length < 4}>
-                                {pinForm.processing ? 'Checking…' : <>Open my shipments <ArrowRight size={17} /></>}
+                                {pinForm.processing ? tu("Checking…") : <>{tu("Open my shipments")}{' '}<ArrowRight size={17} /></>}
                             </button>
                         </form>
                     )}
@@ -196,7 +192,7 @@ export default function Verify({ phone, status, previewCode, hasPin = false, cod
                     {showCode && (
                     <form onSubmit={submit} className="cb-col" style={{ gap: 18 }} noValidate>
                         <div className="cb-field">
-                            <span className="cb-field-label" id="cb-otp-label">Six-digit code</span>
+                            <span className="cb-field-label" id="cb-otp-label">{tu("Six-digit code")}</span>
 
                             <div
                                 className="cb-otp"
@@ -246,21 +242,21 @@ export default function Verify({ phone, status, previewCode, hasPin = false, cod
                             )}
 
                             <span className="cb-otp-note">
-                                {complete ? 'Code complete — open your shipments.' : `${code.length} of ${LENGTH} digits entered.`}
+                                {complete ? tu("Code complete — open your shipments.") : tu(":code_length of :length digits entered.", { code_length: code.length, length: LENGTH })}
                             </span>
                         </div>
 
                         <button className="cb-btn cb-btn-gold cb-btn-lg cb-btn-block" type="submit" disabled={processing || !complete}>
-                            {processing ? 'Verifying…' : <>Open my shipments <ArrowRight size={17} /></>}
+                            {processing ? tu("Verifying…") : <>{tu("Open my shipments")}{' '}<ArrowRight size={17} /></>}
                         </button>
                     </form>
                     )}
 
                     {showCode && (
                     <div className="cb-auth-alt">
-                        <span>Didn’t get the code after a few minutes?</span>
+                        <span>{tu("Didn’t get the code after a few minutes?")}</span>
                         <Link className="cb-link" href={publicRoute('customer.login')}>
-                            <MessageCircle size={15} /> Send a new code <ArrowRight size={15} />
+                            <MessageCircle size={15} />{' '}{tu("Send a new code")}{' '}<ArrowRight size={15} />
                         </Link>
                     </div>
                     )}

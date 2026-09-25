@@ -199,6 +199,7 @@ function HeroShipmentCard() {
         </div>
     );
 }
+import { tu } from '@/Hooks/useI18n';
 
 export default function Welcome() {
     return (
@@ -223,7 +224,7 @@ export default function Welcome() {
                     name: 'Spanhaul',
                     applicationCategory: 'BusinessApplication',
                     operatingSystem: 'Web',
-                    description: 'Freight operations software for China–Ghana shipping companies.',
+                    description: tu("Freight operations software for China–Ghana shipping companies."),
                     url: publicRoute('marketing.about'),
                     provider: { '@type': 'Organization', name: 'Techengy Solutions', address: { '@type': 'PostalAddress', addressLocality: 'Accra', addressCountry: 'GH' } },
                 })}</script>
@@ -238,11 +239,10 @@ export default function Welcome() {
             <section className="cb-hero" id="track">
                 <div className="cb-shell cb-hero-grid">
                     <div className="cb-hero-copy">
-                        <span className="cb-hero-badge"><span className="dot" /> Freight operations software · China → Ghana</span>
+                        <span className="cb-hero-badge"><span className="dot" />{' '}{tu("Freight operations software · China → Ghana")}</span>
 
-                        <h1 className="cb-h1">
-                            Every shipment.<br />
-                            <span className="cb-mark">One clear record.</span>
+                        <h1 className="cb-h1">{tu("Every shipment.")}<br />
+                            <span className="cb-mark">{tu("One clear record.")}</span>
                         </h1>
 
                         <p className="cb-lead">
@@ -252,20 +252,17 @@ export default function Welcome() {
                         </p>
 
                         <div className="cb-hero-actions">
-                            <Link className="cb-btn cb-btn-gold cb-btn-lg" href={workflowReviewHref('about-hero')}>
-                                Book a workflow review <ArrowRight size={17} />
+                            <Link className="cb-btn cb-btn-gold cb-btn-lg" href={workflowReviewHref('about-hero')}>{tu("Book a workflow review")}{' '}<ArrowRight size={17} />
                             </Link>
-                            <Link className="cb-btn cb-btn-ghost-dark cb-btn-lg" href={publicRoute('marketing.companies')}>
-                                See it for shipping companies
-                            </Link>
+                            <Link className="cb-btn cb-btn-ghost-dark cb-btn-lg" href={publicRoute('marketing.companies')}>{tu("See it for shipping companies")}{' '}</Link>
                         </div>
-                        <p className="cb-hero-importer-path">Looking for your cargo? <Link href={publicRoute('tracking.home')}>Track a package</Link> or <Link href={publicRoute('customer.login')}>open your importer portal</Link>.</p>
+                        <p className="cb-hero-importer-path">{tu("Looking for your cargo?")}{' '}<Link href={publicRoute('tracking.home')}>{tu("Track a package")}</Link> or <Link href={publicRoute('customer.login')}>{tu("open your importer portal")}</Link>.</p>
 
                         <div className="cb-hero-stats">
                             {STATS.map(stat => (
                                 <div className="cb-hero-stat" key={stat.label}>
                                     <strong>{stat.value}<em>{stat.suffix}</em></strong>
-                                    <span>{stat.label}</span>
+                                    <span>{tu(stat.label)}</span>
                                 </div>
                             ))}
                         </div>
@@ -275,10 +272,10 @@ export default function Welcome() {
                         <RouteArc />
                         <HeroShipmentCard />
                         <span className="cb-float-chip cb-float-chip-a">
-                            <MessageCircle size={15} /> <span>Importer update <b>ready in-app</b></span>
+                            <MessageCircle size={15} /> <span>{tu("Importer update")}{' '}<b>{tu("ready in-app")}</b></span>
                         </span>
                         <span className="cb-float-chip cb-float-chip-b">
-                            <ShieldCheck size={15} /> <span>WhatsApp updates <b>coming soon</b></span>
+                            <ShieldCheck size={15} /> <span>{tu("WhatsApp updates")}{' '}<b>{tu("coming soon")}</b></span>
                         </span>
                     </div>
                 </div>
@@ -291,7 +288,7 @@ export default function Welcome() {
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow="The journey"
-                        title="From a courier number in China to collection in Ghana"
+                        title={tu("From a courier number in China to collection in Ghana")}
                         lead="Every package moves through the same five stages. Staff record each one, and the importer’s private timeline reflects the confirmed event once."
                     />
                     <div className="cb-journey">
@@ -302,8 +299,8 @@ export default function Welcome() {
                                 </span>
                                 <div>
                                     <small>{step.tag}</small>
-                                    <h4>{step.title}</h4>
-                                    <p>{step.body}</p>
+                                    <h4>{tu(step.title)}</h4>
+                                    <p>{tu(step.body)}</p>
                                 </div>
                             </div>
                         ))}
@@ -316,7 +313,7 @@ export default function Welcome() {
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow="What you get"
-                        title="Built around the way China–Ghana cargo actually moves"
+                        title={tu("Built around the way China–Ghana cargo actually moves")}
                         lead="No spreadsheets, no group-chat updates, no “call us and we’ll check”. Just one record of truth that customers can read themselves."
                         center
                     />
@@ -338,11 +335,10 @@ export default function Welcome() {
                     <div className="cb-col" style={{ gap: 18 }}>
                         <SectionHead
                             eyebrow="Routes"
-                            title="The lanes your customers ship on"
+                            title={tu("The lanes your customers ship on")}
                             lead="Shipping companies publish the real loading and arrival estimate for each batch. Spanhaul shows the dates they record instead of promising a generic transit time."
                         />
-                        <Link className="cb-link" href={publicRoute('customer.login')}>
-                            View my loading dates <ArrowRight size={16} />
+                        <Link className="cb-link" href={publicRoute('customer.login')}>{tu("View my loading dates")}{' '}<ArrowRight size={16} />
                         </Link>
                     </div>
 
@@ -371,7 +367,7 @@ export default function Welcome() {
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow="Two doors in"
-                        title="One platform, built for both sides of the shipment"
+                        title={tu("One platform, built for both sides of the shipment")}
                         center
                     />
                     <div className="cb-card-grid cb-card-grid-2">
@@ -387,7 +383,7 @@ export default function Welcome() {
                                 </ul>
                                 <div style={{ marginTop: 20 }}>
                                     <Link className="cb-btn cb-btn-ghost-light cb-btn-sm" href={publicRoute(action.route)}>
-                                        {action.label} <ArrowRight size={15} />
+                                        {tu(action.label)} <ArrowRight size={15} />
                                     </Link>
                                 </div>
                             </article>
@@ -400,25 +396,25 @@ export default function Welcome() {
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow="Built-in separation"
-                        title="Public visibility stays useful. Private operations stay private."
+                        title={tu("Public visibility stays useful. Private operations stay private.")}
                         lead="The product exposes only what each audience needs, with company boundaries and role permissions applied throughout the operating workflow."
                         center
                     />
                     <div className="cb-privacy-layer-grid">
                         <article>
-                            <span>Public layer</span>
-                            <h3>Package journey only</h3>
-                            <p>A holder of a tracking number or package ID can see limited shipment stages—not customer contact details, bills or internal evidence.</p>
+                            <span>{tu("Public layer")}</span>
+                            <h3>{tu("Package journey only")}</h3>
+                            <p>{tu("A holder of a tracking number or package ID can see limited shipment stages—not customer contact details, bills or internal evidence.")}</p>
                         </article>
                         <article>
-                            <span>Importer layer</span>
-                            <h3>That importer’s own records</h3>
-                            <p>Phone or special ID plus a private PIN opens linked packages, warehouse details, bills and problem reporting.</p>
+                            <span>{tu("Importer layer")}</span>
+                            <h3>{tu("That importer’s own records")}</h3>
+                            <p>{tu("Phone or special ID plus a private PIN opens linked packages, warehouse details, bills and problem reporting.")}</p>
                         </article>
                         <article>
-                            <span>Company layer</span>
-                            <h3>Role-scoped operations</h3>
-                            <p>Administrators, China receiving and Ghana operations work inside their own shipping company’s records and permissions.</p>
+                            <span>{tu("Company layer")}</span>
+                            <h3>{tu("Role-scoped operations")}</h3>
+                            <p>{tu("Administrators, China receiving and Ghana operations work inside their own shipping company’s records and permissions.")}</p>
                         </article>
                     </div>
                 </div>
@@ -428,7 +424,7 @@ export default function Welcome() {
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow="Transparent rollout"
-                        title="Available now, controlled activation, and coming soon."
+                        title={tu("Available now, controlled activation, and coming soon.")}
                         lead="Core operations are kept distinct from payment and messaging integrations so the website never presents an approval or production test that has not happened."
                         center
                     />
@@ -440,7 +436,7 @@ export default function Welcome() {
                 <div className="cb-shell cb-narrow">
                     <SectionHead
                         eyebrow="Frequently asked questions"
-                        title="Clear answers before you take the next step."
+                        title={tu("Clear answers before you take the next step.")}
                         lead="Spanhaul separates the software from the physical freight service and is explicit about launch-state integrations."
                         center
                     />
@@ -451,7 +447,7 @@ export default function Welcome() {
             <SupportCta marketing />
             </main>
             <PublicFooter showStaffLink marketing />
-            <Link className="cb-mobile-sales-cta" href={workflowReviewHref('mobile-sticky-cta')}>Book a 30-minute workflow review</Link>
+            <Link className="cb-mobile-sales-cta" href={workflowReviewHref('mobile-sticky-cta')}>{tu("Book a 30-minute workflow review")}</Link>
         </div>
     );
 }

@@ -34,23 +34,23 @@ export default function Team({ team, staffLimit, ownId }) {
 
     return (
         <OperationsLayout>
-            <Head title="Team & staff" />
+            <Head title={tu("Team & staff")} />
             <PageHeading
                 eyebrow="Your people"
-                title="Team & staff"
-                description="Give each colleague their own login and control what they can do."
+                title={tu("Team & staff")}
+                description={tu("Give each colleague their own login and control what they can do.")}
                 actions={<PrimaryButton icon={UserPlus} onClick={() => setOpen(true)}>{tu("Add staff")}</PrimaryButton>}
             />
 
             <div className="customer-stats">
                 <div><strong>{team.filter(u => u.is_active).length}</strong><span>{tu("Active staff")}</span></div>
                 <div><strong>{team.length}</strong><span>{tu("Total accounts")}</span></div>
-                <div><strong>{staffLimit}</strong><span>Staff limit on your plan</span></div>
+                <div><strong>{staffLimit}</strong><span>{tu("Staff limit on your plan")}</span></div>
             </div>
 
             <div className="panel list-panel">
                 <div className="list-tabs simple-tools">
-                    <div><h2>{tu("Staff accounts")}</h2><p>Each person signs in with their own email and password.</p></div>
+                    <div><h2>{tu("Staff accounts")}</h2><p>{tu("Each person signs in with their own email and password.")}</p></div>
                 </div>
                 <div className="table-wrap">
                     <table className="data-table customer-table">
@@ -61,7 +61,7 @@ export default function Team({ team, staffLimit, ownId }) {
                                     <td>
                                         <div className="person-cell">
                                             <Avatar name={user.name} tone="blue" size="sm" />
-                                            <span><strong>{user.name}{user.id === ownId ? ' (you)' : ''}</strong><small>{user.email}</small></span>
+                                            <span><strong>{user.name}{user.id === ownId ? tu("(you)") : ''}</strong><small>{user.email}</small></span>
                                         </div>
                                     </td>
                                     <td>
@@ -79,7 +79,7 @@ export default function Team({ team, staffLimit, ownId }) {
                                     <td>
                                         {user.id !== ownId && (<>
                                             <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setResetFor(user)}><KeyRound size={14} />{tu("Reset password")}</button>
-                                            <button type="button" className={`btn btn-secondary btn-tiny ${user.is_active ? 'danger-ghost' : ''}`} onClick={() => (!user.is_active || window.confirm(`Suspend ${user.name}? They will be unable to sign in until reactivated.`)) && router.post(route('team.toggle', user.id))}>
+                                            <button type="button" className={`btn btn-secondary btn-tiny ${user.is_active ? 'danger-ghost' : ''}`} onClick={() => (!user.is_active || window.confirm(tu("Suspend :user_name? They will be unable to sign in until reactivated.", { user_name: user.name }))) && router.post(route('team.toggle', user.id))}>
                                                 <Power size={14} /> {user.is_active ? 'Suspend' : 'Reactivate'}
                                             </button>
                                         </>)}
@@ -99,9 +99,9 @@ export default function Team({ team, staffLimit, ownId }) {
                     <form className="modal" onSubmit={submit}>
                         <div className="modal-head">
                             <div>
-                                <span className="eyebrow">Staff account</span>
+                                <span className="eyebrow">{tu("Staff account")}</span>
                                 <h2>{tu("Add staff")}</h2>
-                                <p>They use this email and temporary password to sign in to the staff portal.</p>
+                                <p>{tu("They use this email and temporary password to sign in to the staff portal.")}</p>
                             </div>
                             <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setOpen(false)}><X size={20} /></button>
                         </div>
@@ -121,7 +121,7 @@ export default function Team({ team, staffLimit, ownId }) {
                         </div>
                         <div className="modal-footer">
                             <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>{tu("Cancel")}</button>
-                            <PrimaryButton type="submit" icon={UserPlus}>Create account</PrimaryButton>
+                            <PrimaryButton type="submit" icon={UserPlus}>{tu("Create account")}</PrimaryButton>
                         </div>
                     </form>
                 </div>
@@ -138,13 +138,13 @@ function ResetModal({ user, onClose }) {
         <div className="modal-layer">
             <div className="modal-scrim" onClick={onClose} />
             <form className="modal" onSubmit={submit}>
-                <div className="modal-head"><div><span className="eyebrow">{user.email}</span><h2>{tu("Reset password")}</h2><p>Set a new password for {user.name}. Share it with them securely — it is stored hashed and can't be revealed later.</p></div><button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={onClose}><X size={20} /></button></div>
+                <div className="modal-head"><div><span className="eyebrow">{user.email}</span><h2>{tu("Reset password")}</h2><p>{tu("Set a new password for")}{' '}{user.name}. Share it with them securely — it is stored hashed and can't be revealed later.</p></div><button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={onClose}><X size={20} /></button></div>
                 <div className="modal-body">
                     <FormField label={tu("New password (min 8)")} required error={form.errors.password}>
                         <PasswordInput minLength={8} autoComplete="new-password" value={form.data.password} onChange={e => form.setData('password', e.target.value)} autoFocus />
                     </FormField>
                 </div>
-                <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={onClose}>{tu("Cancel")}</button><button type="submit" className="btn btn-primary" disabled={form.processing}>Set password</button></div>
+                <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={onClose}>{tu("Cancel")}</button><button type="submit" className="btn btn-primary" disabled={form.processing}>{tu("Set password")}</button></div>
             </form>
         </div>
     );

@@ -1,6 +1,7 @@
 import { PublicFooter, PublicHeader, publicRoute, workflowReviewHref } from '@/Components/PublicSite';
 import { Head, Link } from '@inertiajs/react';
 import { Check, CheckCircle2, ChevronDown, LockKeyhole, MessageCircle } from 'lucide-react';
+import { tu } from '@/Hooks/useI18n';
 
 export function MarketingPage({ children, active, title, description, routeName, schema = null }) {
     const canonical = publicRoute(routeName);
@@ -28,7 +29,7 @@ export function MarketingPage({ children, active, title, description, routeName,
         <div className="cb-site">
             <Head title={title}>
                 <meta head-key="description" name="description" content={description} />
-                <meta property="og:title" content={`${title} | Spanhaul`} />
+                <meta property="og:title" content={tu(":title | Spanhaul", { title: title })} />
                 <meta property="og:description" content={description} />
                 <meta property="og:type" content="website" />
                 <meta property="og:url" content={canonical} />
@@ -45,9 +46,7 @@ export function MarketingPage({ children, active, title, description, routeName,
             <main id="main-content">{children}</main>
             <PublicFooter showStaffLink marketing />
             {routeName !== 'marketing.contact' && (
-                <Link className="cb-mobile-sales-cta" href={workflowReviewHref('mobile-sticky-cta')}>
-                    Book a 30-minute workflow review
-                </Link>
+                <Link className="cb-mobile-sales-cta" href={workflowReviewHref('mobile-sticky-cta')}>{tu("Book a 30-minute workflow review")}{' '}</Link>
             )}
         </div>
     );
@@ -67,8 +66,8 @@ const ROLLOUT_GROUPS = [
     {
         tone: 'available',
         icon: CheckCircle2,
-        label: 'Available now',
-        title: 'Core operations',
+        label: tu("Available now"),
+        title: tu("Core operations"),
         items: [
             'Expected-package registration and warehouse receiving',
             'China–Ghana shipment stages and importer tracking',
@@ -79,8 +78,8 @@ const ROLLOUT_GROUPS = [
     {
         tone: 'controlled',
         icon: LockKeyhole,
-        label: 'Controlled activation',
-        title: 'Paystack checkout',
+        label: tu("Controlled activation"),
+        title: tu("Paystack checkout"),
         items: [
             'Enabled only after the shipping company subaccount is configured',
             'Payments settle to the named shipping company',
@@ -90,8 +89,8 @@ const ROLLOUT_GROUPS = [
     {
         tone: 'controlled',
         icon: MessageCircle,
-        label: 'Gated launch',
-        title: 'Automatic WhatsApp updates',
+        label: tu("Gated launch"),
+        title: tu("Automatic WhatsApp updates"),
         items: [
             'SMS and the portal already deliver every update to every importer',
             'WhatsApp layers on top the moment Meta approves the templates',
@@ -120,9 +119,11 @@ export function FaqList({ items }) {
     return (
         <div className="cb-faq-list">
             {items.map(({ question, answer }) => (
+                /* The lists live at module scope, where tu() would freeze the
+                   language at import time — translate at render instead. */
                 <details className="cb-faq" key={question}>
-                    <summary>{question}<ChevronDown size={18} aria-hidden="true" /></summary>
-                    <div><p>{answer}</p></div>
+                    <summary>{tu(question)}<ChevronDown size={18} aria-hidden="true" /></summary>
+                    <div><p>{tu(answer)}</p></div>
                 </details>
             ))}
         </div>

@@ -6,7 +6,7 @@
         "build": "vite build",
         "dev": "vite",
         "preview": "vite --config vite.preview.config.js",
-        "check": "node preview/render-check.mjs"
+        "check": "node deploy/i18n-params-check.mjs && python3 deploy/i18n-ui-coverage.py && node preview/render-check.mjs"
     },
     "devDependencies": {
         "@headlessui/react": "^2.0.0",

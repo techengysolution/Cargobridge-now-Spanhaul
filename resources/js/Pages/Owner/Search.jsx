@@ -4,6 +4,7 @@ import { Building2, Package, Search as SearchIcon, User, Users, Zap, CreditCard 
 import { useState } from 'react';
 import CompanyLogo from '@/Components/CompanyLogo';
 import { Avatar, PageHeading, StatusBadge } from '@/Components/ProductUI';
+import { tu } from '@/Hooks/useI18n';
 
 /**
  * Platform-wide search.
@@ -32,7 +33,7 @@ export default function Search({ term, results, total }) {
             render: (item) => (
                 <div className="primary-cell">
                     <strong>{item.courier_tracking_number || item.internal_package_id}</strong>
-                    <span>{item.courier_tracking_number ? item.internal_package_id : 'No tracking number yet'}{item.shipping_mark ? ` · mark ${item.shipping_mark}` : ''}{item.description ? ` · ${item.description.slice(0,40)}` : ''}</span>
+                    <span>{item.courier_tracking_number ? item.internal_package_id : tu("No tracking number yet")}{item.shipping_mark ? tu("· mark :item_shipping_mark", { item_shipping_mark: item.shipping_mark }) : ''}{item.description ? ` · ${item.description.slice(0,40)}` : ''}</span>
                 </div>
             ),
             meta: (item) => item.customer?.name || 'Unidentified',
@@ -40,13 +41,13 @@ export default function Search({ term, results, total }) {
         },
         {
             key: 'companies',
-            label: 'Shipping companies',
+            label: tu("Shipping companies"),
             icon: Building2,
             rows: results.companies,
             render: (item) => (
                 <div className="primary-cell">
                     <strong>{item.name}</strong>
-                    <span>{item.slug} · {item.paystack_connection_status || 'paystack not set'} · {item.sms_pilot_remaining!==undefined?`${item.sms_pilot_remaining} SMS left`:''}</span>
+                    <span>{item.slug} · {item.paystack_connection_status || tu("paystack not set")} · {item.sms_pilot_remaining!==undefined?tu(":item_sms_pilot_remaining SMS left", { item_sms_pilot_remaining: item.sms_pilot_remaining }):''}</span>
                 </div>
             ),
             meta: (item) => `${item.packages_count} packages · ${item.customers_count} importers`,
@@ -88,8 +89,8 @@ export default function Search({ term, results, total }) {
                 eyebrow={tu("Platform-wide")}
                 title={tu("Search")}
                 description={term
-                    ? `${total} result${total === 1 ? '' : 's'} for “${term}” across every company. Status badges show if company is suspended.`
-                    : 'Find a package, importer, company or staff member without knowing which company it belongs to.'}
+                    ? tu(":total :noun for “:term” across every company. Status badges show if company is suspended.", { total: total, noun: total === 1 ? 'result' : 'results', term: term })
+                    : tu("Find a package, importer, company or staff member without knowing which company it belongs to.")}
             />
 
             <div className="panel list-panel">
@@ -108,16 +109,16 @@ export default function Search({ term, results, total }) {
                 {term && total === 0 && (
                     <div className="empty-state">
                         <SearchIcon size={30} />
-                        <h3>Nothing matched “{term}”</h3>
-                        <p>Try the courier tracking number, the shipping mark written on the carton, or the importer's phone number. Search now includes description and shipping marks.</p>
+                        <h3>{tu("Nothing matched “")}{term}”</h3>
+                        <p>{tu("Try the courier tracking number, the shipping mark written on the carton, or the importer's phone number. Search now includes description and shipping marks.")}</p>
                     </div>
                 )}
 
                 {!term && (
                     <div className="empty-state">
                         <SearchIcon size={30} />
-                        <h3>What would you like to find?</h3>
-                        <p>Tracking numbers, shipping marks, importer names and phone numbers, company names and staff email addresses all work.</p>
+                        <h3>{tu("What would you like to find?")}</h3>
+                        <p>{tu("Tracking numbers, shipping marks, importer names and phone numbers, company names and staff email addresses all work.")}</p>
                     </div>
                 )}
 
@@ -163,4 +164,3 @@ export default function Search({ term, results, total }) {
     );
 }
 
-import { tu } from '@/Hooks/useI18n';

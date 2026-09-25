@@ -6,6 +6,7 @@ import { PageHeading } from '@/Components/ProductUI';
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import OwnerLayout from '@/Layouts/OwnerLayout';
 import { Head, useForm, usePage } from '@inertiajs/react';
+import { tu } from '@/Hooks/useI18n';
 
 export default function ConfirmPassword() {
     const role = usePage().props.auth.user?.role;
@@ -21,11 +22,11 @@ export default function ConfirmPassword() {
 
     return (
         <Layout>
-            <Head title="Confirm password" />
+            <Head title={tu("Confirm password")} />
             <PageHeading
                 eyebrow="Account security"
-                title="Confirm your password"
-                description="Re-enter your password before continuing to this secure area."
+                title={tu("Confirm your password")}
+                description={tu("Re-enter your password before continuing to this secure area.")}
             />
             <div className="panel profile-panel confirm-password-panel">
                 <form onSubmit={submit}>

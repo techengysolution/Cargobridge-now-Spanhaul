@@ -192,15 +192,15 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                             {packages.data.map((pkg, i) => (
                                 <tr key={pkg.id} onContextMenu={event => openMenu(event, pkg.id)} className={selected.includes(pkg.id) ? 'row-selected' : ''}>
                                     {canManage && <td className="sel-col"><input type="checkbox" aria-label={`Select ${pkg.internal_package_id}`} checked={allMatching || selected.includes(pkg.id)} onChange={event => toggle(pkg.id, i, event.nativeEvent.shiftKey)} /></td>}
-                                    <td><div className="primary-cell"><strong>{pkg.courier_tracking_number || pkg.internal_package_id}</strong><span>{pkg.courier_tracking_number ? pkg.internal_package_id : 'No tracking number yet'}</span></div></td>
+                                    <td><div className="primary-cell"><strong>{pkg.courier_tracking_number || pkg.internal_package_id}</strong><span>{pkg.courier_tracking_number ? pkg.internal_package_id : tu("No tracking number yet")}</span></div></td>
                                     <td>
                                         <div className="person-cell">
                                             <Avatar name={pkg.customer?.name || pkg.shipping_mark || 'Unidentified'} tone={i % 2 ? 'blue' : 'violet'} size="sm" />
                                             <span>
                                                 <strong>{pkg.customer?.name || pkg.shipping_mark || 'Unidentified'}</strong>
-                                                <small>{pkg.customer ? `${pkg.current_shipping_mark || pkg.customer.shipping_mark || pkg.customer.customer_code} · ${pkg.customer.customer_code}` : (pkg.shipping_mark ? 'Shipping mark — not in system' : 'No mark')}</small>
+                                                <small>{pkg.customer ? `${pkg.current_shipping_mark || pkg.customer.shipping_mark || pkg.customer.customer_code} · ${pkg.customer.customer_code}` : (pkg.shipping_mark ? tu("Shipping mark — not in system") : tu("No mark"))}</small>
                                             </span>
-                                            {!pkg.customer && <span className={`needs-owner${pkg.shipping_mark ? ' not-in-system' : ''}`}>{pkg.shipping_mark ? 'Not in system' : 'Needs owner'}</span>}
+                                            {!pkg.customer && <span className={`needs-owner${pkg.shipping_mark ? ' not-in-system' : ''}`}>{pkg.shipping_mark ? tu("Not in system") : tu("Needs owner")}</span>}
                                         </div>
                                     </td>
                                     <td>{pkg.description || '—'}</td>
@@ -215,9 +215,9 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                                             <button type="button" className="icon-btn" aria-label={tu("Package actions")} onClick={event => openMenu(event, pkg.id)}><MoreHorizontal size={17} /></button>
                                             {menuId === pkg.id && (
                                                 <div className="row-menu" style={{ top: menuPos.y, left: menuPos.x }} onClick={event => event.stopPropagation()}>
-                                                    {canManage && <button type="button" onClick={() => { setAssignFor(pkg); setMenuId(null); }}><UserCheck size={15} />{pkg.customer ? 'Change importer' : 'Match to importer'}</button>}
+                                                    {canManage && <button type="button" onClick={() => { setAssignFor(pkg); setMenuId(null); }}><UserCheck size={15} />{pkg.customer ? tu("Change importer") : tu("Match to importer")}</button>}
                                                     {canManage && <button type="button" onClick={() => { setDetailsFor(pkg); setMenuId(null); }}><Pencil size={15} />{tu("Record details & note")}</button>}
-                                                    <button type="button" onClick={() => copyLink(pkg)}><Link2 size={15} />{copied === pkg.id ? 'Link copied' : 'Copy tracking link'}</button>
+                                                    <button type="button" onClick={() => copyLink(pkg)}><Link2 size={15} />{copied === pkg.id ? tu("Link copied") : tu("Copy tracking link")}</button>
                                                     <button type="button" onClick={() => router.visit(route('packages.show', pkg.id))}><MoreHorizontal size={15} />{tu("Full page")}</button>
                                                 </div>
                                             )}
@@ -293,7 +293,7 @@ function AssignModal({ pkg, customers, onClose }) {
                 <div className="modal-head">
                     <div>
                         <span className="eyebrow">{pkg.internal_package_id}</span>
-                        <h2>{pkg.customer ? 'Change importer' : 'Match to importer'}</h2>
+                        <h2>{pkg.customer ? tu("Change importer") : tu("Match to importer")}</h2>
                         <p>{tu("Attach this package to the importer it belongs to. They'll be notified it was received.")}</p>
                     </div>
                     <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={onClose}><X size={20} /></button>
@@ -301,7 +301,7 @@ function AssignModal({ pkg, customers, onClose }) {
                 <div className="modal-body">
                     <div className="form-grid">
                         <FormField label={tu("Shipping mark")} error={form.errors.shipping_mark}>
-                            <input value={form.data.shipping_mark} onChange={event => form.setData('shipping_mark', event.target.value)} placeholder="e.g. C-0042 or the name on the carton" />
+                            <input value={form.data.shipping_mark} onChange={event => form.setData('shipping_mark', event.target.value)} placeholder={tu("e.g. C-0042 or the name on the carton")} />
                         </FormField>
                         <FormField label={tu("Importer")} required error={form.errors.customer_id}>
                             <select value={form.data.customer_id} onChange={event => form.setData('customer_id', event.target.value)}>
@@ -383,7 +383,7 @@ function NewShipmentModal({ ids, onDone, onClose }) {
         <div className="modal-layer">
             <div className="modal-scrim" onClick={onClose} />
             <form className="modal batch-modal" onSubmit={submit}>
-                <div className="modal-head"><div><span className="eyebrow">{ids.length} received package(s)</span><h2>{tu("New shipment from selected")}</h2><p>{tu("The ticked packages are placed on this shipment as you create it.")}</p></div><button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={onClose}><X size={20} /></button></div>
+                <div className="modal-head"><div><span className="eyebrow">{ids.length}{' '}{tu("received package(s)")}</span><h2>{tu("New shipment from selected")}</h2><p>{tu("The ticked packages are placed on this shipment as you create it.")}</p></div><button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={onClose}><X size={20} /></button></div>
                 <div className="modal-body">
                     <div className="method-options">
                         <button type="button" className={form.data.shipping_method === 'air' ? 'selected' : ''} onClick={() => form.setData('shipping_method', 'air')}><Plane size={21} /><span><strong>{tu("Air freight")}</strong><small>{tu("Fast consignments")}</small></span></button>

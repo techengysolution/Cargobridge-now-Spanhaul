@@ -4,6 +4,7 @@ import { PackageSearch, Search } from 'lucide-react';
 import { useState } from 'react';
 import Pagination from '@/Components/Pagination';
 import { humanStatus, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
+import { tu } from '@/Hooks/useI18n';
 
 /* Same words as ShipmentBatch::STATUSES on the backend — one vocabulary
    across both portals. */
@@ -38,9 +39,7 @@ export default function Index({ batches, filters, totals }) {
                     <div>
                         <h2>{tu("Shipment batches")}</h2>
                         <p>
-                            {totals.all} batches · {totals.open} open · {totals.packages_in_open} packages
-                            in transit
-                        </p>
+                            {totals.all}{' '}{tu("batches ·")}{' '}{totals.open}{' '}{tu("open ·")}{' '}{totals.packages_in_open}{' '}{tu("packages in transit")}{' '}</p>
                     </div>
                 </div>
 
@@ -136,4 +135,3 @@ export default function Index({ batches, filters, totals }) {
     );
 }
 
-import { tu } from '@/Hooks/useI18n';

@@ -4,6 +4,7 @@ import { AlertTriangle, Bell, Mail, MessageCircle, RefreshCw, Smartphone } from 
 import { useState } from 'react';
 import { PageHeading, StatusBadge } from '@/Components/ProductUI';
 import Pagination from '@/Components/Pagination';
+import { tu } from '@/Hooks/useI18n';
 
 export default function Index({ notifications, filters, companies, totals }) {
     const [expanded, setExpanded] = useState(null);
@@ -19,26 +20,26 @@ export default function Index({ notifications, filters, companies, totals }) {
 
     return (
         <OwnerLayout>
-            <Head title="Platform notifications" />
-            <PageHeading eyebrow="Communication center" title="Platform notifications" description="All importer messages platform-wide — SMS, WhatsApp, in-app. Filter by company, status, channel. Retry failures." actions={<button className="btn btn-primary" onClick={retryFiltered}><RefreshCw size={16} /> Retry filtered ({totals.failed} failed)</button>} />
+            <Head title={tu("Platform notifications")} />
+            <PageHeading eyebrow="Communication center" title={tu("Platform notifications")} description={tu("All importer messages platform-wide — SMS, WhatsApp, in-app. Filter by company, status, channel. Retry failures.")} actions={<button className="btn btn-primary" onClick={retryFiltered}><RefreshCw size={16} />{' '}{tu("Retry filtered (")}{totals.failed}{' '}{tu("failed)")}</button>} />
 
             <div style={{ background: '#F8F0DD', border: '1px solid #C08A22', padding: '8px 12px', borderRadius: 8, marginBottom: 12, fontSize: 15, display: 'flex', gap: 8, alignItems: 'center' }}>
-                <AlertTriangle size={16} /> <span><strong>Privacy:</strong> Messages may contain login codes (OTP) and tracking links. Do not share screenshots externally. Only platform owner can see full message content.</span>
+                <AlertTriangle size={16} /> <span><strong>Privacy:</strong>{' '}{tu("Messages may contain login codes (OTP) and tracking links. Do not share screenshots externally. Only platform owner can see full message content.")}</span>
             </div>
 
             <section className="metric-grid owner-metric-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
-                <div className="metric-card owner-metric"><div className="metric-icon metric-blue"><Bell size={18} /></div><div className="metric-copy"><span>Total</span><strong>{totals.all}</strong><small>All time</small></div></div>
-                <div className="metric-card owner-metric"><div className="metric-icon metric-red"><Bell size={18} /></div><div className="metric-copy"><span>Failed</span><strong>{totals.failed}</strong><small>Need retry</small></div></div>
-                <div className="metric-card owner-metric"><div className="metric-icon metric-amber"><Bell size={18} /></div><div className="metric-copy"><span>Queued</span><strong>{totals.queued}</strong><small>Awaiting send</small></div></div>
-                <div className="metric-card owner-metric"><div className="metric-icon metric-green"><Bell size={18} /></div><div className="metric-copy"><span>Delivered 24h</span><strong>{totals.delivered_24h}</strong><small>Last day</small></div></div>
+                <div className="metric-card owner-metric"><div className="metric-icon metric-blue"><Bell size={18} /></div><div className="metric-copy"><span>Total</span><strong>{totals.all}</strong><small>{tu("All time")}</small></div></div>
+                <div className="metric-card owner-metric"><div className="metric-icon metric-red"><Bell size={18} /></div><div className="metric-copy"><span>Failed</span><strong>{totals.failed}</strong><small>{tu("Need retry")}</small></div></div>
+                <div className="metric-card owner-metric"><div className="metric-icon metric-amber"><Bell size={18} /></div><div className="metric-copy"><span>Queued</span><strong>{totals.queued}</strong><small>{tu("Awaiting send")}</small></div></div>
+                <div className="metric-card owner-metric"><div className="metric-icon metric-green"><Bell size={18} /></div><div className="metric-copy"><span>{tu("Delivered 24h")}</span><strong>{totals.delivered_24h}</strong><small>{tu("Last day")}</small></div></div>
             </section>
 
             <div className="panel list-panel">
                 <div className="list-tabs simple-tools" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <div style={{ flex: 1 }}><h2>Delivery log</h2><p>Platform-wide, filterable by tenant. Click View to see full message.</p></div>
-                    <select value={filters.company || ''} onChange={e => applyFilter('company', e.target.value)}><option value="">All companies</option>{companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-                    <select value={filters.status || ''} onChange={e => applyFilter('status', e.target.value)}><option value="">All statuses</option><option value="failed">Failed</option><option value="queued">Queued</option><option value="delivered">Delivered</option><option value="read">Read</option><option value="sent">Sent</option></select>
-                    <select value={filters.channel || ''} onChange={e => applyFilter('channel', e.target.value)}><option value="">All channels</option><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="app">App</option></select>
+                    <div style={{ flex: 1 }}><h2>{tu("Delivery log")}</h2><p>{tu("Platform-wide, filterable by tenant. Click View to see full message.")}</p></div>
+                    <select value={filters.company || ''} onChange={e => applyFilter('company', e.target.value)}><option value="">{tu("All companies")}</option>{companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+                    <select value={filters.status || ''} onChange={e => applyFilter('status', e.target.value)}><option value="">{tu("All statuses")}</option><option value="failed">Failed</option><option value="queued">Queued</option><option value="delivered">Delivered</option><option value="read">Read</option><option value="sent">Sent</option></select>
+                    <select value={filters.channel || ''} onChange={e => applyFilter('channel', e.target.value)}><option value="">{tu("All channels")}</option><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="app">App</option></select>
                     {(filters.company || filters.status || filters.channel) && <button className="filter-chip" onClick={() => router.get(route('owner.notifications.index'))}>Clear</button>}
                 </div>
 
@@ -61,14 +62,14 @@ export default function Index({ notifications, filters, companies, totals }) {
                                     <td><StatusBadge status={item.delivery_status} />{item.error_message && <small style={{ display: 'block', color: '#A33A32', maxWidth: 120 }}>{item.error_message.slice(0,60)}</small>}</td>
                                     <td>
                                         {(item.delivery_status==='failed' || item.delivery_status==='queued') && (
-                                            <button className="preview-account" onClick={() => { if(window.confirm(`Retry notification #${item.id}?`)) router.post(route('owner.notifications.retry-one', item.id)); }}><RefreshCw size={12} />Retry</button>
+                                            <button className="preview-account" onClick={() => { if(window.confirm(tu("Retry notification #:item_id?", { item_id: item.id }))) router.post(route('owner.notifications.retry-one', item.id)); }}><RefreshCw size={12} />Retry</button>
                                         )}
                                     </td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
-                    {!notifications.data.length && <div className="empty-state"><Bell size={28} /><h3>No notifications</h3><p>No messages match filters.</p></div>}
+                    {!notifications.data.length && <div className="empty-state"><Bell size={28} /><h3>{tu("No notifications")}</h3><p>{tu("No messages match filters.")}</p></div>}
                 </div>
                 <Pagination paginator={notifications} />
             </div>

@@ -63,7 +63,7 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
             <PageHeading
                 eyebrow="Consolidation"
                 title={consolidation.reference}
-                description={`${consolidation.customer?.name || 'Importer'} · ${packages.length} packages charged as one`}
+                description={tu(":value1 · :packages_length packages charged as one", { value1: consolidation.customer?.name || 'Importer', packages_length: packages.length })}
                 actions={
                     <>
                         <Link className="btn btn-secondary" href={route('consolidations.index')}><ArrowLeft size={17} />{tu("Consolidations")}</Link>
@@ -76,16 +76,14 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                             <PrintLink href={route('documents.labels', consolidation.id)} icon={Tag}>{tu("Print carton labels")}</PrintLink>
                         )}
                         {canManage && consolidation.status === 'draft' && (
-                            <PrimaryButton icon={Check} onClick={() => router.post(route('consolidations.confirm', consolidation.id))}>
-                                Confirm for billing
-                            </PrimaryButton>
+                            <PrimaryButton icon={Check} onClick={() => router.post(route('consolidations.confirm', consolidation.id))}>{tu("Confirm for billing")}{' '}</PrimaryButton>
                         )}
                         {canManage && consolidation.status === 'draft' && <button
                             type="button"
                             className="btn btn-danger-soft"
                             disabled={Number(consolidation.amount_paid || 0) > 0}
-                            title={Number(consolidation.amount_paid || 0) > 0 ? 'Correct the recorded payment before ungrouping' : 'Ungroup this consolidation'}
-                            onClick={() => window.confirm(`Ungroup ${consolidation.reference}? The packages will remain, but this consolidated charge will be deleted.`) && router.post(route('consolidations.destroy', consolidation.id))}
+                            title={Number(consolidation.amount_paid || 0) > 0 ? tu("Correct the recorded payment before ungrouping") : tu("Ungroup this consolidation")}
+                            onClick={() => window.confirm(tu("Ungroup :consolidation_reference? The packages will remain, but this consolidated charge will be deleted.", { consolidation_reference: consolidation.reference })) && router.post(route('consolidations.destroy', consolidation.id))}
                         >
                             <Trash2 size={17} />Ungroup
                         </button>}
@@ -107,14 +105,14 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                         <div><dt>{tu("Charge")}</dt><dd>{money(settlement.charge, consolidation.currency)}</dd></div>
                         <div><dt>Paid</dt><dd>{money(settlement.paid, consolidation.currency)}</dd></div>
                         <div><dt>Outstanding</dt><dd>{money(settlement.outstanding, consolidation.currency)}</dd></div>
-                        <div><dt>Payment status</dt><dd>{settlement.status.replaceAll('_', ' ')}</dd></div>
-                        <div><dt>Created by</dt><dd>{consolidation.creator?.name || '—'}</dd></div>
+                        <div><dt>{tu("Payment status")}</dt><dd>{settlement.status.replaceAll('_', ' ')}</dd></div>
+                        <div><dt>{tu("Created by")}</dt><dd>{consolidation.creator?.name || '—'}</dd></div>
                     </dl>
                 </div>
                 <div className="owner-count-cards">
                     <div className="panel"><Boxes size={19} /><strong>{Number(computedCbm).toFixed(3)}</strong><span>{tu("CBM from carton dimensions")}</span></div>
                     <div className="panel"><Boxes size={19} /><strong>{consolidation.cbm_overridden ? 'Manual' : 'Auto'}</strong><span>{tu("volume source")}</span></div>
-                    <div className="panel"><Boxes size={19} /><strong>{money(computedCharge, consolidation.currency)}</strong><span>charge at current rate</span></div>
+                    <div className="panel"><Boxes size={19} /><strong>{money(computedCharge, consolidation.currency)}</strong><span>{tu("charge at current rate")}</span></div>
                     <div className="panel"><WalletCards size={19} /><strong>{settlement.status.replaceAll('_', ' ')}</strong><span>{money(settlement.outstanding, consolidation.currency)} outstanding</span></div>
                 </div>
             </div>
@@ -123,15 +121,15 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                 <section className="panel">
                     <div className="panel-head border-head">
                         <div>
-                            <h2>Member packages</h2>
-                            <p>Each tracking number still exists — they simply bill together.</p>
+                            <h2>{tu("Member packages")}</h2>
+                            <p>{tu("Each tracking number still exists — they simply bill together.")}</p>
                         </div>
                     </div>
                     <div className="table-wrap">
                         <table className="data-table report-table">
                             <thead>
                                 <tr>
-                                    <th>Tracking no.</th>
+                                    <th>{tu("Tracking no.")}</th>
                                     <th>{tu("Mark")}</th>
                                     <th>{tu("Cartons")}</th>
                                     <th>{tu("Dimensions (cm)")}</th>
@@ -154,7 +152,7 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                                         <td>
                                             {pkg.length_cm
                                                 ? `${pkg.length_cm} × ${pkg.width_cm} × ${pkg.height_cm}`
-                                                : 'not measured'}
+                                                : tu("not measured")}
                                         </td>
                                         <td className="num">{Number(pkg.cbm || 0).toFixed(3)}</td>
                                         <td><StatusBadge status={pkg.current_status} /></td>
@@ -162,8 +160,8 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                                             <button
                                                 type="button"
                                                 className="preview-account"
-                                                title="Remove from this group"
-                                                onClick={() => window.confirm(`Remove ${pkg.courier_tracking_number} from this consolidation?`) && router.post(route('consolidations.packages.remove', [consolidation.id, pkg.id]))}
+                                                title={tu("Remove from this group")}
+                                                onClick={() => window.confirm(tu("Remove :pkg_courier_tracking_number from this consolidation?", { pkg_courier_tracking_number: pkg.courier_tracking_number })) && router.post(route('consolidations.packages.remove', [consolidation.id, pkg.id]))}
                                             >
                                                 <X size={13} />Remove
                                             </button>
@@ -175,7 +173,7 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                         {!packages.length && (
                             <div className="empty-state">
                                 <Boxes size={28} />
-                                <p>Every package was removed. Ungroup to delete this consolidation.</p>
+                                <p>{tu("Every package was removed. Ungroup to delete this consolidation.")}</p>
                             </div>
                         )}
                     </div>
@@ -185,19 +183,18 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                     <div className="panel-head border-head">
                         <div>
                             <h2>Pricing</h2>
-                            <p>One charge for the whole group, from volume × rate.</p>
+                            <p>{tu("One charge for the whole group, from volume × rate.")}</p>
                         </div>
                         {canPrice && <button
                             type="button"
                             className="preview-account"
                             onClick={() => router.post(route('consolidations.recompute', consolidation.id))}
                         >
-                            <RefreshCcw size={13} />Recompute volume
-                        </button>}
+                            <RefreshCcw size={13} />{tu("Recompute volume")}{' '}</button>}
                     </div>
                     <form className="form-body" onSubmit={save}>
                         <div className="form-grid">
-                            <FormField label="Volume (CBM)" error={form.errors.total_cbm}>
+                            <FormField label={tu("Volume (CBM)")} error={form.errors.total_cbm}>
                                 <input
                                     type="number" step="0.001" min="0" disabled={!canPrice}
                                     value={form.data.total_cbm}
@@ -206,8 +203,8 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                             </FormField>
                             <FormField label={tu("Currency")} error={form.errors.currency}>
                                 <select disabled={!canPrice} value={form.data.currency} onChange={(event) => form.setData('currency', event.target.value)}>
-                                    <option value="GHS">GHS — Ghana cedi</option>
-                                    <option value="USD">USD — US dollar</option>
+                                    <option value="GHS">{tu("GHS — Ghana cedi")}</option>
+                                    <option value="USD">{tu("USD — US dollar")}</option>
                                 </select>
                             </FormField>
                             <FormField label={quotedInDollars ? tu("Rate per CBM (USD)") : tu("Rate per CBM")} error={form.errors.rate_per_cbm}>
@@ -218,7 +215,7 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                                 />
                             </FormField>
                             {quotedInDollars && (
-                                <FormField label="Your rate (GHS per USD 1.00)" error={form.errors.fx_rate}>
+                                <FormField label={tu("Your rate (GHS per USD 1.00)")} error={form.errors.fx_rate}>
                                     <input
                                         type="number" step="0.0001" min="0" disabled={!canPrice}
                                         value={form.data.fx_rate}
@@ -228,24 +225,24 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                             )}
                             {quotedInDollars && previewQuoted !== null && previewCharge !== null && (
                                 <p className="form-note span-2">
-                                    {`${Number(form.data.total_cbm || 0).toFixed(3)} CBM × USD ${Number(form.data.rate_per_cbm || 0).toFixed(2)} = USD ${previewQuoted.toFixed(2)} · ${form.data.currency} ${previewCharge.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} at ${Number(form.data.fx_rate || 0).toFixed(4)}`}
+                                    {tu(":value1 CBM × USD :value2 = USD :value3 · :form_data_currency :value5 at :value6", { value1: Number(form.data.total_cbm || 0).toFixed(3), value2: Number(form.data.rate_per_cbm || 0).toFixed(2), value3: previewQuoted.toFixed(2), form_data_currency: form.data.currency, value5: previewCharge.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }), value6: Number(form.data.fx_rate || 0).toFixed(4) })}
                                 </p>
                             )}
-                            <FormField label="Charge (overrides volume × rate)" error={form.errors.charge_amount}>
+                            <FormField label={tu("Charge (overrides volume × rate)")} error={form.errors.charge_amount}>
                                 <input
                                     type="number" step="0.01" min="0" disabled={!canPrice}
                                     value={form.data.charge_amount}
                                     onChange={(event) => form.setData('charge_amount', event.target.value)}
                                 />
                             </FormField>
-                            <FormField label="Internal notes" className="span-2" error={form.errors.notes}>
+                            <FormField label={tu("Internal notes")} className="span-2" error={form.errors.notes}>
                                 <textarea rows="3" disabled={!canPrice} value={form.data.notes} onChange={(event) => form.setData('notes', event.target.value)} />
                             </FormField>
                         </div>
 
                         <div className="billing-summary" style={{ padding: '12px 0 0' }}>
                             <div className="panel">
-                                <span>Charge preview</span>
+                                <span>{tu("Charge preview")}</span>
                                 <strong className="money">{previewCharge === null ? '—' : money(previewCharge, form.data.currency)}</strong>
                             </div>
                             {consolidation.status === 'confirmed' && <>
@@ -255,32 +252,32 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                         </div>
 
                         {canPrice && <div className="modal-footer" style={{ padding: '12px 0 0' }}>
-                            <PrimaryButton type="submit" icon={Check} disabled={form.processing}>{consolidation.status === 'confirmed' ? 'Save pricing & payment' : 'Save pricing'}</PrimaryButton>
+                            <PrimaryButton type="submit" icon={Check} disabled={form.processing}>{consolidation.status === 'confirmed' ? tu("Save pricing & payment") : tu("Save pricing")}</PrimaryButton>
                         </div>}
                     </form>
                 </section>
             </div>
 
             {consolidation.status === 'confirmed' && <section className="panel staff-billing-card">
-                <div className="panel-head border-head"><div><h2>{tu("Bill, payment & reminders")}</h2><p>China and Ghana staff see this same status. Only company administrators and Ghana operations may send reminders or correct a manual settlement.</p></div><StatusBadge status={settlement.bill_status}/></div>
-                <div className="billing-shared-summary"><div><span>Confirmed bill</span><strong>{money(settlement.charge, consolidation.currency)}</strong></div><div><span>Paid</span><strong>{money(settlement.paid, consolidation.currency)}</strong></div><div><span>Outstanding</span><strong>{money(settlement.outstanding, consolidation.currency)}</strong></div><div><span>Due</span><strong>{settlement.due_at ? new Date(settlement.due_at).toLocaleDateString() : 'Not set'}</strong></div></div>
+                <div className="panel-head border-head"><div><h2>{tu("Bill, payment & reminders")}</h2><p>{tu("China and Ghana staff see this same status. Only company administrators and Ghana operations may send reminders or correct a manual settlement.")}</p></div><StatusBadge status={settlement.bill_status}/></div>
+                <div className="billing-shared-summary"><div><span>{tu("Confirmed bill")}</span><strong>{money(settlement.charge, consolidation.currency)}</strong></div><div><span>Paid</span><strong>{money(settlement.paid, consolidation.currency)}</strong></div><div><span>Outstanding</span><strong>{money(settlement.outstanding, consolidation.currency)}</strong></div><div><span>Due</span><strong>{settlement.due_at ? new Date(settlement.due_at).toLocaleDateString() : tu("Not set")}</strong></div></div>
                 <div className="staff-billing-layout">
                     <div className="billing-action-column">
-                        <div className={`paystack-state ${paystack.enabled && paystack.company_connected ? 'ready' : ''}`}><CreditCard size={20}/><span><strong>{paystack.enabled && paystack.company_connected ? `Paystack ${paystack.mode} checkout ready` : 'Paystack online collection is coming soon'}</strong><small>{paystack.company_connected ? 'Successful checkout settles directly to this company’s verified subaccount. No Spanhaul platform fee is taken at launch.' : 'Bills and manual payment status work now. A company administrator connects the settlement account in Company settings when onboarding opens.'}</small></span></div>
+                        <div className={`paystack-state ${paystack.enabled && paystack.company_connected ? 'ready' : ''}`}><CreditCard size={20}/><span><strong>{paystack.enabled && paystack.company_connected ? tu("Paystack :paystack_mode checkout ready", { paystack_mode: paystack.mode }) : tu("Paystack online collection is coming soon")}</strong><small>{paystack.company_connected ? tu("Successful checkout settles directly to this company’s verified subaccount. No Spanhaul platform fee is taken at launch.") : tu("Bills and manual payment status work now. A company administrator connects the settlement account in Company settings when onboarding opens.")}</small></span></div>
                         {canManageFinance && <form className="bill-send-form" onSubmit={event=>{event.preventDefault();bill.post(route('consolidations.bill.send',consolidation.id),{preserveScroll:true})}}>
-                            <FormField label="Payment due date" required error={bill.errors.bill_due_at}><input type="date" min={new Date().toISOString().slice(0,10)} value={bill.data.bill_due_at} onChange={event=>bill.setData('bill_due_at',event.target.value)}/></FormField>
-                            <PrimaryButton type="submit" icon={Send} disabled={bill.processing||!bill.data.bill_due_at}>{settlement.sent_at ? 'Resend bill details' : 'Send bill to importer'}</PrimaryButton>
-                            <SecondaryButton icon={BellRing} disabled={!settlement.sent_at||Number(settlement.outstanding)<=0||bill.processing} onClick={()=>router.post(route('consolidations.bill.remind',consolidation.id),{}, {preserveScroll:true})}>Send payment reminder</SecondaryButton>
+                            <FormField label={tu("Payment due date")} required error={bill.errors.bill_due_at}><input type="date" min={new Date().toISOString().slice(0,10)} value={bill.data.bill_due_at} onChange={event=>bill.setData('bill_due_at',event.target.value)}/></FormField>
+                            <PrimaryButton type="submit" icon={Send} disabled={bill.processing||!bill.data.bill_due_at}>{settlement.sent_at ? tu("Resend bill details") : tu("Send bill to importer")}</PrimaryButton>
+                            <SecondaryButton icon={BellRing} disabled={!settlement.sent_at||Number(settlement.outstanding)<=0||bill.processing} onClick={()=>router.post(route('consolidations.bill.remind',consolidation.id),{}, {preserveScroll:true})}>{tu("Send payment reminder")}</SecondaryButton>
                         </form>}
-                        {settlement.sent_at && <p className="bill-meta">Sent {new Date(settlement.sent_at).toLocaleString()}{settlement.sent_by ? ` by ${settlement.sent_by}` : ''}{settlement.last_reminder_at ? ` · last reminder ${new Date(settlement.last_reminder_at).toLocaleString()}` : ''}</p>}
+                        {settlement.sent_at && <p className="bill-meta">Sent {new Date(settlement.sent_at).toLocaleString()}{settlement.sent_by ? ` by ${settlement.sent_by}` : ''}{settlement.last_reminder_at ? tu("· last reminder :value1", { value1: new Date(settlement.last_reminder_at).toLocaleString() }) : ''}</p>}
                     </div>
                     <div className="billing-action-column">
-                        <h3>Manual settlement correction</h3>
-                        <p>Use only for verified cash, bank or mobile-money receipts. Paystack payments update automatically from its signed webhook.</p>
-                        {canManageFinance ? <form onSubmit={event=>{event.preventDefault();finance.put(route('consolidations.update',consolidation.id),{preserveScroll:true})}}><div className="form-grid"><FormField label="Total amount paid" error={finance.errors.amount_paid}><input type="number" step="0.01" min="0" max={settlement.charge} value={finance.data.amount_paid} onChange={event=>finance.setData('amount_paid',event.target.value)}/></FormField><FormField label="Receipt / correction note" error={finance.errors.payment_note}><input value={finance.data.payment_note} onChange={event=>finance.setData('payment_note',event.target.value)} placeholder="Method and receipt reference"/></FormField></div><div className="form-actions"><PrimaryButton type="submit" icon={Check} disabled={finance.processing}>Save verified settlement</PrimaryButton></div></form> : <p className="readonly-finance-note">Read-only for this role. Contact a company administrator or Ghana operations to correct a payment.</p>}
+                        <h3>{tu("Manual settlement correction")}</h3>
+                        <p>{tu("Use only for verified cash, bank or mobile-money receipts. Paystack payments update automatically from its signed webhook.")}</p>
+                        {canManageFinance ? <form onSubmit={event=>{event.preventDefault();finance.put(route('consolidations.update',consolidation.id),{preserveScroll:true})}}><div className="form-grid"><FormField label={tu("Total amount paid")} error={finance.errors.amount_paid}><input type="number" step="0.01" min="0" max={settlement.charge} value={finance.data.amount_paid} onChange={event=>finance.setData('amount_paid',event.target.value)}/></FormField><FormField label={tu("Receipt / correction note")} error={finance.errors.payment_note}><input value={finance.data.payment_note} onChange={event=>finance.setData('payment_note',event.target.value)} placeholder={tu("Method and receipt reference")}/></FormField></div><div className="form-actions"><PrimaryButton type="submit" icon={Check} disabled={finance.processing}>{tu("Save verified settlement")}</PrimaryButton></div></form> : <p className="readonly-finance-note">{tu("Read-only for this role. Contact a company administrator or Ghana operations to correct a payment.")}</p>}
                     </div>
                 </div>
-                <div className="payment-transaction-list"><h3>Paystack payment attempts</h3>{payments.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Reference</th><th>Started</th><th>{tu("Amount")}</th><th>{tu("Channel")}</th><th>{tu("Status")}</th></tr></thead><tbody>{payments.map(payment=><tr key={payment.id}><td><strong>{payment.reference}</strong>{['success','paid','completed','settled'].includes(String(payment.status||'').toLowerCase())&&<a className="receipt-link" href={route('documents.receipt',payment.id)} target="_blank" rel="noopener noreferrer"><Printer size={14}/> {tu("Receipt")}</a>}</td><td>{new Date(payment.created_at).toLocaleString()}</td><td>{money(payment.amount,payment.currency)}{Number(payment.refunded_amount)>0&&<small className="payment-refund"> · {money(payment.refunded_amount,payment.currency)} refunded</small>}</td><td>{payment.channel||'Checkout pending'}</td><td><StatusBadge status={payment.status}/></td></tr>)}</tbody></table></div> : <p className="muted-cell">No Paystack checkout has been started for this bill.</p>}</div>
+                <div className="payment-transaction-list"><h3>{tu("Paystack payment attempts")}</h3>{payments.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Reference</th><th>Started</th><th>{tu("Amount")}</th><th>{tu("Channel")}</th><th>{tu("Status")}</th></tr></thead><tbody>{payments.map(payment=><tr key={payment.id}><td><strong>{payment.reference}</strong>{['success','paid','completed','settled'].includes(String(payment.status||'').toLowerCase())&&<a className="receipt-link" href={route('documents.receipt',payment.id)} target="_blank" rel="noopener noreferrer"><Printer size={14}/> {tu("Receipt")}</a>}</td><td>{new Date(payment.created_at).toLocaleString()}</td><td>{money(payment.amount,payment.currency)}{Number(payment.refunded_amount)>0&&<small className="payment-refund"> · {money(payment.refunded_amount,payment.currency)} refunded</small>}</td><td>{payment.channel||tu("Checkout pending")}</td><td><StatusBadge status={payment.status}/></td></tr>)}</tbody></table></div> : <p className="muted-cell">{tu("No Paystack checkout has been started for this bill.")}</p>}</div>
             </section>}
         </OperationsLayout>
     );

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import Pagination from '@/Components/Pagination';
 import FormField from '@/Components/FormField';
 import { PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
+import { tu } from '@/Hooks/useI18n';
 
 const PLANS = ['pilot', 'starter', 'growth', 'enterprise'];
 const CYCLES = [['monthly', 'Monthly'], ['quarterly', 'Quarterly'], ['annual', 'Annual']];
@@ -77,16 +78,15 @@ export default function Billing({ company, smsPilot = {}, subscription, billingS
 
     return (
         <OwnerLayout>
-            <Head title={`Billing — ${company.name}`} />
+            <Head title={tu("Billing — :company_name", { company_name: company.name })} />
             <PageHeading
                 eyebrow={tu("Subscription")}
-                title={`Billing — ${company.name}`}
+                title={tu("Billing — :company_name", { company_name: company.name })}
                 description={tu("What this company pays, when it renews, and what has actually been collected.")}
                 actions={
                     <>
                         <Link className="btn btn-secondary" href={route('owner.companies.show', company.id)}>
-                            <ArrowLeft size={17} />Back to company
-                        </Link>
+                            <ArrowLeft size={17} />{tu("Back to company")}{' '}</Link>
                         <PrimaryButton icon={Plus} onClick={() => setShowPayment(true)}>{tu("Record payment")}</PrimaryButton>
                     </>
                 }
@@ -114,15 +114,15 @@ export default function Billing({ company, smsPilot = {}, subscription, billingS
             {/* SMS Pilot Cap Widget - NEW */}
             <section className="panel" style={{ padding: 16, marginBottom: 16, borderLeft: smsPilot.app_only ? '4px solid #A33A32' : smsPilot.remaining <= 20 ? '4px solid #C08A22' : '4px solid #1E8A63' }}>
                 <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Zap size={18} /><strong>SMS Pilot Cap</strong> {smsPilot.upgraded ? <span className="status-pill paid">Upgraded</span> : <span className="status-pill due_soon">Pilot</span>}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Zap size={18} /><strong>{tu("SMS Pilot Cap")}</strong> {smsPilot.upgraded ? <span className="status-pill paid">Upgraded</span> : <span className="status-pill due_soon">Pilot</span>}</div>
                     <div style={{ display: 'flex', gap: 16, fontSize: 16 }}>
                         <span>Free: {smsPilot.free_limit} SMS</span>
                         <span>Used: {smsPilot.used} / {smsPilot.free_limit}</span>
                         <span style={{ fontWeight: 600, color: smsPilot.remaining <= 10 ? '#A33A32' : '#111' }}>Remaining: {smsPilot.remaining}</span>
-                        <span>Window ends: {smsPilot.window_ends}</span>
+                        <span>{tu("Window ends:")}{' '}{smsPilot.window_ends}</span>
                     </div>
-                    {smsPilot.app_only && <span style={{ background: '#F1D9D6', color: '#8E2F28', padding: '4px 8px', borderRadius: 6, fontSize: 15, display: 'flex', alignItems: 'center', gap: 4 }}><AlertTriangle size={14} /> App-only mode — SMS cap exceeded</span>}
-                    <div style={{ marginLeft: 'auto', fontSize: 14.5, color: '#6F767D' }}>Metered via UsageBillingService · same numbers importer sees</div>
+                    {smsPilot.app_only && <span style={{ background: '#F1D9D6', color: '#8E2F28', padding: '4px 8px', borderRadius: 6, fontSize: 15, display: 'flex', alignItems: 'center', gap: 4 }}><AlertTriangle size={14} />{' '}{tu("App-only mode — SMS cap exceeded")}</span>}
+                    <div style={{ marginLeft: 'auto', fontSize: 14.5, color: '#6F767D' }}>{tu("Metered via UsageBillingService · same numbers importer sees")}</div>
                 </div>
                 <div style={{ marginTop: 8, height: 6, background: '#E4DDD1', borderRadius: 3, overflow: 'hidden' }}>
                     <div style={{ width: `${Math.min(100, Math.round((smsPilot.used / Math.max(1, smsPilot.free_limit)) * 100))}%`, height: '100%', background: smsPilot.app_only ? '#A33A32' : smsPilot.remaining <= 20 ? '#C08A22' : '#1E8A63' }} />
@@ -131,14 +131,14 @@ export default function Billing({ company, smsPilot = {}, subscription, billingS
 
             <section className="panel">
                 <div className="panel-head border-head">
-                    <div><h2>{tu("Usage-based billing")}</h2><p>Live metering at the published unit prices — the company sees the same figures in its own portal.</p></div>
+                    <div><h2>{tu("Usage-based billing")}</h2><p>{tu("Live metering at the published unit prices — the company sees the same figures in its own portal.")}</p></div>
                     <div className="simple-tools"><button className="btn btn-secondary btn-tiny" type="button" onClick={() => setShowTopup(true)}><Plus size={14} />{tu("Record top-up")}</button></div>
                 </div>
                 <div className="usage-stat-grid">
-                    <div className="usage-stat"><strong>{usage.current.shipments}</strong><p>{tu("Billable shipments")}</p><small>{ghs(usage.current.shipments_amount)} at {ghs(usage.current.shipment_rate)}/unit · {usage.current.packages_count} pkg + {usage.current.consolidations_count} consol.</small></div>
+                    <div className="usage-stat"><strong>{usage.current.shipments}</strong><p>{tu("Billable shipments")}</p><small>{ghs(usage.current.shipments_amount)} at {ghs(usage.current.shipment_rate)}/unit · {usage.current.packages_count}{' '}{tu("pkg +")}{' '}{usage.current.consolidations_count} consol.</small></div>
                     <div className="usage-stat"><strong>{usage.current.sms_count}</strong><p>{tu("SMS this month")}</p><small>{ghs(usage.current.sms_amount)}</small></div>
                     <div className="usage-stat"><strong>{usage.current.whatsapp_count}</strong><p>{tu("WhatsApp this month")}</p><small>{ghs(usage.current.whatsapp_amount)}</small></div>
-                    <div className="usage-stat total"><strong>{ghs(usage.current.total)}</strong><p>{tu("Running total")}</p><small>Credit balance: {ghs(usage.creditBalance)}</small></div>
+                    <div className="usage-stat total"><strong>{ghs(usage.current.total)}</strong><p>{tu("Running total")}</p><small>{tu("Credit balance:")}{' '}{ghs(usage.creditBalance)}</small></div>
                 </div>
                 <div className="usage-owner-actions">
                     <label>{tu("Issue statement for ")}<input type="month" value={closeMonth} onChange={event => setCloseMonth(event.target.value)} /></label>
@@ -241,7 +241,7 @@ export default function Billing({ company, smsPilot = {}, subscription, billingS
                                         <td>{payment.paid_on?.slice(0, 10)}</td>
                                         <td className="num money">
                                             {money(payment.amount, payment.currency)}
-                                            {payment.is_void ? ' · voided' : ''}
+                                            {payment.is_void ? tu("· voided") : ''}
                                         </td>
                                         <td>{METHODS.find(([value]) => value === payment.method)?.[1] || payment.method}</td>
                                         <td>{payment.reference || '—'}</td>
@@ -256,7 +256,7 @@ export default function Billing({ company, smsPilot = {}, subscription, billingS
                                                 type="button"
                                                 className="preview-account"
                                                 onClick={() => {
-                                                    if (payment.is_void || window.confirm(`Void payment ${payment.reference || `#${payment.id}`}? It will stop counting toward collected revenue.`)) {
+                                                    if (payment.is_void || window.confirm(tu("Void payment :value1? It will stop counting toward collected revenue.", { value1: payment.reference || `#${payment.id}` }))) {
                                                         router.post(route('owner.billing.payments.toggle', payment.id));
                                                     }
                                                 }}
@@ -294,13 +294,13 @@ export default function Billing({ company, smsPilot = {}, subscription, billingS
                             <div>
                                 <span className="eyebrow">{company.name}</span>
                                 <h2>{tu("Record credit top-up")}</h2>
-                                <p>The +{Math.round((usage.pricing?.topup_bonus || 0.1) * 100)}% Prepay Bonus applies only to a full-year prepay.</p>
+                                <p>{tu("The +")}{Math.round((usage.pricing?.topup_bonus || 0.1) * 100)}{tu("% Prepay Bonus applies only to a full-year prepay.")}</p>
                             </div>
                             <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setShowTopup(false)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
                             <div className="form-grid">
-                                <FormField label={`Amount (${usage.current.currency})`} required error={topupForm.errors.amount}>
+                                <FormField label={tu("Amount (:usage_current_currency)", { usage_current_currency: usage.current.currency })} required error={topupForm.errors.amount}>
                                     <input type="number" min="1" step="0.01" value={topupForm.data.amount} onChange={event => topupForm.setData('amount', event.target.value)} />
                                 </FormField>
                                 <FormField label={tu("Reference")} error={topupForm.errors.reference}>
@@ -308,9 +308,7 @@ export default function Billing({ company, smsPilot = {}, subscription, billingS
                                 </FormField>
                                 <FormField label={null} className="span-2">
                                     <label className="cb-check" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#526075', cursor: 'pointer' }}>
-                                        <input type="checkbox" checked={topupForm.data.is_annual} onChange={event => topupForm.setData('is_annual', event.target.checked)} />
-                                        Annual prepay — add the +{Math.round((usage.pricing?.topup_bonus || 0.1) * 100)}% bonus (pay a full year up front)
-                                    </label>
+                                        <input type="checkbox" checked={topupForm.data.is_annual} onChange={event => topupForm.setData('is_annual', event.target.checked)} />{tu("Annual prepay — add the +")}{Math.round((usage.pricing?.topup_bonus || 0.1) * 100)}{tu("% bonus (pay a full year up front)")}{' '}</label>
                                 </FormField>
                             </div>
                         </div>
@@ -383,4 +381,3 @@ export default function Billing({ company, smsPilot = {}, subscription, billingS
     );
 }
 
-import { tu } from '@/Hooks/useI18n';

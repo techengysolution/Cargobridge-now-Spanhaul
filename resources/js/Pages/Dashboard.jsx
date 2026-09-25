@@ -27,13 +27,13 @@ function EtaStatsWidget({ etaStats = [] }) {
                             {stat.method === 'air' ? <Plane size={16} /> : <Ship size={16} />}
                             <strong>{stat.method.toUpperCase()} freight</strong>
                             <span style={{ fontSize: 13, padding: '2px 6px', borderRadius: 999, background: stat.source === 'historical' ? '#E6F1EB' : '#F0ECE3', color: stat.source === 'historical' ? '#16714F' : '#6F767D' }}>
-                                {stat.source === 'historical' ? `learned from ${stat.count}` : 'industry default'}
+                                {stat.source === 'historical' ? tu("learned from :stat_count", { stat_count: stat.count }) : tu("industry default")}
                             </span>
                         </div>
                         <div style={{ fontSize: 16, lineHeight: 1.5 }}>
-                            <div>Avg: <strong>{stat.avg} days</strong> {stat.source==='historical' && <small>· median {stat.median} · p90 {stat.p90}</small>}</div>
+                            <div>Avg: <strong>{stat.avg} days</strong> {stat.source==='historical' && <small>{tu("· median")}{' '}{stat.median} · p90 {stat.p90}</small>}</div>
                             <div>Range: {stat.min} – {stat.max} days</div>
-                            {stat.count > 0 && <div style={{ fontSize: 14.5, color: '#6F767D' }}>{stat.count} historical shipments</div>}
+                            {stat.count > 0 && <div style={{ fontSize: 14.5, color: '#6F767D' }}>{stat.count}{' '}{tu("historical shipments")}</div>}
                         </div>
                     </div>
                 ))}

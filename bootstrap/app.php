@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PruneZiggyFromPublicHosts;
 use App\Http\Middleware\TrackPublicEngagement;
+use App\Http\Middleware\UsePortalIdentity;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -41,10 +42,22 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // an account-level language preference (or a ?lang= link) can win over
         // the browser default before any view, mail or JSON is rendered.
         $middleware->append(ConfigurableLocale::class);
+        // Runs after StartSession and before HandleInertiaRequests, so the user
+        // Inertia shares is the one signed in on the portal being served.
         $middleware->web(append: [
+            UsePortalIdentity::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+        // …and positioned right after the session starts, before authentication.
+        // Laravel runs its priority middleware first: 'auth' is one of them, so a
+        // middleware that merely sits in the web group runs after the guest has
+        // already been redirected to a sign-in page — before its own portal's
+        // identity could be restored.
+        $middleware->appendToPriorityList(
+            \Illuminate\Session\Middleware\StartSession::class,
+            UsePortalIdentity::class,
+        );
         $middleware->validateCsrfTokens(except: ['webhooks/whatsapp', 'webhooks/paystack', 'csp-report']);
         // NOTE: this closure runs before the config repository exists, so the
         // name is a literal rather than config('localization.cookie') — keep the

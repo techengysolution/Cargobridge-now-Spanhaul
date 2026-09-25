@@ -1212,6 +1212,22 @@ class CustomerPortalController extends Controller
             return response()->json(['answer' => $assisted, 'ai_enabled' => false]);
         }
 
+        /* Facts come from the records, never from the model. Observed on the live
+           host, 2026-09-25: asked "131147069470 have you received this item", the
+           model answered confidently that that number was package CGH-260925-001
+           — two different cartons. A model that invents the link between a
+           customer's number and someone's package is worse than no model, so
+           whenever the portal can answer from the database, that answer is final.
+           The model keeps the questions that carry no fact: advice, phrasing,
+           conversation, where it has nothing to be wrong about. */
+        if ($assisted !== null) {
+            return response()->json([
+                'answer' => $assisted,
+                'ai_enabled' => true,
+                'provider' => 'records',
+            ]);
+        }
+
         $apiKey = config('ai.api_key');
         $primary = config('ai.model', 'gemini-3.5-flash');
 
@@ -1248,7 +1264,8 @@ Guide: Tracking number primary ID. Shipping mark e.g. C-0042 or DCL(AMA-ACCRA-02
 
 Question: {$data['question']}
 
-Answer in 2-4 sentences, helpful, no markdown, no personal data beyond context given:
+Answer in 2-4 sentences, helpful, no markdown, no personal data beyond context given.
+Never state a fact about a package that is not in the context above — if the question is about cargo not listed there, say you cannot see it and point to the portal's Your packages list:
 PROMPT;
 
         $lastError = null;

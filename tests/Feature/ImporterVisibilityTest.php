@@ -269,6 +269,38 @@ class ImporterVisibilityTest extends TestCase
                 ->etc());
     }
 
+    public function test_the_model_cannot_overrule_the_records_about_a_customer_carton(): void
+    {
+        /* Live, the model was asked about one carton and described a different
+           one — confidently. A question with a reference in it is answered from
+           the database, even when a model is available and volunteering. */
+        config(['ai.enabled' => true, 'ai.provider' => 'gemini', 'ai.api_key' => 'key', 'ai.model' => 'any']);
+
+        Package::create([
+            'company_id' => $this->customer->company_id,
+            'customer_id' => $this->customer->id,
+            'internal_package_id' => 'CGH-260925-903',
+            'courier_tracking_number' => '111222333444',
+            'current_status' => 'received_verified_china',
+            'received_at' => now(),
+            'secure_token' => (string) \Illuminate\Support\Str::uuid(),
+        ]);
+
+        \Illuminate\Support\Facades\Http::fake([
+            'generativelanguage.googleapis.com/*' => \Illuminate\Support\Facades\Http::response([
+                'candidates' => [['content' => ['parts' => [['text' => 'Yes! Your carton is CGH-999999-999, delivered last week.']]]]],
+            ], 200),
+        ]);
+
+        $this->withSession(['customer_phone_digits' => '233201110099'])
+            ->postJson(route('customer.chat'), ['question' => '555444333222 have you received it'])
+            ->assertOk()
+            ->assertJsonPath('provider', 'records')
+            ->assertJson(fn ($json) => $json
+                ->where('answer', fn ($a) => is_string($a) && str_contains($a, '555444333222') && str_contains($a, 'cannot find'))
+                ->etc());
+    }
+
     public function test_the_chat_endpoint_answers_even_with_the_model_switched_off(): void
     {
         config(['ai.enabled' => false]);

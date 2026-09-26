@@ -4,11 +4,14 @@ import { useEffect, useState } from 'react';
 import LanguageToggle from '@/Components/LanguageToggle';
 import { FlashToast, Logo } from '@/Components/ProductUI';
 import { hasInstallableApp } from '@/Components/PublicSite';
+import { useInstalledApp } from '@/lib/pwa';
 import { t, tu } from '@/Hooks/useI18n';
 import useModalAccessibility from '@/Hooks/useModalAccessibility';
 
 export default function CustomerLayout({ children, onRegister, onProblem }) {
     useModalAccessibility();
+    // True inside the installed app, or on a browser that has installed it.
+    const installedApp = useInstalledApp();
     const { customer_portal, flash, support_preview } = usePage().props;
     const [open, setOpen] = useState(false);
     const [toast, setToast] = useState(flash?.success || '');
@@ -114,8 +117,12 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
                 <span>{tu("© 2026 Spanhaul")}</span>
                 <span>{t('portal.foot_line', null, 'Simple, secure shipment visibility')}</span>
                 {/* Only where there is an app to get — the server decides, by
-                    rendering the manifest link or not (see app.blade.php). */}
-                {hasInstallableApp() && (
+                    rendering the manifest link or not (see app.blade.php) — and
+                    not once it has been got. Owner, 26 September 2026, reading
+                    this footer inside the installed app: "After the app has been
+                    installed, no need to have get the app below the footer, is
+                    it?" It is not. */}
+                {hasInstallableApp() && !installedApp && (
                     <button type="button" className="customer-get-app" onClick={() => window.spanhaulInstall && window.spanhaulInstall()}>
                         <Download size={13} /> {t('portal.get_app', null, 'Get the app')}
                     </button>

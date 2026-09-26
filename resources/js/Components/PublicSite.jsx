@@ -19,6 +19,7 @@ import { captureMarketingAttribution } from '@/lib/marketingAttribution';
 import LanguageToggle from '@/Components/LanguageToggle';
 import { t, tu } from '@/Hooks/useI18n';
 import { packageEndingKey } from '@/lib/packageEnding';
+import { useInstalledApp } from '@/lib/pwa';
 import { publicLink } from '@/lib/publicLinks';
 
 /* ════════════════════════════════════════════════════════════════════
@@ -206,6 +207,9 @@ export function PublicHeader({ active = null, showNav = true, showStaffLink = fa
 
 export function PublicFooter({ showStaffLink = false, marketing = false }) {
     const year = new Date().getFullYear();
+    // …and not once it has been got: inside the installed app, or on a browser
+    // that has already installed it (owner, 26 September 2026).
+    const installedApp = useInstalledApp();
 
     return (
         <footer className="cb-footer">
@@ -270,7 +274,7 @@ export function PublicFooter({ showStaffLink = false, marketing = false }) {
                         the button appears on the tracking pages and not on the
                         marketing ones — a "Get the app" that leads to a browser
                         menu is worse than no button at all. */}
-                    {hasInstallableApp() && (
+                    {hasInstallableApp() && !installedApp && (
                         <>
                             <button type="button" className="cb-footer-get-app" onClick={() => window.spanhaulInstall && window.spanhaulInstall()}>
                                 <Download size={14} /> {t('site.footer.get_app', null, 'Get the app')}

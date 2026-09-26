@@ -637,7 +637,7 @@ Object.defineProperty(navigator, 'clipboard', {
     configurable: true,
     value: { writeText: async value => { copiedWarehouseBlock = value; } },
 });
-await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', {
+const customerDashboardProps = {
     customer: { name: 'Ama Boateng', phone: '+233 24 000 0000' },
     updates: [{ id: 1, rendered_message: 'Hello Ama, your package SF123 status is now received verified china.', created_at: '2026-08-28T09:00:00.000000Z', package: { internal_package_id: 'GC-0001', courier_tracking_number: 'SF123' } }],
     companies: [{ customer_id: 11, company_id: 3, name: 'GoldCoast Cargo', customer_code: 'GC-0042', shipping_mark: 'GCC(AMA-ACCRA-021)', location: 'Accra', warehouse_receiver_prefix: 'GCC', china_warehouse_contact: '+86 138 0000 0000', china_warehouse_address: 'Room 402, Baiyun District\nGuangzhou, Guangdong, China', warehouse_address_block: 'Mark: GCC(AMA-ACCRA-021)\nContact: +86 138 0000 0000\nAddress: Room 402, Baiyun District\nGuangzhou, Guangdong, China\n\nGCC(AMA-ACCRA-021)', support_phone: '+233 30 200 4411' }],
@@ -670,7 +670,8 @@ await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', {
         },
     ],
     metrics: { active: 3, ready: 1, completed: 12 },
-});
+};
+await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', customerDashboardProps);
 assert('customer dashboard still renders', q('.customer-welcome').length === 1);
 assert('customer banner states what already works, not a roadmap (13 Sep copy rewrite)',
     text().includes('Every update lands here and by SMS') && !text().includes('Automatic WhatsApp updates are coming soon'));
@@ -766,6 +767,41 @@ assert('the row itself is unchanged by the journey being available',
     q('.customer-package-row')[0].getBoundingClientRect().height < 120);
 assert('pre-alerting a list is offered from the list page',
     [...q('button')].some(b => b.textContent.includes('Pre-alert a list')));
+
+/* ── "Get the app" — offered only while there is still an app to get ────
+   The owner, 26 September 2026, reading this footer INSIDE the installed app:
+   *"After the app has been installed, no need to have get the app below the
+   footer, is it?"* It is not. The button follows two facts — the server said
+   this page belongs to an installable portal (there is a manifest link), and
+   the device says it has not been installed yet. */
+console.log('\n"Get the app" — only while it is still to be got');
+{
+    const manifest = document.createElement('link');
+    manifest.rel = 'manifest';
+    manifest.href = '/manifest.webmanifest';
+    document.head.appendChild(manifest);
+
+    await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', customerDashboardProps);
+    assert('a portal page offers "Get the app" while the app is not installed',
+        q('.customer-get-app').length === 1, 'the button that gets the app is missing');
+
+    window.localStorage.setItem('spanhaul_app_installed', '1');
+    await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', customerDashboardProps);
+    assert('…and stops offering it once the app is installed on this device',
+        q('.customer-get-app').length === 0 && !text().includes('Get the app'),
+        'the footer still asks the reader to install what they are already looking at');
+
+    await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking').props);
+    assert('the public footer follows the same rule, on the same device',
+        q('.cb-footer-get-app').length === 0);
+
+    window.localStorage.removeItem('spanhaul_app_installed');
+    await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking').props);
+    assert('…and the invitation returns on a browser that has not installed it',
+        q('.cb-footer-get-app').length === 1);
+
+    manifest.remove();
+}
 
 /* ── D · the importer's own paperwork, with a period of their choosing ──
    Owner's item D, 26 September: statement and receipts as downloads, with a

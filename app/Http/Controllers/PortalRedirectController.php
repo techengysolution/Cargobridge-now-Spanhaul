@@ -169,6 +169,22 @@ class PortalRedirectController extends Controller
         return false;
     }
 
+    /**
+     * A permanent redirect that a browser will not silently remember.
+     *
+     * The status is 301 because these moves are permanent, and a search engine
+     * should treat them that way. The cache headers are deliberately the
+     * opposite of permanent, and that is not decoration: a 301 with no
+     * Cache-Control is cached by browsers for as long as they feel like keeping
+     * it — Chrome keeps them for weeks — so a host map that changes again (and
+     * this one has changed three times in two days) leaves anyone who visited
+     * earlier stuck on the old arrangement, with no way to tell that the server
+     * has moved on. The owner hit exactly that on 26 September 2026: he typed
+     * the company's address and his browser took him to yesterday's answer.
+     *
+     * A forward costs one small request. Believing a stale one costs the owner's
+     * confidence in every other change, which is a much worse trade.
+     */
     private function permanentTo(Request $request, string $host, string $path): RedirectResponse
     {
         // The empty path keeps its trailing slash: a permanent redirect to
@@ -181,6 +197,9 @@ class PortalRedirectController extends Controller
             $target .= '?'.$query;
         }
 
-        return redirect()->away($target, 301);
+        return redirect()->away($target, 301)->withHeaders([
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+        ]);
     }
 }

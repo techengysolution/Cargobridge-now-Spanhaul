@@ -175,6 +175,27 @@ class PublicAndPortalHostsTest extends TestCase
         }
     }
 
+    public function test_a_forward_is_not_remembered_by_the_browser(): void
+    {
+        // A 301 is permanent for a search engine and must not be permanent for
+        // the browser that is looking at it: the host map has changed three
+        // times in two days, and a remembered redirect hides the newest one.
+        // The owner met exactly that on 26 September 2026.
+        $forwards = [
+            'https://'.$this->publicHost().'/login',
+            'https://'.$this->publicHost().'/documents',
+            'https://'.$this->portalHost().'/pricing',
+            'https://'.$this->publicHost().'/owner/companies',
+        ];
+
+        foreach ($forwards as $url) {
+            $response = $this->get($url);
+
+            $this->assertSame(301, $response->getStatusCode(), "{$url} should still be a permanent move");
+            $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'), "{$url} would be cached by a browser");
+        }
+    }
+
     public function test_the_public_address_no_longer_answers_a_staff_path(): void
     {
         // The staff portal is the one thing that must never be served here again

@@ -293,7 +293,15 @@ class LocalizationTest extends TestCase
     {
         $admin = User::withoutGlobalScopes()->where('email', 'admin@techengysolutions.com')->firstOrFail();
 
-        $this->actingAs($admin)->patch('/profile', [
+        // The profile screen belongs to the internal portals, so the save is
+        // made on one of them by name. (It used to be made on the default host,
+        // which happened to be the staff address until 26 September 2026, when
+        // the staff address moved back to freight… and the default host stopped
+        // being a portal at all — the request got a 404, which is the correct
+        // answer for a profile save sent to the company's public address.)
+        $host = 'http://'.config('portals.staff_domain');
+
+        $this->actingAs($admin)->patch($host.'/profile', [
             'name' => $admin->name,
             'email' => $admin->email,
             'preferred_locale' => 'zh',
@@ -302,7 +310,7 @@ class LocalizationTest extends TestCase
         $this->assertSame('zh', $admin->fresh()->preferred_locale);
 
         // A profile save that says nothing about language must not reset it.
-        $this->actingAs($admin)->patch('/profile', [
+        $this->actingAs($admin)->patch($host.'/profile', [
             'name' => $admin->name,
             'email' => $admin->email,
         ])->assertSessionHasNoErrors();
@@ -310,7 +318,7 @@ class LocalizationTest extends TestCase
 
         // A locale with no translation file is rejected rather than stored, so
         // the interface can never be pointed at an empty dictionary.
-        $this->actingAs($admin)->patch('/profile', [
+        $this->actingAs($admin)->patch($host.'/profile', [
             'name' => $admin->name,
             'email' => $admin->email,
             'preferred_locale' => 'klingon',

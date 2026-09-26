@@ -22,18 +22,23 @@ class PortalRedirectController extends Controller
     }
 
     /**
-     * The company's main address.
+     * The staff address itself.
      *
-     * Signed in, it is the portal. Signed out it is the address on the business
-     * card and in the email signature, so a prospect typing it should meet the
-     * website rather than a staff sign-in form. Staff reach the sign-in by name
-     * (/login) which is what they are told and what their home-screen can hold.
+     * Signed in, it is the dashboard. Signed out it is the sign-in, because this
+     * host answers for nothing else: it is not the address on the business card
+     * (that is the service address, which shows the website), so the only person
+     * who types it is somebody who works here. That was true until 25 September,
+     * when the staff portal moved onto the service address and this had to send
+     * strangers to the website instead; on 26 September the owner put the staff
+     * portal back on its own host — *"that and it alone is supposed to be on the
+     * freight.techengysolutions.com"* — so the old behaviour is the right one
+     * again.
      */
     public function staffHome(Request $request): RedirectResponse
     {
         return $request->user()
             ? redirect()->route('dashboard')
-            : $this->permanentTo($request, (string) config('portals.customer_domain'), '');
+            : redirect()->route('staff.login');
     }
 
     public function ownerLegacy(Request $request): RedirectResponse
@@ -51,26 +56,55 @@ class PortalRedirectController extends Controller
         return $this->permanentTo($request, (string) config('portals.owner_domain'), $remainder);
     }
 
+    /**
+     * The service address (spanhaul…) — the company's public address.
+     *
+     * It is the address on the business card, on the invoice, in the email
+     * signature. Two things may arrive at it, and both are forwarded with the
+     * path and query intact:
+     *
+     *   · its own root and anything the importer site really serves → the
+     *     tracking host, which is what a prospect typing the address expects;
+     *   · a staff path → the staff host. The staff portal lived here for one
+     *     day (25 September), so a home-screen shortcut or a bookmark made in
+     *     that day must still arrive at the same screen, one redirect later.
+     *
+     * Everything else is a plain 404: this host exposes no portal of its own,
+     * and pretending otherwise is exactly what the owner objected to.
+     */
+    public function serviceAddress(Request $request): RedirectResponse
+    {
+        $path = trim($request->path(), '/');
+        $customer = (string) config('portals.customer_domain');
+        $staff = (string) config('portals.staff_domain');
+
+        // The root is the public address: a visitor meets the website, never a
+        // sign-in form and never a dashboard.
+        if ($path !== '' && $this->hostServes($staff, $path)) {
+            return $this->permanentTo($request, $staff, $path);
+        }
+
+        abort_unless($path === '' || $this->hostServes($customer, $path), 404);
+
+        return $this->permanentTo($request, $customer, $path);
+    }
+
+    /**
+     * The old cargo address: it was the service address once, and it forwards
+     * anything the importer site serves.
+     */
     public function customerLegacy(Request $request): RedirectResponse
     {
         $path = trim($request->path(), '/');
 
-        // The service address used to forward everything to the tracking host. It
-        // now answers as the staff address too, so forwarding everything would mean
-        // a staff member typing /companies lands on the customer site — and the
-        // promise that each host exposes only its own routes would quietly stop
-        // being true. Only paths the customer portal really serves are forwarded;
-        // the rest is a plain 404, which is what they were before the move.
-        abort_unless($this->customerPortalServes($path), 404);
+        abort_unless($this->hostServes((string) config('portals.customer_domain'), $path), 404);
 
         return $this->permanentTo($request, (string) config('portals.customer_domain'), $path);
     }
 
-    /** Whether the tracking host has a GET route for this path. */
-    private function customerPortalServes(string $path): bool
+    /** Whether a host has a GET route for this path. */
+    private function hostServes(string $host, string $path): bool
     {
-        $host = (string) config('portals.customer_domain');
-
         foreach (Route::getRoutes() as $route) {
             if ((string) $route->domain() !== $host) {
                 continue;
@@ -95,7 +129,11 @@ class PortalRedirectController extends Controller
 
     private function permanentTo(Request $request, string $host, string $path): RedirectResponse
     {
-        $target = 'https://'.$host.($path !== '' ? '/'.ltrim($path, '/') : '');
+        // The empty path keeps its trailing slash: a permanent redirect to
+        // "https://track.example.com" is the same page as ".../" to a browser,
+        // but the version with the slash is the one a person recognises in an
+        // address bar and the one curl reports after normalising it.
+        $target = $path !== '' ? 'https://'.$host.'/'.ltrim($path, '/') : 'https://'.$host.'/';
         $query = $request->getQueryString();
         if (is_string($query) && $query !== '') {
             $target .= '?'.$query;

@@ -80,51 +80,14 @@ $customerDomain = config('portals.customer_domain');
 $legacyDomain = config('portals.legacy_domain');
 $oldDomain = config('portals.old_domain');
 
-// TEMP FIX - makes freight.techengysolutions.com work when it shows placeholder
-// Visit https://control.techengysolutions.com/fix-freight or https://spanhaul.techengysolutions.com/fix-freight
-// Delete after freight works
-Route::get('/fix-freight', function () {
-    $domainsRoot = $_SERVER['HOME'] . '/domains';
-    $freight = $domainsRoot . '/freight.techengysolutions.com/public_html';
-    $spanhaulApp = $domainsRoot . '/spanhaul.techengysolutions.com/app';
-    if (!is_dir($freight)) return "Freight folder not found at $freight - create subdomain freight in DirectAdmin first";
-    @unlink($freight . '/index.html'); @unlink($freight . '/index.htm');
-    $indexPhp = <<<'INDEX'
-<?php
-use Illuminate\Foundation\Application;
-use Illuminate\Http\Request;
-define('LARAVEL_START', microtime(true));
-$possible = [
-    __DIR__ . '/../../spanhaul.techengysolutions.com/app',
-    __DIR__ . '/../../cargo.techengysolutions.com/app',
-    __DIR__ . '/../app',
-    dirname(__DIR__, 2) . '/spanhaul.techengysolutions.com/app',
-];
-$appRoot = null;
-foreach ($possible as $p) {
-    if (is_dir($p) && is_file($p . '/vendor/autoload.php')) { $appRoot = realpath($p); break; }
-}
-if (!$appRoot) { http_response_code(503); echo "App not found"; exit; }
-if (file_exists($maintenance = $appRoot.'/storage/framework/maintenance.php')) { require $maintenance; }
-require $appRoot.'/vendor/autoload.php';
-$app = require_once $appRoot.'/bootstrap/app.php';
-$app->handleRequest(Request::capture());
-INDEX;
-    file_put_contents($freight . '/index.php', $indexPhp);
-    $htaccess = "<IfModule mod_rewrite.c>
-RewriteEngine On
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^ index.php [L]
-</IfModule>
-";
-    if (!is_file($freight . '/.htaccess')) file_put_contents($freight . '/.htaccess', $htaccess);
-    $buildSrc = $spanhaulApp . '/public/build';
-    if (is_dir($buildSrc)) {
-        exec("rm -rf " . escapeshellarg($freight . '/build') . " && cp -r " . escapeshellarg($buildSrc) . " " . escapeshellarg($freight . '/build') . " && cp -r " . escapeshellarg($spanhaulApp . '/public/fonts') . " " . escapeshellarg($freight . '/fonts') . " && cp -r " . escapeshellarg($spanhaulApp . '/public/images') . " " . escapeshellarg($freight . '/images'), $out, $code);
-    }
-    return "Fixed freight - OK. <a href='https://freight.techengysolutions.com/login'>Open freight login</a>";
-})->name('fix.freight');
+// (The emergency "/fix-freight" route that lived here — an unauthenticated
+// endpoint on EVERY host that wrote an index.php and a .htaccess into the
+// freight webroot — was removed on 26 September 2026. It was a takeover-era
+// stopgap for a placeholder page, it said "Delete after freight works", and
+// leaving a public URL that writes into webroots is a risk with no upside. The
+// webroot bootstrap it used to write is now the deploy's job: see
+// deploy/auto-deploy.sh, which syncs each webroot and health-checks it.)
+
 
 
 // PWA: the manifest and service worker must be served on ANY portal host (the
@@ -497,6 +460,25 @@ Route::domain($staffDomain)->group(function () {
 Route::get('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->name('webhooks.whatsapp.verify');
 Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->name('webhooks.whatsapp.receive');
 
+// The service address (spanhaul...) — the company's public address, and nothing
+// else. The staff portal lived here for exactly one day (25 September 2026); on
+// the 26th the owner put it back on its own host — *"that and it alone is
+// supposed to be on the freight.techengysolutions.com"* — so this host now
+// answers as it did before: the website for anyone who types the business-card
+// address, a forward for a customer path or a staff bookmark, and a plain 404
+// for anything neither portal serves.
+//
+// Declared BEFORE the internal-portal group below on purpose. That group holds
+// the sign-in, password-reset and profile screens; it answers only on the owner
+// and staff hosts and 404s everywhere else, so if it were registered first a
+// staff bookmark to /login on this address would die with a 404 instead of
+// forwarding to the sign-in. (This is the same ordering trap 603fe98 hit from
+// the other side — it is written down so it is not hit a third time.)
+Route::domain($legacyDomain)->group(function () {
+    Route::get('/owner/{path?}', [PortalRedirectController::class, 'ownerLegacy'])->where('path', '.*');
+    Route::get('/{path?}', [PortalRedirectController::class, 'serviceAddress'])->where('path', '.*');
+});
+
 // Staff sign-in, password reset and profile management belong to the two
 // internal portals only. These routes sit outside the Route::domain() groups,
 // so without this the customer tracking host — and any unrecognised host such
@@ -514,15 +496,6 @@ Route::middleware('internal.portal')->group(function () {
     require __DIR__.'/auth.php';
 });
 
-// Service domain (spanhaul...). This is the staff address now, so its routes are
-// registered above. What is left here is the forwarding the address has always
-// done: owner links aside, a path the customer portal actually serves goes there,
-// anything else is a plain 404 rather than a redirect to a host that would 404
-// anyway — which keeps the promise that this host exposes only its own routes.
-Route::domain($legacyDomain)->group(function () {
-    Route::get('/owner/{path?}', [PortalRedirectController::class, 'ownerLegacy'])->where('path', '.*');
-    Route::get('/{path?}', [PortalRedirectController::class, 'customerLegacy'])->where('path', '.*');
-});
 
 // Old cargo address keeps forwarding people during the switch.
 Route::domain($oldDomain)->group(function () {

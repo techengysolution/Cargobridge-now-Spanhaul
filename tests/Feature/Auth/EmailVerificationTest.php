@@ -13,6 +13,21 @@ class EmailVerificationTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Email verification happens inside a portal. The relative paths below are
+     * resolved against the staff host because that is where a signed-in
+     * employee is; the signed URLs Laravel builds for the link are built from
+     * the same root, so the signature and the request agree.
+     * See tests/Feature/StaffAddressMoveTest.php for why the default host is no
+     * longer a portal.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        URL::forceRootUrl('http://'.config('portals.staff_domain'));
+    }
+
     public function test_email_verification_screen_can_be_rendered(): void
     {
         $user = User::factory()->unverified()->create();

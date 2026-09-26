@@ -301,14 +301,17 @@ class PortalConfinementTest extends TestCase
 
     public function test_legal_pages_stay_on_the_customer_host(): void
     {
-        // The staff address hosts the company's own portal and forwards paths that
-        // belong to the marketing surface rather than serving them itself — the
-        // property that matters is that no internal host ever renders them.
-        $staffOnPrivacy = $this->get($this->host('staff_domain').'/privacy');
-        $this->assertNotSame(200, $staffOnPrivacy->status());
-        $staffOnPrivacy->assertRedirect('https://'.config('portals.customer_domain').'/privacy');
-
+        // The property that matters is that no internal host ever renders them.
+        // On the staff host they are not routed at all, which is a stronger
+        // answer than a forward (the staff host is not the public address — the
+        // service address is, and it is the one that forwards these).
+        $this->get($this->host('staff_domain').'/privacy')->assertNotFound();
         $this->get($this->host('owner_domain').'/terms')->assertNotFound();
+
+        // …and the public address still meets a visitor with the website.
+        $this->get('https://'.config('portals.legacy_domain').'/privacy')
+            ->assertStatus(301)
+            ->assertRedirect('https://'.config('portals.customer_domain').'/privacy');
     }
 
     /* ── The owner's support preview is the one intended crossing ───── */

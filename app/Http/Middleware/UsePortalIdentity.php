@@ -11,8 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * One browser, three portals, three people.
  *
- * The three portals live on three hosts — control, the service address and the
- * tracking address — but they share one session cookie on the parent domain,
+ * The three portals live on three hosts — control (owner), freight (staff) and
+ * track (importers) — but they share one session cookie on the parent domain,
  * because that is what lets the owner preview a staff or importer view and come
  * back. One cookie means one `web` guard, and one guard meant one signed-in
  * user: signing into the control portal silently replaced the staff sign-in,

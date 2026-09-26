@@ -5,12 +5,28 @@ namespace Tests\Feature;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * These screens — the sign-in, email verification, password reset and the
+     * profile page — answer on a portal host and nowhere else. Until 26 September
+     * 2026 the default host WAS a portal (the staff portal lived on the service
+     * address for one day), so relative paths happened to work; now they do not,
+     * and a test that wants one of these screens has to ask for the host it
+     * really lives on. See tests/Feature/StaffAddressMoveTest.php.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        URL::forceRootUrl('http://'.config('portals.staff_domain'));
+    }
 
     public function test_profile_page_is_displayed(): void
     {

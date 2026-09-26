@@ -13,13 +13,15 @@ class ExampleTest extends TestCase
 
     public function test_legacy_cargo_domain_redirects_to_customer_tracking(): void
     {
-        $this->get('http://'.config('portals.legacy_domain'))->assertRedirect('https://'.config('portals.customer_domain'));
+        // The root keeps its trailing slash (see PortalRedirectController::permanentTo).
+        $this->get('http://'.config('portals.legacy_domain'))
+            ->assertRedirect('https://'.config('portals.customer_domain').'/');
     }
 
     public function test_old_cargo_domain_still_forwards_to_tracking(): void
     {
         $this->get('http://'.config('portals.old_domain'))
-            ->assertRedirect('https://'.config('portals.customer_domain'));
+            ->assertRedirect('https://'.config('portals.customer_domain').'/');
     }
 
     public function test_whatsapp_webhook_is_reachable_on_the_service_domains(): void

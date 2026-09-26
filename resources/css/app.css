@@ -2387,3 +2387,107 @@ tr.row-selected { background: var(--blue-soft); }
   .customer-group-item-copy strong { font-size: 15px; }
   .customer-group-item-copy code { font-size: 14.5px; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   The importer's full package list ("All packages").
+
+   Three things the owner asked for share this screen: the whole history with
+   its own search and archive (Batch 1 · A), a supplier's list pre-alerted in
+   one action (B), and each carton's journey with dates (C).
+
+   The rows are the dashboard's own measured compact rows, untouched — this
+   block adds the furniture around them, at the size a thumb needs. Nothing
+   here changes .customer-package-row, which preview/package-density measures.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.customer-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.customer-page-head h1 { font-size: 24px; margin: 4px 0 2px; letter-spacing: -.6px; }
+.customer-page-head p { color: var(--muted); font-size: 12.5px; margin: 0; }
+.customer-back { display: inline-flex; align-items: center; gap: 5px; color: #6F767D; font-size: 12.5px; text-decoration: none; min-height: 28px; }
+.customer-back:hover { color: var(--blue); }
+.customer-package-all-link { color: var(--blue); font-weight: 600; text-decoration: none; }
+.customer-package-all-link:hover { text-decoration: underline; }
+
+/* A paste's answer, line by line: what went in, and what needs a look. */
+.customer-report-card { background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--green); border-radius: 6px; padding: 12px 14px; margin-bottom: 14px; }
+.customer-report-card:has(.rejected) { border-left-color: var(--amber); }
+.customer-report-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.customer-report-head strong { font-size: 14.5px; }
+.customer-report-head span { color: var(--amber); font-size: 12.5px; font-weight: 700; }
+.customer-report-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.customer-report-list li { display: flex; align-items: baseline; gap: 7px; font-size: 12.5px; color: #465268; }
+.customer-report-list.accepted li svg { color: var(--green); flex: 0 0 auto; }
+.customer-report-list.rejected li svg { color: var(--amber); flex: 0 0 auto; }
+.customer-report-list code, .customer-report-list strong { font-size: 12.5px; }
+
+/* Active / Collected */
+.customer-view-tabs { display: flex; gap: 4px; padding: 12px 18px 0; border-bottom: 1px solid var(--line); }
+.customer-view-tabs button { border: 0; background: transparent; color: #6F767D; font-size: 13px; font-weight: 700; padding: 8px 12px; border-radius: 5px 5px 0 0; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; position: relative; }
+.customer-view-tabs button span { background: #EEF1F5; color: #5b6675; border-radius: 999px; padding: 1px 7px; font-size: 11.5px; }
+.customer-view-tabs button.active { color: var(--blue); }
+.customer-view-tabs button.active::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; background: var(--blue); }
+.customer-view-tabs button.active span { background: var(--blue-soft); color: var(--blue); }
+
+.customer-filter-bar { padding: 12px 18px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.customer-filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.customer-filter-row label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #7a8698; text-transform: uppercase; letter-spacing: .4px; font-weight: 700; min-width: 0; }
+/* min-width:0 on the field itself: a native date input carries an intrinsic
+   minimum width and would otherwise push its grid column wider than the phone
+   (the mobile audit caught exactly that on 26 September). */
+.customer-filter-row select, .customer-filter-row input { height: 38px; border: 1px solid var(--line); border-radius: 5px; padding: 0 9px; font-size: 13px; background: #fff; color: #354258; min-width: 0; max-width: 100%; }
+.customer-filter-clear { height: 38px; border: 1px solid var(--line); background: #fff; border-radius: 5px; padding: 0 12px; font-size: 13px; color: #5b6675; font-weight: 650; }
+
+/* The journey, behind a tap so the list keeps its density. */
+.customer-journey-wrap { border-bottom: 1px solid var(--line); }
+.customer-journey-wrap:last-child { border-bottom: 0; }
+.customer-journey-wrap .customer-package-row { border-bottom: 0; }
+.customer-journey-toggle { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: var(--blue); font-size: 12.5px; font-weight: 650; padding: 0 0 10px 54px; min-height: 34px; }
+.customer-journey-toggle svg { transition: transform .15s ease; }
+.customer-journey-toggle.open svg { transform: rotate(180deg); }
+.customer-journey { padding: 2px 0 14px 54px; }
+.customer-journey ol { list-style: none; margin: 0; padding: 0; }
+.customer-journey li { display: flex; gap: 10px; position: relative; padding-bottom: 12px; }
+.customer-journey li:not(:last-child)::before { content: ''; position: absolute; left: 4px; top: 12px; bottom: 0; width: 1px; background: #E1E6EC; }
+.customer-journey-dot { width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 2px solid var(--blue); flex: 0 0 auto; margin-top: 3px; z-index: 1; }
+.customer-journey li.expected .customer-journey-dot { border-color: #C6CDD6; border-style: dashed; }
+.customer-journey li strong { display: block; font-size: 13px; }
+.customer-journey li small { color: #6F767D; font-size: 12px; }
+.customer-journey li.expected strong { color: #6F767D; font-weight: 600; }
+.customer-journey-note { display: flex; align-items: center; gap: 6px; margin: 0; color: #6F767D; font-size: 12.5px; }
+
+.customer-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-top: 1px solid var(--line); }
+.customer-pager span { color: #6F767D; font-size: 12.5px; }
+
+/* Phone: every control a fingertip, and the journey line indents to the row's
+   own text column so the eye follows one carton, not two. */
+@media (max-width: 680px) {
+  .customer-page-head { flex-direction: column; align-items: stretch; gap: 10px; }
+  .customer-page-head h1 { font-size: 22px; }
+  .customer-page-head p { font-size: 14.5px; line-height: 1.45; }
+  .customer-page-head .btn { width: 100%; justify-content: center; min-height: 46px; }
+  .customer-back { font-size: 14.5px; min-height: 44px; }
+  .customer-view-tabs { padding: 10px 14px 0; }
+  .customer-view-tabs button { flex: 1; justify-content: center; font-size: 14.5px; min-height: 46px; }
+  .customer-filter-bar { padding: 12px 14px; }
+  .customer-filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .customer-filter-row label { width: 100%; min-width: 0; }
+  .customer-filter-row label span { font-size: 12px; }
+  .customer-filter-row select, .customer-filter-row input { height: 44px; font-size: 16px; width: 100%; min-width: 0; }
+  /* The two date fields own their row: a date picker squeezed into half a phone
+     is the one control the audit found hanging off the right edge. */
+  .customer-filter-row label:has(input[type="date"]) { grid-column: 1 / -1; }
+  .customer-filter-row label:has(input[type="date"]) input { width: 100%; }
+  .customer-filter-clear { grid-column: 1 / -1; width: 100%; min-height: 44px; font-size: 15px; }
+  .customer-journey-toggle { padding-left: 50px; min-height: 44px; font-size: 14.5px; }
+  .customer-journey { padding-left: 50px; }
+  .customer-journey li strong { font-size: 14.5px; }
+  .customer-journey li small { font-size: 14px; }
+  .customer-journey-note { font-size: 14px; }
+  .customer-report-card { padding: 12px 14px; }
+  .customer-report-head strong { font-size: 15px; }
+  .customer-report-head span { font-size: 14px; }
+  .customer-report-list li { font-size: 14px; }
+  .customer-report-list code, .customer-report-list strong { font-size: 14px; }
+  .customer-pager { flex-wrap: wrap; }
+  .customer-pager > * { flex: 1 1 auto; }
+  .customer-pager .btn { min-height: 44px; }
+}

@@ -1463,28 +1463,14 @@ PROMPT;
         ];
     }
 
+    /**
+     * Delegates to Customer::forPortalPhone() — the one definition of which
+     * records a phone may sign in as. Kept as a method because the dashboard
+     * reads it in a dozen places.
+     */
     private function customersForPhone(string $digits)
     {
-        $variants = GhanaPhone::variants($digits);
-        if ($variants === []) {
-            $variants = [$this->digits($digits)];
-        }
-
-        return Customer::withoutGlobalScopes()->with('company')
-            ->where('is_active', true)
-            ->whereHas('company', fn ($q) => $q->where('status', 'active'))
-            ->where(function ($query) use ($variants) {
-                foreach (['phone', 'whatsapp_number'] as $column) {
-                    $query->orWhere(function ($inner) use ($column, $variants) {
-                        foreach ($variants as $variant) {
-                            $inner->orWhereRaw(
-                                "REPLACE(REPLACE(REPLACE({$column}, ' ', ''), '-', ''), '+', '') = ?",
-                                [$variant]
-                            );
-                        }
-                    });
-                }
-            });
+        return Customer::forPortalPhone($digits);
     }
 
     private function digits(string $phone): string

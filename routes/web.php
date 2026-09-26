@@ -12,6 +12,7 @@ use App\Http\Controllers\CustomerPortalController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\ImporterBillingController;
+use App\Http\Controllers\ImporterPackageController;
 use App\Http\Controllers\ImporterDocumentController;
 use App\Http\Controllers\ImporterPaymentController;
 use App\Http\Controllers\LoadingScheduleController;
@@ -223,7 +224,16 @@ Route::domain($customerDomain)->group(function () {
         Route::post('/set-pin', [CustomerPortalController::class, 'setPin'])->name('customer.set-pin.store');
         Route::post('/focus', [CustomerPortalController::class, 'focus'])->name('customer.focus');
         Route::get('/dashboard', [CustomerPortalController::class, 'dashboard'])->name('customer.dashboard');
+        // Every package the importer owns, searchable across the whole history,
+        // with the collected cargo in its own archive — the dashboard's twelve
+        // newest is a summary, and an importer expecting two hundred cartons
+        // needs the list (owner's "Batch 1", 26 September 2026).
+        Route::get('/packages', [ImporterPackageController::class, 'index'])->name('customer.packages.index');
         Route::post('/packages', [CustomerPortalController::class, 'registerPackage'])->name('customer.packages.store');
+        // A supplier's list in one action, answered line by line. Throttled
+        // like the single registration: this writes rows and sends a text.
+        Route::post('/packages/bulk', [ImporterPackageController::class, 'bulkStore'])
+            ->middleware('throttle:10,1')->name('customer.packages.bulk');
         Route::put('/packages/{package}', [CustomerPortalController::class, 'updatePackage'])->name('customer.packages.update');
         // Photos the warehouse shared, streamed through the app — never a public link.
         Route::get('/packages/{package}/photos/{attachment}', [CustomerPortalController::class, 'packagePhoto'])

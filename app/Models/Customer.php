@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Support\GhanaPhone;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -187,6 +188,42 @@ class Customer extends Model
         $value = strtoupper(trim((string) preg_replace('/\s+/', '-', (string) preg_replace('/[^A-Za-z0-9]+/', ' ', Str::ascii($value))), '-'));
 
         return rtrim(substr($value ?: $fallback, 0, $maximum), '-');
+    }
+
+    /**
+     * The customers a phone number may sign into the portal as.
+     *
+     * ONE definition of "whose phone is this", used by every portal screen:
+     * the number is compared against both columns an importer may have been
+     * recorded under, in each of the national formats people type it in, and
+     * the company has to be trading. It lives here because the second caller
+     * (the All packages list) would otherwise have grown a private copy of the
+     * rule — and two copies of a rule is how an importer ends up signing in to
+     * one screen and not another.
+     */
+    public function scopeForPortalPhone($query, string $phone)
+    {
+        $variants = GhanaPhone::variants($phone);
+        if ($variants === []) {
+            $variants = [preg_replace('/\D+/', '', $phone) ?: ''];
+        }
+        $variants = array_values(array_filter($variants, fn (string $v): bool => $v !== ''));
+
+        return $query->withoutGlobalScopes()->with('company')
+            ->where('is_active', true)
+            ->whereHas('company', fn ($q) => $q->where('status', 'active'))
+            ->where(function ($outer) use ($variants): void {
+                foreach (['phone', 'whatsapp_number'] as $column) {
+                    $outer->orWhere(function ($inner) use ($column, $variants): void {
+                        foreach ($variants as $variant) {
+                            $inner->orWhereRaw(
+                                "REPLACE(REPLACE(REPLACE({$column}, ' ', ''), '-', ''), '+', '') = ?",
+                                [$variant]
+                            );
+                        }
+                    });
+                }
+            });
     }
 
     public function company(): BelongsTo

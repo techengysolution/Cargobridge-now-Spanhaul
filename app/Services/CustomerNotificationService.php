@@ -357,8 +357,70 @@ class CustomerNotificationService
         return $sent;
     }
 
-    public function sendBill(Consolidation $consolidation, bool $reminder = false): int
+    /**
+     * One message for a whole paste of pre-alerts.
+     *
+     * An importer with a supplier shipping forty cartons tells us about all of
+     * them in one action; forty "expected package registered" texts is the
+     * noise the owner asked us to stop making ("instead of sending them sms
+     * individually for all packages, they get sms for a consolidated group").
+     * So the rows are created quietly and this one message follows: how many
+     * were registered, that we will text as each carton is scanned, and where
+     * to see them. The individual numbers are in the account, where they can
+     * be read — the app copy lists the first twelve and counts the rest, the
+     * same rule as every other long list here.
+     *
+     * @param  Collection<int, Package>  $packages
+     */
+    public function sendBulkPreAlert(Collection $packages): int
     {
+        $sent = 0;
+
+        $packages->whereNotNull('customer_id')->groupBy('customer_id')->each(function (Collection $items) use (&$sent): void {
+            $customer = $items->first()->customer;
+            if (! $customer?->communication_consent) {
+                return;
+            }
+
+            $locale = $this->localeFor($customer);
+            $count = $items->count();
+            $tracking = $items->pluck('courier_tracking_number')->filter()->unique()->values();
+            $numbers = $tracking->take(12)->implode(', ');
+            if ($tracking->count() > 12) {
+                $numbers .= $this->trans($locale, 'notifications.batch.more_numbers', ['count' => $tracking->count() - 12]);
+            }
+
+            $company = $customer->company?->name ?? '';
+            $link = self::trackLink();
+
+            $message = $this->trans($locale, $count === 1 ? 'notifications.prealert.one' : 'notifications.prealert.many', [
+                'name' => $customer->name,
+                'count' => $count,
+                'company' => $company,
+                'numbers' => $numbers,
+            ]);
+
+            $sms = $this->trans($locale, $count === 1 ? 'notifications.prealert.sms_one' : 'notifications.prealert.sms_many', [
+                'count' => $count,
+                'company' => $company,
+                'link' => $link,
+            ]);
+
+            // The paste itself is the scope: registering the same list twice
+            // cannot send the same message twice.
+            $idsHash = hash('sha256', $items->pluck('id')->sort()->values()->implode(','));
+
+            $sent += $this->createNotifications($customer, $message, 'package_registered', [
+                'locale' => $locale,
+                'idempotency_scope' => "bulk_prealert:{$idsHash}:{$locale}",
+                'sms_message' => $sms,
+            ]);
+        });
+
+        return $sent;
+    }
+
+    public function sendBill(Consolidation $consolidation, bool $reminder = false): int    {
         $customer = $consolidation->customer;
         if (! $customer?->communication_consent || $consolidation->status !== 'confirmed') {
             return 0;

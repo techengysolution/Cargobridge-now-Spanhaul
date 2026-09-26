@@ -629,6 +629,68 @@ assert('customer finance shows confirmed charge, payment and balance',
 assert('customer finance payload renders no internal rate or staff note',
     !text().includes('Rate per CBM') && !text().includes('Private receipt detail'));
 
+/* ── The importer's whole history (owner's "Batch 1", 26 September) ── */
+await renderPage('/resources/js/Pages/Customer/Packages.jsx', {
+    packages: {
+        data: [
+            {
+                id: 950, secure_token: 'abc-950', internal_package_id: 'CGH-260901-001',
+                courier_tracking_number: 'YT893472501CN', description: 'Beauty supplies',
+                shipping_method: 'air', current_status: 'in_transit',
+                expected_quantity: 3, actual_weight: '18.4', warehouse_location: 'A-07',
+                expected_at: '2026-09-01T09:00:00Z', updated_at: '2026-09-20T09:00:00Z',
+                company: { name: 'GoldCoast Cargo' },
+                batch: { reference: 'AIR-2609-04', estimated_arrival_at: '2026-10-12T00:00:00Z' },
+                consolidation: null,
+                journey: [
+                    { status: 'package_expected', at: '2026-09-01T09:00:00Z', location: 'Customer registration' },
+                    { status: 'received_verified_china', at: '2026-09-05T09:00:00Z', location: 'Guangzhou Warehouse' },
+                    { status: 'departed_china', at: '2026-09-18T09:00:00Z', location: 'Guangzhou' },
+                    { status: 'in_transit', at: '2026-09-20T09:00:00Z', location: 'At sea' },
+                ],
+            },
+            {
+                id: 951, secure_token: 'abc-951', internal_package_id: 'CGH-260901-002',
+                courier_tracking_number: '435322492298732', description: 'Kitchen appliances',
+                shipping_method: 'sea', current_status: 'package_expected',
+                expected_quantity: 1, expected_at: '2026-09-24T09:00:00Z', updated_at: '2026-09-24T09:00:00Z',
+                company: { name: 'GoldCoast Cargo' }, batch: null, consolidation: null,
+                journey: [{ status: 'package_expected', at: '2026-09-24T09:00:00Z', location: 'Customer registration' }],
+            },
+        ],
+        current_page: 1, last_page: 3, total: 57, per_page: 25,
+    },
+    filters: { q: '', status: '', company: '', from: '', to: '', view: 'active' },
+    facets: {
+        active: 54, archive: 3,
+        companies: [{ company_id: 3, name: 'GoldCoast Cargo', customer_code: 'GC-0042' }],
+    },
+    report: null,
+});
+assert('the full package list renders every row it was given', q('.customer-package-row').length === 2);
+assert('the list says how many packages there are, and which page',
+    text().includes('57') && text().includes('Page 1'));
+assert('a search box the server answers is present and labelled',
+    q('input[type="search"]').length === 1 && q('input[type="search"]')[0].getAttribute('aria-label').includes('Search'));
+assert('collected cargo has its own tab, with its count',
+    [...q('.customer-view-tabs button')].some(b => b.textContent.includes('Collected') && b.textContent.includes('3')));
+assert('stage, date and company filters are on the screen', q('.customer-filter-row select').length >= 1 && q('.customer-filter-row input[type="date"]').length === 2);
+assert('every row offers its journey behind a tap, not on the row itself',
+    q('.customer-journey-toggle').length === 2 && q('.customer-journey').length === 0);
+await act(async () => q('.customer-journey-toggle')[0].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
+assert('the journey opens with each stage and the date it happened',
+    q('.customer-journey li').length === 5
+    && q('.customer-journey')[0].textContent.includes('Received & verified')
+    && /\d{4}/.test(q('.customer-journey')[0].textContent),
+    `li=${q('.customer-journey li').length} text=${q('.customer-journey')[0] ? q('.customer-journey')[0].textContent : 'none'}`);
+assert('the journey ends with the next thing expected, from the shipment',
+    q('.customer-journey li.expected')[0].textContent.includes('Expected in Ghana'));
+assert('the row itself is unchanged by the journey being available',
+    q('.customer-package-row')[0].getBoundingClientRect().height < 120);
+assert('pre-alerting a list is offered from the list page',
+    [...q('button')].some(b => b.textContent.includes('Pre-alert a list')));
+
+
 
 /* ── 9. Control panel — the owner portal ──────────────────────────────
    These pages were the blind spot: the dead-link audit below only ever

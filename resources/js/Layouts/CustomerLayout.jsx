@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { CircleHelp, Download, LayoutDashboard, LogOut, Menu, PackagePlus, X } from 'lucide-react';
+import { CircleHelp, Download, LayoutDashboard, LogOut, Menu, Package, PackagePlus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import LanguageToggle from '@/Components/LanguageToggle';
 import { FlashToast, Logo } from '@/Components/ProductUI';
@@ -49,8 +49,11 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
                     {open ? <X size={20} /> : <Menu size={20} />}
                 </button>
                 <nav className={open ? 'open' : ''} aria-label={t('portal.nav', null, 'Customer portal')}>
-                    <Link className="active" href={route('customer.dashboard')}>
+                    <Link className={route().current('customer.dashboard') ? 'active' : ''} href={route('customer.dashboard')}>
                         <LayoutDashboard size={16} />{t('portal.shipments', null, 'My shipments')}
+                    </Link>
+                    <Link className={route().current('customer.packages.index') ? 'active' : ''} href={route('customer.packages.index')}>
+                        <Package size={16} />{t('portal.all_packages', null, 'All packages')}
                     </Link>
                     <button type="button" onClick={onRegister}>
                         <PackagePlus size={16} />{t('portal.register', null, 'Register package')}

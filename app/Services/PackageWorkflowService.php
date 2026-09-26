@@ -13,9 +13,18 @@ use Illuminate\Support\Str;
 
 class PackageWorkflowService
 {
-    public function createExpected(array $data): Package
+    /**
+     * A package the importer says is coming.
+     *
+     * $notify=false is for a paste of pre-alerts: the owner's rule is that a
+     * whole consignment is announced once, not once per carton, so the caller
+     * (CustomerPortalController::registerPackagesBulk) creates the rows quietly
+     * and then sends one summary message about all of them. A single
+     * registration keeps the default and behaves exactly as before.
+     */
+    public function createExpected(array $data, bool $notify = true): Package
     {
-        return DB::transaction(function () use ($data): Package {
+        return DB::transaction(function () use ($data, $notify): Package {
             $data['secure_token'] = (string) Str::uuid();
             $data['internal_package_id'] = $this->nextPackageId((int) $data['company_id']);
             $data['current_status'] = 'package_expected';
@@ -23,7 +32,9 @@ class PackageWorkflowService
 
             $package = Package::create($data);
             $this->recordHistory($package, null, 'package_expected', 'Customer registration', null, 'customer');
-            $this->queueNotifications($package, 'package_registered');
+            if ($notify) {
+                $this->queueNotifications($package, 'package_registered');
+            }
 
             return $package;
         });

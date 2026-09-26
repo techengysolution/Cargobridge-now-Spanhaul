@@ -410,7 +410,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
 
             <section className="customer-packages-card">
                 <div className="customer-section-head">
-                    <div><h2>{tu("Your packages")}</h2><p>{tu("Updates from every shipping company linked to your phone.")}{' '}{packages.filter(p=>p.current_status==='package_expected').length>0 && <small style={{color:'#6F767D'}}>{tu("— Tap pencil to fix a typo before warehouse receives.")}</small>}</p></div>
+                    <div><h2>{tu("Your packages")}</h2><p>{tu("Your newest packages. Every one you own, with its journey, is on")}{' '}<Link className="customer-package-all-link" href={route('customer.packages.index')}>{tu("All packages")}</Link>{'. '}{tu("Updates from every shipping company linked to your phone.")}{' '}{packages.filter(p=>p.current_status==='package_expected').length>0 && <small style={{color:'#6F767D'}}>{tu("— Tap pencil to fix a typo before warehouse receives.")}</small>}</p></div>
                 </div>
 
                 {/* Finding one carton among many is the everyday job here. Search

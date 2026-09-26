@@ -35,7 +35,9 @@ export default function CustomerPackageRow({ pkg, photosOpen = false, showCompan
         </span>
         <p className="customer-package-meta">
             <StatusBadge status={pkg.current_status} />
-            {pkg.current_status === 'package_expected' && (
+            {/* Only offered where the page can actually take the edit: a
+                control that does nothing when tapped is worse than no control. */}
+            {pkg.current_status === 'package_expected' && typeof onEdit === 'function' && (
                 <button
                     type="button"
                     className="customer-package-editable"

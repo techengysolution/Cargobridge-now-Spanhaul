@@ -75,6 +75,30 @@ export const FIXTURES = {
             }],
         },
     },
+    // The importer's whole history — the owner's "Batch 1". Rendered with the
+    // shapes ImporterPackageController::index() sends, so the audit measures the
+    // real list: search bar, tabs, filters, journey rows and the pre-alert button.
+    'Customer/Packages.jsx': {
+        props: {
+            packages: { ...paginated(PACKAGES), current_page: 1, last_page: 3, total: 57, per_page: 25 },
+            filters: { q: '', status: '', company: '', from: '', to: '', view: 'active' },
+            facets: {
+                active: 54, archive: 3,
+                companies: [{ company_id: company.id, name: company.name, customer_code: customer.customer_code }],
+            },
+            report: {
+                message: '3 expected packages added.',
+                accepted: [
+                    { number: 'YT893472501CN', state: 'added', reference: 'CGH-260926-001' },
+                    { number: '435322492298732', state: 'added', reference: 'CGH-260926-002' },
+                    { number: '9823019410490', state: 'already_mine', reference: 'CGH-260925-001' },
+                ],
+                rejected: [
+                    { number: '123456789012', reason: 'Already registered with Goldfileds Translog. Check the number, or contact your shipping company if it is not yours.' },
+                ],
+            },
+        },
+    },
     'Dashboard.jsx': { props: { metrics: { packages: 128, awaiting: 12, in_transit: 40, ready: 9, collected: 200, exceptions: 3 }, recentPackages: PACKAGES.slice(0, 3), exceptions: [], batches: [batch], activity: [], unreadCount: 3 } },
     'Packages/Index.jsx': { props: { packages: paginated(PACKAGES), filters: { search: '', status: '', method: '', awaiting_owner: null, from: '', to: '' }, awaitingOwner: 12, customers: [customer], batches: [batch] } },
     'Packages/Details.jsx': { props: { package: PACKAGES[0], warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }], canManage: true } },

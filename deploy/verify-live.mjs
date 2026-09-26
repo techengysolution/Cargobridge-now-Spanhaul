@@ -35,7 +35,13 @@ const HOSTS = {
     'customer portal': 'track.techengysolutions.com',
     'owner console': 'control.techengysolutions.com',
 };
-const RETIRED = ['staff.techengysolutions.com', 'freight.techengysolutions.com'];
+/* Hosts the staff portal has left. freight… is NOT one of them any more: on
+   26 September 2026 the owner put the staff portal back on its own host —
+   "that and it alone is supposed to be on the freight.techengysolutions.com" —
+   so freight serves the sign-in and staff., the one it left, forwards to it. */
+const RETIRED = ['staff.techengysolutions.com'];
+const STAFF = 'freight.techengysolutions.com';
+const SERVICE = 'spanhaul.techengysolutions.com';
 
 const sha = buffer => crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 16);
 
@@ -143,8 +149,28 @@ console.log('retired addresses (must keep the path, not drop it)');
 for (const host of RETIRED) {
     const response = await fetch(`https://${host}/packages?filter=awaiting`, { redirect: 'manual' });
     const location = response.headers.get('location') || '';
-    line(response.status === 301 && location.includes('/packages?filter=awaiting'),
+    line(response.status === 301 && location.startsWith(`https://${STAFF}/`),
         `${host} → ${response.status} ${location || '(no location)'}`);
+}
+
+/* The staff portal answers on its own host, and the public address forwards to
+   it instead of serving it — the owner's instruction of 26 September 2026. */
+{
+    const signIn = await fetch(`https://${STAFF}/login`, { redirect: 'manual' });
+    line(signIn.status === 200, `${STAFF}/login → ${signIn.status} (the staff sign-in)`);
+
+    const forwards = [];
+    for (const path of ['login', 'dashboard', 'packages', 'receive']) {
+        const response = await fetch(`https://${SERVICE}/${path}`, { redirect: 'manual' });
+        const location = response.headers.get('location') || '';
+        forwards.push(response.status === 301 && location === `https://${STAFF}/${path}`);
+    }
+    line(forwards.every(Boolean),
+        `${SERVICE} forwards every staff path to ${STAFF} (${forwards.filter(Boolean).length}/${forwards.length})`);
+
+    const root = await fetch(`https://${SERVICE}/`, { redirect: 'manual' });
+    line(root.status === 301 && (root.headers.get('location') || '').includes('track.'),
+        `${SERVICE}/ → ${root.status} ${root.headers.get('location') || '(no location)'} (the website, not a sign-in)`);
 }
 console.log('');
 

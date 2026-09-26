@@ -121,7 +121,7 @@ class DocumentController extends Controller
 
         return $this->printable('print.labels', [
             'company' => $company,
-            'labels' => $consolidation->packages->map(fn (Package $package): array => $this->labelData($package)),
+            'labels' => $consolidation->packages->map(fn (Package $package): array => $this->labelData($package, $consolidation)),
             // One code for the whole group — see the view for why.
             'groupLabel' => $this->groupLabelData($consolidation),
             'sheetTitle' => 'Carton labels — '.$consolidation->reference,
@@ -164,8 +164,16 @@ class DocumentController extends Controller
      * warehouse works with. Contact details are deliberately left off: a box
      * travelling through two countries does not need the importer's phone
      * number printed on the outside.
+     *
+     * It also carries the group code when the carton belongs to a group. The
+     * owner asked for it plainly — "each carton should carry it group code" —
+     * and the warehouse reason is that boxes do get separated: one carton
+     * miscounted, sent early, or repacked on its own must still say which
+     * shipment it belongs to, and the desk can type that code to pull up the
+     * whole group. The barcode stays the carton's own; the group code is text,
+     * so it survives a scuffed label and a scanner that is not to hand.
      */
-    private function labelData(Package $package): array
+    private function labelData(Package $package, ?Consolidation $consolidation = null): array
     {
         $cartons = (int) ($package->received_quantity ?: $package->expected_quantity ?: 1);
 
@@ -177,8 +185,13 @@ class DocumentController extends Controller
             'destination' => $package->customer?->location,
             'customerCode' => $package->customer?->customer_code,
             'weight' => $package->actual_weight,
-            'barcode' => Barcode::svg((string) $package->courier_tracking_number),
-            'barcodePackageId' => Barcode::svg((string) $package->internal_package_id),
+            'groupReference' => $consolidation?->reference,
+            // 30 units tall instead of the default 46: the label is a fixed
+            // 88mm box with four to a sheet, and at 46 the address line printed
+            // through the border. 30 still stands ~15mm tall and a Code 128 of
+            // this density scans from well under that.
+            'barcode' => Barcode::svg((string) $package->courier_tracking_number, 1.6, 30),
+            'barcodePackageId' => Barcode::svg((string) $package->internal_package_id, 1.6, 30),
         ];
     }
 

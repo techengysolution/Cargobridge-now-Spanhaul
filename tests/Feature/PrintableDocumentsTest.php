@@ -327,6 +327,38 @@ class PrintableDocumentsTest extends TestCase
         // desk can scan to book the whole group in.
         $this->assertSame(11, substr_count($html, '<svg'), 'every label must carry a barcode, and the group gets one of its own');
         $this->assertSame(1, substr_count($html, 'class="group-bc"'), 'the group barcode belongs on one sheet, not on every page');
+
+        // The owner: "Each carton should carry it group code." Every one of the
+        // ten labels, on every sheet, says which group it belongs to — a box
+        // that gets separated still identifies its shipment.
+        $reference = (string) $consolidation->reference;
+        $this->assertSame(
+            10,
+            substr_count($html, 'class="group-chip"'),
+            'every carton label must carry the group code, not just the first sheet'
+        );
+        $this->assertSame(
+            10,
+            substr_count($html, 'Group '.$reference),
+            'the group code must be the consolidation reference the desk can type'
+        );
+    }
+
+    public function test_a_carton_label_without_a_group_says_nothing_about_one(): void
+    {
+        // A carton booked in on its own has no group, and the label must not
+        // invent one — an empty chip would read as a missing shipment.
+        $company = Company::firstOrFail();
+        $package = Package::firstOrFail();
+
+        $html = $this->actingAs($this->staff('company_admin', $company))
+            ->get(route('documents.label', $package))
+            ->assertOk()
+            ->getContent();
+
+        // Count the markup, not the string: the stylesheet that ships with every
+        // print page contains the rule for .group-chip and would match too.
+        $this->assertSame(0, substr_count($html, 'class="group-chip"'), 'a lone carton carries no group code');
     }
 
     public function test_a_warehouse_label_page_is_limited_to_warehouse_and_admin_roles(): void

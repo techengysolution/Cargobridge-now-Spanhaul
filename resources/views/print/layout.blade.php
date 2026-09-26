@@ -103,27 +103,37 @@
 
         /* ---------- carton labels ---------- */
         .label-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:6mm; margin-top:4mm}
-        .label{border:1.4px solid var(--ink); border-radius:6px; padding:5mm; display:flex;
-            flex-direction:column; gap:2.5mm; height:88mm; break-inside:avoid; page-break-inside:avoid}
+        /* 88mm is the budget: four labels to a sheet. `height:auto` with a
+           min-height means a label that ever outgrows its box grows instead of
+           printing its address line through the border — which is what the
+           group code briefly did. The tighter gap and padding buy back the room
+           the chip needs. */
+        .label{border:1.4px solid var(--ink); border-radius:6px; padding:4mm; display:flex;
+            flex-direction:column; gap:1.8mm; height:auto; min-height:88mm; break-inside:avoid; page-break-inside:avoid}
         .label .top{display:flex; justify-content:space-between; align-items:center; gap:6px;
-            border-bottom:1px solid var(--line); padding-bottom:2.5mm}
+            border-bottom:1px solid var(--line); padding-bottom:2mm}
         .label .co{display:flex; align-items:center; gap:6px; font-weight:700; font-size:12px}
-        .label .co .sq{width:20px; height:20px; border-radius:4px; background:var(--brand); color:#fff;
-            display:flex; align-items:center; justify-content:center; font-size:9.4px}
+        .label .co .sq{width:18px; height:18px; border-radius:4px; background:var(--brand); color:#fff;
+            display:flex; align-items:center; justify-content:center; font-size:9.2px}
         .label .co .sq img{width:100%; height:100%; object-fit:contain; border-radius:4px}
         .label .to{font-size:10px; color:var(--muted); text-align:right; line-height:1.35}
         .label .mark{font-family:'PlexMono','SFMono-Regular',Menlo,Consolas,monospace; font-size:17px; font-weight:700;
             letter-spacing:-.01em; word-break:break-word}
-        .label .grid{display:grid; grid-template-columns:1fr 1fr; gap:2mm; font-size:10.6px}
+        .label .grid{display:grid; grid-template-columns:1fr 1fr; gap:1.4mm; font-size:10.2px}
         .label .grid .k{color:var(--muted); font-size:9.2px; letter-spacing:.1em; text-transform:uppercase}
         .label .grid .v{font-weight:600}
         .label .bc{margin-top:auto; text-align:center}
+        /* The group code, on every carton label. Small and quiet: it is not
+           the carton's identity, it is the shipment the carton belongs to. */
+        .label .group-chip{display:inline-block; margin-bottom:.8mm; border:1px solid var(--ink);
+            border-radius:999px; padding:.5mm 2.6mm; font-family:'PlexMono','SFMono-Regular',Menlo,Consolas,monospace;
+            font-size:10.4px; font-weight:700; letter-spacing:.06em}
         /* Scale the barcode up to the full label width: a wider, bolder
            symbol is what a handheld scanner reads first time. */
         .label .bc svg{display:block; width:100%; height:auto; margin:0 auto}
         .label .bc .val{font-family:'PlexMono','SFMono-Regular',Menlo,Consolas,monospace; font-size:11.4px;
             letter-spacing:.06em; margin-top:1mm}
-        .label .addr{font-size:9.6px; color:var(--muted); border-top:1px dashed var(--line); padding-top:2mm; line-height:1.4}
+        .label .addr{font-size:9.4px; color:var(--muted); border-top:1px dashed var(--line); padding-top:1.6mm; line-height:1.3}
 
         @media print{
             body{background:#fff; font-size:11.9px}

@@ -127,6 +127,16 @@
                     </div>
 
                     <div class="bc">
+                        @if (!empty($label['groupReference']))
+                            {{-- The owner: "Each carton should carry it group code."
+                                 A box that travels alone, or gets separated on the
+                                 pallet, still has to say which shipment it belongs
+                                 to — and the desk can type this code to pull up the
+                                 whole group. Text, not a second barcode: the label
+                                 already has one symbol to read, and the code has to
+                                 survive a scuff. --}}
+                            <div class="group-chip">Group {{ $label['groupReference'] }}</div>
+                        @endif
                         {!! $label['barcode'] !!}
                         <div class="val">{{ $label['tracking'] }}</div>
                     </div>

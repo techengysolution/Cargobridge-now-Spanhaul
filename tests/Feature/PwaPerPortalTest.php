@@ -114,6 +114,35 @@ class PwaPerPortalTest extends TestCase
         $this->assertSame('/images/control-pwa-192.png', $icons['control']);
     }
 
+    public function test_the_two_apps_do_not_share_a_picture(): void
+    {
+        // What the owner actually met, 26 September 2026: two icons on his home
+        // screen, two rows apart, both arrows — one navy-on-amber, one
+        // amber-on-navy — and he read them as the same app twice, which is the
+        // right reading: a palette swap is not a difference on a phone. The
+        // staff mark is now a carton, and this is the assertion that keeps the
+        // two pictures apart.
+        $tracking = file_get_contents(public_path('images/pwa-192.png'));
+        $staff = file_get_contents(public_path('images/staff-pwa-192.png'));
+        $control = file_get_contents(public_path('images/control-pwa-192.png'));
+
+        $this->assertNotSame(
+            md5($tracking), md5($staff),
+            'the staff app and the tracking app are showing the same picture'
+        );
+        $this->assertNotSame(md5($staff), md5($control));
+        $this->assertNotSame(md5($tracking), md5($control));
+
+        // …and each one is a real 192px PNG, not a placeholder or an empty file.
+        foreach (['pwa-192.png', 'staff-pwa-192.png', 'control-pwa-192.png'] as $file) {
+            $size = getimagesize(public_path('images/'.$file));
+
+            $this->assertNotFalse($size, "{$file} is not a readable image");
+            $this->assertSame(192, $size[0], "{$file} is not 192 wide");
+            $this->assertSame(192, $size[1], "{$file} is not 192 high");
+        }
+    }
+
     public function test_the_website_is_not_an_app(): void
     {
         // No manifest: a browser offers "Install app" only for something

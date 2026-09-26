@@ -46,7 +46,7 @@ try {
                 text: (a.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40),
                 href: a.getAttribute('href') || '',
             }));
-            const asked = ['staff.login', 'tracking.home', 'marketing.pricing', 'marketing.privacy'];
+            const asked = ['tracking.home', 'marketing.pricing', 'marketing.privacy'];
             const resolved = {};
             for (const name of asked) {
                 try {
@@ -55,8 +55,14 @@ try {
                     resolved[name] = `THROWS ${String(error.message).slice(0, 40)}`;
                 }
             }
+            // The staff sign-in is asserted from the DOM, not from route():
+            // asking Ziggy for it THROWS on the public hosts, because the staff
+            // routes are pruned out of the table they ship. That is the whole
+            // reason the server sends site.links.
+            const staffLinks = links.filter(l => /staff/i.test(l.text));
+            const privacyLinks = links.filter(l => /^privacy/i.test(l.text) || /privacy/i.test(l.text));
             const empty = links.filter(l => l.href === '' || l.href === '#');
-            return { links, resolved, empty, count: links.length };
+            return { links, resolved, empty, staffLinks, privacyLinks, count: links.length };
         });
 
         console.log(`\n${url}  (${audit.count} links)`);
@@ -66,9 +72,21 @@ try {
                 : `${audit.empty.length} link(s) with no destination: ${audit.empty.map(l => l.text || '(no text)').join(' | ')}`);
 
         // The staff sign-in is the one link the pruned public route table cannot
-        // resolve by itself; it comes from the server's own route list.
-        line(audit.resolved['staff.login'] === `${STAFF}/login`,
-            `staff sign-in → ${audit.resolved['staff.login']}`);
+        // resolve by itself; it comes from the server's own route list. This is
+        // the assertion that would have caught it shipping href="" — every staff
+        // link on the page must point at the staff sign-in.
+        // The staff portal is signposted on the website only: the tracking pages
+        // are for importers, who have their own sign-in button. So the
+        // requirement is "on the website, and correct wherever it appears".
+        const staffOk = url.startsWith(SITE)
+            ? audit.staffLinks.length > 0 && audit.staffLinks.every(l => l.href === `${STAFF}/login`)
+            : audit.staffLinks.every(l => l.href === `${STAFF}/login`);
+        line(staffOk,
+            `${audit.staffLinks.length} staff link(s) → ${audit.staffLinks.map(l => l.href || '(no href)').join(' | ') || 'none here (by design — this page is for importers)'}`);
+
+        // A legal link is the website's page, whichever host renders it.
+        line(audit.privacyLinks.every(l => l.href.startsWith(SITE)),
+            `privacy → ${audit.privacyLinks.map(l => l.href).join(' | ') || 'not linked here'}`);
 
         const onWebsite = url.startsWith(SITE);
         line(audit.resolved['tracking.home']?.startsWith(TRACK),

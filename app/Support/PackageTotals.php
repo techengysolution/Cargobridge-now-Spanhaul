@@ -38,4 +38,19 @@ class PackageTotals
             'cbm' => round($cbm, 3),
         ];
     }
+
+    /**
+     * The same carton rule as of(), written as SQL so a shipment list can count
+     * what is really on a batch without loading thousands of package rows.
+     *
+     * It is written here — beside the PHP rule — on purpose: the two must
+     * always agree, and a test counts a fixture both ways to prove they do.
+     * The owner asked why a batch did not show "the real number of items added
+     * to it": the screens counted package records while the printed manifest
+     * counted cartons, and a package record is often several cartons.
+     */
+    public static function cartonsSql(string $table = 'packages'): string
+    {
+        return "COALESCE(SUM(COALESCE({$table}.received_quantity, {$table}.expected_quantity, 1)), 0)";
+    }
 }

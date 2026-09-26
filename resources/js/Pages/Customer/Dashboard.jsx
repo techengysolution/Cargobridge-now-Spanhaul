@@ -3,7 +3,7 @@ import FormField from '@/Components/FormField';
 import CustomerAiChatbot from '@/Components/CustomerAiChatbot';
 import CustomerPackageRow from '@/Components/CustomerPackageRow';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, Box, Check, CheckCircle2, CircleHelp, Clock3, Copy, CreditCard, Download, FileText, Image, Landmark, MapPin, MessageCircle, PackagePlus, Pencil, Plane, Plus, Search, Ship, Truck, WalletCards, X, Bell, Smartphone, Mail } from 'lucide-react';
+import { ArrowRight, Box, Boxes, Check, CheckCircle2, CircleHelp, Clock3, Copy, CreditCard, Download, FileText, Image, Landmark, MapPin, MessageCircle, PackagePlus, Pencil, Plane, Plus, Search, Ship, Truck, WalletCards, X, Bell, Smartphone, Mail } from 'lucide-react';
 import { humanStatus, MethodBadge, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { useEffect, useState } from 'react';
 import { filterPackages, looksLikeTrackingNumber, PACKAGE_FILTERS } from '@/lib/packageList';
@@ -24,7 +24,7 @@ const copyText = async text => {
     field.remove();
 };
 
-export default function Dashboard({ customer, companies, packages, loadingSchedules, metrics, updates = [], charges = [], clearances = [], payments = [], statement = null, paystack = { enabled: false }, focus = null, recent = [], unreadCount = 0 }) {
+export default function Dashboard({ customer, companies, packages, loadingSchedules, metrics, updates = [], charges = [], consolidations = [], clearances = [], payments = [], statement = null, paystack = { enabled: false }, focus = null, recent = [], unreadCount = 0 }) {
     const activeCompany = focus ? companies.find(c => c.company_id === focus) : companies[0];
     const brandColor = activeCompany?.brand_color || '#16324F';
     const [registerOpen, setRegisterOpen] = useState(false);
@@ -359,6 +359,52 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                             ))}
                         </div>
                     )}
+                </section>
+            )}
+
+            {/* Consolidated cargo stops being a pile of separate cartons the
+                moment it is grouped: one group, one code — the code printed on
+                every carton — with each package inside it listed by its own
+                tracking number and where that package is now. This is the
+                screen half of the rule that a batch status change texts the
+                importer once for the group. */}
+            {consolidations.length > 0 && (
+                <section className="customer-groups-card">
+                    <div className="customer-section-head">
+                        <div><h2><Boxes size={16} style={{ display: 'inline', marginRight: 6 }} />{tu("Consolidated shipments")}</h2><p>{tu("Packages travelling together as one consignment, and every carton inside each one.")}</p></div>
+                    </div>
+                    <div className="customer-group-list">
+                        {consolidations.map(group => (
+                            <details className="customer-group" key={group.id} open={group.stage !== 'delivered' && group.packages.length <= 3}>
+                                <summary>
+                                    <span className="customer-group-main">
+                                        <strong>{group.reference}</strong>
+                                        <small>{group.packages.length}{' '}{tu("packages")} · {group.cartons}{' '}{tu("cartons")}{group.company ? ` · ${group.company}` : ''}</small>
+                                    </span>
+                                    {group.stage && <StatusBadge status={group.stage} />}
+                                </summary>
+                                <div className="customer-group-body">
+                                    <p className="customer-group-note">
+                                        {group.stage_label ? `${tu("Now at")}: ${group.stage_label}. ` : ''}
+                                        {group.all_at_one_stage
+                                            ? tu("Every package in this group is at this stage.")
+                                            : tu("Shown at the stage of the package that still needs attention — the rest are further along.")}
+                                    </p>
+                                    <ul className="customer-group-items">
+                                        {group.packages.map(item => (
+                                            <li key={item.id}>
+                                                <span className="customer-group-item-copy">
+                                                    <strong>{item.code}</strong>
+                                                    {item.tracking && <code>{item.tracking}</code>}
+                                                </span>
+                                                <StatusBadge status={item.status} />
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            </details>
+                        ))}
+                    </div>
                 </section>
             )}
 

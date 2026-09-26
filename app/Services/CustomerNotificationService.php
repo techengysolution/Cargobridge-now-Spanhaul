@@ -27,6 +27,18 @@ use Illuminate\Support\Facades\Lang;
  */
 class CustomerNotificationService
 {
+    /**
+     * Tell importers that a shipment batch moved.
+     *
+     * A batch carries two kinds of cargo and they must not be announced the
+     * same way. Loose cargo is announced per batch, exactly as before. Cargo
+     * that was CONSOLIDATED is announced once per group, named by the group's
+     * own code — the code printed on every carton, which is the reference the
+     * importer actually holds. The owner's rule: once packages are
+     * consolidated they stop behaving like individual cartons, so a group of
+     * 200 cartons gets one message, not two hundred lines, and no text tries
+     * to list tracking numbers that cannot fit in one.
+     */
     public function sendBatchStatus(ShipmentBatch $batch, Collection $packages): int
     {
         $sent = 0;
@@ -35,53 +47,139 @@ class CustomerNotificationService
             if (! $customer?->communication_consent) {
                 return;
             }
-            $locale = $this->localeFor($customer);
-            $tracking = $items->pluck('courier_tracking_number')->filter()->unique()->values();
-            $numbers = $tracking->take(12)->implode(', ');
-            if ($tracking->count() > 12) {
-                $numbers .= $this->trans($locale, 'notifications.batch.more_numbers', ['count' => $tracking->count() - 12]);
+
+            foreach ($items->whereNotNull('consolidation_id')->groupBy('consolidation_id') as $consolidationId => $group) {
+                $sent += $this->sendConsolidationStatus($batch, $customer, (int) $consolidationId, $group);
             }
-            $status = $this->stageLabel($batch->status, $locale);
 
-            $message = $batch->status === 'released'
-                ? $this->trans($locale, 'notifications.batch.released', [
-                    'name' => $customer->name,
-                    'reference' => $batch->reference,
-                    'numbers' => $numbers,
-                    'destination' => $batch->destination,
-                ])
-                : $this->trans($locale, 'notifications.batch.update', [
-                    'name' => $customer->name,
-                    'reference' => $batch->reference,
-                    'status' => $status,
-                    'numbers' => $numbers,
-                    'origin' => $batch->origin,
-                    'destination' => $batch->destination,
-                ]);
-
-            $sms = $batch->status === 'released'
-                ? $this->trans($locale, 'notifications.batch.sms_released', [
-                    'reference' => $batch->reference,
-                    'destination' => $batch->destination,
-                    'count' => $items->count(),
-                    'link' => self::trackLink(),
-                ])
-                : $this->trans($locale, 'notifications.batch.sms_update', [
-                    'reference' => $batch->reference,
-                    'status' => $status,
-                    'count' => $items->count(),
-                    'link' => self::trackLink(),
-                ]);
-
-            $sent += $this->createNotifications($customer, $message, 'batch_status_update', [
-                'locale' => $locale,
-                'shipment_batch_id' => $batch->id,
-                'idempotency_scope' => "batch:{$batch->id}:{$batch->status}:{$locale}",
-                'sms_message' => $sms,
-            ]);
+            $loose = $items->whereNull('consolidation_id');
+            if ($loose->isNotEmpty()) {
+                $sent += $this->sendBatchStatusForLooseCargo($batch, $customer, $loose);
+            }
         });
 
         return $sent;
+    }
+
+    /**
+     * One message for a whole consolidated group.
+     *
+     * The text names the group and its size and never lists tracking numbers —
+     * a text is the wrong instrument for a group that can hold two hundred
+     * cartons. The in-app message carries the detail (every package and where
+     * it is), and the importer's own portal shows the itemised group beside
+     * it: see the "Consolidated shipments" card on the customer dashboard.
+     *
+     * @param  Collection<int, Package>  $items  the members of this group on this batch
+     */
+    private function sendConsolidationStatus(ShipmentBatch $batch, Customer $customer, int $consolidationId, Collection $items): int
+    {
+        $consolidation = Consolidation::withoutGlobalScopes()->find($consolidationId);
+        if (! $consolidation) {
+            return 0;
+        }
+
+        $locale = $this->localeFor($customer);
+        $status = $this->stageLabel($batch->status, $locale);
+        $count = $items->count();
+
+        // The app copy lists the cartons — same rule as everywhere else: show
+        // the first twelve and say how many more, never a sentence of several
+        // hundred tracking numbers.
+        $tracking = $items->pluck('courier_tracking_number')->filter()->unique()->values();
+        $numbers = $tracking->take(12)->implode(', ');
+        if ($tracking->count() > 12) {
+            $numbers .= $this->trans($locale, 'notifications.batch.more_numbers', ['count' => $tracking->count() - 12]);
+        }
+
+        $released = $batch->status === 'released';
+
+        // "3 packages" / "1 package" — a group of one carton is unusual but it
+        // exists, and a text that says "1 packages" reads like a machine wrote
+        // it. The noun is translated, so Chinese gets its own counting word.
+        $units = $this->trans($locale, $count === 1 ? 'notifications.consolidation.unit_one' : 'notifications.consolidation.unit_many', ['count' => $count]);
+
+        $message = $this->trans($locale, $released ? 'notifications.consolidation.released' : 'notifications.consolidation.update', [
+            'name' => $customer->name,
+            'reference' => $consolidation->reference,
+            'packages' => $units,
+            'status' => $status,
+            'numbers' => $numbers,
+            'origin' => $batch->origin,
+            'destination' => $batch->destination,
+        ]);
+
+        $sms = $this->trans($locale, $released ? 'notifications.consolidation.sms_released' : 'notifications.consolidation.sms_update', [
+            'reference' => $consolidation->reference,
+            'packages' => $units,
+            'status' => $status,
+            'link' => self::trackLink(),
+        ]);
+
+        return $this->createNotifications($customer, $message, 'batch_status_update', [
+            'locale' => $locale,
+            'shipment_batch_id' => $batch->id,
+            // The row is about the group: this is what lets the portal and the
+            // updates list tie a batch message to the consignment it moved.
+            'consolidation_id' => $consolidation->id,
+            'idempotency_scope' => "consolidation:{$consolidation->id}:batch:{$batch->id}:{$batch->status}:{$locale}",
+            'sms_message' => $sms,
+        ]);
+    }
+
+    /**
+     * The original per-batch message, unchanged, for cargo that is not in a
+     * consolidated group. Extracted so the group path above can sit beside it
+     * without either one quietly changing the other's wording.
+     *
+     * @param  Collection<int, Package>  $items
+     */
+    private function sendBatchStatusForLooseCargo(ShipmentBatch $batch, Customer $customer, Collection $items): int
+    {
+        $locale = $this->localeFor($customer);
+        $tracking = $items->pluck('courier_tracking_number')->filter()->unique()->values();
+        $numbers = $tracking->take(12)->implode(', ');
+        if ($tracking->count() > 12) {
+            $numbers .= $this->trans($locale, 'notifications.batch.more_numbers', ['count' => $tracking->count() - 12]);
+        }
+        $status = $this->stageLabel($batch->status, $locale);
+
+        $message = $batch->status === 'released'
+            ? $this->trans($locale, 'notifications.batch.released', [
+                'name' => $customer->name,
+                'reference' => $batch->reference,
+                'numbers' => $numbers,
+                'destination' => $batch->destination,
+            ])
+            : $this->trans($locale, 'notifications.batch.update', [
+                'name' => $customer->name,
+                'reference' => $batch->reference,
+                'status' => $status,
+                'numbers' => $numbers,
+                'origin' => $batch->origin,
+                'destination' => $batch->destination,
+            ]);
+
+        $sms = $batch->status === 'released'
+            ? $this->trans($locale, 'notifications.batch.sms_released', [
+                'reference' => $batch->reference,
+                'destination' => $batch->destination,
+                'count' => $items->count(),
+                'link' => self::trackLink(),
+            ])
+            : $this->trans($locale, 'notifications.batch.sms_update', [
+                'reference' => $batch->reference,
+                'status' => $status,
+                'count' => $items->count(),
+                'link' => self::trackLink(),
+            ]);
+
+        return $this->createNotifications($customer, $message, 'batch_status_update', [
+            'locale' => $locale,
+            'shipment_batch_id' => $batch->id,
+            'idempotency_scope' => "batch:{$batch->id}:{$batch->status}:{$locale}",
+            'sms_message' => $sms,
+        ]);
     }
 
     /**

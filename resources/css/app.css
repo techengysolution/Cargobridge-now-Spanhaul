@@ -2342,3 +2342,48 @@ tr.row-selected { background: var(--blue-soft); }
     inset: -12px -10px;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Consolidated shipments on the importer portal.
+
+   Once cartons are consolidated they are no longer separate packages to the
+   importer: they are one consignment with one code — the code printed on every
+   carton — and the importer still has to be able to point at a carton and ask
+   where it is. So the card shows the group first (code, size, stage) and the
+   member cartons underneath, each with its own tracking number and status.
+
+   Built on <details>: on a phone the whole header row is the control, so the
+   tap target is the row rather than a chevron someone has to aim at.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.customer-groups-card { background: #fff; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.customer-group-list { padding: 0 18px 14px; }
+.customer-group { border: 1px solid var(--line); border-radius: 6px; margin-top: 12px; }
+.customer-group > summary { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 12px; cursor: pointer; list-style: none; }
+.customer-group > summary::-webkit-details-marker { display: none; }
+.customer-group > summary::after { content: '▾'; order: 3; flex: 0 0 auto; color: #8B9299; font-size: 13px; }
+.customer-group[open] > summary::after { content: '▴'; }
+.customer-group-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.customer-group-main strong { font-size: 14px; }
+.customer-group-main small { color: #6F767D; font-size: 12px; }
+.customer-group > summary .status { order: 2; flex: 0 0 auto; }
+.customer-group-body { padding: 0 12px 12px; }
+.customer-group-note { color: #6F767D; font-size: 12px; line-height: 1.45; margin: 0 0 6px; }
+.customer-group-items { list-style: none; margin: 0; padding: 0; }
+.customer-group-items li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 6px 0; border-top: 1px solid #F0ECE3; }
+.customer-group-item-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.customer-group-item-copy strong { font-size: 13px; }
+.customer-group-item-copy code { color: #6F767D; font-size: 12px; word-break: break-all; }
+
+/* Phone: the group card is read at the rack and on the way to the port, so it
+   carries the same type sizes and tap heights as the rest of the portal's
+   phone block — never a second, smaller copy of the same information. */
+@media (max-width: 680px) {
+  .customer-group-list { padding: 0 14px 14px; }
+  .customer-group > summary { min-height: 60px; padding: 12px; }
+  .customer-group-main strong { font-size: 15px; }
+  .customer-group-main small { font-size: 14.5px; }
+  .customer-group-note { font-size: 14.5px; }
+  .customer-group-items li { min-height: 52px; padding: 8px 0; }
+  .customer-group-item-copy strong { font-size: 15px; }
+  .customer-group-item-copy code { font-size: 14.5px; }
+}

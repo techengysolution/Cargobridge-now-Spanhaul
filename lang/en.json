@@ -630,5 +630,11 @@
     "staff.alerts.subtitle": "Every stage recorded for your consignments, and what your importers were told.",
     "staff.alerts.mark_read": "Mark all as read",
     "staff.alerts.empty": "Nothing yet. Alerts appear here as your consignments move.",
-    "staff.alerts.unread": "unread"
+    "staff.alerts.unread": "unread",
+    "notifications.consolidation.update": "Hello :name, your consolidated shipment :reference (:packages) is now :status. Packages in this group: :numbers. Route: :origin to :destination.",
+    "notifications.consolidation.sms_update": "Your consolidated shipment :reference (:packages) is now :status. See every package in it here: :link",
+    "notifications.consolidation.released": "Good news :name: your consolidated shipment :reference has arrived and your goods are READY FOR COLLECTION. This group holds :packages: :numbers. Please contact :destination to arrange pickup.",
+    "notifications.consolidation.sms_released": "READY FOR COLLECTION: your consolidated shipment :reference has arrived (:packages). Contact :destination to collect. :link",
+    "notifications.consolidation.unit_one": ":count package",
+    "notifications.consolidation.unit_many": ":count packages"
 }

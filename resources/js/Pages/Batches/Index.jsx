@@ -81,7 +81,7 @@ export default function Index({ batches }) {
             <div className="batch-summary-grid">
                 <div className="summary-tile"><span className="batch-mode batch-mode-blue"><Plane size={19} /></span><span><small>{tu("Air batches")}</small><strong>{batches.data.filter(b => b.shipping_method === 'air').length}</strong></span></div>
                 <div className="summary-tile"><span className="batch-mode batch-mode-teal"><Ship size={19} /></span><span><small>{tu("Sea batches")}</small><strong>{batches.data.filter(b => b.shipping_method === 'sea').length}</strong></span></div>
-                <div className="summary-tile"><span className="batch-mode batch-mode-amber"><Package size={19} /></span><span><small>{tu("Total assigned")}</small><strong>{batches.data.reduce((n, b) => n + b.packages_count, 0)}</strong></span></div>
+                <div className="summary-tile"><span className="batch-mode batch-mode-amber"><Package size={19} /></span><span><small>{tu("Total assigned")}</small><strong>{batches.data.reduce((n, b) => n + b.packages_count, 0)}</strong><small style={{ display: 'block' }}>{batches.data.reduce((n, b) => n + (b.cartons_count || 0), 0)} {tu("cartons")}</small></span></div>
             </div>
 
             <div className="panel list-panel">
@@ -95,7 +95,7 @@ export default function Index({ batches }) {
                                     <td><strong>{batch.reference}</strong></td>
                                     <td><MethodBadge method={batch.shipping_method} /></td>
                                     <td>{batch.origin} → {batch.destination}</td>
-                                    <td>{batch.packages_count}</td>
+                                    <td><strong>{batch.packages_count}</strong> <small style={{ display: 'block', color: '#6F767D' }}>{batch.cartons_count || 0} {tu("cartons")}</small></td>
                                     <td>{batch.packages_sum_actual_weight || 0} kg</td>
                                     <td>{batch.estimated_arrival_at ? new Date(batch.estimated_arrival_at).toLocaleDateString() : '—'}</td>
                                     <td><StatusBadge status={batch.status} /></td>

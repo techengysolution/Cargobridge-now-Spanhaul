@@ -28,6 +28,7 @@ class DashboardController extends Controller
         $now = now();
 
         return ShipmentBatch::withCount('packages')
+            ->addSelect(ShipmentBatchController::cartonCountSelect())
             ->whereIn('status', ['departed_china', 'in_transit'])
             ->whereNotNull('estimated_arrival_at')
             ->orderBy('estimated_arrival_at')
@@ -44,6 +45,7 @@ class DashboardController extends Controller
                     'method' => $batch->shipping_method,
                     'status' => $batch->status,
                     'packages_count' => $batch->packages_count,
+                    'cartons_count' => (int) $batch->cartons_count,
                     'arrival_at' => $arrival?->toDateTimeString(),
                     'arrival_date' => $arrival?->format('d M Y'),
                     'days_until' => $hours !== null ? (int) ceil(max(0, $hours) / 24) : null,
@@ -94,6 +96,7 @@ class DashboardController extends Controller
                     'updated_at' => $package->updated_at->diffForHumans(),
                 ]),
             'activeBatches' => ShipmentBatch::withCount('packages')
+                ->addSelect(ShipmentBatchController::cartonCountSelect())
                 ->whereNotIn('status', ['closed', 'cancelled'])->latest()->limit(4)->get(),
         ];
 

@@ -572,6 +572,26 @@ await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', {
     }],
     loadingSchedules: [],
     charges: [{ id: 77, reference: 'CONS-00077', company: 'GoldCoast Cargo', currency: 'GHS', charge: 850, paid: 300, outstanding: 550, status: 'part_paid', confirmed_at: '2026-08-30T09:00:00Z' }],
+    // Consolidated cargo, the way the server sends it: one card per group,
+    // every carton inside it with its own tracking number and status, and the
+    // stage the group has reached (its slowest carton). The owner's rule —
+    // "they can't act as individually anymore, they act as one package in
+    // many" — has a screen here, and the phone sweep measures this card.
+    consolidations: [
+        {
+            id: 88, reference: 'CONS-00088', company: 'GoldCoast Cargo',
+            stage: 'received_verified_china', stage_label: 'Received & verified', all_at_one_stage: false, cartons: 4,
+            packages: [
+                { id: 901, code: 'CGH-260831-002', tracking: '772233445566', status: 'in_transit' },
+                { id: 902, code: 'CGH-260831-003', tracking: '772233445577', status: 'received_verified_china' },
+            ],
+        },
+        {
+            id: 89, reference: 'CONS-00089', company: 'GoldCoast Cargo',
+            stage: 'in_transit', stage_label: 'In transit', all_at_one_stage: true, cartons: 2,
+            packages: [{ id: 903, code: 'CGH-260831-004', tracking: '772233445588', status: 'in_transit' }],
+        },
+    ],
     metrics: { active: 3, ready: 1, completed: 12 },
 });
 assert('customer dashboard still renders', q('.customer-welcome').length === 1);
@@ -588,6 +608,20 @@ assert('the full personalized block has one copy control', [...q('.customer-ware
 await act(async () => q('.customer-warehouse-row button')[0].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
 assert('copy uses exactly the visible personalized block with no placeholder',
     copiedWarehouseBlock === q('.customer-address-block')[0].textContent && !copiedWarehouseBlock.includes('FIRST NAME AND LOCATION'));
+assert('importer sees each consolidated group as one consignment', q('.customer-group').length === 2);
+assert('a group card names the group and what is inside it',
+    text().includes('CONS-00088') && q('.customer-group')[0].textContent.includes('2 packages') && q('.customer-group')[0].textContent.includes('4 cartons'));
+assert('a group card lists every carton inside it with its tracking number',
+    q('.customer-group')[0].querySelectorAll('.customer-group-items li').length === 2
+    && q('.customer-group')[0].textContent.includes('772233445566'));
+assert('a group states its stage, and says so when cartons differ',
+    q('.customer-group')[0].textContent.includes('Received & verified')
+    && q('.customer-group')[0].textContent.includes('still needs attention'));
+assert('a group whose cartons all match says so plainly',
+    q('.customer-group')[1].textContent.includes('Every package in this group is at this stage.'));
+assert('group cards are opened by a real disclosure, not a hidden chevron',
+    [...q('.customer-group')].every(node => node.tagName === 'DETAILS' && node.querySelector('summary') !== null));
+
 assert('customer dashboard still renders package rows', q('.customer-package-row').length === 1);
 assert('customer dashboard keeps interpolated status classes', q('.status-info').length >= 1);
 assert('customer finance shows confirmed charge, payment and balance',

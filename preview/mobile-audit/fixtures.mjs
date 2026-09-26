@@ -61,6 +61,18 @@ export const FIXTURES = {
             updates: [{ id: 1, title: 'Carton received in China', body: '9823019410490 was scanned at the Guangzhou warehouse.', created_at: '2026-09-25T10:00:00Z' }],
             charges: [{ id: 2, reference: 'CONS-00002', company: 'Goldfileds Translog', currency: 'GHS', charge: 144, paid: 0, outstanding: 144, status: 'unpaid', bill_status: 'ready_to_send', confirmed_at: '2026-09-25T09:00:00Z', due_at: '2026-10-02', bill_url: '#', breakdown: null, can_pay: false }],
             clearances: [], payments: [], statement: null, paystack: { enabled: false }, focus: null, recent: [], unreadCount: 2,
+            // The consolidated group the importer holds — real shape and real
+            // numbers from CONS-00002, so the audit measures the card a live
+            // importer actually sees, cartons and all.
+            consolidations: [{
+                id: 2, reference: 'CONS-00002', company: 'Goldfileds Translog',
+                stage: 'received_verified_china', stage_label: 'Received & verified', all_at_one_stage: false, cartons: 3,
+                packages: [
+                    { id: 1, code: 'CGH-260925-001', tracking: '9823019410490', status: 'received_verified_china' },
+                    { id: 2, code: 'CGH-260925-002', tracking: '131147069470', status: 'package_expected' },
+                    { id: 3, code: 'CGH-260925-003', tracking: '435322492298732', status: 'in_transit' },
+                ],
+            }],
         },
     },
     'Dashboard.jsx': { props: { metrics: { packages: 128, awaiting: 12, in_transit: 40, ready: 9, collected: 200, exceptions: 3 }, recentPackages: PACKAGES.slice(0, 3), exceptions: [], batches: [batch], activity: [], unreadCount: 3 } },

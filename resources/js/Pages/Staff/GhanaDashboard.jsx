@@ -44,7 +44,7 @@ export default function GhanaDashboard({ metrics, recentPackages, activeBatches,
                         <div key={a.id}>
                             <span>
                                 <strong>{a.reference}</strong>
-                                <small>{a.origin} → {a.destination} · {a.packages_count} packages</small>
+                                <small>{a.origin} → {a.destination} · {a.packages_count} packages · {a.cartons_count || 0} cartons</small>
                                 {a.arrival_date && <small style={{ display: 'block' }}><CalendarClock size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />{tu("Arrives")} {a.arrival_date}{a.days_until !== null && a.days_until >= 0 ? ` (${a.days_until === 0 ? 'today' : `in ${a.days_until} day(s)`})` : ''}</small>}
                             </span>
                             {a.arriving_soon

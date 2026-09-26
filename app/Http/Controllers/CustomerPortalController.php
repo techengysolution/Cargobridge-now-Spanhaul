@@ -22,6 +22,7 @@ use App\Services\PaystackService;
 use App\Services\SmsGatewayService;
 use App\Services\WhatsAppCloudService;
 use App\Support\GhanaPhone;
+use App\Support\PackageTotals;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -683,6 +684,49 @@ class CustomerPortalController extends Controller
 
                       return array_merge($package->toArray(), ['photos' => $photos]);
                   }),
+            // Consolidated cargo, drawn the way the owner asked for it: one
+            // card per group, listing every carton inside it with its own
+            // tracking number and status, and stating the group's stage in
+            // words. Once cartons are consolidated they stop being individual
+            // packages to the importer — this is where that shows.
+            //
+            // Cargo only: the money for these groups lives in the bills list
+            // above, in cedis, and is not repeated here.
+            'consolidations' => Consolidation::withoutGlobalScopes()
+                ->whereIn('customer_id', $ids)
+                ->where('status', '!=', 'draft')
+                ->with([
+                    'company:id,name',
+                    'packages' => fn ($query) => $query->orderBy('internal_package_id'),
+                ])
+                ->latest()
+                ->limit(10)
+                ->get()
+                ->map(function (Consolidation $consolidation) use ($customers): array {
+                    $progress = $consolidation->cargoProgress();
+                    // A group is read by the importer in their own language —
+                    // the same rule their texts follow.
+                    $locale = $customers->firstWhere('id', $consolidation->customer_id)?->preferred_locale ?: app()->getLocale();
+
+                    return [
+                        'id' => $consolidation->id,
+                        'reference' => $consolidation->reference,
+                        'company' => $consolidation->company?->name,
+                        'stage' => $progress['stage'],
+                        'stage_label' => $progress['stage']
+                            ? (string) trans("statuses.{$progress['stage']}", locale: $locale)
+                            : null,
+                        'all_at_one_stage' => $progress['all_at_one_stage'],
+                        'packages' => $consolidation->packages->map(fn (Package $package): array => [
+                            'id' => $package->id,
+                            'code' => $package->internal_package_id,
+                            'tracking' => $package->courier_tracking_number,
+                            'status' => $package->current_status,
+                        ])->values()->all(),
+                        // Cartons, not rows: this is what the importer counts.
+                        'cartons' => (int) PackageTotals::of($consolidation->packages)['cartons'],
+                    ];
+                }),
             'loadingSchedules' => LoadingSchedule::withoutGlobalScopes()
                 ->whereIn('company_id', $customers->pluck('company_id'))->where('status', 'published')
                 ->where('cargo_cutoff_at', '>', now())->with('company:id,name')

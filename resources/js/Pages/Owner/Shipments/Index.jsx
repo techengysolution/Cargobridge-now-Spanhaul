@@ -108,7 +108,7 @@ export default function Index({ batches, filters, totals }) {
                                     </td>
                                     <td><MethodBadge method={batch.shipping_method} /></td>
                                     <td>{batch.origin} → {batch.destination}</td>
-                                    <td>{batch.packages_count}</td>
+                                    <td><strong>{batch.packages_count}</strong> <small style={{ display: 'block', color: '#6F767D' }}>{batch.cartons_count || 0} {tu("cartons")}</small></td>
                                     <td>
                                         {batch.estimated_loading_at
                                             ? new Date(batch.estimated_loading_at).toLocaleDateString()

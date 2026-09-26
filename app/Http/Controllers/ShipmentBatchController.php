@@ -7,6 +7,7 @@ use App\Models\ShipmentBatch;
 use App\Models\StatusHistory;
 use App\Services\CustomerNotificationService;
 use App\Services\PackageWorkflowService;
+use App\Support\PackageTotals;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,10 +18,27 @@ use Inertia\Response;
 
 class ShipmentBatchController extends Controller
 {
+    /**
+     * The carton count for a batch, as a correlated sub-select.
+     *
+     * A shipment's "items" are the cartons, not the package rows: one record
+     * can hold several cartons, and the printed load manifest has always
+     * totalled cartons. Counting only rows made a batch carrying 40 cartons
+     * read as "7" beside a manifest that said 40 — the owner's "the batch
+     * should show the real number of items added to it".
+     */
+    public static function cartonCountSelect(): array
+    {
+        return ['cartons_count' => Package::query()
+            ->selectRaw(PackageTotals::cartonsSql())
+            ->whereColumn('packages.shipment_batch_id', 'shipment_batches.id')];
+    }
+
     public function index(): Response
     {
         return Inertia::render('Batches/Index', [
             'batches' => ShipmentBatch::withCount('packages')
+                ->addSelect(self::cartonCountSelect())
                 ->withSum('packages', 'actual_weight')
                 ->with([
                     'histories' => fn ($query) => $query->with('changedBy:id,name')->latest('created_at'),

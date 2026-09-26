@@ -3280,5 +3280,16 @@
   "ui.nothing_in_this_group_has_arrived_yet_confirm_once_and_e": "该批次尚未有货箱到仓。确认一次即可将以下所有货箱一起登记入库。",
   "ui.value1_of_value2_cartons_are_still_waiting_to_be_booked_": "共 :value2 箱，还有 :value1 箱待登记入库。",
   "ui.already_booked_in": "已入库登记",
-  "ui.book_in_value1_cartons": "登记入库 :value1 箱"
+  "ui.book_in_value1_cartons": "登记入库 :value1 箱",
+    "notifications.consolidation.update": ":name 您好，您的拼柜货件 :reference（:packages）当前状态：:status。此柜内的包裹：:numbers。路线：:origin → :destination。",
+    "notifications.consolidation.sms_update": "您的拼柜货件 :reference（:packages）当前状态：:status。查看柜内每个包裹：:link",
+    "notifications.consolidation.released": ":name 您好：您的拼柜货件 :reference 已到港，可以提货。此柜 :packages：:numbers。请联系 :destination 安排提货。",
+    "notifications.consolidation.sms_released": "可提货：您的拼柜货件 :reference 已到港（:packages）。请联系 :destination 提货。:link",
+    "notifications.consolidation.unit_one": "共 :count 件",
+    "notifications.consolidation.unit_many": "共 :count 件",
+    "ui.consolidated_shipments": "拼柜货件",
+    "ui.every_package_in_this_group_is_at_this_stage": "该柜内所有包裹均处于此状态。",
+    "ui.now_at": "当前状态",
+    "ui.packages_travelling_together_as_one_consignment_and_ever": "作为一个货件一起运输的包裹，以及其中每一个箱子。",
+    "ui.shown_at_the_stage_of_the_package_that_still_needs_atten": "显示的是仍需处理的那个包裹所处的阶段，其余包裹进度更靠前。"
 }

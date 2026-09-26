@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Models\Package;
 use App\Models\ShipmentBatch;
+use App\Support\PackageTotals;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,6 +30,12 @@ class OwnerShipmentsController extends Controller
         $batches = ShipmentBatch::query()
             ->with('company:id,name,slug')
             ->withCount('packages')
+            // Cartons as well as package rows: the owner reads this screen as
+            // "how much cargo is on the shipment", and one record is often
+            // several cartons (see PackageTotals::cartonsSql()).
+            ->addSelect(['cartons_count' => Package::withoutGlobalScopes()
+                ->selectRaw(PackageTotals::cartonsSql())
+                ->whereColumn('packages.shipment_batch_id', 'shipment_batches.id')])
             ->when($search !== '', function ($query) use ($search): void {
                 $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
                 $query->where(function ($inner) use ($like): void {

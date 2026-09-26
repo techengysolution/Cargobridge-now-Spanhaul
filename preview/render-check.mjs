@@ -561,6 +561,21 @@ await renderPage('/resources/js/Pages/Dashboard.jsx', {
         Boolean(panel) && /Record a stage yourself/.test(panel.textContent));
 }
 
+/* The port team's own dashboard had the same dead end: its "In customs" tile
+   was a plain number, with the worklist only in the sidebar. Same three
+   destinations as the administrator's panel, so the two screens agree. */
+pageAuth.current = { id: 4, name: 'Ghana Desk', email: 'ghana@goldcoast.example', role: 'ghana_operations', company_id: 1 };
+await renderPage('/resources/js/Pages/Staff/GhanaDashboard.jsx', {
+    metrics: { arrived_ghana: 18, customs: 6, ready: 9 },
+    recentPackages: [], activeBatches: [], expectedArrivals: [],
+});
+assert('the port team\'s "In customs" tile opens the customs worklist',
+    [...q('a.metric-card')].some(a => a.getAttribute('href') === '/staff/clearance'),
+    [...q('a.metric-card')].map(a => a.getAttribute('href')).join(' · '));
+assert('and its other two tiles open the filtered package list',
+    [...q('a.metric-card')].some(a => (a.getAttribute('href') || '').includes('status=arrived_ghana'))
+    && [...q('a.metric-card')].some(a => (a.getAttribute('href') || '').includes('status=ready_for_collection')));
+
 await renderPage('/resources/js/Pages/Clearance/Index.jsx', {
     clearances: {
         data: [{

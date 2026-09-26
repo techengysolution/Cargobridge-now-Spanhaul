@@ -4,8 +4,15 @@ import { BellRing, CalendarClock, MapPin, Package, Plane, ShieldCheck, Truck } f
 import { PackageStatusBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import { tu } from '@/Hooks/useI18n';
 
-function Tile({ icon: Icon, label, value, color }) {
-    return <div className="metric-card"><div className={`metric-icon metric-${color}`}><Icon size={20} /></div><div className="metric-copy"><span>{label}</span><strong>{value}</strong><small>{tu("Ghana operations")}</small></div></div>;
+/* A number read off this row is only useful if it takes the reader somewhere.
+   "In customs" is the port team's own desk — the owner's instruction on 26
+   September 2026 is that the company administrator records the customs process
+   too, and a count of what is clearing that does not open the worklist is a
+   dead end for both of them. The other two go to the filtered package list, the
+   same destinations the administrator's own panel uses. */
+function Tile({ icon: Icon, label, value, color, href }) {
+    const inner = <><div className={`metric-icon metric-${color}`}><Icon size={20} /></div><div className="metric-copy"><span>{label}</span><strong>{value}</strong><small>{tu("Ghana operations")}</small></div></>;
+    return href ? <Link className="metric-card" href={href}>{inner}</Link> : <div className="metric-card">{inner}</div>;
 }
 
 export default function GhanaDashboard({ metrics, recentPackages, activeBatches, expectedArrivals = [] }) {
@@ -19,9 +26,9 @@ export default function GhanaDashboard({ metrics, recentPackages, activeBatches,
 
         <section className="metric-grid">
             <Tile icon={Plane} label={tu("Active shipments")} value={activeBatches.length} color="blue" />
-            <Tile icon={MapPin} label={tu("Arrived in Ghana")} value={metrics.arrived_ghana} color="green" />
-            <Tile icon={ShieldCheck} label={tu("In customs")} value={metrics.customs} color="amber" />
-            <Tile icon={Truck} label={tu("Ready for collection")} value={metrics.ready} color="red" />
+            <Tile icon={MapPin} label={tu("Arrived in Ghana")} value={metrics.arrived_ghana} color="green" href={route('packages.index', { status: 'arrived_ghana' })} />
+            <Tile icon={ShieldCheck} label={tu("In customs")} value={metrics.customs} color="amber" href={route('clearance.index')} />
+            <Tile icon={Truck} label={tu("Ready for collection")} value={metrics.ready} color="red" href={route('packages.index', { status: 'ready_for_collection' })} />
         </section>
 
         {prepare.length > 0 && (

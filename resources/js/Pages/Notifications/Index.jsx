@@ -75,7 +75,7 @@ export default function Index({ notifications, health, isSimulation }) {
             <div className="panel" style={{ marginTop: 16, padding: 16 }}>
                 <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>{tu("How messages work - simple")}</h3>
                 <ul style={{ fontSize: 16, lineHeight: 1.6, color: '#4A5560', margin: 0, paddingLeft: 18 }}>
-                    <li><strong>{tu("When we send:")}</strong> {tu("Expected → Received in China → Shipped → Arrived Ghana → Ready for collection → Delivered. Customer gets SMS in their language.")}</li>
+                    <li><strong>{tu("When we send:")}</strong> {tu("Expected → Received in China → Shipped → Arrived Ghana → Ready for collection → Collected. Customer gets SMS in their language.")}</li>
                     <li><strong>{tu("If one fails:")}</strong> {tu("Tap Retry. System will send again. No duplicate if you tap twice.")}</li>
                     <li><strong>{tu("Bulk receive:")}</strong> {tu("Paste many tracking numbers at once. Each customer gets one message with all their packages.")}</li>
                     <li><strong>{tu("Sea takes 45-50 days, air 5-9 days.")}</strong> {tu("AI learns from your real shipments and shows average time.")}</li>

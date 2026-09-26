@@ -1,7 +1,7 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Boxes, Download, Filter, Link2, MoreHorizontal, Pencil, Plane, Plus, Search, UserCheck, X } from 'lucide-react';
-import { Avatar, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
+import { Avatar, MethodBadge, PackageStatusBadge, packageStatusLabel, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import ImporterPicker from '@/Components/ImporterPicker';
 import React, { useEffect, useState } from 'react';
@@ -19,7 +19,7 @@ const BULK_STATUS_OPTIONS = [
     ['arrived_ghana', 'Arrived Ghana'],
     ['customs_clearance', 'Customs clearance'],
     ['ready_for_collection', 'Ready for collection'],
-    ['delivered', 'Delivered'],
+    ['delivered', 'Collected'],
 ];
 const CHINA_BULK_STATUSES = new Set(['received_verified_china', 'loaded_for_shipment', 'departed_china', 'in_transit']);
 
@@ -118,7 +118,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                         <Link className={filters.status === 'received_verified_china' ? 'active' : ''} href={route('packages.index', { status: 'received_verified_china' })}>{t('statuses.received_verified_china', null, 'Received')}<b>{tabCounts.received_verified_china ?? 0}</b></Link>
                         <Link className={filters.status === 'in_transit' ? 'active' : ''} href={route('packages.index', { status: 'in_transit' })}>{t('statuses.in_transit', null, 'In transit')}<b>{tabCounts.in_transit ?? 0}</b></Link>
                         <Link className={filters.status === 'arrived_ghana' ? 'active' : ''} href={route('packages.index', { status: 'arrived_ghana' })}>{t('statuses.arrived_ghana', null, 'Arrived Ghana')}<b>{tabCounts.arrived_ghana ?? 0}</b></Link>
-                        <Link className={filters.status === 'delivered' ? 'active' : ''} href={route('packages.index', { status: 'delivered' })}>{t('statuses.delivered', null, 'Delivered')}<b>{tabCounts.delivered ?? 0}</b></Link>
+                        <Link className={filters.status === 'delivered' ? 'active' : ''} href={route('packages.index', { status: 'delivered' })}>{packageStatusLabel('delivered')}<b>{tabCounts.delivered ?? 0}</b></Link>
                         <Link className={filters.awaiting_owner ? 'active' : ''} href={route('packages.index', { awaiting_owner: 1 })}>{tu("Awaiting owner")}<b>{awaitingOwner}</b></Link>
                     </div>
                     <div className="list-tools">
@@ -131,7 +131,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                     <select value={filters.status || ''} aria-label={tu("Filter by status")}
                         onChange={event => router.get(route('packages.index'), { ...filters, status: event.target.value || undefined, page: undefined }, { preserveState: true })}>
                         <option value="">{tu("Every status")}</option>
-                        {PACKAGE_STATUSES.map(status => <option key={status} value={status}>{t(`statuses.${status}`, null, status.replaceAll('_', ' '))}</option>)}
+                        {PACKAGE_STATUSES.map(status => <option key={status} value={status}>{packageStatusLabel(status)}</option>)}
                         {EXCEPTION_STATUSES.map(status => <option key={status} value={status}>{t(`statuses.${status}`, null, status.replaceAll('_', ' '))}</option>)}
                     </select>
                     <select value={filters.method || ''} aria-label={tu("Filter by method")}
@@ -211,7 +211,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                                     </td>
                                     <td>{pkg.description || '—'}</td>
                                     <td><MethodBadge method={pkg.shipping_method} /></td>
-                                    <td><StatusBadge status={pkg.current_status} /></td>
+                                    <td><PackageStatusBadge status={pkg.current_status} /></td>
                                     <td className="muted-cell">{dateOnly(pkg.created_at)}</td>
                                     <td className="muted-cell">{dateOnly(pkg.received_at)}</td>
                                     <td>{pkg.actual_weight ? `${pkg.actual_weight} kg` : '—'}</td>
@@ -247,7 +247,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
                                     <MethodBadge method={pkg.shipping_method} />
-                                    <StatusBadge status={pkg.current_status} />
+                                    <PackageStatusBadge status={pkg.current_status} />
                                 </div>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>

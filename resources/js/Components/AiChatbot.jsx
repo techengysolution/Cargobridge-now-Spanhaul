@@ -33,7 +33,7 @@ export default function AiChatbot({ pkg }) {
             if (status.includes('transit') || status.includes('departed')) return t('ai.chat.answer_transit', null, `Your package is in transit China → Ghana via ${method}. ${eta ? `Estimated arrival ${eta}.` : ''} Transit usually 7-12 days air, 35-45 days sea. No action needed now.`);
             if (status.includes('arrived') || status.includes('customs')) return t('ai.chat.answer_arrived', null, `Your package arrived Ghana and is in customs clearance. Next: Ready for collection. You'll get SMS with collection details. Bring tracking number + shipping mark ${pkg?.current_shipping_mark || ''}.`);
             if (status.includes('ready') || status.includes('collection')) return t('ai.chat.answer_ready_collect', null, `Your package is ready for collection! Bring ${pkg?.internal_id} and shipping mark ${pkg?.current_shipping_mark || ''} to Ghana warehouse. Check SMS for exact location.`);
-            if (status.includes('delivered') || status.includes('collected')) return t('ai.chat.answer_delivered', null, `Your package was collected/delivered. If you didn't collect, contact your shipping company with ${pkg?.internal_id}.`);
+            if (status.includes('delivered') || status.includes('collected')) return t('ai.chat.answer_delivered', null, `Your package was collected. If you didn't collect it, contact your shipping company with ${pkg?.internal_id}.`);
             return t('ai.chat.answer_generic_status', { status: pkg?.current_status }, `Current status: ${pkg?.current_status}. ${eta ? `ETA ${eta}.` : ''} Check journey timeline above for details.`);
         }
         if (q.includes('when') || q.includes('arrive') || q.includes('eta') || q.includes('多久') || q.includes('什么时候')) {

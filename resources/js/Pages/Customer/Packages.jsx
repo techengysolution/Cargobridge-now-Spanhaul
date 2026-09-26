@@ -3,7 +3,7 @@ import CustomerPackageRow from '@/Components/CustomerPackageRow';
 import FormField from '@/Components/FormField';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, Check, ChevronDown, ClipboardList, MapPin, PackagePlus, Search, Send, X } from 'lucide-react';
-import { humanStatus } from '@/Components/ProductUI';
+import { packageStatusLabel } from '@/Components/ProductUI';
 import { tu } from '@/Hooks/useI18n';
 import { PACKAGE_FILTERS } from '@/lib/packageList';
 import { useEffect, useRef, useState } from 'react';
@@ -251,7 +251,7 @@ function JourneyLine({ pkg }) {
                     <li key={`${step.status}-${index}`} className={index === stages.length - 1 ? 'current' : ''}>
                         <span className="customer-journey-dot" aria-hidden="true" />
                         <div>
-                            <strong>{humanStatus(step.status)}</strong>
+                            <strong>{packageStatusLabel(step.status)}</strong>
                             <small>{when(step.at)}{step.location ? ` · ${step.location}` : ''}</small>
                         </div>
                     </li>

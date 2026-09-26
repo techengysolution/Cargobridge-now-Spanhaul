@@ -3,7 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Building2, Package, Search as SearchIcon, User, Users, Zap, CreditCard } from 'lucide-react';
 import { useState } from 'react';
 import CompanyLogo from '@/Components/CompanyLogo';
-import { Avatar, PageHeading, StatusBadge } from '@/Components/ProductUI';
+import { Avatar, PackageStatusBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import { tu } from '@/Hooks/useI18n';
 
 /**
@@ -37,7 +37,7 @@ export default function Search({ term, results, total }) {
                 </div>
             ),
             meta: (item) => item.customer?.name || 'Unidentified',
-            badge: (item) => <StatusBadge status={item.current_status} />,
+            badge: (item) => <PackageStatusBadge status={item.current_status} />,
         },
         {
             key: 'companies',

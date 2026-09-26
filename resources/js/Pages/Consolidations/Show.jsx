@@ -4,7 +4,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, BellRing, Boxes, Check, Clock3, CreditCard, FileText, Printer, RefreshCcw, Send, Tag, Trash2, Truck, WalletCards, X } from 'lucide-react';
 import FormField from '@/Components/FormField';
 import PrintLink from '@/Components/PrintLink';
-import { PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
+import { PackageStatusBadge, PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 
 const money = (amount, currency) =>
     amount === null || amount === undefined || amount === ''
@@ -168,7 +168,7 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                             <article key={pkg.id}>
                                 <div className="consolidation-member-main">
                                     <strong>{pkg.courier_tracking_number}</strong>
-                                    <StatusBadge status={pkg.current_status} />
+                                    <PackageStatusBadge status={pkg.current_status} />
                                 </div>
                                 <p>
                                     {pkg.internal_package_id}
@@ -218,7 +218,7 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                                                 : tu("not measured")}
                                         </td>
                                         <td className="num">{Number(pkg.cbm || 0).toFixed(3)}</td>
-                                        <td><StatusBadge status={pkg.current_status} /></td>
+                                        <td><PackageStatusBadge status={pkg.current_status} /></td>
                                         {canPrice && <td>
                                             <button
                                                 type="button"

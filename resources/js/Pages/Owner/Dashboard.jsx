@@ -2,7 +2,7 @@ import OwnerLayout from '@/Layouts/OwnerLayout';
 import { Head, Link } from '@inertiajs/react';
 import { AlertTriangle, Building2, CheckCircle2, Globe2, History, Package, Plane, Plus, Users, XCircle, Bell, DollarSign, Inbox, Activity } from 'lucide-react';
 import CompanyLogo from '@/Components/CompanyLogo';
-import { Avatar, PageHeading, StatusBadge } from '@/Components/ProductUI';
+import { Avatar, PackageStatusBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import { tu } from '@/Hooks/useI18n';
 
 function OwnerMetric({ icon: Icon, label, value, note, color, href }) {
@@ -146,7 +146,7 @@ export default function Dashboard({ metrics, companies, recentPackages, recentAc
                                     </td>
                                     <td>{pkg.customer?.name || tu("Unidentified")}</td>
                                     <td>{pkg.description || '—'}</td>
-                                    <td><StatusBadge status={pkg.current_status} /></td>
+                                    <td><PackageStatusBadge status={pkg.current_status} /></td>
                                 </tr>
                             ))}
                         </tbody>

@@ -2,7 +2,7 @@ import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2, History, MapPin, Pencil, Tag, UserCheck, X } from 'lucide-react';
 import PrintLink from '@/Components/PrintLink';
-import { Avatar, humanStatus, MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
+import { Avatar, MethodBadge, PackageStatusBadge, PageHeading, StatusBadge, humanStatus } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import ImporterPicker from '@/Components/ImporterPicker';
 import { useState } from 'react';
@@ -260,7 +260,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
             <div className="package-show-grid">
                 <section className="panel package-overview-card">
                     <div className="show-status-line">
-                        <StatusBadge status={pkg.current_status} />
+                        <PackageStatusBadge status={pkg.current_status} />
                         <MethodBadge method={pkg.shipping_method} />
                     </div>
                     <h2>{pkg.description || tu("Package")}</h2>

@@ -6,7 +6,7 @@ import CompanyLogo from '@/Components/CompanyLogo';
 import Pagination from '@/Components/Pagination';
 import PasswordInput from '@/Components/PasswordInput';
 import FormField from '@/Components/FormField';
-import { Avatar, PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
+import { Avatar, PackageStatusBadge, PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { tu } from '@/Hooks/useI18n';
 
 export default function Show({ company, staff, customers, recentPackages, packageMetrics, recentActivity, allStatuses = [], exceptionStatuses = [], smsPilot = {}, notificationsSummary = {}, batchesSummary = {}, companyPurge = {}, packagePurge = {}, customerPurge = {} }) {
@@ -301,7 +301,7 @@ export default function Show({ company, staff, customers, recentPackages, packag
                                 <strong>{pkg.courier_tracking_number || pkg.internal_package_id}</strong>
                                 <small>{pkg.courier_tracking_number ? `${pkg.internal_package_id} · ` : ''}{pkg.customer?.name || tu("Unidentified")} · {pkg.description}</small>
                             </span>
-                            <StatusBadge status={pkg.current_status} />
+                            <PackageStatusBadge status={pkg.current_status} />
                             <button
                                 className="preview-account danger-account"
                                 onClick={() => askPurge('package', pkg.id, pkg.internal_package_id || pkg.courier_tracking_number, tu("Delete package :value1", { value1: pkg.internal_package_id || pkg.courier_tracking_number }), 'owner.packages.delete', packagePurge[pkg.id] || {})}

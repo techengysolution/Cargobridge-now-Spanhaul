@@ -1,7 +1,7 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link } from '@inertiajs/react';
 import { BellRing, CalendarClock, MapPin, Package, Plane, ShieldCheck, Truck } from 'lucide-react';
-import { PageHeading, StatusBadge } from '@/Components/ProductUI';
+import { PackageStatusBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import { tu } from '@/Hooks/useI18n';
 
 function Tile({ icon: Icon, label, value, color }) {
@@ -62,7 +62,7 @@ export default function GhanaDashboard({ metrics, recentPackages, activeBatches,
                     {recentPackages.slice(0, 6).map(pkg => (
                         <div key={pkg.id}>
                             <span><strong>{pkg.internal_id}</strong><small>{pkg.customer} · {pkg.description}</small></span>
-                            <StatusBadge status={pkg.status} />
+                            <PackageStatusBadge status={pkg.status} />
                         </div>
                     ))}
                     {!recentPackages.length && <div className="empty-state"><Package size={30} /><p>{tu("No package activity.")}</p></div>}

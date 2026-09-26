@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react';
 import { captureMarketingAttribution } from '@/lib/marketingAttribution';
 import LanguageToggle from '@/Components/LanguageToggle';
 import { t, tu } from '@/Hooks/useI18n';
+import { packageEndingKey } from '@/lib/packageEnding';
 import { publicLink } from '@/lib/publicLinks';
 
 /* ════════════════════════════════════════════════════════════════════
@@ -369,6 +370,12 @@ export function SupportCta({ id = 'support', marketing = false }) {
  */
 export function publicStatusLabel(status = '') {
     const raw = String(status || '');
+
+    // A package's journey ends when the importer collects it — the owner's
+    // answer, applied here too, because this is the page an importer reads.
+    const ending = packageEndingKey(raw);
+    if (ending) return t(ending, null, 'Collected');
+
     const translated = t(`statuses.${raw}`, null, null);
     if (translated) return translated;
 

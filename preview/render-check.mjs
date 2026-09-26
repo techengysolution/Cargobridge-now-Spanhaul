@@ -524,8 +524,25 @@ await renderPage('/resources/js/Pages/Packages/Index.jsx', {
             customer: { id: 3, name: 'Ama Boateng', customer_code: 'C-0001' },
             warehouse: { id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01' },
             batch: null,
+        }, {
+            /* The owner's one-word answer to "deliver or collect" — 26 September
+               2026: "Collect". A package's last state is the importer taking it,
+               so this row must not read "Delivered". */
+            id: 6,
+            internal_package_id: 'CGH-260901-014',
+            courier_tracking_number: 'PL-0014',
+            description: 'Collected carton',
+            current_status: 'delivered',
+            shipping_method: 'air',
+            actual_weight: '9.20',
+            warehouse_location: 'A-04',
+            created_at: '2026-09-01T09:00:00Z',
+            received_at: '2026-09-02T09:00:00Z',
+            customer: { id: 3, name: 'Ama Boateng', customer_code: 'C-0001' },
+            warehouse: { id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01' },
+            batch: null,
         }],
-        total: 1, from: 1, to: 1, links: [],
+        total: 2, from: 1, to: 2, links: [],
     },
     filters: { search: 'PL-0001', status: 'received_verified_china', method: 'air', awaiting_owner: null, from: '', to: '' },
     awaitingOwner: 0,
@@ -541,6 +558,23 @@ assert('package export keeps the active search and filters', exportLinks.every(l
     const href = link.getAttribute('href') || '';
     return href.includes('search=PL-0001') && href.includes('status=received_verified_china') && href.includes('method=air');
 }));
+
+/* The owner was asked which ending this business has and answered in one word:
+   "Collect" (26 September 2026). Everything a person reads about a PACKAGE now
+   says so — the badge, the filter tab and the bulk action — while a message
+   reaching a phone is still "Delivered". */
+{
+    const staffList = text();
+    assert('the staff package list calls the last state "Collected"',
+        staffList.includes('Collected') && !/Delivered/.test(staffList),
+        'the word for a collected package leaked back to "Delivered"');
+    assert('a collected row carries that word in its badge',
+        [...q('.status')].some(badge => badge.textContent.trim() === 'Collected'),
+        [...q('.status')].map(b => b.textContent.trim()).join(' · '));
+    assert('a message that reached a phone is still "Delivered"',
+        i18nModule.t('statuses.delivered', null, 'FB') === 'Delivered',
+        'the notification log must keep its own word for a delivered message');
+}
 
 await renderPage('/resources/js/Pages/Packages/Show.jsx', {
     package: {
@@ -1360,6 +1394,21 @@ setActiveLocale('en');
 await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking').props);
 assert('switching back restores English', i18nModule.t('tracking.submit', null, 'FB') === 'Track package'
     && text().includes('Track your'));
+
+/* …and the same answer, on the page an importer reads without signing in:
+   a package the office has handed over says so in the right word. */
+{
+    const props = buildPage('?p=tracking-found').props;
+    props.package = { ...props.package, current_status: 'delivered' };
+
+    await renderPage('/resources/js/Pages/Tracking/Show.jsx', props);
+
+    const publicPage = text();
+    assert('the public tracking page says a handed-over package was "Collected"',
+        publicPage.includes('Collected'), 'the status badge still reads "Delivered"');
+    assert('…and never tells an importer their goods were delivered',
+        !/Delivered/.test(publicPage), 'the word "Delivered" reached the importer page');
+}
 
 /* Dictionary drift: every string the English UI shows through t() must equal
    what the component passes as its inline fallback, or the two files will have

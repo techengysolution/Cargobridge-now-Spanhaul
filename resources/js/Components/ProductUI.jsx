@@ -1,6 +1,7 @@
 import { SpanhaulHorizontalLockup, SpanhaulSidebarLockup } from '@/Components/SpanhaulLogo';
 import { AlertTriangle, ArrowRight, CheckCircle2, Plane, Ship, X } from 'lucide-react';
 import { t, tu } from '@/Hooks/useI18n';
+import { packageEndingKey } from '@/lib/packageEnding';
 
 export function Logo({ dark = true }) {
     return <div className={`brand ${dark ? 'brand-on-dark' : 'brand-on-light'}`}>
@@ -35,14 +36,33 @@ export function humanStatus(status = '') {
     return tu(pretty);
 }
 
-export function StatusBadge({ status }) {
+/**
+ * The name of a package's own status — the one screen word for the end of the
+ * journey ("Collected"), and the usual wording everywhere else. See
+ * `@/lib/packageEnding` for why the stored value and the word differ.
+ */
+export function packageStatusLabel(status = '') {
+    const ending = packageEndingKey(status);
+    return ending ? t(ending, null, 'Collected') : humanStatus(status);
+}
+
+export function StatusBadge({ status, label }) {
     const normalized = String(status || '').toLowerCase();
     let type = 'neutral';
     if (['verified', 'ready', 'delivered', 'opened', 'read', 'collected', 'released', 'active', 'healthy', 'passed', 'paid'].some(v => normalized.includes(v))) type = 'success';
     if (['transit', 'assigned', 'customs', 'departed', 'arrived', 'sent'].some(v => normalized.includes(v))) type = 'info';
     if (['loading', 'expected', 'awaiting', 'open_for', 'scheduled', 'queued', 'required', 'unpaid', 'part_paid', 'pending', 'ready_to_send', 'part_refunded'].some(v => normalized.includes(v))) type = 'warning';
     if (['discrepancy', 'failed', 'damaged', 'unidentified', 'prohibited', 'suspended', 'disabled', 'attention', 'overdue', 'abandoned', 'reversed'].some(v => normalized.includes(v))) type = 'danger';
-    return <span className={`status status-${type}`}><span className="status-dot"/>{humanStatus(status)}</span>;
+    return <span className={`status status-${type}`}><span className="status-dot"/>{label || humanStatus(status)}</span>;
+}
+
+/**
+ * A badge for a PACKAGE's status. Same colours as any other badge; the word
+ * comes from `packageStatusLabel`, so a collected package never reads
+ * "Delivered" and a delivered message still does.
+ */
+export function PackageStatusBadge({ status }) {
+    return <StatusBadge status={status} label={packageStatusLabel(status)} />;
 }
 
 export function MethodBadge({ method }) {

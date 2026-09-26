@@ -15,6 +15,7 @@ use App\Models\Package;
 use App\Models\ShipmentBatch;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Lang;
+use App\Support\PackageWording;
 use Illuminate\Support\Str;
 
 /**
@@ -208,7 +209,10 @@ class CustomerNotificationService
 
         return match ($status) {
             'ready_for_collection' => (string) trans('statuses.ready_for_collection', locale: $locale),
-            'delivered' => (string) trans('statuses.delivered', locale: $locale),
+            // A collected package, in the importer's own words (the owner's one
+            // word, 26 September 2026: "Collect") — never "Delivered", which in
+            // these same messages means the message itself arrived.
+            'delivered' => (string) trans(PackageWording::statusKey($status), locale: $locale),
             default => str_replace('_', ' ', $status),
         };
     }

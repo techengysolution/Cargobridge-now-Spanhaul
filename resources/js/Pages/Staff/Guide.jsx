@@ -69,7 +69,7 @@ export default function Guide() {
                     <h2 style={{fontSize: 17, margin:'0 0 8px'}}>{t('guide.task2.title', null, 'Shipments — move cargo')}</h2>
                     <ol style={{margin:'0 0 0 18px', padding:0, fontSize: 16, lineHeight:1.7}}>
                         <li>{t('guide.ship.step1', null, 'Batches → Create batch (Air/Sea), add packages.')}</li>
-                        <li>{t('guide.ship.step2', null, 'Advance stage: Loaded → In transit → Arrived Ghana → Ready for collection → Delivered.')}</li>
+                        <li>{t('guide.ship.step2', null, 'Advance stage: Loaded → In transit → Arrived Ghana → Ready for collection → Collected.')}</li>
                         <li>{t('guide.ship.step3', null, 'Each stage notifies customer automatically (SMS + app, in their language).')}</li>
                     </ol>
                     <div style={{marginTop:12, display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))', gap:8, fontSize: 14.5}}>

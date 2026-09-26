@@ -4,7 +4,7 @@ import CustomerAiChatbot from '@/Components/CustomerAiChatbot';
 import CustomerPackageRow from '@/Components/CustomerPackageRow';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowRight, Bell, Box, Boxes, Check, CheckCircle2, CircleHelp, Clock3, Copy, CreditCard, Download, ExternalLink, FileText, Image, Landmark, Mail, MapPin, MessageCircle, PackagePlus, Pencil, Plane, Plus, Receipt, Search, Ship, Smartphone, Truck, WalletCards, X } from 'lucide-react';
-import { humanStatus, MethodBadge, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
+import { MethodBadge, PackageStatusBadge, PrimaryButton, SecondaryButton, StatusBadge, humanStatus } from '@/Components/ProductUI';
 import { useEffect, useState } from 'react';
 import { filterPackages, looksLikeTrackingNumber, PACKAGE_FILTERS } from '@/lib/packageList';
 import { copyText } from '@/lib/copyText';
@@ -373,7 +373,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                                         <strong>{group.reference}</strong>
                                         <small>{group.packages.length}{' '}{tu("packages")} · {group.cartons}{' '}{tu("cartons")}{group.company ? ` · ${group.company}` : ''}</small>
                                     </span>
-                                    {group.stage && <StatusBadge status={group.stage} />}
+                                    {group.stage && <PackageStatusBadge status={group.stage} />}
                                 </summary>
                                 <div className="customer-group-body">
                                     <p className="customer-group-note">
@@ -389,7 +389,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                                                     <strong>{item.code}</strong>
                                                     {item.tracking && <code>{item.tracking}</code>}
                                                 </span>
-                                                <StatusBadge status={item.status} />
+                                                <PackageStatusBadge status={item.status} />
                                             </li>
                                         ))}
                                     </ul>
@@ -589,7 +589,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                                     <p style={{ fontWeight: u.read_at ? 400 : 600 }}>{u.rendered_message}</p>
                                     {/* One line per thing that happened. The channels say how it
                                         reached the importer — a text, the app, or both. */}
-                                    <small style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 4 }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>{(u.channels || [u.channel]).map(channel => <span key={channel} style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }} title={channel === 'sms' ? tu("Sent by text message") : channel === 'app' ? tu("Shown in your portal") : channel}>{channel === 'sms' ? <Smartphone size={12} /> : channel === 'whatsapp' ? <MessageCircle size={12} /> : channel === 'app' ? <Bell size={12} /> : <Mail size={12} />} {channel}</span>)}</span>· {humanStatus(u.event_type)} · {u.package?.internal_package_id || ''}{u.package?.courier_tracking_number ? ` · ${u.package.courier_tracking_number}` : ''} {u.package?.current_status && <StatusBadge status={u.package.current_status} />}</small></div>
+                                    <small style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 4 }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>{(u.channels || [u.channel]).map(channel => <span key={channel} style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }} title={channel === 'sms' ? tu("Sent by text message") : channel === 'app' ? tu("Shown in your portal") : channel}>{channel === 'sms' ? <Smartphone size={12} /> : channel === 'whatsapp' ? <MessageCircle size={12} /> : channel === 'app' ? <Bell size={12} /> : <Mail size={12} />} {channel}</span>)}</span>· {humanStatus(u.event_type)} · {u.package?.internal_package_id || ''}{u.package?.courier_tracking_number ? ` · ${u.package.courier_tracking_number}` : ''} {u.package?.current_status && <PackageStatusBadge status={u.package.current_status} />}</small></div>
                                 <span style={{ fontSize: 14.5, whiteSpace: 'nowrap' }}>{new Date(u.created_at).toLocaleDateString()} {new Date(u.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                             </div>
                         ))}

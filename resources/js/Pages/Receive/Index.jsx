@@ -18,7 +18,7 @@ import {
     Info,
     Wand2,
 } from 'lucide-react';
-import { Avatar, MethodBadge, PageHeading, PrimaryButton, StatusBadge } from '@/Components/ProductUI';
+import { Avatar, MethodBadge, PackageStatusBadge, PageHeading, PrimaryButton, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import ImporterPicker from '@/Components/ImporterPicker';
 import MarkCamera from '@/Components/MarkCamera';
@@ -508,7 +508,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                             <div className="panel package-match-card">
                                 <div className="match-head">
                                     <div><span className="eyebrow">{tu("Expected package")}</span><h2>{matchedPackage.description}</h2><p>{matchedPackage.internal_package_id} · {matchedPackage.courier_tracking_number}</p></div>
-                                    <StatusBadge status={matchedPackage.current_status} />
+                                    <PackageStatusBadge status={matchedPackage.current_status} />
                                 </div>
                                 <div className="matched-details">
                                     <div className="matched-customer">

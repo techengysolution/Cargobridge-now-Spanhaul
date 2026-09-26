@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ArrowRight, Check, Clock3, Copy, Image, Pencil, Plane, Ship, Truck } from 'lucide-react';
 import { useState } from 'react';
-import { MethodBadge, StatusBadge } from '@/Components/ProductUI';
+import { MethodBadge, PackageStatusBadge } from '@/Components/ProductUI';
 import { copyText } from '@/lib/copyText';
 import { tu } from '@/Hooks/useI18n';
 
@@ -63,7 +63,7 @@ export default function CustomerPackageRow({ pkg, photosOpen = false, showCompan
             </button>
         </span>
         <p className="customer-package-meta">
-            <StatusBadge status={pkg.current_status} />
+            <PackageStatusBadge status={pkg.current_status} />
             {/* Only offered where the page can actually take the edit: a
                 control that does nothing when tapped is worse than no control. */}
             {pkg.current_status === 'package_expected' && typeof onEdit === 'function' && (

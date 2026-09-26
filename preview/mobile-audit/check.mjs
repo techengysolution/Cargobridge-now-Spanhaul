@@ -412,7 +412,76 @@ const measure = () => page.evaluate(() => {
         if (clippedControls.length >= 3) break;
     }
 
+    /* ── Cards that cut their own contents off ──────────────────────────
+       The owner, 26 September 2026: *"Any page that has a card with items
+       overflowing in them should be able to slide left to right to be able to
+       have full view of the data on the card. This should be same for all the
+       portals."*
+
+       So this measures the shape of the problem inside a card: a child reaching
+       past the card's own right edge while nothing between them can scroll. A
+       card whose contents fit, or which already slides, reports nothing. */
+    const cardLike = (element) => {
+        const style = getComputedStyle(element);
+        const box = element.getBoundingClientRect();
+        const rounded = parseFloat(style.borderTopLeftRadius) >= 6;
+        const filled = style.backgroundColor && style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent';
+        return rounded && filled && box.width >= 200 && box.height >= 40;
+    };
+
+    const slidesHorizontally = (element, until) => {
+        let node = element;
+        while (node && node !== until) {
+            if (['auto', 'scroll'].includes(getComputedStyle(node).overflowX)) return true;
+            node = node.parentElement;
+        }
+        return false;
+    };
+
+    const cards = [...document.querySelectorAll('[class*="card"], [class*="panel"], [class*="tile"], [class*="sheet"]')]
+        .filter(cardLike)
+        .filter(card => !['fixed', 'absolute'].includes(getComputedStyle(card).position));
+
+    const cardSpill = [];
+    const slideable = [];
+    const spillSeen = new Set();
+
+    for (const card of cards) {
+        const cardBox = card.getBoundingClientRect();
+        const style = getComputedStyle(card);
+        const padRight = parseFloat(style.paddingRight) || 0;
+        const limit = cardBox.right - padRight + 2;
+
+        const over = [...card.querySelectorAll('*')].filter((child) => {
+            if (['SCRIPT', 'STYLE'].includes(child.tagName)) return false;
+            const box = child.getBoundingClientRect();
+            if (box.width === 0 || box.height === 0) return false;
+            if (getComputedStyle(child).position === 'fixed') return false;
+            return box.right > limit;
+        });
+
+        if (!over.length) continue;
+
+        const alreadySlides = slidesHorizontally(over[0], card) || ['auto', 'scroll'].includes(style.overflowX);
+        if (alreadySlides) {
+            slideable.push(describe(card));
+            continue;
+        }
+
+        const key = describe(card);
+        if (spillSeen.has(key)) continue;
+        spillSeen.add(key);
+        const worst = over
+            .map(child => ({ child, over: Math.round(child.getBoundingClientRect().right - limit) }))
+            .sort((a, b) => b.over - a.over)[0];
+        cardSpill.push(`${key} — ${describe(worst.child)} runs ${worst.over}px past the card, and nothing can slide`);
+
+        if (cardSpill.length >= 4) break;
+    }
+
     return {
+        cardSpill,
+        slideableCards: slideable.length,
         clippedControls,
         unusableTargets,
         trapped,
@@ -568,6 +637,7 @@ const totals = {
     smallTargets: scored.filter(r => r.smallTargets.length).length,
     tinyType: typeWeak.length,
     flat: scored.filter(r => (r.flat || []).length).length,
+    cardSpill: scored.filter(r => (r.cardSpill || []).length).length,
     threw: scored.filter(r => (r.runtimeErrors || []).length).length,
 };
 
@@ -583,6 +653,7 @@ console.log(`  pages with unusable targets   ${totals.unusable}   (under 24px �
 console.log(`  pages with a clipped field    ${totals.clipped}`);
 console.log(`  pages with sub-12px body text ${totals.tinyType}`);
 console.log(`  pages with a card lost against its page ${totals.flat}`);
+console.log(`  pages with a card that cannot slide   ${totals.cardSpill}   (items running past the card, nothing to slide)`);
 console.log(`  pages that threw while rendering ${totals.threw}   (not measured — see the section above)`);
 console.log(`\n  full data: preview/mobile-audit/findings.json · screenshots: preview/mobile-audit/shots/`);
 

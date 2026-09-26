@@ -2132,6 +2132,31 @@
 }
 
 @media (max-width: 760px) {
+  /* ── A card slides rather than cuts its contents off ────────────────────
+     The owner, 26 September 2026: *"Any page that has a card with items
+     overflowing in them should be able to slide left to right to be able to
+     have full view of the data on the card. This should be same for all the
+     portals."* The public pages hold the same rule as the three portals: a
+     card wider than the screen scrolls, instead of hiding the rest of what is
+     in it. Measured by preview/mobile-audit/check.mjs. */
+  .cb-card,
+  .cb-form-card,
+  .cb-quote-card,
+  .cb-compare-card,
+  .cb-result-card,
+  .cb-guide-next-card,
+  .cb-help-card,
+  .cb-ops-card,
+  .cb-prearrival-card,
+  .cb-readiness-card,
+  .cb-role-card,
+  .cb-rollout-card,
+  .cb-shipment-card {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
   .cb-proof-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .cb-proof-grid > div:nth-child(3) { border-left: 1px solid var(--cb-line); }
   .cb-proof-grid > div { border-bottom: 1px solid var(--cb-line); }

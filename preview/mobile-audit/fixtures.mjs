@@ -201,7 +201,21 @@ export const FIXTURES = {
             counts: { open: 1, answered: 0, closed: 4 },
         },
     },
-    'Dashboard.jsx': { props: { metrics: { packages: 128, awaiting: 12, in_transit: 40, ready: 9, collected: 200, exceptions: 3 }, recentPackages: PACKAGES.slice(0, 3), exceptions: [], batches: [batch], activity: [], unreadCount: 3 } },
+    /* The shape DashboardController::__invoke() sends, not the row shape the
+       package list uses: here `customer` is a NAME and the ids are renamed.
+       Passing the list rows made the page throw and the audit skipped the one
+       screen the company administrator lands on. */
+    'Dashboard.jsx': { props: {
+        metrics: { expected: 12, received_today: 34, awaiting_shipment: 21, needs_attention: 2, arrived_ghana: 18, customs: 6, ready: 9, failed_notifications: 0, queued_notifications: 3 },
+        recentPackages: PACKAGES.slice(0, 3).map(row => ({
+            id: row.id, internal_id: row.internal_package_id, tracking: row.courier_tracking_number,
+            customer: customer.name, description: row.description, method: row.shipping_method,
+            status: row.current_status, weight: row.actual_weight, updated_at: '2 hours ago',
+        })),
+        activeBatches: [{ ...batch, packages_count: 3, cartons_count: 7, origin: 'Guangzhou', destination: 'Tema', shipping_method: 'sea' }],
+        etaStats: [{ method: 'sea', source: 'historical', count: 12, avg: 38, median: 36, p90: 47, min: 30, max: 52 }],
+        warnings: [],
+    } },
     'Packages/Index.jsx': { props: { packages: paginated(PACKAGES), filters: { search: '', status: '', method: '', awaiting_owner: null, from: '', to: '' }, awaitingOwner: 12, customers: [customer], batches: [batch] } },
     'Packages/Details.jsx': { props: { package: PACKAGES[0], warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }], canManage: true } },
     'Packages/Show.jsx': { props: { package: PACKAGES[0], histories: [{ id: 1, source: 'staff', note: 'Received & verified', created_at: '2026-09-25T10:00:00Z', user: { name: 'Ama Boateng' } }], charges: [] } },
@@ -225,14 +239,77 @@ export const FIXTURES = {
     'Settings/Company.jsx': { props: { company: { ...company, contact_name: 'Kofi', contact_email: 'ops@goldfileds.test', contact_phone: '+233 20 000 0000', support_email: 'help@goldfileds.test', support_phone: '+233 20 000 0001', china_warehouse_address: 'Guangzhou Warehouse, Baiyun', ghana_office_address: 'Accra', china_warehouse_contact: '+86 85131364357', warehouse_receiver_prefix: 'GT', usd_rate_per_cbm: '180.00', ghs_per_usd: '12.7500', logo_data: null }, warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou', is_active: true }], staff: [], paystack: { enabled: false, company_connected: false, mode: 'test' }, canManageWarehouses: true } },
     'Batches/Index.jsx': { props: { batches: paginated([batch]), filters: {} } },
     'Schedules/Index.jsx': { props: { schedules: paginated([{ id: 3, reference: 'SCH-0003', status: 'published', method: 'sea', cargo_cutoff_at: '2026-10-01T00:00:00Z', estimated_arrival_at: '2026-10-12T00:00:00Z', rate_per_cbm: 240, currency: 'GHS', carrier: 'MSC' }]), filters: {} } },
-    'Clearance/Index.jsx': { props: { clearances: paginated([{ id: 4, package_id: 1, status: 'documents_pending', duty_assessed: null, duty_paid: null, currency: 'GHS', package: PACKAGES[0], customer }]), filters: {} } },
-    'Notifications/Index.jsx': { props: { notifications: paginated([{ id: 9, channel: 'sms', subject: 'Carton received', body: '9823019410490 was scanned at the Guangzhou warehouse.', status: 'sent', created_at: '2026-09-25T10:00:00Z', sent_at: '2026-09-25T10:00:01Z' }]), filters: {} } },
+    /* The customs worklist, with the vocabulary the server sends: the stages
+       (config/customs.php), the risk colours, the official ICUMS link and the
+       consignments that can still be opened. Without them the page throws and
+       the audit silently skipped the screen this page is about. */
+    'Clearance/Index.jsx': { props: {
+        clearances: paginated([{
+            id: 4, boe_number: 'BOE-2026-778812', ucr_number: null, stage: 'duty_assessed',
+            risk_channel: 'yellow', duty_assessed: '1840.00', duty_paid: null, currency: 'GHS',
+            collection_code: null, collection_point: null, clearing_agent_id: null, clearing_agent_name: 'Tema Clearing Services',
+            customer: { id: customer.id, name: customer.name, phone: customer.phone, customer_code: customer.customer_code },
+            batch: { id: batch.id, reference: 'SEA-0042', destination: 'Tema', shipping_method: 'sea', status: 'arrived_ghana' },
+            events: [{ id: 9, stage: 'duty_assessed', actor_name: 'Ama Boateng', source: 'staff', created_at: '2026-09-25T12:00:00Z' }],
+        }]),
+        stages: [
+            { key: 'lodged', label: 'Declaration lodged', texts_importer: false },
+            { key: 'valued', label: 'Being valued', texts_importer: false },
+            { key: 'duty_assessed', label: 'Duty assessed', texts_importer: false },
+            { key: 'duty_paid', label: 'Duty paid', texts_importer: false },
+            { key: 'examination', label: 'Under examination', texts_importer: false },
+            { key: 'released', label: 'Released by customs', texts_importer: true },
+            { key: 'ready_for_collection', label: 'Ready for collection', texts_importer: true },
+        ],
+        riskChannels: { green: 'Green — no examination', yellow: 'Yellow — documentary check', red: 'Red — physical examination' },
+        icums: { tracking_url: 'https://external.unipassghana.com/cl/dl/declaration/tracking/selectDeclarationTrackingList.do', label: 'Check on ICUMS' },
+        focus: null,
+        openable: [{ customer_id: customer.id, customer_name: customer.name, shipment_batch_id: batch.id, batch_reference: 'SEA-0042', package_count: 3 }],
+        isAgent: false,
+        agents: [{ id: 11, name: 'Tema Clearing Services', phone: '+233 30 200 0000' }],
+    } },
+    'Notifications/Index.jsx': { props: {
+        notifications: paginated([{
+            id: 9, channel: 'sms', event_type: 'package.received', recipient: '+233 54 925 3380',
+            rendered_message: '9823019410490 was scanned at the Guangzhou warehouse.',
+            delivery_status: 'delivered', created_at: '2026-09-25T10:00:00Z', sent_at: '2026-09-25T10:00:01Z',
+            customer: { id: customer.id, name: customer.name },
+            package: { id: 1, internal_package_id: 'CGH-260925-001', courier_tracking_number: '9823019410490' },
+            loading_schedule: null, consolidation: null,
+        }]),
+        health: { sent: 42, delivered: 40, failed: 1, queued: 1 },
+        isSimulation: true,
+    } },
     'Alerts/Index.jsx': { props: { alerts: paginated([{ id: 2, severity: 'high', title: 'Cargo waiting on an owner', body: 'One carton has been at the China warehouse for 6 days without an importer.', created_at: '2026-09-19T10:00:00Z', read_at: null }]), filters: {} } },
-    'Team/Index.jsx': { props: { users: paginated([{ id: 1, name: 'Ama Boateng', email: 'ama@goldfileds.test', role: 'china_warehouse', is_active: true, created_at: '2026-08-01T00:00:00Z' }]), invites: [] } },
+    'Team/Index.jsx': { props: { team: [{ id: 1, name: 'Ama Boateng', email: 'ama@goldfileds.test', phone: '+233 20 000 0000', role: 'china_warehouse', is_active: true, created_at: '2026-08-01T00:00:00Z' }, { id: 2, name: 'Company Admin', email: 'admin@goldfileds.test', role: 'company_admin', is_active: true, created_at: '2026-07-01T00:00:00Z' }], staffLimit: 10, ownId: 2 } },
     'Profile/Edit.jsx': { props: { mustVerifyEmail: false, status: null } },
     'Staff/ChinaDashboard.jsx': { props: { metrics: { awaiting: 12, received_today: 34, ready: 8, exceptions: 2 }, batches: [batch], recentPackages: PACKAGES.slice(0, 4), warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01' }], awaitingOwner: 5 } },
     'Staff/GhanaDashboard.jsx': { props: { metrics: { arrived: 21, cleared: 14, ready: 8, collected: 40 }, clearances: [], recentPackages: PACKAGES.slice(0, 4), offices: [{ id: 1, name: 'Accra Office' }] } },
-    'Owner/Dashboard.jsx': { props: { metrics: { companies: 2, users: 9, packages: 340, messages: 1200, revenue: 48200 }, companies: [{ id: 4, name: 'Goldfileds Translog', plan: 'pilot', status: 'active', packages_count: 210 }, { id: 6, name: 'JK Cargo', plan: 'pilot', status: 'active', packages_count: 130 }], alerts: [], health: { db: 'ok', queue: 'ok', sms: 'ok' } } },
+    /* The control portal's landing page, with the keys its controller sends.
+       The old list (users/messages/revenue/alerts) belongs to no controller, so
+       the page threw and the audit never measured the portal the owner reads. */
+    'Owner/Dashboard.jsx': { props: {
+        metrics: {
+            companies: 2, active_companies: 2, staff: 9, customers: 41, packages: 340,
+            active_shipments: 3, overdue_accounts: 1, failed_notifications: 2, queued_notifications: 4,
+            collected_this_month: 18400, new_enquiries: 1,
+        },
+        companies: [
+            { id: 4, name: 'Goldfileds Translog', status: 'active', users_count: 5, customers_count: 22, packages_count: 210, subscription: { id: 1, company_id: 4, amount: 900, currency: 'GHS', renews_on: '2026-10-01', is_active: true } },
+            { id: 6, name: 'JK Cargo', status: 'active', users_count: 4, customers_count: 19, packages_count: 130, subscription: null },
+        ],
+        recentPackages: PACKAGES.slice(0, 3).map(row => ({
+            id: row.id, internal_package_id: row.internal_package_id, courier_tracking_number: row.courier_tracking_number,
+            current_status: row.current_status, created_at: row.created_at,
+            company: { id: 4, name: 'Goldfileds Translog' }, customer: { id: customer.id, name: customer.name },
+        })),
+        recentActivity: [{ id: 1, action: 'package.received', description: 'Carton received at the Guangzhou warehouse.', created_at: '2026-09-25T10:00:00Z', user: { id: 3, name: 'Ama Boateng' }, company: { id: 4, name: 'Goldfileds Translog' } }],
+        health: [
+            { label: 'Database connection', ok: true, warning: false, detail: 'Reachable' },
+            { label: 'SMS gateway', ok: true, warning: false, detail: 'Configured' },
+            { label: 'WhatsApp Cloud API', ok: false, warning: true, detail: 'Simulating' },
+        ],
+    } },
     'Owner/Companies/Index.jsx': { props: { companies: paginated([{ id: 4, name: 'Goldfileds Translog', slug: 'goldfileds', plan: 'pilot', status: 'active', staff_limit: 10, activated_at: '2026-08-01T00:00:00Z', paystack_connection_status: null }]), filters: {} } },
     /* The invite screens a brand-new importer meets first — the two pages the
        audit had never rendered, because they had no fixture and were drawn

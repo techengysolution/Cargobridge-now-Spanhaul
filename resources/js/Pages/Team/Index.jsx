@@ -15,7 +15,7 @@ const ROLE_LABEL = {
 };
 
 const ROLE_HINT = {
-    company_admin: 'Full company control: customers, team, settings, notifications.',
+    company_admin: 'Full company control: customers, team, settings, notifications, and the customs stages at the port.',
     china_warehouse: 'Receives cargo in China, records weight and photos, builds shipments.',
     ghana_operations: 'Handles arrivals, customs and ready-for-collection in Ghana.',
     clearing_agent: 'A third party who clears cargo at the port. Signs in to the customs worklist only, and only sees the consignments the office assigns to them — no packages, no importers, no money, nobody else\u2019s cargo.',

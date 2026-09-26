@@ -273,6 +273,7 @@ const ROUTE_MAP = {
     'dashboard': '/staff/dashboard',
     'receive.index': '/staff/receive',
     'packages.index': '/staff/packages',
+    'clearance.index': '/staff/clearance',
     'packages.export': '/staff/packages/export',
     'packages.show': '/staff/packages/1',
     'packages.update': '/staff/packages/1',

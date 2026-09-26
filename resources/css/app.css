@@ -263,6 +263,13 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .package-table { min-width: 1120px; }.customer-table { min-width: 900px; }.notification-table { min-width: 900px; }
 .pagination { min-height: 55px; padding: 0 18px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 14px; color: #8B9299; font-size: 13px; }
 .pagination > div { display: flex; gap: 4px; }.pagination button { min-width: 30px; height: 34px; padding: 0 8px; border: 1px solid #E4DDD1; background: #fff; border-radius: 3px; color: #4A5560; font-size: 12px; }.pagination button.active { border-color: var(--blue); background: var(--blue); color: #fff; }
+/* The notification log renders Laravel's pagination labels as anchors with
+   these two class names and, until now, no rule of its own — so the page
+   numbers came out as bare text and the mobile audit measured the active one
+   at 10×24, under the 24px floor a thumb needs. Same shape as the buttons
+   above, because it is the same control. */
+.pagination-link, .pagination-active { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 34px; padding: 0 8px; border: 1px solid #E4DDD1; background: #fff; border-radius: 3px; color: #4A5560; font-size: 12px; text-decoration: none; }
+.pagination-active { border-color: var(--blue); background: var(--blue); color: #fff; }
 .empty-state { padding: 60px 20px; text-align: center; color: #8b96a6; }.empty-state svg { color: #b8c1cc; }.empty-state h3 { color: #37445a; font-size: 16px; margin: 11px 0 4px; }.empty-state p { font-size: 13px; margin: 0; }
 .avatar { display: inline-grid; place-items: center; border-radius: 50%; font-weight: 800; flex: 0 0 auto; }
 .avatar-md { width: 35px; height: 35px; font-size: 13px; }.avatar-sm { width: 27px; height: 32px; font-size: 11px; }
@@ -1617,6 +1624,72 @@ tr.row-selected { background: var(--blue-soft); }
   word-break: break-word;
 }
 @media (max-width: 680px) {
+  /* ── A card slides rather than cuts its contents off ────────────────────
+     The owner, 26 September 2026: *"Any page that has a card with items
+     overflowing in them should be able to slide left to right to be able to
+     have full view of the data on the card. This should be same for all the
+     portals."*
+
+     On a phone a card is as wide as the screen, and a row of items inside it —
+     a tab strip, five facts, a group of chips, a journey — is often wider than
+     that. Before this rule the wide part was simply cut off: reachable by no
+     gesture, and invisible to anyone who did not already know it was there.
+
+     So every card that can hold a row of things scrolls sideways on a phone,
+     with the same feel in all four portals. A card whose contents fit is
+     unaffected (there is nothing to scroll). `overscroll-behavior-x: contain`
+     keeps a swipe inside the card instead of turning it into a back-navigation
+     gesture, and `-webkit-overflow-scrolling: touch` is iOS's momentum scroll.
+
+     The audit (`preview/mobile-audit/check.mjs`) measures this: it finds any
+     card with a child running past its own edge where nothing between them can
+     slide, and reports the card and the child by name. */
+  .panel,
+  .metric-card,
+  .settings-card,
+  .report-card,
+  .schedule-card,
+  .user-card,
+  .mobile-card,
+  .mobile-card-list,
+  .scan-clean-card,
+  .unknown-clean-card,
+  .package-match-card,
+  .verification-card,
+  .integration-test-card,
+  .customer-package-card,
+  .customer-packages-card,
+  .customer-statement-card,
+  .customer-report-card,
+  .customer-collection-card,
+  .customer-warehouse-card,
+  .customer-updates-card,
+  .customer-notification-card,
+  .customer-groups-card,
+  .customer-finance-card,
+  .customer-customs-card,
+  .customer-group,
+  .company-profile-card,
+  .list-panel,
+  .recent-panel,
+  .owner-health-panel,
+  .owner-company-panel,
+  .owner-count-cards,
+  .monitor-settings-card,
+  .monitor-history-card,
+  .launch-test-card,
+  .integration-form-card,
+  .external-monitor-card,
+  .device-acceptance-card,
+  .join-card,
+  .staff-billing-card,
+  .confirm-card,
+  .drawer-section {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
   /* Top tabs already full width, ensure 44px */
   .receive-tabs button { min-height: 44px; font-size: 16px; }
   /* Single scan card */
@@ -2252,14 +2325,15 @@ tr.row-selected { background: var(--blue-soft); }
      customer sign-in link, and the pagination buttons. All sit in rows with
      room to grow, so they get the floor outright rather than a padded trick. */
   .customer-get-app, .login-public-link a, .customer-menu-button,
-  .pagination button, .schedule-card footer button { min-height: 44px; }
+  .pagination button, .pagination-link, .pagination-active,
+  .schedule-card footer button { min-height: 44px; }
   /* The customer header: the menu button is how the whole navigation opens,
      and the sign-out button is how you leave — both were 32×38. The header is
      64px tall on a phone, so 44 fits without moving anything. */
   .customer-menu-button, .customer-user button { min-width: 44px; }
   .customer-user button { min-height: 44px; }
   .customer-get-app, .login-public-link a { display: inline-flex; align-items: center; }
-  .pagination button { min-width: 44px; }
+  .pagination button, .pagination-link, .pagination-active { min-width: 44px; }
 
   /* ── The floating assistant button ─────────────────────────────────
      It is fixed to the bottom-right corner, 48px tall, and the audit caught

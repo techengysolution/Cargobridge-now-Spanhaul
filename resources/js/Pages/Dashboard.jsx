@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link } from '@inertiajs/react';
-import { AlertTriangle, ArrowRight, ArrowUpRight, Box, CheckCircle2, Clock3, Inbox, MapPin, Package, Plane, ScanLine, Ship, Warehouse, Timer, TrendingUp, BarChart3 } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ArrowUpRight, Box, CheckCircle2, Clock3, Inbox, Landmark, MapPin, Package, Plane, ScanLine, Ship, Warehouse, Timer, TrendingUp, BarChart3 } from 'lucide-react';
 import { MethodBadge, PackageStatusBadge, PageHeading, PrimaryButton, StatusBadge } from '@/Components/ProductUI';
 import WarningStrip from '@/Components/WarningStrip';
 import { i18nState, tu } from '@/Hooks/useI18n';
@@ -56,6 +56,45 @@ export default function Dashboard({ metrics, recentPackages = [], activeBatches 
             <MetricCard label={tu("Received today")} value={metrics.received_today} note={tu("Physical verification complete")} icon={CheckCircle2} color="green" href={route('packages.index')}/>
             <MetricCard label={tu("Awaiting shipment")} value={metrics.awaiting_shipment} note={tu("Available for air or sea batch")} icon={Clock3} color="amber" href={route('batches.index')}/>
             <MetricCard label={tu("Needs attention")} value={metrics.needs_attention} note={tu("Unidentified or discrepancy")} icon={AlertTriangle} color="red" href={route('packages.index', {status:'unidentified_package'})}/>
+        </section>
+        {/* ── The customs desk belongs to the company administrator too ─────
+            The owner, 26 September 2026: *"company admin should be able to
+            record the customs process. They should have that access if they can
+            grant that access."*
+
+            An administrator is the person who hands a consignment to a
+            clearing agent and who creates the agent's login, so the recording
+            desk itself is theirs as well: the same screen the Ghana team uses,
+            with the stage form on it. Nothing on the server ever stopped them —
+            this page is where they land, and it pointed nowhere near it.
+
+            The counts are the same ones the metric row above uses, so the two
+            can never disagree. */}
+        <section className="panel customs-panel" style={{ padding: 16, marginBottom: 16 }}>
+            <div className="panel-head border-head" style={{ marginBottom: 12 }}>
+                <div>
+                    <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Landmark size={18} /> {tu("Customs clearance")}</h2>
+                    <p>{tu("What is at the port. Record a stage yourself, or hand it to an agent.")}</p>
+                </div>
+                <Link className="text-button" href={route('clearance.index')}>{tu("Open the desk")} <ArrowRight size={15} /></Link>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+                <Link href={route('clearance.index')} style={{ border: '1px solid #E4DDD1', borderRadius: 8, padding: 12, display: 'block' }}>
+                    <span style={{ color: '#6F767D', fontSize: 13 }}>{tu("In customs")}</span>
+                    <strong style={{ display: 'block', fontSize: 24, margin: '2px 0' }}>{metrics.customs}</strong>
+                    <small style={{ color: '#6F767D' }}>{tu("Being cleared at the port")}</small>
+                </Link>
+                <Link href={route('packages.index', { status: 'ready_for_collection' })} style={{ border: '1px solid #E4DDD1', borderRadius: 8, padding: 12, display: 'block' }}>
+                    <span style={{ color: '#6F767D', fontSize: 13 }}>{tu("Ready for collection")}</span>
+                    <strong style={{ display: 'block', fontSize: 24, margin: '2px 0' }}>{metrics.ready}</strong>
+                    <small style={{ color: '#6F767D' }}>{tu("Cleared, importer notified")}</small>
+                </Link>
+                <Link href={route('packages.index', { status: 'arrived_ghana' })} style={{ border: '1px solid #E4DDD1', borderRadius: 8, padding: 12, display: 'block' }}>
+                    <span style={{ color: '#6F767D', fontSize: 13 }}>{tu("Arrived in Ghana")}</span>
+                    <strong style={{ display: 'block', fontSize: 24, margin: '2px 0' }}>{metrics.arrived_ghana}</strong>
+                    <small style={{ color: '#6F767D' }}>{tu("Not in clearing yet")}</small>
+                </Link>
+            </div>
         </section>
         <section className="dashboard-grid dashboard-main-grid">
             <div className="panel journey-panel"><div className="panel-head"><div><h2>{tu("Shipment flow")}</h2><p>{tu("Live operational journey")}</p></div></div><div className="flow-row">

@@ -526,6 +526,89 @@ await act(async () => auditButton?.dispatchEvent(new MouseEvent('click', { bubbl
 assert('shipment audit trail identifies corrections, reason and operator',
     q('.shipment-audit-list article.correction').length === 1 && text().includes('Corrected because the wrong flight') && text().includes('Ama Warehouse'));
 
+/* ── The customs desk is the company administrator's as well ───────────
+   The owner, 26 September 2026: *"company admin should be able to record the
+   customs process. They should have that access if they can grant that
+   access."*
+
+   The server never stopped them — clearance.index, clearance.store and
+   clearance.advance sit under `company.staff` with no role gate, because
+   whoever is standing at the port records the stage — and an administrator is
+   the person who creates the clearing agent's login and hands consignments to
+   it. What was missing was the screen: an administrator lands on this
+   Dashboard, and nothing on it led to the worklist. Two screens hold the fix.
+   The tests in tests/Feature/CompanyAdminClearanceTest.php hold the
+   permission itself. */
+console.log('\nCustoms recording — reachable by the company administrator');
+pageAuth.current = { id: 1, name: 'Company Admin', email: 'admin@goldcoast.example', role: 'company_admin', company_id: 1 };
+
+await renderPage('/resources/js/Pages/Dashboard.jsx', {
+    metrics: {
+        expected: 12, received_today: 34, awaiting_shipment: 21, needs_attention: 2,
+        arrived_ghana: 18, customs: 6, ready: 9, failed_notifications: 0, queued_notifications: 3,
+    },
+    recentPackages: [], activeBatches: [], etaStats: [], warnings: [],
+});
+{
+    const panel = q('.customs-panel')[0];
+    assert('the administrator\'s dashboard carries the customs desk', Boolean(panel));
+    assert('it links to the worklist where stages are recorded',
+        [...q('.customs-panel a')].some(a => a.getAttribute('href') === '/staff/clearance'),
+        [...q('.customs-panel a')].map(a => a.getAttribute('href')).join(' · '));
+    assert('it counts what is at the port from the metrics, not a written-in number',
+        Boolean(panel) && panel.textContent.includes('In customs') && panel.textContent.includes('6'));
+    assert('and says, in the panel, that the administrator can record a stage',
+        Boolean(panel) && /Record a stage yourself/.test(panel.textContent));
+}
+
+await renderPage('/resources/js/Pages/Clearance/Index.jsx', {
+    clearances: {
+        data: [{
+            id: 4, boe_number: 'BOE-2026-778812', ucr_number: null, stage: 'duty_assessed',
+            risk_channel: 'yellow', duty_assessed: '1840.00', duty_paid: null, currency: 'GHS',
+            collection_code: null, collection_point: null, clearing_agent_id: null, clearing_agent_name: 'Tema Clearing Services',
+            customer: { id: 5, name: 'Joshua Binka', phone: '+233 54 925 3380', customer_code: 'C-0005' },
+            batch: { id: 7, reference: 'SEA-0042', destination: 'Tema', shipping_method: 'sea', status: 'arrived_ghana' },
+            events: [{ id: 9, stage: 'duty_assessed', actor_name: 'Ama Boateng', source: 'staff', created_at: '2026-09-25T12:00:00Z' }],
+        }],
+        total: 1, from: 1, to: 1, current_page: 1, last_page: 1, links: [],
+    },
+    stages: [
+        { key: 'lodged', label: 'Declaration lodged', texts_importer: false },
+        { key: 'valued', label: 'Being valued', texts_importer: false },
+        { key: 'duty_assessed', label: 'Duty assessed', texts_importer: false },
+        { key: 'duty_paid', label: 'Duty paid', texts_importer: false },
+        { key: 'examination', label: 'Under examination', texts_importer: false },
+        { key: 'released', label: 'Released by customs', texts_importer: true },
+        { key: 'ready_for_collection', label: 'Ready for collection', texts_importer: true },
+    ],
+    riskChannels: { green: 'Green — no examination', yellow: 'Yellow — documentary check', red: 'Red — physical examination' },
+    icums: { tracking_url: 'https://external.unipassghana.com/cl/dl/declaration/tracking/selectDeclarationTrackingList.do', label: 'Check on ICUMS' },
+    focus: null,
+    openable: [{ customer_id: 5, customer_name: 'Joshua Binka', shipment_batch_id: 7, batch_reference: 'SEA-0042', package_count: 3 }],
+    isAgent: false,
+    agents: [{ id: 11, name: 'Tema Clearing Services', phone: '+233 30 200 0000' }],
+});
+assert('the worklist tells the reader an administrator records stages too',
+    /a company administrator or the clearing agent/.test(text()), 'the note still names only the Ghana team and the agent');
+assert('an administrator can open a declaration from the worklist, like the office can',
+    [...q('button')].some(b => b.textContent.includes('Record a declaration')));
+await act(async () => q('.clearance-head')[0].dispatchEvent(new MouseEvent('click', { bubbles: true })));
+assert('opening a row gives the administrator the stage form itself, not a read-only list',
+    q('.clearance-form').length === 1 && q('.clearance-form select').length >= 1);
+assert('an opened row also carries the assignment control for the agents they created',
+    q('.clearance-assign').length === 1);
+/* The two <optgroup> labels are attributes, not text — read them where they
+   live, or the check passes on a form that offers neither direction. The page
+   was written for the correction case: a stage can move forward, and an
+   earlier one can be recorded again with a note. */
+const stageGroups = [...q('.clearance-form optgroup')].map(group => group.getAttribute('label'));
+assert('the stage form offers the next stage forward and the earlier ones as corrections',
+    stageGroups.includes('Move forward') && stageGroups.includes('Correct an earlier stage'),
+    stageGroups.join(' · '));
+assert('a recorded stage says whether the importer is texted, before it is saved',
+    /texted this stage as well|No text message is sent/.test(text()));
+
 // Company-managed team: create staff with own logins + roles.
 await renderPage('/resources/js/Pages/Team/Index.jsx', {
     team: [
@@ -1589,6 +1672,64 @@ assert('the light-portal variant sets its own colours (never white-on-white)',
        check first did) only guarantees it breaks the next time the palette moves.
        Accepts either a literal colour or the house token that carries it. */
     /\.app-lang-toggle \.lang-option \{ color: (?:var\(--[\w-]+, )?#(?!fff\b|ffffff\b)[0-9a-f]{3,6}/i.test(appCss));
+
+/* ── Cards slide rather than cut their contents off ─────────────────────
+   The owner, 26 September 2026: *"Any page that has a card with items
+   overflowing in them should be able to slide left to right to be able to have
+   full view of the data on the card. This should be same for all the
+   portals."*
+
+   One rule, written once per portal stylesheet, and this holds it there: the
+   phone block names the card classes the four portals actually use, the
+   overflow is a slide rather than a clip, and a swipe inside a card cannot
+   turn into a back-navigation. preview/mobile-audit/check.mjs measures the
+   result on 68 real pages in a real browser — this is the shape check that
+   fails at commit time if the rule is edited away. */
+console.log('\nCards slide — one rule, all four portals');
+{
+    const cardRuleIn = (css, needle) => {
+        // Every `@media (max-width: NNNpx)` block, matched by braces.
+        let out = '';
+        let at = css.indexOf(needle);
+        while (at !== -1) {
+            const open = css.indexOf('{', at);
+            let depth = 0;
+            let end = open;
+            for (let i = open; i < css.length; i += 1) {
+                if (css[i] === '{') depth += 1;
+                else if (css[i] === '}') {
+                    depth -= 1;
+                    if (depth === 0) { end = i; break; }
+                }
+            }
+            const block = css.slice(open, end);
+            if (/\.panel\s*,|overflow-x:\s*auto/.test(block)) out += block;
+            at = css.indexOf(needle, end);
+        }
+        return out;
+    };
+
+    const staffBlock = cardRuleIn(appCss, '@media (max-width: 680px)');
+    const publicCssFile = fs.readFileSync(path.join(projectRoot, 'resources/css/public-site.css'), 'utf8');
+    const publicBlock = cardRuleIn(publicCssFile, '@media (max-width: 760px)');
+
+    assert('the staff, importer and control portals slide their cards on a phone',
+        staffBlock.includes('overflow-x: auto'), 'no overflow-x: auto inside the 680px block');
+    assert('the card list is named, not left to chance — panel, metric card and the importer card',
+        /\.panel,/.test(staffBlock) && staffBlock.includes('.metric-card,') && staffBlock.includes('.customer-updates-card,'));
+    assert('the control portal\'s own card classes are named too',
+        staffBlock.includes('.owner-health-panel,') && staffBlock.includes('.integration-form-card,'));
+    assert('a swipe inside a card cannot become a back-navigation gesture',
+        staffBlock.includes('overscroll-behavior-x: contain'));
+    assert('the public pages carry the same rule',
+        publicBlock.includes('overflow-x: auto') && publicBlock.includes('.cb-card,') && publicBlock.includes('.cb-form-card,'));
+
+    // The rule is a phone rule: at desk width nothing should change, or every
+    // panel in the product would gain a scrollbar it does not need.
+    const desktopPart = appCss.slice(0, appCss.indexOf('@media (max-width: 680px)'));
+    assert('nothing is set to scroll on a desktop-width screen',
+        !/\.panel\s*\{[^}]*overflow-x:\s*auto/.test(desktopPart));
+}
 
 /* ── 10. Dead-link audit across every public page ──────────────────────
    A link that goes nowhere is a bug. For each public page we collect

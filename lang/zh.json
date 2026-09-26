@@ -1808,7 +1808,6 @@
     "ui.clear_the_filters_to_see_every_batch_again": "清除筛选以再次查看全部批次。",
     "ui.clear_the_filters_or_add_the_first_shipping_company": "清除筛选，或添加第一家船运公司。",
     "ui.clearance_pages": "清关页面",
-    "ui.clearance_stages_are_recorded_by_the_ghana_team_or_the_c": "清关阶段由加纳团队或清关代理记录。它们并非读取自 ICUMS（没有数据接口），因此此处显示的内容均由在场人员录入。每个阶段都会出现在进口商门户中，标记为“短信通知进口商”的阶段还会以短信发送。",
     "ui.clearing_agent": "清关代理",
     "ui.click_here_to_re_send_the_verification_email": "点击此处重新发送验证邮件。",
     "ui.close_edit_dialog": "关闭编辑窗口",
@@ -3453,5 +3452,11 @@
     "ui.tracking_number_copied": "运单号已复制",
     "Install Spanhaul Tracking — it opens track.techengysolutions.com.": "安装 Spanhaul Tracking — 打开 track.techengysolutions.com。",
     "Install Spanhaul Staff — it opens freight.techengysolutions.com.": "安装 Spanhaul Staff — 打开 freight.techengysolutions.com。",
-    "Install Spanhaul Control — it opens control.techengysolutions.com.": "安装 Spanhaul Control — 打开 control.techengysolutions.com。"
+    "Install Spanhaul Control — it opens control.techengysolutions.com.": "安装 Spanhaul Control — 打开 control.techengysolutions.com。",
+    "ui.what_is_at_the_port_record_a_stage_yourself_or_hand_it_t": "港口现场情况。您可以自行录入阶段，或交给清关代理。",
+    "ui.open_the_desk": "打开工作台",
+    "ui.being_cleared_at_the_port": "正在港口清关",
+    "ui.cleared_importer_notified": "已清关，已通知进口商",
+    "ui.not_in_clearing_yet": "尚未进入清关",
+    "ui.clearance_stages_are_recorded_by_the_ghana_team_a_compan": "清关阶段由加纳团队、公司管理员或清关代理记录。它们并非读取自 ICUMS（没有数据接口），因此此处显示的内容均由在场人员录入。每个阶段都会出现在进口商门户中，标记为“短信通知进口商”的阶段还会以短信发送。"
 }

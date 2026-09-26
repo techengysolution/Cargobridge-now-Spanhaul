@@ -43,7 +43,7 @@ export default function ClearanceIndex({ clearances, stages, riskChannels, icums
                     <p>
                         {isAgent
                             ? tu("This login is limited to clearing: the consignments assigned to you, and the stages you record on them. Everything you record here appears in the importer’s portal and on the company’s screens.")
-                            : tu("Clearance stages are recorded by the Ghana team or the clearing agent. They are not read from ICUMS — there is no feed — so anything shown here was recorded by a person who was there. Every stage appears in the importer’s portal, and the stages marked “texts the importer” also go out as an SMS.")}
+                            : tu("Clearance stages are recorded by the Ghana team, a company administrator or the clearing agent. They are not read from ICUMS — there is no feed — so anything shown here was recorded by a person who was there. Every stage appears in the importer’s portal, and the stages marked “texts the importer” also go out as an SMS.")}
                     </p>
                 </div>
 

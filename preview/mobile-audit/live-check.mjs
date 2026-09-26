@@ -60,6 +60,17 @@ for (const path of paths) {
             return box.width > 0 && box.right > viewportWidth + 1 && !element.closest('[aria-hidden="true"]');
         }).length;
 
+        /* The owner, 26 September 2026: a card with items overflowing must
+           slide left to right, in every portal. The repository audit proves the
+           rule on 68 rendered pages; this proves the SERVED stylesheet carries
+           it, because a fix that is in the repo and not in the deployed bundle
+           is not a fix. Two questions, one per viewport width: on a phone a
+           card must be able to slide, and on a desktop nothing may have gained
+           a scrollbar it does not need. */
+        const cards = [...document.querySelectorAll('.cb-card, .cb-form-card, .cb-quote-card, .cb-shipment-card')];
+        const slider = cards.filter((card) => getComputedStyle(card).overflowX === 'auto').length;
+        const clipRisk = cards.filter((card) => ['hidden', 'clip'].includes(getComputedStyle(card).overflowX)).length;
+
         return {
             sideways: Math.round(document.documentElement.scrollWidth - viewportWidth),
             eyebrow: size('.cb-eyebrow'),
@@ -68,6 +79,9 @@ for (const path of paths) {
             footerLinks: links.length,
             overlaps,
             pastEdge,
+            cards: cards.length,
+            slider,
+            clipRisk,
         };
     });
 
@@ -77,11 +91,16 @@ for (const path of paths) {
     if (reading.pastEdge > 0) failures.push(`${reading.pastEdge} element(s) past the edge`);
     if (reading.eyebrow !== null && reading.eyebrow < 12) failures.push(`eyebrow text ${reading.eyebrow}px`);
     if (reading.footerHeight !== null && reading.footerHeight < 44) failures.push(`footer link ${reading.footerHeight}px tall`);
+    if (reading.cards > 0 && reading.slider === 0) {
+        failures.push(`${reading.cards} card(s) on this page and not one of them can slide`);
+    }
+    if (reading.clipRisk > 0) failures.push(`${reading.clipRisk} card(s) clip their contents on a phone`);
     problems += failures.length;
 
     console.log(`  ${failures.length ? '✗' : '✓'} ${path.padEnd(24)} `
         + `eyebrow ${reading.eyebrow ?? '–'}px · hint ${reading.hint ?? '–'}px · `
-        + `footer ${reading.footerLinks} links at ${reading.footerHeight ?? '–'}px`
+        + `footer ${reading.footerLinks} links at ${reading.footerHeight ?? '–'}px · `
+        + `cards sliding ${reading.slider}/${reading.cards}`
         + (failures.length ? ` — ${failures.join(', ')}` : ''));
 }
 

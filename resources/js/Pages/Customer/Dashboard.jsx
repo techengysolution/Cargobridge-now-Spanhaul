@@ -3,26 +3,15 @@ import FormField from '@/Components/FormField';
 import CustomerAiChatbot from '@/Components/CustomerAiChatbot';
 import CustomerPackageRow from '@/Components/CustomerPackageRow';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, Box, Boxes, Check, CheckCircle2, CircleHelp, Clock3, Copy, CreditCard, Download, FileText, Image, Landmark, MapPin, MessageCircle, PackagePlus, Pencil, Plane, Plus, Receipt, Search, Ship, Truck, WalletCards, X, Bell, Smartphone, Mail } from 'lucide-react';
+import { ArrowRight, Bell, Box, Boxes, Check, CheckCircle2, CircleHelp, Clock3, Copy, CreditCard, Download, ExternalLink, FileText, Image, Landmark, Mail, MapPin, MessageCircle, PackagePlus, Pencil, Plane, Plus, Receipt, Search, Ship, Smartphone, Truck, WalletCards, X } from 'lucide-react';
 import { humanStatus, MethodBadge, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { useEffect, useState } from 'react';
 import { filterPackages, looksLikeTrackingNumber, PACKAGE_FILTERS } from '@/lib/packageList';
+import { copyText } from '@/lib/copyText';
 import { tu } from '@/Hooks/useI18n';
 
 const money = (amount, currency) => `${currency} ${Number(amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-const copyText = async text => {
-    if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
-    const field = document.createElement('textarea');
-    field.value = text;
-    field.setAttribute('readonly', '');
-    field.style.position = 'fixed';
-    field.style.opacity = '0';
-    document.body.appendChild(field);
-    field.select();
-    document.execCommand('copy');
-    field.remove();
-};
 
 export default function Dashboard({ customer, companies, packages, loadingSchedules, metrics, updates = [], charges = [], consolidations = [], clearances = [], payments = [], statement = null, paystack = { enabled: false }, focus = null, recent = [], unreadCount = 0 }) {
     const activeCompany = focus ? companies.find(c => c.company_id === focus) : companies[0];
@@ -173,7 +162,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                         <div className="customer-collection-code">
                             <span>{tu("Collection code")}</span>
                             <strong>{c.collection.code}</strong>
-                            <button type="button" onClick={() => copyText(c.collection.code).then(() => setCopied(`code-${c.id}`))}>
+                            <button type="button" onClick={() => copyText(c.collection.code).then(ok => { if (ok) setCopied(`code-${c.id}`); })}>
                                 {copied === `code-${c.id}` ? <Check size={14} /> : <Copy size={14} />} {copied === `code-${c.id}` ? tu("Copied") : tu("Copy code")}
                             </button>
                         </div>
@@ -205,7 +194,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                     {companies.filter(c => c.warehouse_address_block).map(company => (
                         <div className="customer-warehouse-row" key={company.company_id}>
                             <div><strong>{company.name}</strong><p className="customer-mark-line">{tu("Your personalized China warehouse details — send this entire block to your supplier and put the mark on every carton.")}</p><pre className="customer-address-block">{company.warehouse_address_block}</pre>{company.support_phone && <small>{tu("Questions:")} {company.support_phone}</small>}</div>
-                            <button type="button" onClick={async () => { await copyText(company.warehouse_address_block); setCopied(company.company_id); setTimeout(() => setCopied(null), 2000); }}>{copied === company.company_id ? tu("Copied") : tu("Copy full address")}</button>
+                            <button type="button" onClick={async () => { if (await copyText(company.warehouse_address_block)) { setCopied(company.company_id); setTimeout(() => setCopied(null), 2000); } }}>{copied === company.company_id ? tu("Copied") : tu("Copy full address")}</button>
                         </div>
                     ))}
                     {!companies.some(c => c.warehouse_address_block) && <p className="customer-warehouse-empty">{tu("Your shipping company has not published a complete warehouse address yet. Please contact them.")}</p>}

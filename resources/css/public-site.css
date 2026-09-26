@@ -55,7 +55,10 @@
   --cb-rose-soft: #F7E9E7;
 
   /* Paper — light surfaces */
-  --cb-paper: #F4F1EA;
+  /* the page tone: one step deeper than a card, so a card is visible as a
+     card (owner, 26 September 2026). --cb-paper-2 stays light: it is the fill
+     of the small chips that sit inside cards, not a page tone. */
+  --cb-paper: #EDE6D8;
   --cb-paper-2: #F0ECE3;
   --cb-white: #ffffff;
   --cb-line: #E4DDD1;
@@ -2077,7 +2080,7 @@
 .cb-contact-aside { padding-top: 35px; }
 .cb-contact-aside .cb-section-head { margin-bottom: 28px; }
 .cb-contact-aside > .cb-check-list { gap: 14px; }
-.cb-privacy-note { margin-top: 30px; padding: 18px; border: 1px solid #c7ebdf; border-radius: 14px; background: #f1faf7; display: flex; align-items: flex-start; gap: 12px; }
+.cb-privacy-note { margin-top: 30px; padding: 18px; border: 1px solid #9fd6c3; border-radius: 14px; background: #fff; display: flex; align-items: flex-start; gap: 12px; }
 .cb-privacy-note svg { flex: 0 0 auto; color: var(--cb-teal); }
 .cb-privacy-note div { display: flex; flex-direction: column; gap: 4px; }
 .cb-privacy-note strong { font-size: 13px; }
@@ -2512,7 +2515,7 @@
 .cb-guide-example{padding:8px 10px;border-radius:8px;background:#FAF8F4;border:1px solid #E4DDD1;font-size:12px}
 .cb-guide-example code{font-family:monospace;background:#16212A;color:#E4DDD1;padding:2px 6px;border-radius:4px;margin-left:6px}
 .cb-guide-next{padding:10px 12px;border-radius:8px;background:#E6F1EB;border:1px solid #CFE4D8;font-size:12px;line-height:1.5;display:flex;gap:6px;align-items:flex-start}
-.cb-guide-tip{margin:16px 0;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;border-radius:10px;background:#f0f7ff;border:1px solid #c2d6f5;font-size:13px;line-height:1.6}
+.cb-guide-tip{margin:16px 0;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;border-radius:10px;background:#fff;border:1px solid #a8c0e4;font-size:13px;line-height:1.6}
 .cb-guide-steps-visual{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start;margin:18px 0}
 .cb-guide-illust-box{padding:20px;display:flex;gap:14px;align-items:flex-start;border-radius:12px;background:#FAF8F4;border:1px dashed #CFC6B6}
 .cb-guide-input-mock{margin-top:10px;display:flex;gap:6px;align-items:center}

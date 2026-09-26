@@ -60,7 +60,28 @@ export const FIXTURES = {
             packages: PACKAGES, loadingSchedules: [], metrics: { packages: 5, in_transit: 1, ready: 1, expected: 1, delivered: 0, outstanding: 144 },
             updates: [{ id: 1, title: 'Carton received in China', body: '9823019410490 was scanned at the Guangzhou warehouse.', created_at: '2026-09-25T10:00:00Z' }],
             charges: [{ id: 2, reference: 'CONS-00002', company: 'Goldfileds Translog', currency: 'GHS', charge: 144, paid: 0, outstanding: 144, status: 'unpaid', bill_status: 'ready_to_send', confirmed_at: '2026-09-25T09:00:00Z', due_at: '2026-10-02', bill_url: '#', breakdown: null, can_pay: false }],
-            clearances: [], payments: [], statement: null, paystack: { enabled: false }, focus: null, recent: [], unreadCount: 2,
+            // A clearance in the audit's dashboard, not an empty list: the
+            // customs card is where <ExternalLink> was rendered without an
+            // import on 26 September 2026, and an empty `clearances: []` gave
+            // the audit nothing to render — which is how a crash on a live
+            // importer's dashboard passed every gate. Never empty it again.
+            clearances: [{
+                id: 4, boe_number: 'BOE-2026-00041', stage: 'ready_for_collection',
+                stage_label: 'Ready for collection', stages: [], position: 7,
+                reference: 'CONS-00002', shipping_method: 'sea', destination: 'Tema',
+                risk_channel: 'green', risk_label: 'Green channel',
+                duty_assessed: 1840.5, duty_paid: 1840.5, currency: 'GHS',
+                agent_name: null, agent_phone: null, released_at: '2026-09-20T09:00:00Z',
+                ready_at: '2026-09-22T09:00:00Z',
+                collection: {
+                    code: 'COL-4821', point: 'Tema Port, Gate 3', hours: 'Mon–Sat, 8am–5pm',
+                    bring: 'The collection code above and a photo ID for the importer named on the consignment.',
+                },
+                events: [{ stage: 'ready_for_collection', label: 'Ready for collection', note: 'Released by customs.', at: '2026-09-22T09:00:00Z', by: 'the Goldfileds Translog team', recorded_by: null }],
+                icums_url: 'https://external.unipassghana.com/cl/dl/declaration/tracking/selectDeclarationTrackingList.do?decorator=popup&MENU_ID=II',
+                icums_label: 'Check on ICUMS',
+            }],
+            payments: [], statement: null, paystack: { enabled: false }, focus: null, recent: [], unreadCount: 2,
             // The consolidated group the importer holds — real shape and real
             // numbers from CONS-00002, so the audit measures the card a live
             // importer actually sees, cartons and all.
@@ -213,6 +234,32 @@ export const FIXTURES = {
     'Staff/GhanaDashboard.jsx': { props: { metrics: { arrived: 21, cleared: 14, ready: 8, collected: 40 }, clearances: [], recentPackages: PACKAGES.slice(0, 4), offices: [{ id: 1, name: 'Accra Office' }] } },
     'Owner/Dashboard.jsx': { props: { metrics: { companies: 2, users: 9, packages: 340, messages: 1200, revenue: 48200 }, companies: [{ id: 4, name: 'Goldfileds Translog', plan: 'pilot', status: 'active', packages_count: 210 }, { id: 6, name: 'JK Cargo', plan: 'pilot', status: 'active', packages_count: 130 }], alerts: [], health: { db: 'ok', queue: 'ok', sms: 'ok' } } },
     'Owner/Companies/Index.jsx': { props: { companies: paginated([{ id: 4, name: 'Goldfileds Translog', slug: 'goldfileds', plan: 'pilot', status: 'active', staff_limit: 10, activated_at: '2026-08-01T00:00:00Z', paystack_connection_status: null }]), filters: {} } },
+    /* The invite screens a brand-new importer meets first — the two pages the
+       audit had never rendered, because they had no fixture and were drawn
+       with empty props (`company.brand_color` of undefined). */
+    'Customer/Auth/Join.jsx': {
+        props: {
+            expired: false, token: 'inv-9f2c41',
+            company: { id: 3, name: 'GoldCoast Cargo', brand_color: '#16324F', logo_data: null },
+        },
+    },
+    'Customer/Auth/JoinVerify.jsx': {
+        props: {
+            token: 'inv-9f2c41', phone: '+233 24 000 0000', previewCode: null, status: null,
+            company: { id: 3, name: 'GoldCoast Cargo', brand_color: '#16324F', logo_data: null },
+        },
+    },
+    /* The public landed-cost calculator: config-driven, so this is exactly the
+       shape config('marketing.estimator') gives it. */
+    'Sales/CostEstimator.jsx': {
+        props: {
+            lanes: {
+                air: { label: 'Air consolidation', volumetric_divisor: 167, transit_days_min: 5, transit_days_max: 9 },
+                sea: { label: 'Sea (LCL container)', volumetric_divisor: 1000, transit_days_min: 32, transit_days_max: 42 },
+                note: 'Chargeable weight follows the industry convention (1 m³ = 167 kg by air, 1 m³ = 1000 kg by sea).',
+            },
+        },
+    },
     'Owner/Monitoring.jsx': { props: { checks: [{ key: 'db', label: 'Database', status: 'ok', detail: '2ms' }, { key: 'queue', label: 'Queue', status: 'warn', detail: '3 pending' }, { key: 'sms', label: 'SMS', status: 'ok', detail: 'balance 4210' }], metrics: { notifications_24h: 7, failed: 0, queue_depth: 3, disk: '41%' }, runbook: {} } },
     'Owner/Search.jsx': { props: { query: 'joshua', results: { packages: PACKAGES.slice(0, 2), customers: [customer], companies: [company], users: [] }, searched: true } },
     'Owner/Shipments/Index.jsx': { props: { batches: paginated([batch]), filters: {} } },

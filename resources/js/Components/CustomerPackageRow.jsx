@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react';
-import { ArrowRight, Clock3, Image, Pencil, Plane, Ship, Truck } from 'lucide-react';
+import { ArrowRight, Check, Clock3, Copy, Image, Pencil, Plane, Ship, Truck } from 'lucide-react';
+import { useState } from 'react';
 import { MethodBadge, StatusBadge } from '@/Components/ProductUI';
+import { copyText } from '@/lib/copyText';
 import { tu } from '@/Hooks/useI18n';
 
 /**
@@ -16,6 +18,17 @@ import { tu } from '@/Hooks/useI18n';
  * photos, which are now behind a tap instead of occupying the row.
  */
 export default function CustomerPackageRow({ pkg, photosOpen = false, showCompany = false, onTogglePhotos, onEdit, onOpenPhoto }) {
+    /* The one piece of state this row owns: whether its own number was copied.
+       It is here rather than in the page because the two pages that draw this
+       row would otherwise both have to keep a map of "which row copied". */
+    const [copied, setCopied] = useState(false);
+    const number = pkg.courier_tracking_number || pkg.internal_package_id;
+    const copyNumber = async () => {
+        if (!await copyText(number)) return;
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+    };
+
     return (
 <div className="customer-package-row" key={pkg.id}>
     <span className={`customer-package-mode ${pkg.shipping_method}`}>{pkg.shipping_method === 'air' ? <Plane size={18} /> : <Ship size={18} />}</span>
@@ -31,7 +44,23 @@ export default function CustomerPackageRow({ pkg, photosOpen = false, showCompan
             every row a second line (104px). The badge moved down to the meta
             line, where it still reads first. */}
         <span className="customer-package-title">
-            <Link className="customer-package-ref" href={route('tracking.show', pkg.secure_token)}>{pkg.courier_tracking_number || pkg.internal_package_id}</Link>
+            <Link className="customer-package-ref" href={route('tracking.show', pkg.secure_token)}>{number}</Link>
+            {/* The number is a link, and on a phone a long press on a link
+                offers "copy link address" — which is how a string of text
+                (a URL) ended up on an importer's clipboard instead of their
+                tracking number (owner, 26 September 2026). So the number
+                carries the copy itself: the exact value, one tap, no
+                hand-selection. It sits on the number's own line, where the row
+                has spare width, so no other line has to wrap for it. */}
+            <button
+                type="button"
+                className={`customer-package-copy${copied ? ' is-copied' : ''}`}
+                aria-label={copied ? tu("Tracking number copied") : tu("Copy tracking number :value1", { value1: number })}
+                title={copied ? tu("Copied") : tu("Copy tracking number")}
+                onClick={copyNumber}
+            >
+                {copied ? <Check size={13} /> : <Copy size={13} />}
+            </button>
         </span>
         <p className="customer-package-meta">
             <StatusBadge status={pkg.current_status} />

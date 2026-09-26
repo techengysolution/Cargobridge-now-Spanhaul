@@ -35,6 +35,7 @@ import {
     publicRoute,
     publicStatusLabel,
 } from '@/Components/PublicSite';
+import { copyText } from '@/lib/copyText';
 import { availableLocales, i18nState, t, tu } from '@/Hooks/useI18n';
 import LanguageToggle from '@/Components/LanguageToggle';
 
@@ -140,14 +141,14 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
         router.get(publicRoute('tracking.home'), { q: trimmed }, { preserveState: false, replace: true });
     };
 
-    const copyText = async (text, label) => {
-        try {
-            await navigator.clipboard.writeText(text);
+    /* The one copy rule for the whole page (resources/js/lib/copyText.js):
+       modern clipboard → hidden textarea → a prompt nobody wants. The label is
+       shown as "Copied!" only when the value really reached the clipboard, so
+       the button never claims a copy that did not happen. */
+    const copy = async (text, label) => {
+        if (await copyText(text)) {
             setCopied(label);
             setTimeout(() => setCopied(''), 2000);
-        } catch {
-            // fallback prompt
-            window.prompt('Copy:', text);
         }
     };
 
@@ -162,7 +163,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
             } catch {}
         }
         // fallback copy
-        copyText(url, 'link');
+        copy(url, 'link');
     };
 
     const whatsappShare = () => {
@@ -321,8 +322,8 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                         <PublicMethodBadge method={pkg.shipping_method} />
                                     </div>
                                     <div style={{ marginTop: 10, display: 'flex', gap: 6, flexWrap: 'wrap' }} className="no-print">
-                                        <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={() => copyText(query, 'tracking')}><Copy size={14} /> {copied==='tracking'?t('tracking.copied', null, 'Copied!'):t('tracking.copy_tracking', null, 'Copy tracking number')}</button>
-                                        <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={() => copyText(pkg.internal_id, 'package')}><Copy size={14} /> {copied==='package'?t('tracking.copied', null, 'Copied!'):t('tracking.copy_package_id', null, 'Copy package ID')}</button>
+                                        <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={() => copy(query, 'tracking')}><Copy size={14} /> {copied==='tracking'?t('tracking.copied', null, 'Copied!'):t('tracking.copy_tracking', null, 'Copy tracking number')}</button>
+                                        <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={() => copy(pkg.internal_id, 'package')}><Copy size={14} /> {copied==='package'?t('tracking.copied', null, 'Copied!'):t('tracking.copy_package_id', null, 'Copy package ID')}</button>
                                         <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={shareLink}><Share2 size={14} /> {copied==='link'?t('tracking.link_copied', null, 'Link copied!'):t('tracking.share_link', null, 'Share link')}</button>
                                         <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={whatsappShare}><MessageCircle size={14} /> {t('tracking.share_whatsapp', null, 'WhatsApp')}</button>
                                         <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={() => window.print()}><Printer size={14} /> {t('tracking.print', null, 'Print')}</button>
@@ -414,7 +415,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                                         className="copy-inline"
                                                         aria-label={t('tracking.copy_package_id', null, 'Copy package ID')}
                                                         title={t('tracking.copy_package_id', null, 'Copy package ID')}
-                                                        onClick={() => copyText(pkg.internal_id, 'package')}
+                                                        onClick={() => copy(pkg.internal_id, 'package')}
                                                     ><Copy size={12} /></button>
                                                 </dd>
                                             </div>
@@ -427,7 +428,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                                         className="copy-inline"
                                                         aria-label={t('tracking.copy_tracking', null, 'Copy tracking number')}
                                                         title={t('tracking.copy_tracking', null, 'Copy tracking number')}
-                                                        onClick={() => copyText(query, 'tracking')}
+                                                        onClick={() => copy(query, 'tracking')}
                                                     ><Copy size={12} /></button>
                                                 </dd>
                                             </div>

@@ -10,7 +10,9 @@ import { tu } from '@/Hooks/useI18n';
    rather than an error wall. */
 export default function Join({ company, expired = false, token = null }) {
     const form = useForm({ name: '', phone: '', location: '', pin: '', pin_confirmation: '' });
-    const brand = company.brand_color || '#16324F';
+    // `company` is always sent by the controller, but an invite link opened
+    // from a stale SMS must still draw the page rather than a blank one.
+    const brand = company?.brand_color || '#16324F';
 
     const submit = event => {
         event.preventDefault();

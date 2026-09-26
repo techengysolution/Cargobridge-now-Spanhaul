@@ -292,6 +292,89 @@ const measure = () => page.evaluate(() => {
         }
     }
 
+    /* ── A card you cannot tell from the page it sits on ────────────────
+       The owner, 26 September 2026: "I want to see the clear difference
+       between the cards and their background." So it is measured, the same
+       way the tap sizes are: a surface is found by its shape (rounded, flat
+       fill, big enough to be a card rather than a chip), the tone behind it is
+       found by walking up to the nearest ancestor that actually paints a
+       colour, and the two are put through the WCAG contrast formula.
+
+       1.18:1 is the line. Below it the card's fill is invisible against the
+       page and only its edge is doing any work — which is exactly the state
+       the owner was looking at (white cards on a #f4f7fb page: 1.08:1). */
+    const parseColour = (value) => {
+        const match = String(value).match(/rgba?\(([^)]+)\)/);
+        if (!match) return null;
+        const parts = match[1].split(',').map(part => parseFloat(part));
+        const alpha = parts.length > 3 ? parts[3] : 1;
+        if (alpha < 0.5) return null;
+        return parts.slice(0, 3);
+    };
+    const luminance = (rgb) => {
+        const linear = rgb.map((channel) => {
+            const c = channel / 255;
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+    };
+    const contrast = (one, two) => {
+        const a = luminance(one);
+        const b = luminance(two);
+        const high = Math.max(a, b);
+        const low = Math.min(a, b);
+        return Math.round(((high + 0.05) / (low + 0.05)) * 100) / 100;
+    };
+    const hexOf = (rgb) => '#' + rgb.map(channel => Math.round(channel).toString(16).padStart(2, '0')).join('');
+
+    const toneBehind = (element) => {
+        let node = element.parentElement;
+        while (node) {
+            const painted = parseColour(getComputedStyle(node).backgroundColor);
+            if (painted) return painted;
+            node = node.parentElement;
+        }
+        return [255, 255, 255];
+    };
+
+    const flatSurfaces = [];
+    const surfaceSeen = new Set();
+    for (const element of visible) {
+        const style = getComputedStyle(element);
+        const fill = parseColour(style.backgroundColor);
+        if (!fill) continue;
+        const box = element.getBoundingClientRect();
+        if (box.width < 140 || box.height < 48 || box.width * box.height < 9000) continue;
+        if (parseFloat(style.borderTopLeftRadius) < 3) continue;
+        /* A surface holding one short label is a chip; a card carries content. */
+        if ((element.textContent || '').trim().length < 12) continue;
+        const behind = toneBehind(element);
+        /* Only surfaces that sit on the PAGE are judged here. A white row of
+           tabs inside a white card is a deliberate quiet inset, not a card lost
+           against its background, and reporting it would bury the real ones. */
+        const page = parseColour(getComputedStyle(document.body).backgroundColor) || [255, 255, 255];
+        if (behind.join() !== page.join()) continue;
+        const fillContrast = contrast(fill, behind);
+        const edge = parseFloat(style.borderTopWidth) > 0 ? parseColour(style.borderTopColor) : null;
+        const edgeContrast = edge ? contrast(edge, fill) : 0;
+        const shadow = style.boxShadow && style.boxShadow !== 'none' ? 1 : 0;
+        const key = `${hexOf(fill)} on ${hexOf(behind)}`;
+        if (surfaceSeen.has(key)) continue;
+        surfaceSeen.add(key);
+        /* Visible either as a change of tone or as a drawn edge. */
+        const visible = fillContrast >= 1.18 || edgeContrast >= 1.4 || shadow === 1;
+        flatSurfaces.push({
+            pair: `${key} (${fillContrast.toFixed(2)}:1${edge ? `, edge ${edgeContrast.toFixed(2)}:1` : ''}${shadow ? ', lifted' : ''})`,
+            visible,
+            sample: describe(element),
+        });
+    }
+
+    const flat = flatSurfaces
+        .filter(entry => !entry.visible)
+        .map(entry => `${entry.sample} — ${entry.pair}`)
+        .slice(0, 4);
+
     const wideTables = [...document.querySelectorAll('table')]
         .filter((table) => table.getBoundingClientRect().width > viewportWidth + 1)
         .filter((table) => {
@@ -339,6 +422,8 @@ const measure = () => page.evaluate(() => {
         tinyType,
         overlaps,
         wideTables,
+        flat,
+        surfaces: flatSurfaces.map(entry => entry.pair).slice(0, 6),
         characters: document.body.innerText.replace(/\s+/g, ' ').trim().length,
     };
 });
@@ -346,9 +431,16 @@ const measure = () => page.evaluate(() => {
 const results = [];
 fs.mkdirSync(path.join(here, 'shots'), { recursive: true });
 
+/* The page's own errors, collected as they happen. This was written once as a
+   local `onError` that was never attached — so `errors` was always empty and a
+   page that crashed on render was reported as a page with nothing wrong. It is
+   a single listener now, cleared before each page. */
+const pageErrors = [];
+page.on('pageerror', (error) => pageErrors.push(String(error.message || error).slice(0, 160)));
+
 for (const entry of pages) {
-    const errors = [];
-    const onError = (error) => errors.push(String(error.message || error).slice(0, 160));
+    const errors = pageErrors;
+    errors.length = 0;
 
     try {
         await page.evaluate((relative) => window.__render(relative), entry.relative);
@@ -373,7 +465,15 @@ for (const entry of pages) {
 }
 
 /* ── the report ───────────────────────────────────────────────────────── */
-const severe = (row) => (row.documentOverflow > 1 ? 40 : 0) + row.offScreen.length * 10
+/* A page that threw while rendering is counted as a defect in its own right.
+   On 26 September 2026 the dashboard crashed with `ExternalLink is not defined`
+   and this audit said nothing: the crashed page simply produced no warnings, so
+   it dropped out of the list of pages with findings and the run stayed green.
+   A silent page is the worst possible result — a customer sees a white screen
+   and every gate passes. */
+const severe = (row) => (row.documentOverflow > 1 ? 40 : 0) + (row.flat?.length || 0) * 5
+    + (row.runtimeErrors?.length ? 60 : 0)
+    + row.offScreen.length * 10
     + row.overlaps.length * 12 + row.wideTables.length * 8 + (row.trapped?.length || 0) * 6
     + (row.clippedControls?.length || 0) * 10 + (row.unusableTargets?.length || 0) * 8;
 const scored = results
@@ -398,6 +498,21 @@ for (const row of scored.filter(r => r.score > 0)) {
     for (const item of (row.trapped || [])) console.log(`   unreachable: ${item}`);
     for (const item of (row.clippedControls || [])) console.log(`   clipped field: ${item}`);
     for (const item of (row.unusableTargets || [])) console.log(`   target under 24px: ${item}`);
+    for (const item of (row.flat || [])) console.log(`   card lost against its page: ${item}`);
+    for (const item of (row.runtimeErrors || [])) console.log(`   threw while rendering: ${item}`);
+}
+
+/* A page that threw is a page this audit CANNOT vouch for: whatever it
+   measured was measured on a half-built screen. On 26 September 2026 that gap
+   was hiding a live crash — the importer dashboard died on `ExternalLink is not
+   defined` and the run stayed green, because a crashed page simply produced
+   fewer warnings. A crash is never silent again; it gets its own section, and
+   `--strict` fails the build on it. */
+const threw = scored.filter(row => (row.runtimeErrors || []).length > 0);
+console.log(`\n\nNOT MEASURED — ${threw.length} page(s) threw while rendering`);
+console.log('─'.repeat(78));
+for (const row of threw) {
+    console.log(`  ${row.relative.padEnd(34)} ${row.hasFixture ? 'fixture incomplete' : 'no fixture (empty state)'} · ${row.runtimeErrors[0]}`);
 }
 
 const tapWeak = scored.filter(row => row.score === 0 && row.smallTargets.length > 0);
@@ -413,6 +528,16 @@ console.log('─'.repeat(78));
 for (const row of typeWeak.slice(0, 10)) {
     console.log(`  ${row.relative.padEnd(38)} ${row.tinyType[0]}`);
 }
+
+const flatPages = scored.filter(row => (row.flat || []).length > 0);
+console.log(`\n\nCARDS LOST AGAINST THEIR PAGE — ${flatPages.length} page(s) with a surface under 1.18:1`);
+console.log('─'.repeat(78));
+for (const row of flatPages.slice(0, 12)) {
+    console.log(`  ${row.relative.padEnd(38)} ${row.flat[0]}`);
+}
+const cardSurfaces = [...new Set(scored.flatMap(row => row.surfaces || []))].slice(0, 6);
+console.log(`\n  every card/page pair measured (${cardSurfaces.length} kinds):`);
+for (const pair of cardSurfaces) console.log(`    ${pair}`);
 
 if (failed.length) {
     console.log('\n\nNOT AUDITED — these threw while rendering');
@@ -442,6 +567,8 @@ const totals = {
     wideTables: scored.filter(r => r.wideTables.length).length,
     smallTargets: scored.filter(r => r.smallTargets.length).length,
     tinyType: typeWeak.length,
+    flat: scored.filter(r => (r.flat || []).length).length,
+    threw: scored.filter(r => (r.runtimeErrors || []).length).length,
 };
 
 console.log('\n\nSUMMARY');
@@ -455,6 +582,8 @@ console.log(`  pages with small tap targets  ${totals.smallTargets}   (24–43px
 console.log(`  pages with unusable targets   ${totals.unusable}   (under 24px — defects)`);
 console.log(`  pages with a clipped field    ${totals.clipped}`);
 console.log(`  pages with sub-12px body text ${totals.tinyType}`);
+console.log(`  pages with a card lost against its page ${totals.flat}`);
+console.log(`  pages that threw while rendering ${totals.threw}   (not measured — see the section above)`);
 console.log(`\n  full data: preview/mobile-audit/findings.json · screenshots: preview/mobile-audit/shots/`);
 
 await browser.close();
@@ -462,11 +591,18 @@ server.close();
 
 /* A layout defect fails the run by default — sideways drift, content off the
    edge, two controls on top of each other, a field taller than the box that
-   clips it, a target under 24px, a control buried under the bottom bar. Tap
-   sizes between 24 and 43px and type sizes are reported but do not fail:
-   they are the working list, not a broken build. */
+   clips it, a target under 24px, a control buried under the bottom bar, and a
+   card that cannot be told from the page it sits on (the owner asked for that
+   separation by name, 26 September 2026, so it is a defect when it is lost, not
+   a preference). Tap sizes between 24 and 43px and type sizes are reported but
+   do not fail: they are the working list, not a broken build. */
 const blocking = totals.sideways + totals.offScreen + totals.overlap + totals.wideTables
-    + totals.trapped + totals.clipped + totals.unusable;
+    + totals.trapped + totals.clipped + totals.unusable + totals.flat
+    /* A page that threw is a page nothing can be claimed about. It is in the
+       blocking count under --strict, and printed on its own line otherwise —
+       the fixture gaps it currently reports are the audit's own debt, and are
+       being worked through page by page. */
+    + (warningsFail ? totals.threw : 0);
 const warningTotal = totals.smallTargets + totals.tinyType;
 
 if (blocking === 0) {

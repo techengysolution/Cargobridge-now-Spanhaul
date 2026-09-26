@@ -20,7 +20,9 @@ import { tu } from '@/Hooks/useI18n';
  */
 export default function JoinVerify({ token, company, phone, previewCode = null, status = null }) {
     const form = useForm({ code: '' });
-    const brand = company.brand_color || '#16324F';
+    // `company` is always sent by the controller, but an invite link opened
+    // from a stale SMS must still draw the page rather than a blank one.
+    const brand = company?.brand_color || '#16324F';
 
     const submit = event => {
         event.preventDefault();

@@ -3447,5 +3447,8 @@
     "notifications.problem.reply": "您好 :name，货运公司已答复您的问题「:subject」。完整对话请查看：:link",
     "notifications.problem.sms_reply": "货运公司已答复「:subject」：:snippet 在门户中回复：:link",
     "ui.everything_before_this_period": "本期间之前的全部记录",
-    "ui.not_charged_on_sea_is_priced_by_volume": "不计入计费——海运按体积计费"
+    "ui.not_charged_on_sea_is_priced_by_volume": "不计入计费——海运按体积计费",
+    "ui.copy_tracking_number": "复制运单号",
+    "ui.copy_tracking_number_value1": "复制运单号 :value1",
+    "ui.tracking_number_copied": "运单号已复制"
 }

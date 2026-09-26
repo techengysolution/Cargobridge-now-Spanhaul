@@ -288,30 +288,23 @@ class PortalConfinementTest extends TestCase
 
     /* ── Public legal pages ─────────────────────────────────────────── */
 
-    public function test_legal_pages_are_served_on_the_customer_host(): void
-    {
-        $this->get($this->host('customer_domain').'/privacy')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Legal/Privacy'));
-
-        $this->get($this->host('customer_domain').'/terms')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Legal/Terms'));
-    }
-
-    public function test_legal_pages_stay_on_the_customer_host(): void
+    public function test_legal_pages_live_on_the_public_address(): void
     {
         // The property that matters is that no internal host ever renders them.
-        // On the staff host they are not routed at all, which is a stronger
-        // answer than a forward (the staff host is not the public address — the
-        // service address is, and it is the one that forwards these).
         $this->get($this->host('staff_domain').'/privacy')->assertNotFound();
         $this->get($this->host('owner_domain').'/terms')->assertNotFound();
 
-        // …and the public address still meets a visitor with the website.
-        $this->get('https://'.config('portals.legacy_domain').'/privacy')
-            ->assertStatus(301)
-            ->assertRedirect('https://'.config('portals.customer_domain').'/privacy');
+        // The website serves them (owner, 26 September 2026: "public on
+        // spanhaul"), and the tracking host — where they lived until then —
+        // forwards rather than 404s, so a link written before the move works.
+        $public = (string) config('portals.legacy_domain');
+        foreach (['privacy', 'terms'] as $path) {
+            $this->get('https://'.$public.'/'.$path)->assertOk();
+
+            $this->get('https://'.config('portals.customer_domain').'/'.$path)
+                ->assertStatus(301)
+                ->assertRedirect('https://'.$public.'/'.$path);
+        }
     }
 
     /* ── The owner's support preview is the one intended crossing ───── */

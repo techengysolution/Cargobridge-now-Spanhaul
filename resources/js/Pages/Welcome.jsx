@@ -210,14 +210,14 @@ export default function Welcome() {
                 <meta property="og:title" content="Spanhaul — China–Ghana freight operations software" />
                 <meta property="og:description" content="One operating record for China and Ghana freight teams, with a private shipment portal for every importer." />
                 <meta property="og:type" content="website" />
-                <meta property="og:url" content={publicRoute('marketing.about')} />
-                <meta property="og:image" content="https://track.techengysolutions.com/images/spanhaul-og.png" />
+                <meta property="og:url" content={publicRoute('marketing.home')} />
+                <meta property="og:image" content={`${publicRoute('marketing.home').replace(/\/$/, '')}/images/spanhaul-og.png`} />
                 <meta property="og:image:width" content="1200" />
                 <meta property="og:image:height" content="630" />
                 <meta property="og:image:alt" content="Spanhaul — China to Ghana shipment visibility" />
                 <meta name="twitter:card" content="summary_large_image" />
-                <meta name="twitter:image" content="https://track.techengysolutions.com/images/spanhaul-og.png" />
-                <link head-key="canonical" rel="canonical" href={publicRoute('marketing.about')} />
+                <meta name="twitter:image" content={`${publicRoute('marketing.home').replace(/\/$/, '')}/images/spanhaul-og.png`} />
+                <link head-key="canonical" rel="canonical" href={publicRoute('marketing.home')} />
                 <script type="application/ld+json">{JSON.stringify({
                     '@context': 'https://schema.org',
                     '@type': 'SoftwareApplication',
@@ -225,7 +225,7 @@ export default function Welcome() {
                     applicationCategory: 'BusinessApplication',
                     operatingSystem: 'Web',
                     description: tu("Freight operations software for China–Ghana shipping companies."),
-                    url: publicRoute('marketing.about'),
+                    url: publicRoute('marketing.home'),
                     provider: { '@type': 'Organization', name: 'Techengy Solutions', address: { '@type': 'PostalAddress', addressLocality: 'Accra', addressCountry: 'GH' } },
                 })}</script>
             </Head>

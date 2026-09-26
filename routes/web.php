@@ -134,35 +134,6 @@ Route::domain($customerDomain)->group(function () {
     Route::post('/track/chat', [TrackingController::class, 'chat'])->middleware('throttle:20,1')->name('tracking.chat');
     Route::get('/guide', fn () => Inertia::render('Tracking/Guide'))->name('tracking.guide');
 
-    // Public marketing page. Kept on the customer host so it inherits the
-    // same SSL + public_html as the tracking site; move it to the apex
-    // domain whenever techengysolutions.com is pointed at this app.
-    Route::get('/about', fn () => Inertia::render('Welcome'))->name('marketing.about');
-    Route::get('/for-shipping-companies', [MarketingController::class, 'companies'])->name('marketing.companies');
-    Route::get('/pricing', [MarketingController::class, 'pricing'])->name('marketing.pricing');
-    Route::get('/contact', [MarketingController::class, 'contact'])->name('marketing.contact');
-    Route::post('/contact', [MarketingController::class, 'store'])->middleware('throttle:5,10')->name('marketing.contact.store');
-    // Answer pages, the landed-cost sizing tool and the public cut-off
-    // calendar (audit rows #13–15): server-routed, share the marketing
-    // chrome, and are deliberately content-complete for search intent
-    // ("how does X work", "faq", "china ghana shipping").
-    Route::get('/faq', [MarketingController::class, 'faq'])->name('marketing.faq');
-    Route::get('/how-it-works', [MarketingController::class, 'howItWorks'])->name('marketing.how-it-works');
-    Route::get('/calculator', [MarketingController::class, 'calculator'])->name('marketing.calculator');
-    Route::get('/schedule', [MarketingController::class, 'schedule'])->name('marketing.schedule');
-    Route::get('/privacy', fn () => Inertia::render('Legal/Privacy'))->name('marketing.privacy');
-    Route::get('/terms', fn () => Inertia::render('Legal/Terms'))->name('marketing.terms');
-    Route::get('/sitemap.xml', function () {
-        $urls = collect([
-            'tracking.home', 'marketing.about', 'marketing.companies',
-            'marketing.pricing', 'marketing.contact', 'marketing.privacy', 'marketing.terms',
-            'marketing.faq', 'marketing.how-it-works', 'marketing.calculator', 'marketing.schedule',
-        ])->map(fn (string $name) => '  <url><loc>'.e(route($name)).'</loc></url>')->implode("\n");
-
-        return response("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{$urls}\n</urlset>\n", 200, [
-            'Content-Type' => 'application/xml; charset=UTF-8',
-        ]);
-    })->name('marketing.sitemap');
     // Importer self-onboarding via a per-share invite link. The link carries an
     // unguessable token (not the company id), is bound to one company, and expires
     // after 24 hours — so a link posted into a group only works for that window,
@@ -241,6 +212,15 @@ Route::domain($customerDomain)->group(function () {
 
     Route::middleware(['auth', 'verified'])->post('/support/exit-customer', [SupportAccessController::class, 'exitCustomer'])->name('support.exit-customer');
     Route::middleware(['auth', 'verified'])->post('/support/exit-customer-to-staff', [SupportAccessController::class, 'exitCustomerToStaff'])->name('support.exit-customer-to-staff');
+
+    // Everything else is the public website's, and the website lives on the
+    // service address (owner, 26 September 2026: "Customer portal on track and
+    // public on spanhaul"). A link to /pricing, /faq or /about that was written
+    // when the site lived here still works — it is one permanent redirect — and
+    // a path nobody serves stays a plain 404 rather than being invented.
+    // Registered last: every real customer route above answers first.
+    Route::get('/{path?}', [PortalRedirectController::class, 'customerHost'])
+        ->where('path', '.*')->name('customer.public-forward');
 });
 
 // The platform owner has a dedicated control-panel host.
@@ -460,24 +440,71 @@ Route::domain($staffDomain)->group(function () {
 Route::get('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->name('webhooks.whatsapp.verify');
 Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->name('webhooks.whatsapp.receive');
 
-// The service address (spanhaul...) — the company's public address, and nothing
-// else. The staff portal lived here for exactly one day (25 September 2026); on
-// the 26th the owner put it back on its own host — *"that and it alone is
-// supposed to be on the freight.techengysolutions.com"* — so this host now
-// answers as it did before: the website for anyone who types the business-card
-// address, a forward for a customer path or a staff bookmark, and a plain 404
-// for anything neither portal serves.
-//
-// Declared BEFORE the internal-portal group below on purpose. That group holds
-// the sign-in, password-reset and profile screens; it answers only on the owner
-// and staff hosts and 404s everywhere else, so if it were registered first a
-// staff bookmark to /login on this address would die with a 404 instead of
-// forwarding to the sign-in. (This is the same ordering trap 603fe98 hit from
-// the other side — it is written down so it is not hit a third time.)
+// ── The public website ───────────────────────────────────────────────────────
+// Owner, 26 September 2026: "Customer portal on track and public on spanhaul."
+// The marketing pages, the legal pages, the sitemap and the enquiry form live on
+// the company's public address and nowhere else; the importer portal (sign-in,
+// dashboard, packages, documents) lives on the tracking host and nowhere else.
+// Registered inside the service-address group ABOVE its catch-all, so each of
+// these answers for itself and only the paths nobody serves get forwarded.
 Route::domain($legacyDomain)->group(function () {
+    // The deploy poller checks every webroot by address and must not have to
+    // follow a redirect to decide whether a host is healthy.
+    Route::get('/health', SystemHealthController::class)->name('service.health');
+
+    // The home page. Typing the business-card address meets the website.
+    Route::get('/', fn () => Inertia::render('Welcome'))->name('marketing.home');
+    Route::get('/about', fn () => Inertia::render('Welcome'))->name('marketing.about');
+    Route::get('/for-shipping-companies', [MarketingController::class, 'companies'])->name('marketing.companies');
+    Route::get('/pricing', [MarketingController::class, 'pricing'])->name('marketing.pricing');
+    Route::get('/contact', [MarketingController::class, 'contact'])->name('marketing.contact');
+    Route::post('/contact', [MarketingController::class, 'store'])->middleware('throttle:5,10')->name('marketing.contact.store');
+    // Answer pages, the landed-cost sizing tool and the public cut-off
+    // calendar (audit rows #13–15): server-routed, share the marketing
+    // chrome, and are deliberately content-complete for search intent
+    // ("how does X work", "faq", "china ghana shipping").
+    Route::get('/faq', [MarketingController::class, 'faq'])->name('marketing.faq');
+    Route::get('/how-it-works', [MarketingController::class, 'howItWorks'])->name('marketing.how-it-works');
+    Route::get('/calculator', [MarketingController::class, 'calculator'])->name('marketing.calculator');
+    Route::get('/schedule', [MarketingController::class, 'schedule'])->name('marketing.schedule');
+    // The legal pages are part of the public surface: a visitor reads them
+    // before signing up, and the importer portal links to them absolutely.
+    Route::get('/privacy', fn () => Inertia::render('Legal/Privacy'))->name('marketing.privacy');
+    Route::get('/terms', fn () => Inertia::render('Legal/Terms'))->name('marketing.terms');
+    Route::get('/sitemap.xml', function () {
+        // The tracking pages are public too and are listed from their own host,
+        // which is where a search engine should send a visitor looking up a
+        // package (the page exists for guests; the form is the point).
+        $urls = collect([
+            'marketing.home', 'marketing.about', 'marketing.companies',
+            'marketing.pricing', 'marketing.contact', 'marketing.privacy', 'marketing.terms',
+            'marketing.faq', 'marketing.how-it-works', 'marketing.calculator', 'marketing.schedule',
+            'tracking.home', 'tracking.guide',
+        ])->map(fn (string $name) => '  <url><loc>'.e(route($name)).'</loc></url>')->implode("\n");
+
+        return response("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{$urls}\n</urlset>\n", 200, [
+            'Content-Type' => 'application/xml; charset=UTF-8',
+        ]);
+    })->name('marketing.sitemap');
+
+    // /owner/... has meant "the owner console" on this address since the
+    // takeover, and it still does: the path after it maps onto the owner host.
     Route::get('/owner/{path?}', [PortalRedirectController::class, 'ownerLegacy'])->where('path', '.*');
-    Route::get('/{path?}', [PortalRedirectController::class, 'serviceAddress'])->where('path', '.*');
+
+    // The catch-all: a staff bookmark, an importer path or a 404 — never a
+    // public page, because those are registered above.
+    Route::get('/{path?}', [PortalRedirectController::class, 'serviceAddress'])
+        ->where('path', '.*')->name('service.forward');
 });
+
+// (Owner links and the catch-all for this host are inside the public-website
+// group above, which is declared BEFORE the internal-portal group below on
+// purpose: that group holds the sign-in, password-reset and profile screens,
+// answers only on the owner and staff hosts and 404s everywhere else — so if it
+// were registered first, a staff bookmark to /login on this address would die
+// with a 404 instead of being forwarded by the public address. That ordering
+// trap has now been hit from both sides; it is written down so it is not hit a
+// third time.)
 
 // Staff sign-in, password reset and profile management belong to the two
 // internal portals only. These routes sit outside the Route::domain() groups,

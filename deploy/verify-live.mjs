@@ -42,6 +42,7 @@ const HOSTS = {
 const RETIRED = ['staff.techengysolutions.com'];
 const STAFF = 'freight.techengysolutions.com';
 const SERVICE = 'spanhaul.techengysolutions.com';
+const TRACK = 'track.techengysolutions.com';
 
 const sha = buffer => crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 16);
 
@@ -153,24 +154,62 @@ for (const host of RETIRED) {
         `${host} → ${response.status} ${location || '(no location)'}`);
 }
 
-/* The staff portal answers on its own host, and the public address forwards to
-   it instead of serving it — the owner's instruction of 26 September 2026. */
+/* The host map: one host per job (owner, 26 September 2026). "Customer portal
+   on track and public on spanhaul", and the staff portal already back on its
+   own host — "that and it alone is supposed to be on the
+   freight.techengysolutions.com". */
 {
     const signIn = await fetch(`https://${STAFF}/login`, { redirect: 'manual' });
     line(signIn.status === 200, `${STAFF}/login → ${signIn.status} (the staff sign-in)`);
 
+    // The website, served — not forwarded — on the company's public address.
+    const website = await fetch(`https://${SERVICE}/`, { redirect: 'manual' });
+    const websiteBody = website.status === 200 ? await website.text() : '';
+    line(website.status === 200 && /freight operations software/i.test(websiteBody),
+        `${SERVICE}/ → ${website.status} (the website)`);
+
+    for (const path of ['pricing', 'faq', 'for-shipping-companies']) {
+        const response = await fetch(`https://${SERVICE}/${path}`, { redirect: 'manual' });
+        line(response.status === 200, `${SERVICE}/${path} → ${response.status}`);
+    }
+
+    // The importer portal, served on the tracking host, with the website one
+    // hop away for anyone holding an older link.
+    const portal = await fetch(`https://${TRACK}/login`, { redirect: 'manual' });
+    line(portal.status === 200, `${TRACK}/login → ${portal.status} (the importer sign-in)`);
+
+    for (const path of ['pricing', 'faq', 'contact']) {
+        const response = await fetch(`https://${TRACK}/${path}`, { redirect: 'manual' });
+        const location = response.headers.get('location') || '';
+        line(response.status === 301 && location === `https://${SERVICE}/${path}`,
+            `${TRACK}/${path} → ${response.status} ${location || '(no location)'}`);
+    }
+
+    // …and the staff portal is never served on the public address.
     const forwards = [];
-    for (const path of ['login', 'dashboard', 'packages', 'receive']) {
+    for (const path of ['login', 'dashboard', 'receive']) {
         const response = await fetch(`https://${SERVICE}/${path}`, { redirect: 'manual' });
         const location = response.headers.get('location') || '';
-        forwards.push(response.status === 301 && location === `https://${STAFF}/${path}`);
+        forwards.push(response.status === 301 && location.startsWith(`https://${STAFF}/`));
     }
     line(forwards.every(Boolean),
         `${SERVICE} forwards every staff path to ${STAFF} (${forwards.filter(Boolean).length}/${forwards.length})`);
 
-    const root = await fetch(`https://${SERVICE}/`, { redirect: 'manual' });
-    line(root.status === 301 && (root.headers.get('location') || '').includes('track.'),
-        `${SERVICE}/ → ${root.status} ${root.headers.get('location') || '(no location)'} (the website, not a sign-in)`);
+    // The website's sitemap is the website's, and the portals stay out of it.
+    const sitemap = await fetch(`https://${SERVICE}/sitemap.xml`, { redirect: 'manual' });
+    const sitemapBody = sitemap.status === 200 ? await sitemap.text() : '';
+    line(sitemap.status === 200 && sitemapBody.includes(`${TRACK}/guide`) && !sitemapBody.includes('/dashboard'),
+        `${SERVICE}/sitemap.xml → ${sitemap.status} (website + tracking pages, nothing internal)`);
+
+    // robots.txt per host: the two public hosts invite crawlers, the portals do not.
+    const publicRobots = await fetch(`https://${SERVICE}/robots.txt`, { redirect: 'manual' });
+    const publicRobotsBody = publicRobots.status === 200 ? await publicRobots.text() : '';
+    line(publicRobots.status === 200 && publicRobotsBody.includes(`${SERVICE}/sitemap.xml`),
+        `${SERVICE}/robots.txt → ${publicRobots.status} (points at the website's sitemap)`);
+
+    const staffRobots = await fetch(`https://${STAFF}/robots.txt`, { redirect: 'manual' });
+    const staffRobotsBody = staffRobots.status === 200 ? await staffRobots.text() : '';
+    line(staffRobotsBody.includes('Disallow: /'), `${STAFF}/robots.txt → keeps crawlers out`);
 }
 console.log('');
 

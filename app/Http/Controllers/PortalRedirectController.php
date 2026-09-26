@@ -57,36 +57,64 @@ class PortalRedirectController extends Controller
     }
 
     /**
-     * The service address (spanhaul…) — the company's public address.
+     * The public address (spanhaul…) — the website, plus one hop to a portal.
      *
-     * It is the address on the business card, on the invoice, in the email
-     * signature. Two things may arrive at it, and both are forwarded with the
-     * path and query intact:
+     * Owner, 26 September 2026: *"Customer portal on track and public on
+     * spanhaul."* The website's own pages (home, pricing, faq, contact, legal,
+     * sitemap) are registered as routes on this host, so they are served and
+     * never reach this method. What does arrive here is a path that belongs to
+     * one of the two portals, and it is forwarded with the path and query
+     * intact:
      *
-     *   · its own root and anything the importer site really serves → the
-     *     tracking host, which is what a prospect typing the address expects;
-     *   · a staff path → the staff host. The staff portal lived here for one
-     *     day (25 September), so a home-screen shortcut or a bookmark made in
-     *     that day must still arrive at the same screen, one redirect later.
+     *   · a staff path → the staff host. Staff bookmarked this address on the
+     *     one day the staff portal lived here (25 September), and the
+     *     business-card address is a plausible thing to type when someone
+     *     means the portal;
+     *   · an importer path → the tracking host, which is where the importer
+     *     portal lives.
      *
-     * Everything else is a plain 404: this host exposes no portal of its own,
-     * and pretending otherwise is exactly what the owner objected to.
+     * The staff host is checked first: /login exists on both, and the person
+     * typing a bare /login on the company's own address is staff (importers
+     * arrive by link, from an SMS or the website's own sign-in button). The
+     * same is true of /guide, which both portals have.
+     *
+     * Everything else is a plain 404 — this host serves the website, and
+     * inventing a page for an unknown path is how a site starts lying.
      */
     public function serviceAddress(Request $request): RedirectResponse
     {
         $path = trim($request->path(), '/');
-        $customer = (string) config('portals.customer_domain');
         $staff = (string) config('portals.staff_domain');
+        $customer = (string) config('portals.customer_domain');
 
-        // The root is the public address: a visitor meets the website, never a
-        // sign-in form and never a dashboard.
-        if ($path !== '' && $this->hostServes($staff, $path)) {
+        if ($this->hostServes($staff, $path)) {
             return $this->permanentTo($request, $staff, $path);
         }
 
-        abort_unless($path === '' || $this->hostServes($customer, $path), 404);
+        if ($this->hostServes($customer, $path)) {
+            return $this->permanentTo($request, $customer, $path);
+        }
 
-        return $this->permanentTo($request, $customer, $path);
+        abort(404);
+    }
+
+    /**
+     * The tracking host (track…) — the importer portal, plus one hop to the website.
+     *
+     * Everything the importer portal serves is registered as a route on this
+     * host, so this method only sees paths that belong to the public website:
+     * /pricing, /faq, /about and the rest lived here until 26 September 2026, and
+     * a link written then — in a chat, in an email, in a search result — still
+     * works. Anything else is a 404, for the same reason as above.
+     */
+    public function customerHost(Request $request): RedirectResponse
+    {
+        $path = trim($request->path(), '/');
+        $public = (string) config('portals.legacy_domain');
+
+        abort_unless($this->hostServes($public, $path), 404);
+
+        return $this->permanentTo($request, $public, $path);
     }
 
     /**
@@ -102,7 +130,17 @@ class PortalRedirectController extends Controller
         return $this->permanentTo($request, (string) config('portals.customer_domain'), $path);
     }
 
-    /** Whether a host has a GET route for this path. */
+    /**
+     * Whether a host SERVES a GET route for this path.
+     *
+     * A forward is not a page: every portal host ends its route list with a
+     * catch-all that hands an unknown path to whoever owns it, and counting
+     * those as "served" would make every host claim every path — the first
+     * version of this did exactly that, and turned a 404 on the public address
+     * into a redirect to a 404 on the portal. So the controller's own methods
+     * are skipped: if all a host can do with a path is pass it on, it does not
+     * serve it.
+     */
     private function hostServes(string $host, string $path): bool
     {
         foreach (Route::getRoutes() as $route) {
@@ -110,6 +148,10 @@ class PortalRedirectController extends Controller
                 continue;
             }
             if (! in_array('GET', array_map('strtoupper', $route->methods()), true)) {
+                continue;
+            }
+            $uses = $route->getAction('uses');
+            if (is_string($uses) && str_contains($uses, self::class)) {
                 continue;
             }
 

@@ -11,11 +11,13 @@ class ExampleTest extends TestCase
         $this->get(route('tracking.home'))->assertOk();
     }
 
-    public function test_legacy_cargo_domain_redirects_to_customer_tracking(): void
+    public function test_the_public_address_serves_the_website(): void
     {
-        // The root keeps its trailing slash (see PortalRedirectController::permanentTo).
-        $this->get('http://'.config('portals.legacy_domain'))
-            ->assertRedirect('https://'.config('portals.customer_domain').'/');
+        // It used to be a redirect to the tracking host; since 26 September 2026
+        // the website itself lives here ("public on spanhaul").
+        $this->get('https://'.config('portals.legacy_domain').'/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Welcome'));
     }
 
     public function test_old_cargo_domain_still_forwards_to_tracking(): void

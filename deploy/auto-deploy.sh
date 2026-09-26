@@ -168,6 +168,40 @@ for D in "$HOME"/domains/*techengysolutions.com/public_html; do
     if [ "$CODE" = "000" ]; then log "health skip $HOST"; continue; fi
     if [ "$CODE" != "200" ]; then rollback "live health $HOST (got $CODE)"; fi
 done
+# robots.txt per webroot. Each webroot is its own docroot, so this cannot be a
+# single public/ file: the website and the tracking host invite crawlers and
+# point them at the website's sitemap, and the three portals tell crawlers to
+# stay out. (Owner, 26 Sep 2026: "Customer portal on track and public on
+# spanhaul" — before that the website lived on the tracking host, and only it
+# had a robots.txt at all.)
+for D in "$HOME"/domains/*techengysolutions.com/public_html; do
+    HOST=$(basename "$(dirname "$D")")
+    case "$HOST" in
+        spanhaul.*|track.*)
+            cat > "$D/robots.txt" <<'ROBOTS'
+User-agent: *
+Allow: /
+Disallow: /login
+Disallow: /verify
+Disallow: /set-pin
+Disallow: /dashboard
+Disallow: /packages
+Disallow: /documents
+Disallow: /problems
+Disallow: /estimates
+Disallow: /join/
+Disallow: /payments
+Disallow: /track/chat
+
+Sitemap: https://spanhaul.techengysolutions.com/sitemap.xml
+ROBOTS
+            ;;
+        freight.*|staff.*|control.*)
+            printf 'User-agent: *\nDisallow: /\n' > "$D/robots.txt"
+            ;;
+    esac
+done
+
 [ "$SYNCED" -gt 0 ] && log "webroots synced: $SYNCED"
 
 cp "$APP/deploy/auto-deploy.sh" "$HOME/deploy/auto-deploy.sh" 2>/dev/null

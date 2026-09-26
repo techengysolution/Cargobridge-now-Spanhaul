@@ -25,4 +25,4 @@ Disallow: /activity
 Disallow: /monitoring
 Disallow: /integrations
 
-Sitemap: https://track.techengysolutions.com/sitemap.xml
+Sitemap: https://spanhaul.techengysolutions.com/sitemap.xml

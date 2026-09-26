@@ -22,8 +22,18 @@ return [
         ',',
         (string) env('PORTAL_STAFF_RETIRED_DOMAINS', 'staff.techengysolutions.com')
     )))),
+    // The importer portal, and the public tracking page it opens with.
     'customer_domain' => env('PORTAL_CUSTOMER_DOMAIN', 'track.techengysolutions.com'),
-    // Service domain (app entry, redirects). Moving from cargo to spanhaul.
+    // The public website — the company's address on a business card, an invoice
+    // or an email signature — and the host that forwards a portal path to the
+    // portal that owns it. Named "legacy" because that is what it was when the
+    // app moved onto it (cargo… → spanhaul…); it is the front door, not a
+    // leftover.
+    //
+    // Owner, 26 September 2026: *"Customer portal on track and public on
+    // spanhaul."* The marketing pages, the legal pages, the enquiry form and the
+    // sitemap are registered on this host; the importer portal is on the
+    // tracking host; the staff portal is on the staff host.
     'legacy_domain' => env('PORTAL_LEGACY_DOMAIN', 'spanhaul.techengysolutions.com'),
     // The previous service address, kept forwarding during the switch.
     'old_domain' => env('PORTAL_OLD_DOMAIN', 'cargo.techengysolutions.com'),

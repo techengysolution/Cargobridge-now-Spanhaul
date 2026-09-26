@@ -10,9 +10,10 @@ use Illuminate\Support\Facades\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * First-party page analytics for the public hosts (the marketing + tracking
- * surfaces), so funnel questions can be answered without a third-party
- * tracker, a cookie banner, or any per-visitor storage:
+ * First-party page analytics for the public hosts — the website (service
+ * address), the tracking host and the old cargo address — so funnel questions
+ * can be answered without a third-party tracker, a cookie banner, or any
+ * per-visitor storage:
  *
  * - page views are counted as daily aggregates per path/referrer/utm combo —
  *   no IP addresses, no user identifiers;
@@ -160,6 +161,10 @@ class TrackPublicEngagement
     private function publicHosts(): array
     {
         return array_values(array_filter([
+            // The website lives on the service address (owner, 26 Sep 2026) and
+            // the tracking host is public too — both are read by people who have
+            // not signed in, on phones, over mobile data.
+            config('portals.legacy_domain'),
             config('portals.customer_domain'),
             config('portals.old_domain'),
         ]));

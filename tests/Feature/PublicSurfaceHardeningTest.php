@@ -59,17 +59,26 @@ class PublicSurfaceHardeningTest extends TestCase
 
     public function test_public_host_html_never_ships_the_internal_route_table(): void
     {
-        $html = (string) $this->get('https://'.$this->customerHost().'/')
-            ->assertOk()
-            ->getContent();
+        // Both public surfaces: the website (service address) and the tracking
+        // host. Since 26 September 2026 the website pages are the ones that most
+        // need this — they are the pages a search engine and a stranger see.
+        $pages = [
+            'https://'.config('portals.legacy_domain').'/',
+            'https://'.config('portals.legacy_domain').'/pricing',
+            'https://'.$this->customerHost().'/',
+        ];
 
-        foreach (['owner.companies.update', 'owner.billing.close', 'webhooks.paystack', 'storage.local.upload', 'consolidations.bill.send'] as $internal) {
-            $this->assertStringNotContainsString($internal, $html, "{$internal} leaked into a public page");
-        }
+        foreach ($pages as $url) {
+            $html = (string) $this->get($url)->assertOk()->getContent();
 
-        // The routes real visitors need stay present.
-        foreach (['tracking.show', 'marketing.contact', 'customer.login'] as $public) {
-            $this->assertStringContainsString($public, $html, "{$public} was pruned but is needed by guests");
+            foreach (['owner.companies.update', 'owner.billing.close', 'webhooks.paystack', 'storage.local.upload', 'consolidations.bill.send'] as $internal) {
+                $this->assertStringNotContainsString($internal, $html, "{$internal} leaked into {$url}");
+            }
+
+            // The routes real visitors need stay present.
+            foreach (['tracking.show', 'marketing.contact', 'customer.login'] as $public) {
+                $this->assertStringContainsString($public, $html, "{$public} was pruned but is needed on {$url}");
+            }
         }
     }
 
@@ -171,7 +180,9 @@ class PublicSurfaceHardeningTest extends TestCase
     public function test_first_touch_utm_cookie_attributes_a_later_enquiry(): void
     {
         Mail::fake();
-        $host = $this->customerHost();
+        // The website's own host: the enquiry form and the campaign landing
+        // pages are the website's (owner, 26 September 2026).
+        $host = (string) config('portals.legacy_domain');
 
         $response = $this->get('https://'.$host.'/for-shipping-companies?utm_source=whatsapp&utm_campaign=forwarders');
 

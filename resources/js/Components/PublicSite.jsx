@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react';
 import { captureMarketingAttribution } from '@/lib/marketingAttribution';
 import LanguageToggle from '@/Components/LanguageToggle';
 import { t, tu } from '@/Hooks/useI18n';
+import { publicLink } from '@/lib/publicLinks';
 
 /* ════════════════════════════════════════════════════════════════════
    Spanhaul — shared public-site chrome.
@@ -29,15 +30,30 @@ import { t, tu } from '@/Hooks/useI18n';
    not contain those sections, so nothing renders as a dead anchor.
    ════════════════════════════════════════════════════════════════════ */
 
-/** Resolve a named route, but never throw if Ziggy is not booted
- *  (static previews and unit renders). */
+/**
+ * Resolve a named route. Three cases, in order:
+ *
+ *   1. Ziggy knows it — including routes on the OTHER public host, where Ziggy
+ *      builds the absolute URL for us (that is what the domain field in the
+ *      route table is for). This is the normal path.
+ *   2. Ziggy does not know it — either it was pruned for the sake of public
+ *      pages (internal endpoints, and the staff sign-in), or we are in a static
+ *      preview with no route table at all. The server's `site.links` map covers
+ *      the public names, so the link is still a real URL.
+ *   3. Neither — '#' rather than a crash. Static renders of a component in
+ *      isolation land here for anything not in the map.
+ */
 export function publicRoute(name, params) {
     try {
-        if (typeof route === 'function') return route(name, params);
+        if (typeof route === 'function') {
+            const url = route(name, params);
+            if (url) return url;
+        }
     } catch {
-        /* route not registered on this host — fall through */
+        /* not registered on this host — fall through */
     }
-    return '#';
+
+    return publicLink(name) ?? '#';
 }
 
 /**
@@ -46,7 +62,7 @@ export function publicRoute(name, params) {
  * page so the link still goes somewhere real.
  */
 export function sectionHref(anchor, onMarketingPage = false) {
-    return onMarketingPage ? anchor : `${publicRoute('marketing.about')}${anchor}`;
+    return onMarketingPage ? anchor : `${publicRoute('marketing.home')}${anchor}`;
 }
 
 export function campaignHref(routeName, content, campaign = 'website-navigation') {

@@ -124,6 +124,38 @@ class HandleInertiaRequests extends Middleware
                     && app(WhatsAppCloudService::class)->configured(),
                 'paystack_live' => app(PaystackService::class)->configured(),
             ],
+            // The public surface's own URLs, absolute, for the pages that live
+            // on one host and link to another (the website links the tracking
+            // guide and the importer sign-in; the portal and the shared public
+            // chrome link the website). Ziggy already builds absolute URLs for a
+            // route on another domain, and that is what these are for: the cases
+            // where Ziggy cannot help. The staff sign-in is pruned from the
+            // public hosts' route table on purpose (PruneZiggyFromPublicHosts),
+            // which used to leave the header's "Staff portal" link with no href
+            // at all — this is where that link gets its real URL now.
+            // Keyed by plain names, never by route name: a public page's HTML
+            // carries no Ziggy route names (LocalizationTest guards that, and it
+            // is why the public hosts prune the table at all). resources/js/lib/
+            // publicLinks.js maps a route name onto one of these.
+            'site' => [
+                'links' => fn () => [
+                    'home' => route('marketing.home'),
+                    'about' => route('marketing.about'),
+                    'companies' => route('marketing.companies'),
+                    'pricing' => route('marketing.pricing'),
+                    'contact' => route('marketing.contact'),
+                    'faq' => route('marketing.faq'),
+                    'howItWorks' => route('marketing.how-it-works'),
+                    'calculator' => route('marketing.calculator'),
+                    'schedule' => route('marketing.schedule'),
+                    'privacy' => route('marketing.privacy'),
+                    'terms' => route('marketing.terms'),
+                    'track' => route('tracking.home'),
+                    'guide' => route('tracking.guide'),
+                    'importerSignIn' => route('customer.login'),
+                    'staffSignIn' => route('staff.login'),
+                ],
+            ],
             'support_preview' => fn () => $request->session()->has('customer_preview_staff_id') ? [
                 'type' => 'customer',
                 'initiated_by' => 'staff',

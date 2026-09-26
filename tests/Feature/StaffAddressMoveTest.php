@@ -146,16 +146,17 @@ class StaffAddressMoveTest extends TestCase
         $this->assertStringNotContainsString('staff', strtolower((string) $response->headers->get('location', '')));
     }
 
-    public function test_the_service_address_still_meets_a_visitor_with_the_website(): void
+    public function test_the_service_address_serves_the_website_and_forwards_importer_paths(): void
     {
         $service = $this->serviceHost();
         $customer = (string) config('portals.customer_domain');
 
+        // The website itself (owner, 26 September 2026: "public on spanhaul").
         $this->get('https://'.$service.'/')
-            ->assertStatus(301)
-            ->assertRedirect('https://'.$customer.'/');
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Welcome'));
 
-        // A real importer path keeps its query, as it always has.
+        // An importer path is one hop away, and keeps its query.
         $this->get('https://'.$service.'/track/ABC123?src=sms')
             ->assertStatus(301)
             ->assertRedirect('https://'.$customer.'/track/ABC123?src=sms');

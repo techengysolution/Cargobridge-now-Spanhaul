@@ -249,12 +249,17 @@ class SalesMarketingTest extends TestCase
 
     public function test_public_shell_exposes_brand_icons_and_keeps_private_portals_out_of_search(): void
     {
+        // The marketing page is the website's home page since 26 September 2026
+        // (owner: "public on spanhaul"), so its canonical and its share image
+        // name that host rather than the tracking host.
+        $home = route('marketing.home');
+
         $this->get(route('marketing.about'))
             ->assertOk()
             ->assertSee('<title inertia>China–Ghana freight operations software | Spanhaul</title>', false)
             ->assertSee('<link rel="icon" href="/images/favicon.ico" sizes="any">', false)
-            ->assertSee('<meta inertia="og:image" property="og:image" content="https://track.techengysolutions.com/images/spanhaul-og.png">', false)
-            ->assertSee('<link inertia="canonical" rel="canonical" href="'.route('marketing.about').'">', false)
+            ->assertSee('<meta inertia="og:image" property="og:image" content="'.rtrim($home, '/').'/images/spanhaul-og.png">', false)
+            ->assertSee('<link inertia="canonical" rel="canonical" href="'.$home.'">', false)
             ->assertDontSee('<meta name="robots" content="noindex, nofollow">', false);
 
         $this->get(route('customer.login'))
@@ -264,7 +269,8 @@ class SalesMarketingTest extends TestCase
         $robots = file_get_contents(public_path('robots.txt'));
         $this->assertStringContainsString('Disallow: /track/', $robots);
         $this->assertStringContainsString('Disallow: /login', $robots);
-        $this->assertStringContainsString('Sitemap: https://track.techengysolutions.com/sitemap.xml', $robots);
+        // The sitemap is the website's, so it is named on the website's host.
+        $this->assertStringContainsString('Sitemap: https://spanhaul.techengysolutions.com/sitemap.xml', $robots);
     }
 
     public function test_public_sitemap_lists_sales_and_trust_pages(): void

@@ -10,9 +10,17 @@
                     'title' => 'Track your package | Spanhaul',
                     'description' => 'Track a shipment from the China warehouse to final collection in Ghana. Enter the tracking number from your supplier or platform, or your package ID, to see every recorded stage.',
                 ],
+                'marketing.home' => [
+                    'title' => 'China–Ghana freight operations software | Spanhaul',
+                    'description' => 'Spanhaul gives China–Ghana shipping companies one operating record for warehouse receiving, consolidations, importer tracking, bills and updates.',
+                ],
                 'marketing.about' => [
                     'title' => 'China–Ghana freight operations software | Spanhaul',
                     'description' => 'Spanhaul gives China–Ghana shipping companies one operating record for warehouse receiving, consolidations, importer tracking, bills and updates.',
+                    // /about renders the same page as the home and is kept
+                    // because links exist to it; a duplicate should not compete
+                    // with the real one in a search result.
+                    'canonical' => 'marketing.home',
                 ],
                 'marketing.companies' => [
                     'title' => 'Freight software for China–Ghana shipping companies | Spanhaul',
@@ -39,8 +47,12 @@
             ];
             $routeName = request()->route()?->getName();
             $seo = $seoPages[$routeName] ?? null;
-            $canonical = $seo ? route($routeName) : null;
-            $ogBase = 'https://'.config('portals.customer_domain').'/images/';
+            $canonical = $seo ? route($seo['canonical'] ?? $routeName) : null;
+            // Served by the page's own host: the deploy syncs public/images into
+            // every webroot, and since 26 September 2026 the website is on the
+            // service address rather than the tracking host, so a fixed hostname
+            // here would point a shared link at the wrong site.
+            $ogBase = request()->getSchemeAndHttpHost().'/images/';
             $socialImage = $ogBase.($seo['image'] ?? 'spanhaul-og.png');
 
             // The platform-owner (control) portal uses its own icon set — the

@@ -42,6 +42,10 @@ global.getComputedStyle = dom.window.getComputedStyle;
 global.requestAnimationFrame = callback => setTimeout(() => callback(Date.now()), 0);
 global.cancelAnimationFrame = id => clearTimeout(id);
 global.IS_REACT_ACT_ENVIRONMENT = true;
+/* The tracking page keeps its recent searches in localStorage, and wraps every
+   read in try/catch — so in a harness without it, the code silently did nothing
+   and the "Recent:" row could never be checked. Give it the real jsdom store. */
+global.localStorage = dom.window.localStorage;
 
 /* React decides `canUseDOM` and `isInputEventSupported` once, at module
    load. jsdom must therefore exist BEFORE react-dom is imported, and the
@@ -286,6 +290,45 @@ assert('formats the ISO ETA as a human date', /8\s+Sept?\s+2026/.test(text()),
     'no readable ETA found in the rendered output');
 assert('shows the shipping company support details', text().includes('GoldCoast Cargo Ltd') && text().includes('support@goldcoastcargo.example'));
 assert('exposes a tel: link for the support number', [...q('a')].some(a => (a.getAttribute('href') || '').startsWith('tel:')));
+
+/* ── What the search box remembers ──────────────────────────────────────
+   The owner, 26 September 2026, looking at the tracking page on his phone:
+   "even that tracking numbers are just displaying string of text" — the
+   "Recent:" row was full of UUIDs. They were package secure tokens: a package
+   row's arrow in the importer portal opens /track/<token>, and the page
+   remembered whatever it was opened with. A token is the package's private key
+   and cannot be retyped from a chip; a number can. */
+console.log('\nTracking/Show.jsx — what the box remembers');
+{
+    const TOKEN = '8300a5dd-ffb8-49e9-b7c5-ac75fdb4f4cf';
+    window.localStorage.setItem('spanhaul_recent_tracks',
+        JSON.stringify([TOKEN, '9823019410490', TOKEN, 'ab', 'YT7939342259138']));
+
+    await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking').props);
+    const chips = [...q('.cb-quick-chip')].map(b => b.textContent.trim());
+
+    assert('a package token is never offered as a recent search', !chips.includes(TOKEN), chips.join(' · ') || '(no chips)');
+    assert('a number the importer typed is still remembered',
+        chips.includes('9823019410490') && chips.includes('YT7939342259138'), chips.join(' · '));
+    assert('a fragment too short to be a number is not remembered', !chips.includes('ab'), chips.join(' · '));
+    assert('…and the token is taken off the phone, not merely hidden',
+        !JSON.parse(window.localStorage.getItem('spanhaul_recent_tracks')).includes(TOKEN),
+        window.localStorage.getItem('spanhaul_recent_tracks'));
+
+    window.localStorage.removeItem('spanhaul_recent_tracks');
+    await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking-found').props);
+    const remembered = JSON.parse(window.localStorage.getItem('spanhaul_recent_tracks') || '[]');
+
+    assert('a found package remembers the number that found it',
+        remembered.includes('CGH-260831-001'), JSON.stringify(remembered));
+
+    const tokenForFound = 'f283bfc0-8be9-4ab1-a985-c74a07da9b37';
+    window.localStorage.setItem('spanhaul_recent_tracks', JSON.stringify([tokenForFound]));
+    await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking').props);
+    assert('a phone that already had token chips is cleared the next time it looks',
+        q('.cb-quick-chip').length === 0, [...q('.cb-quick-chip')].map(b => b.textContent.trim()).join(' · '));
+    window.localStorage.removeItem('spanhaul_recent_tracks');
+}
 
 /* ── 4. Tracking — not found ───────────────────────────────────────── */
 

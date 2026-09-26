@@ -36,6 +36,7 @@ import {
     publicStatusLabel,
 } from '@/Components/PublicSite';
 import { copyText } from '@/lib/copyText';
+import { cleanRecentTracks, rememberTrackQuery } from '@/lib/trackQuery';
 import { availableLocales, i18nState, t, tu } from '@/Hooks/useI18n';
 import LanguageToggle from '@/Components/LanguageToggle';
 
@@ -110,16 +111,25 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
         if (!searched && window.matchMedia?.('(min-width: 681px)').matches) {
             searchInputRef.current?.focus({ preventScroll: true });
         }
-        // Load recent searches
+        // Load recent searches — and forget anything that cannot be one. A
+        // package's private token reached this list whenever a row's arrow was
+        // tapped in the importer portal, which is why the owner saw a row of
+        // UUIDs under the box ("tracking numbers are just displaying string of
+        // text"). The stored list is rewritten here, so a phone that already has
+        // them is cleaned the next time the page opens.
         try {
             const stored = JSON.parse(localStorage.getItem('spanhaul_recent_tracks') || '[]');
-            if (Array.isArray(stored)) setRecent(stored.slice(0,5));
+            const cleaned = cleanRecentTracks(stored);
+            if (Array.isArray(stored) && cleaned.length !== stored.length) {
+                localStorage.setItem('spanhaul_recent_tracks', JSON.stringify(cleaned));
+            }
+            setRecent(cleaned);
         } catch {}
-        // Save current query to recent if package found
+        // Remember the search itself, when it is something a person could retype.
         if (searched && pkg && query) {
             try {
                 const stored = JSON.parse(localStorage.getItem('spanhaul_recent_tracks') || '[]');
-                const updated = [query, ...stored.filter(q => q !== query)].slice(0,5);
+                const updated = rememberTrackQuery(stored, query);
                 localStorage.setItem('spanhaul_recent_tracks', JSON.stringify(updated));
                 setRecent(updated);
             } catch {}

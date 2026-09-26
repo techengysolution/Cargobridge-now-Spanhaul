@@ -3451,7 +3451,7 @@
     "ui.copy_tracking_number": "复制运单号",
     "ui.copy_tracking_number_value1": "复制运单号 :value1",
     "ui.tracking_number_copied": "运单号已复制",
-    "Install the Spanhaul Tracking app to follow your cargo.": "安装 Spanhaul 追踪应用，随时查看货物动态。",
-    "Install the Spanhaul Staff app for receiving and updates.": "安装 Spanhaul 员工应用，用于收货与更新。",
-    "Install the Spanhaul Control app for the platform console.": "安装 Spanhaul 控制台应用，用于平台管理。"
+    "Install Spanhaul Tracking — it opens track.techengysolutions.com.": "安装 Spanhaul Tracking — 打开 track.techengysolutions.com。",
+    "Install Spanhaul Staff — it opens freight.techengysolutions.com.": "安装 Spanhaul Staff — 打开 freight.techengysolutions.com。",
+    "Install Spanhaul Control — it opens control.techengysolutions.com.": "安装 Spanhaul Control — 打开 control.techengysolutions.com。"
 }

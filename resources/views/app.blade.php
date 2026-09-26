@@ -63,9 +63,9 @@
             // because the website is not an app.
             $lane = app(\App\Http\Controllers\PwaController::class)->lane();
             $laneLabels = [
-                'tracking' => ['icon' => '', 'app' => 'Spanhaul Tracking', 'message' => 'Install the Spanhaul Tracking app to follow your cargo.'],
-                'staff' => ['icon' => 'staff-', 'app' => 'Spanhaul Staff', 'message' => 'Install the Spanhaul Staff app for receiving and updates.'],
-                'control' => ['icon' => 'control-', 'app' => 'Spanhaul Control', 'message' => 'Install the Spanhaul Control app for the platform console.'],
+                'tracking' => ['icon' => '', 'app' => 'Spanhaul Tracking', 'message' => 'Install Spanhaul Tracking — it opens track.techengysolutions.com.'],
+                'staff' => ['icon' => 'staff-', 'app' => 'Spanhaul Staff', 'message' => 'Install Spanhaul Staff — it opens freight.techengysolutions.com.'],
+                'control' => ['icon' => 'control-', 'app' => 'Spanhaul Control', 'message' => 'Install Spanhaul Control — it opens control.techengysolutions.com.'],
                 'public' => ['icon' => '', 'app' => 'Spanhaul', 'message' => null],
             ];
             $laneLabel = $laneLabels[$lane] ?? $laneLabels['tracking'];

@@ -15,11 +15,11 @@ class Customer extends Model
 {
     use BelongsToCompany, HasFactory;
 
-    protected $fillable = ['company_id', 'customer_code', 'name', 'location', 'phone', 'whatsapp_number', 'email', 'preferred_channels', 'communication_consent', 'consent_recorded_at', 'last_login_at', 'is_active', 'notes', 'shipping_mark', 'pin_hash', 'preferred_locale'];
+    protected $fillable = ['company_id', 'customer_code', 'name', 'location', 'phone', 'whatsapp_number', 'email', 'preferred_channels', 'notification_preferences', 'communication_consent', 'consent_recorded_at', 'last_login_at', 'is_active', 'notes', 'shipping_mark', 'pin_hash', 'preferred_locale'];
 
     protected function casts(): array
     {
-        return ['preferred_channels' => 'array', 'communication_consent' => 'boolean', 'consent_recorded_at' => 'datetime', 'last_login_at' => 'datetime', 'is_active' => 'boolean'];
+        return ['preferred_channels' => 'array', 'notification_preferences' => 'array', 'communication_consent' => 'boolean', 'consent_recorded_at' => 'datetime', 'last_login_at' => 'datetime', 'is_active' => 'boolean'];
     }
 
     /**

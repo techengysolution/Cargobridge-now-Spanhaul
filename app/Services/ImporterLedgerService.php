@@ -37,9 +37,19 @@ class ImporterLedgerService
     /**
      * Build the statement for one importer with one company.
      *
+     * `$from`/`$to` are the importer's own date range (owner's item D, 26
+     * September 2026: *"Statement and receipts as downloads, with a date range,
+     * so an importer can keep their own records without asking your office"*).
+     * A ranged statement is a real statement, not a filtered list: it carries an
+     * **opening balance** — the account as it stood the moment before the range
+     * starts, computed from every earlier row — so the arithmetic still closes
+     * (opening + billed − paid + refunded = closing) and a bank can follow it.
+     * Each row's running `balance` stays the true account balance for the same
+     * reason.
+     *
      * @return array<string, mixed>
      */
-    public function forCustomer(Customer $customer, int $recentLimit = 200): array
+    public function forCustomer(Customer $customer, int $recentLimit = 200, ?Carbon $from = null, ?Carbon $to = null): array
     {
         $bills = Consolidation::withoutGlobalScopes()
             ->where('customer_id', $customer->id)
@@ -174,6 +184,62 @@ class ImporterLedgerService
             }
         }
 
+        // The period the importer asked for, before the totals are read back:
+        // rows outside the range are removed from the visible list, the money
+        // that moved before it becomes the opening balance, and the totals
+        // become the period's own. With no range this block does nothing at all,
+        // so every existing caller behaves exactly as before.
+        $opening = [];
+        $period = null;
+
+        if ($from !== null || $to !== null) {
+            $startsAt = $from?->copy()->startOfDay();
+            $endsAt = $to?->copy()->endOfDay();
+
+            $inPeriod = [];
+            foreach ($rows as $row) {
+                $at = $row['at'] instanceof Carbon ? $row['at'] : Carbon::parse((string) $row['at']);
+                $before = $startsAt !== null && $at->lt($startsAt);
+                $after = $endsAt !== null && $at->gt($endsAt);
+
+                if ($before) {
+                    $opening[$row['currency']] = round(($opening[$row['currency']] ?? 0) + (float) ($row['debit'] ?? 0) - (float) ($row['credit'] ?? 0), 2);
+                } elseif (! $after) {
+                    $inPeriod[] = $row;
+                }
+            }
+
+            $rows = $inPeriod;
+            $totals = [];
+            foreach ($rows as $row) {
+                $currency = $row['currency'];
+                $totals[$currency] ??= ['billed' => 0.0, 'paid' => 0.0, 'refunded' => 0.0, 'outstanding' => 0.0];
+                if ($row['kind'] === 'bill') {
+                    $totals[$currency]['billed'] = round($totals[$currency]['billed'] + (float) $row['debit'], 2);
+                } elseif ($row['kind'] === 'refund') {
+                    $totals[$currency]['refunded'] = round($totals[$currency]['refunded'] + (float) $row['debit'], 2);
+                } else {
+                    $totals[$currency]['paid'] = round($totals[$currency]['paid'] + (float) $row['credit'], 2);
+                }
+            }
+
+            foreach ($totals as $currency => $figures) {
+                $totals[$currency]['outstanding'] = round($figures['billed'] - $figures['paid'] + $figures['refunded'], 2);
+            }
+
+            foreach ($opening as $currency => $amount) {
+                // A currency with an opening balance but no movement inside the
+                // range still has to appear, or the closing balance would lose it.
+                $totals[$currency] ??= ['billed' => 0.0, 'paid' => 0.0, 'refunded' => 0.0, 'outstanding' => 0.0];
+            }
+
+            $period = [
+                'from' => $startsAt,
+                'to' => $endsAt,
+                'opening' => $opening,
+            ];
+        }
+
         foreach ($totals as $currency => $figures) {
             // Outstanding is what the last line of the statement says: what was
             // billed, less what came in, plus what was handed back. A refund
@@ -181,6 +247,11 @@ class ImporterLedgerService
             // so subtracting it here would understate the balance by exactly
             // the refunded amount. (Found by the reconciliation test.)
             $totals[$currency]['outstanding'] = round($figures['billed'] - $figures['paid'] + $figures['refunded'], 2);
+
+            if ($period !== null) {
+                $totals[$currency]['opening'] = round((float) ($period['opening'][$currency] ?? 0), 2);
+                $totals[$currency]['closing'] = round($totals[$currency]['opening'] + $totals[$currency]['outstanding'], 2);
+            }
         }
 
         $currencies = array_keys($totals);
@@ -206,6 +277,7 @@ class ImporterLedgerService
             'rows' => $recentLimit > 0 ? array_slice($rows, -$recentLimit) : [],
             'row_count' => count($rows),
             'totals' => $totals,
+            'period' => $period,
             'generated_at' => now(),
         ];
     }
@@ -272,8 +344,20 @@ class ImporterLedgerService
 
         $csv(['Statement', $statement['company']['name'] ?? '', $statement['customer']['name'] ?? '']);
         $csv(['Importer code', $statement['customer']['customer_code'] ?? '', 'Generated', $statement['generated_at']->toDateTimeString()]);
+
+        $period = $statement['period'] ?? null;
+        if ($period !== null) {
+            $csv(['Period', $period['from']?->format('Y-m-d') ?? 'the beginning', 'to', $period['to']?->format('Y-m-d') ?? 'today']);
+        }
+
         $csv([]);
         $csv(['Date', 'Reference', 'Description', 'Charged', 'Paid', 'Balance', 'Currency']);
+
+        // Money that moved before the range, when the importer asked for one:
+        // without it the closing balance would not add up from the rows below.
+        foreach (($period['opening'] ?? []) as $currency => $amount) {
+            $csv(['', '', 'Balance brought forward', '', '', number_format((float) $amount, 2, '.', ''), $currency]);
+        }
 
         foreach ($statement['rows'] as $row) {
             $csv([
@@ -295,6 +379,9 @@ class ImporterLedgerService
                 $csv(['Total refunded', $currency, number_format((float) $figures['refunded'], 2, '.', '')]);
             }
             $csv(['Outstanding', $currency, number_format((float) $figures['outstanding'], 2, '.', '')]);
+            if (isset($figures['closing'])) {
+                $csv(['Closing balance', $currency, number_format((float) $figures['closing'], 2, '.', '')]);
+            }
         }
 
         rewind($out);

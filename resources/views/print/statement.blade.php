@@ -5,6 +5,9 @@
     $totals = $statement['totals'] ?? [];
     $money = fn ($value) => number_format((float) $value, 2);
     $currencies = $statement['currencies'] ?? [];
+    $period = $statement['period'] ?? null;
+    $opening = $period['opening'] ?? [];
+    $fmtDay = fn ($at) => $at ? \Illuminate\Support\Carbon::parse($at)->format('d M Y') : null;
 @endphp
 
 @section('content')
@@ -36,7 +39,14 @@
         <div>
             <h1>Statement of account</h1>
             <div style="font-size:11px;color:var(--muted);margin-top:3px">
-                Running balance. A charge increases what you owe; a payment reduces it.
+                @if ($period)
+                    {{-- A ranged statement is a statement of that period, and it says
+                         so on its face: what came in before it is the opening line. --}}
+                    {{ $fmtDay($period['from']) ?? 'From the beginning' }} to {{ $fmtDay($period['to']) ?? 'today' }}.
+                    Money that moved before this period is shown as the balance brought forward.
+                @else
+                    Running balance. A charge increases what you owe; a payment reduces it.
+                @endif
             </div>
         </div>
         <div class="ref">
@@ -62,7 +72,12 @@
                 @if (($figures['refunded'] ?? 0) > 0)
                     <div class="row"><span class="k">Refunded in {{ $currency }}</span><span class="v">{{ $currency }} {{ $money($figures['refunded']) }}</span></div>
                 @endif
-                <div class="row"><span class="k">Outstanding</span><span class="v"><b>{{ $currency }} {{ $money($figures['outstanding']) }}</b></span></div>
+                @if ($period)
+                    <div class="row"><span class="k">Brought forward</span><span class="v">{{ $currency }} {{ $money($figures['opening'] ?? 0) }}</span></div>
+                    <div class="row"><span class="k">Closing balance</span><span class="v"><b>{{ $currency }} {{ $money($figures['closing'] ?? $figures['outstanding']) }}</b></span></div>
+                @else
+                    <div class="row"><span class="k">Outstanding</span><span class="v"><b>{{ $currency }} {{ $money($figures['outstanding']) }}</b></span></div>
+                @endif
             @endforeach
         </div>
     </div>
@@ -79,6 +94,16 @@
             </tr>
         </thead>
         <tbody>
+            @foreach ($opening as $currency => $amount)
+                <tr>
+                    <td>—</td>
+                    <td class="mono">—</td>
+                    <td>Balance brought forward <div style="color:var(--muted);font-size:10.4px;margin-top:2px">Everything before {{ $fmtDay($period['from']) ?? 'this period' }}.</div></td>
+                    <td class="num"></td>
+                    <td class="num"></td>
+                    <td class="num">{{ $currency }} {{ $money($amount) }}</td>
+                </tr>
+            @endforeach
             @forelse ($rows as $row)
                 <tr>
                     <td>{{ $row['at'] ? \Illuminate\Support\Carbon::parse($row['at'])->format('d M Y') : '—' }}</td>
@@ -92,16 +117,16 @@
                     <td class="num">{{ $row['currency'] }} {{ $money($row['balance']) }}</td>
                 </tr>
             @empty
-                <tr><td colspan="6" style="color:var(--muted)">No confirmed bills on this account yet.</td></tr>
+                <tr><td colspan="6" style="color:var(--muted)">{{ $period ? 'Nothing moved on this account in that period.' : 'No confirmed bills on this account yet.' }}</td></tr>
             @endforelse
         </tbody>
         <tfoot>
             @foreach ($totals as $currency => $figures)
                 <tr>
-                    <td colspan="3">Outstanding, {{ $currency }}</td>
+                    <td colspan="3">{{ $period ? 'Movement in this period' : 'Outstanding' }}, {{ $currency }}</td>
                     <td class="num">{{ $money($figures['billed']) }}</td>
                     <td class="num">{{ $money($figures['paid']) }}</td>
-                    <td class="num">{{ $currency }} {{ $money($figures['outstanding']) }}</td>
+                    <td class="num">{{ $currency }} {{ $money($period ? ($figures['closing'] ?? $figures['outstanding']) : $figures['outstanding']) }}</td>
                 </tr>
             @endforeach
         </tfoot>

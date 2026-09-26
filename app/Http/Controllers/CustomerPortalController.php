@@ -9,6 +9,7 @@ use App\Models\CustomsClearance;
 use App\Models\Customer;
 use App\Models\CustomerAccessCode;
 use App\Models\CustomerInvite;
+use App\Models\CustomerProblemReply;
 use App\Models\CustomerProblemReport;
 use App\Models\ImporterPayment;
 use App\Models\LoadingSchedule;
@@ -18,6 +19,8 @@ use App\Models\PackageAttachment;
 use App\Services\PackageWorkflowService;
 use App\Services\ImporterLedgerService;
 use App\Services\PortalAssistant;
+use App\Services\CustomerNotificationService;
+use App\Services\LandedCostService;
 use App\Services\PaystackService;
 use App\Services\SmsGatewayService;
 use App\Services\WhatsAppCloudService;
@@ -1279,7 +1282,195 @@ class CustomerPortalController extends Controller
         $customer = $package ? $customers->firstWhere('id', $package->customer_id) : $customers->first();
         CustomerProblemReport::create([...$data, 'company_id' => $customer->company_id, 'customer_id' => $customer->id]);
 
-        return back()->with('success', __('Your problem report was sent to the shipping team.'));
+        // Straight to the thread, not back to the dashboard: this is the page
+        // the office's answer will arrive on, so the importer sees where to
+        // look next time without being told (owner's item E).
+        return redirect()
+            ->route('customer.problems.index')
+            ->with('success', __('Your problem report was sent to the shipping team.'));
+    }
+
+    /**
+     * Every problem this importer has raised with their shipping company, each
+     * as a short thread: what they said, what the office answered, and what
+     * state it is in.
+     *
+     * Owner's item E (26 September 2026): *"Their problem reports get answered.
+     * Today a report goes out and the importer never sees the reply; a short
+     * thread with a status closes that loop."*
+     */
+    public function problems(Request $request): Response
+    {
+        $customers = $this->portalCustomers($request);
+        abort_unless($customers->isNotEmpty(), 404);
+
+        $reports = CustomerProblemReport::withoutGlobalScopes()
+            ->with([
+                'replies.user:id,name',
+                'package:id,internal_package_id,courier_tracking_number',
+                'customer:id,name,customer_code,phone,notification_preferences,preferred_channels,company_id',
+                'customer.company:id,name',
+            ])
+            ->whereIn('customer_id', $customers->pluck('id'))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(50)
+            ->get();
+
+        $primary = $customers->first();
+
+        return Inertia::render('Customer/Problems', [
+            'companies' => $customers->map(fn (Customer $customer) => [
+                'customer_id' => $customer->id,
+                'company_id' => $customer->company_id,
+                'name' => $customer->company?->name,
+                'customer_code' => $customer->customer_code,
+            ])->values(),
+            'reports' => $reports->map(fn (CustomerProblemReport $report) => $report->toPortalArray())->values(),
+            'new_report' => $request->session()->get('new_report'),
+            // F · how we reach them, per kind of event. The groups come from the
+            // notification service so the screen and the sending code cannot
+            // disagree about what a choice means.
+            'notification_preferences' => [
+                'chosen' => (array) ($primary->notification_preferences ?? []),
+                'office_channels' => array_values((array) ($primary->preferred_channels ?: config('services.notifications.default_channels', ['sms']))),
+                'groups' => collect(CustomerNotificationService::EVENT_GROUPS)
+                    ->map(fn (array $definition, string $group) => [
+                        'key' => $group,
+                        'label' => __(CustomerNotificationService::groupLabel($group)),
+                        'hint' => __(CustomerNotificationService::groupHint($group)),
+                    ])->values(),
+                'channels' => collect(CustomerNotificationService::CHOOSABLE_CHANNELS)
+                    ->map(fn (string $channel) => ['key' => $channel, 'label' => __(CustomerNotificationService::channelLabel($channel))])
+                    ->values(),
+            ],
+        ]);
+    }
+
+    /**
+     * The importer answers the office. A reply reopens a report the office had
+     * answered or closed, because in both of those states the ball was in their
+     * court and now it is not.
+     */
+    public function replyToProblem(Request $request, CustomerProblemReport $report): RedirectResponse
+    {
+        $customer = $this->ownReport($request, $report);
+
+        $data = $request->validate([
+            'body' => ['required', 'string', 'max:2000'],
+        ]);
+
+        CustomerProblemReply::create([
+            'company_id' => $customer->company_id,
+            'report_id' => $report->id,
+            'author_type' => CustomerProblemReply::AUTHOR_CUSTOMER,
+            'user_id' => null,
+            'body' => $data['body'],
+        ]);
+
+        $report->forceFill([
+            'status' => CustomerProblemReport::OPEN,
+            'answered_at' => null,
+        ])->save();
+
+        return back()->with('success', __('Your message was sent to the shipping team.'));
+    }
+
+    /** The importer considers it settled. The office can still reopen it. */
+    public function closeProblem(Request $request, CustomerProblemReport $report): RedirectResponse
+    {
+        $this->ownReport($request, $report);
+
+        $report->forceFill([
+            'status' => CustomerProblemReport::CLOSED,
+            'resolved_at' => now(),
+        ])->save();
+
+        return back()->with('success', __('Thank you — this report is closed. The team can still reopen it.'));
+    }
+
+    /**
+     * F · How we reach the importer, per kind of event: text, in-app, or both.
+     *
+     * The office's own `preferred_channels` for the customer is not touched —
+     * this is the importer's own overlay on top of it, and only for the kinds
+     * of message listed here. Customs stages are deliberately not choosable:
+     * the owner's rule decides which clearing stages are quiet and which are
+     * texted, and a preference must not override the office on that.
+     */
+    public function saveNotificationPreferences(Request $request): RedirectResponse
+    {
+        // Deliberately loose validation: a choice we do not recognise is dropped
+        // below rather than turned into an error page. The importer is choosing
+        // how to be contacted, not submitting a form to be corrected.
+        $data = $request->validate([
+            'preferences' => ['required', 'array'],
+            'preferences.*' => ['nullable', 'array'],
+            'preferences.*.*' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        $groups = array_keys(CustomerNotificationService::EVENT_GROUPS);
+        $clean = [];
+
+        foreach ($data['preferences'] as $group => $channels) {
+            if (! in_array($group, $groups, true)) {
+                continue; // Only the kinds of message we actually send.
+            }
+            // Only channels the importer is allowed to choose for themselves: a
+            // customer's own preference must not add an address the office never
+            // allowed (an unverified email, say).
+            $chosen = array_values(array_intersect(CustomerNotificationService::CHOOSABLE_CHANNELS, (array) $channels));
+            if ($chosen !== []) {
+                $clean[$group] = $chosen;
+            }
+        }
+
+        $customer = $this->portalCustomers($request)->firstOrFail();
+        // Nothing chosen at all means "you decide" — the office's setting stands.
+        $customer->forceFill(['notification_preferences' => $clean ?: null])->save();
+
+        return back()->with('success', __('Saved. These choices apply from the next update we send you.'));
+    }
+
+    /**
+     * G · What a carton will cost to land, before it is bought.
+     *
+     * The arithmetic is in LandedCostService and every number in it comes from
+     * the shipping company's own published rates — a rate the office has not
+     * published is shown as "not published yet" rather than guessed at.
+     */
+    public function estimates(Request $request): Response
+    {
+        $customers = $this->portalCustomers($request);
+        abort_unless($customers->isNotEmpty(), 404);
+
+        return Inertia::render('Customer/Estimates', [
+            'companies' => $customers->map(fn (Customer $customer) => [
+                'customer_id' => $customer->id,
+                'company_id' => $customer->company_id,
+                'name' => $customer->company?->name,
+                'customer_code' => $customer->customer_code,
+                'rates' => LandedCostService::publishedRates($customer->company),
+                'duty_lines' => collect(LandedCostService::DUTY_LINES)
+                    ->map(fn (string $label, string $key) => ['key' => $key, 'label' => __($label)])->values(),
+                'divisors' => collect(LandedCostService::lanes())
+                    ->map(fn (array $lane, string $method) => ['method' => $method, 'divisor' => (float) ($lane['volumetric_divisor'] ?? 0)])->values(),
+                'support_phone' => $customer->company?->support_phone,
+            ])->values(),
+        ]);
+    }
+
+    /**
+     * A report that belongs to this session's importer, or 404. The portal knows
+     * people by phone, so the check is explicit here rather than a model scope.
+     */
+    private function ownReport(Request $request, CustomerProblemReport $report): Customer
+    {
+        $customer = $this->portalCustomers($request)->firstWhere('id', $report->customer_id);
+
+        abort_if($customer === null, 404);
+
+        return $customer;
     }
 
     /**

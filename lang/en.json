@@ -643,5 +643,7 @@
     "notifications.prealert.one": "Hello :name, you registered :count expected package with :company. We will text you as soon as the warehouse scans it.",
     "notifications.prealert.many": "Hello :name, you registered :count expected packages with :company in one go. Tracking numbers: :numbers. We will text you as each carton is scanned.",
     "notifications.prealert.sms_one": "We have your :count expected package registered. We will text you as soon as it is scanned. :link",
-    "notifications.prealert.sms_many": "We have your :count expected packages registered. We will text you as each carton is scanned. :link"
+    "notifications.prealert.sms_many": "We have your :count expected packages registered. We will text you as each carton is scanned. :link",
+    "notifications.problem.reply": "Hello :name, your shipping team has answered your report \":subject\". Read the whole conversation here: :link",
+    "notifications.problem.sms_reply": "Your shipping team answered your report \":subject\": :snippet Reply in your portal: :link"
 }

@@ -38,6 +38,7 @@ use App\Http\Controllers\PaystackWebhookController;
 use App\Http\Controllers\PortalRedirectController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StaffAlertController;
+use App\Http\Controllers\StaffProblemReportController;
 use App\Http\Controllers\ShipmentBatchController;
 use App\Http\Controllers\UsageBillingController;
 use App\Http\Controllers\SystemHealthController;
@@ -238,7 +239,19 @@ Route::domain($customerDomain)->group(function () {
         // Photos the warehouse shared, streamed through the app — never a public link.
         Route::get('/packages/{package}/photos/{attachment}', [CustomerPortalController::class, 'packagePhoto'])
             ->name('customer.packages.photo');
+        // Problem reports are a conversation, not a post box: the importer reads
+        // the office's answer on this page and can reply to it, and the state of
+        // the report is on the screen. Their channel choices for our messages
+        // live on the same page, because that is where they think about it.
+        Route::get('/problems', [CustomerPortalController::class, 'problems'])->name('customer.problems.index');
         Route::post('/problems', [CustomerPortalController::class, 'reportProblem'])->name('customer.problems.store');
+        Route::post('/problems/{report}/reply', [CustomerPortalController::class, 'replyToProblem'])->middleware('throttle:10,1')->name('customer.problems.reply');
+        Route::post('/problems/{report}/close', [CustomerPortalController::class, 'closeProblem'])->name('customer.problems.close');
+        Route::post('/preferences/notifications', [CustomerPortalController::class, 'saveNotificationPreferences'])->name('customer.preferences.notifications');
+        // What a carton will cost to land, before anything is bought. The
+        // numbers come from the company's published rates; nothing here is
+        // stored, so the page is a calculator and the print view a quotation.
+        Route::get('/estimates', [CustomerPortalController::class, 'estimates'])->name('customer.estimates.index');
         Route::post('/notifications/read', [CustomerPortalController::class, 'markNotificationsRead'])->name('customer.notifications.read');
         Route::post('/bills/{consolidation}/pay', [ImporterPaymentController::class, 'initialize'])->middleware('throttle:5,1')->name('customer.bills.pay');
 
@@ -251,6 +264,14 @@ Route::domain($customerDomain)->group(function () {
         Route::get('/documents/receipt/{payment}', [ImporterDocumentController::class, 'receipt'])->name('customer.documents.receipt');
         Route::get('/documents/statement.csv', [ImporterDocumentController::class, 'statementCsv'])->name('customer.documents.statement.csv');
         Route::get('/documents/statement', [ImporterDocumentController::class, 'statement'])->name('customer.documents.statement');
+        // The same records, with a period of the importer's own choosing
+        // (?from=&?to= on every one of them), so an importer keeps their own
+        // books without asking the office for a piece of paper.
+        Route::get('/documents/receipts.csv', [ImporterDocumentController::class, 'receiptsCsv'])->name('customer.documents.receipts.csv');
+        Route::get('/documents/receipts', [ImporterDocumentController::class, 'receipts'])->name('customer.documents.receipts');
+        Route::get('/documents/supplier-card', [ImporterDocumentController::class, 'supplierCard'])->name('customer.documents.supplier-card');
+        Route::get('/documents/estimate', [ImporterDocumentController::class, 'estimate'])->name('customer.documents.estimate');
+        Route::get('/documents', [ImporterDocumentController::class, 'index'])->name('customer.documents.index');
         Route::post('/chat', [CustomerPortalController::class, 'chat'])->middleware('throttle:20,1')->name('customer.chat');
         Route::post('/logout', [CustomerPortalController::class, 'logout'])->name('customer.logout');
     });
@@ -344,6 +365,13 @@ Route::domain($staffDomain)->group(function () {
                 ->name('clearance.assign');
             Route::get('/alerts', [StaffAlertController::class, 'index'])->name('staff.alerts.index');
             Route::post('/alerts/read', [StaffAlertController::class, 'markAllRead'])->name('staff.alerts.read');
+
+            // Importers' problem reports, answered here. The report itself was
+            // write-only before this: it arrived and nothing could answer it.
+            Route::get('/problems', [StaffProblemReportController::class, 'index'])->name('staff.problems.index');
+            Route::post('/problems/{report}/reply', [StaffProblemReportController::class, 'reply'])->name('staff.problems.reply');
+            Route::post('/problems/{report}/close', [StaffProblemReportController::class, 'close'])->name('staff.problems.close');
+            Route::post('/problems/{report}/reopen', [StaffProblemReportController::class, 'reopen'])->name('staff.problems.reopen');
 
             Route::get('/packages', [PackageController::class, 'index'])->name('packages.index');
             // Keep this static route above /packages/{package}, otherwise

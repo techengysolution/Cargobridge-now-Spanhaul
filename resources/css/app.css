@@ -2491,3 +2491,138 @@ tr.row-selected { background: var(--blue-soft); }
   .customer-pager > * { flex: 1 1 auto; }
   .customer-pager .btn { min-height: 44px; }
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   Importer portal, Batch 2 + 3 (owner's items D–I, 26 September 2026)
+
+   Documents with a date range (D), the reply thread on a report (E), the
+   channel choices (F), the cost estimate (G) and the supplier card (H) all
+   live on new pages, so the rules below are new names only — nothing here
+   can change a screen that already worked. Phone first: every control is at
+   least 44px, the period fields own their row, and the two-column layouts
+   collapse to one.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── D · the period, and the downloads ─────────────────────────────────── */
+.customer-period-row { padding: 0 18px 4px; }
+.customer-period-presets { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 16px; }
+.customer-period-presets button { height: 38px; padding: 0 14px; border: 1px solid var(--line); background: #fff; border-radius: 999px; font-size: 12.5px; font-weight: 650; color: #45526B; }
+.customer-period-presets button:hover { border-color: var(--blue); color: var(--blue); }
+.customer-download-list { display: flex; flex-direction: column; }
+.customer-download { display: flex; align-items: flex-start; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--line); text-decoration: none; }
+.customer-download:last-child { border-bottom: 0; }
+.customer-download span { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; font-weight: 650; }
+.customer-download small { color: #6F767D; font-size: 12px; font-weight: 400; line-height: 1.4; }
+.customer-download svg { flex: 0 0 auto; margin-top: 2px; }
+
+/* ── E · the reply thread on a report ──────────────────────────────────── */
+.customer-report-threads { display: flex; flex-direction: column; gap: 12px; }
+.customer-report-card small { display: block; color: #6F767D; font-size: 12.5px; margin-top: 3px; }
+.customer-report-toolbar { display: flex; align-items: center; justify-content: flex-start; gap: 10px; flex-wrap: wrap; }
+.customer-report-toolbar .customer-journey-toggle { padding-left: 0; }
+.report-status { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.customer-report-head .report-status-open { background: #FDF3E2; color: #8A6100; }
+.customer-report-head .report-status-answered { background: #E9F3EC; color: #1F6B41; }
+.customer-report-head .report-status-closed { background: #EEF1F5; color: #55657D; }
+.customer-report-thread { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.customer-report-thread ol { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.customer-report-thread li { border-left: 3px solid #DCE3EC; padding: 2px 0 2px 10px; }
+.customer-report-thread li.from-office { border-left-color: var(--blue); }
+.customer-report-thread li p { margin: 3px 0 0; font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+.thread-who { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; font-weight: 700; color: #35425A; }
+.thread-who small { font-weight: 400; color: #6F767D; font-size: 11.5px; }
+.customer-report-actions textarea { width: 100%; }
+.customer-report-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.customer-report-actions label { display: block; font-size: 12.5px; font-weight: 650; color: #35425A; margin-bottom: 4px; }
+.checkbox-row { display: flex !important; align-items: center; gap: 8px; font-weight: 400 !important; font-size: 12.5px; margin: 8px 0 0; }
+.checkbox-row input { width: 18px; height: 18px; }
+
+/* ── F · how we reach you ──────────────────────────────────────────────── */
+.customer-notification-card { background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-top: 16px; overflow: hidden; }
+.customer-preference-list { display: flex; flex-direction: column; }
+.customer-preference-row { border: 0; border-top: 1px solid var(--line); padding: 12px 18px; margin: 0; }
+.customer-preference-row legend { font-size: 13.5px; font-weight: 700; color: #202B3C; padding: 0; }
+.customer-preference-row legend small { display: block; font-weight: 400; color: #6F767D; font-size: 12px; margin-top: 2px; }
+.customer-preference-channels { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 4px; }
+.customer-preference-channels label { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 999px; padding: 0 14px; min-height: 38px; font-size: 12.5px; background: #fff; color: #45526B; }
+.customer-preference-channels label.on { border-color: var(--blue); background: #F2F6FB; color: var(--blue); font-weight: 700; }
+.customer-preference-channels input { width: 16px; height: 16px; }
+.customer-notification-card > form > button { margin: 12px 18px 16px; }
+
+/* ── G · the cost estimate ─────────────────────────────────────────────── */
+.customer-estimate-method { display: flex; gap: 8px; padding: 0 18px 12px; }
+.customer-estimate-method button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 42px; border: 1px solid var(--line); background: #fff; border-radius: 6px; font-size: 13px; font-weight: 650; color: #45526B; }
+.customer-estimate-method button.active { border-color: var(--blue); background: var(--blue); color: #fff; }
+.customer-estimate-result { background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-top: 16px; padding-bottom: 14px; }
+.customer-estimate-total { display: flex; flex-direction: column; gap: 2px; padding: 0 18px 12px; }
+.customer-estimate-total strong { font-size: 30px; letter-spacing: -.8px; color: var(--blue); line-height: 1.1; }
+.customer-estimate-total small { color: #6F767D; font-size: 12.5px; }
+.customer-estimate-missing { display: flex; gap: 10px; align-items: flex-start; margin: 0 18px 12px; padding: 12px; background: #FDF3E2; border-radius: 6px; color: #6B4A00; }
+.customer-estimate-missing p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.45; }
+.customer-estimate-actions { display: flex; flex-direction: column; gap: 10px; padding: 12px 18px 0; }
+.customer-estimate-actions .btn { width: 100%; justify-content: center; min-height: 44px; }
+.customer-estimate-result .cell-note { display: block; padding: 8px 18px 0; }
+
+/* ── Phone: one column, fingertip-sized controls ───────────────────────── */
+@media (max-width: 680px) {
+  .customer-period-row { padding: 0 14px 4px; }
+  .customer-period-presets { padding: 0 14px 14px; }
+  .customer-period-presets button { min-height: 44px; font-size: 14px; flex: 1 1 auto; }
+  .customer-download { padding: 14px; gap: 12px; }
+  .customer-download span { font-size: 15px; }
+  .customer-download small { font-size: 13.5px; }
+  .customer-report-toolbar .customer-journey-toggle { min-height: 44px; }
+  .customer-report-thread li p { font-size: 15px; }
+  .thread-who { font-size: 14px; }
+  .thread-who small { font-size: 13px; }
+  .customer-report-buttons .btn { flex: 1 1 100%; justify-content: center; min-height: 46px; }
+  .checkbox-row { font-size: 14px; }
+  .customer-preference-row { padding: 14px; }
+  .customer-preference-row legend { font-size: 15px; }
+  .customer-preference-row legend small { font-size: 13.5px; }
+  .customer-preference-channels label { min-height: 44px; font-size: 14.5px; }
+  .customer-notification-card > form > button { width: calc(100% - 28px); margin: 12px 14px 16px; min-height: 46px; }
+  .customer-estimate-method { padding: 0 14px 12px; }
+  .customer-estimate-method button { height: 46px; font-size: 15px; }
+  .customer-estimate-total { padding: 0 14px 12px; }
+  .customer-estimate-total strong { font-size: 34px; }
+  .customer-estimate-missing { margin: 0 14px 12px; }
+  .customer-estimate-actions { padding: 12px 14px 0; }
+  .customer-estimate-result .cell-note { padding: 8px 14px 0; font-size: 13.5px; }
+}
+
+/* The statement as a phone ledger: one line per movement, the amount on the
+   right, the arithmetic in words underneath. The five-column table above it is
+   hidden on a phone by the shared .table-wrap + .mobile-card-list rule. */
+.customer-statement-cards { display: none; list-style: none; margin: 0; padding: 0; }
+.customer-statement-cards li { padding: 10px 14px; border-bottom: 1px solid var(--line-soft); }
+.customer-statement-cards li:last-child { border-bottom: 0; }
+.customer-statement-cards small { display: block; color: #6F767D; font-size: 12.5px; margin-top: 2px; }
+.customer-statement-cards .ledger-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.customer-statement-cards .ledger-line strong { font-size: 13.5px; font-weight: 650; }
+.customer-statement-cards .num { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13.5px; }
+.customer-statement-cards .ledger-total { background: var(--tint); font-weight: 700; }
+@media (max-width: 680px) {
+  .customer-statement-cards { display: block; }
+  .customer-statement-cards li { padding: 12px 14px; }
+  .customer-statement-cards small { font-size: 13.5px; }
+  .customer-statement-cards .ledger-line strong, .customer-statement-cards .num { font-size: 15px; }
+  .customer-period-row label { font-size: 14.5px; }
+  /* The "show this period" control is a full-width fingertip target, not a
+     24px pill: the audit measured it at 164×24 before this rule existed. */
+  .customer-period-row button { min-height: 46px; font-size: 15px; width: 100%; }
+}
+
+/* The estimate's own ledger: two columns that wrap, fixed layout, so a long
+   rate string can never widen the page. The sweep measured 63px of sideways
+   drift from the shared statement table's nowrap numbers on 26 September. */
+.customer-estimate-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 12px; }
+.customer-estimate-table td { padding: 9px 18px; border-bottom: 1px solid var(--line-soft); font-size: 12.6px; vertical-align: top; overflow-wrap: anywhere; }
+.customer-estimate-table td:first-child { width: 56%; }
+.customer-estimate-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.customer-estimate-table tfoot td { border-top: 2px solid var(--ink); border-bottom: 0; font-weight: 700; }
+.customer-estimate-table .cell-note { display: block; margin-top: 2px; }
+@media (max-width: 680px) {
+  .customer-estimate-table td { padding: 10px 14px; font-size: 14.5px; }
+  .customer-estimate-table td:first-child { width: 52%; }
+}

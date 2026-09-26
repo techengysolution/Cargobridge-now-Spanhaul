@@ -99,6 +99,87 @@ export const FIXTURES = {
             },
         },
     },
+    // The importer's paperwork with a date range (item D), the reply thread on a
+    // report (item E) and the channel choices (item F) — the three screens the
+    // owner asked for on 26 September, at phone width.
+    'Customer/Documents.jsx': {
+        props: {
+            companies: [{ customer_id: customer.id, company_id: company.id, name: company.name, customer_code: customer.customer_code }],
+            selected: customer.id,
+            statement: {
+                customer: { id: customer.id, name: customer.name, customer_code: customer.customer_code },
+                currency: 'GHS', currencies: ['GHS'],
+                period: { from: '2026-08-01T00:00:00Z', to: '2026-09-26T00:00:00Z', opening: { GHS: 300 } },
+                rows: [
+                    { kind: 'bill', reference: 'CONS-00002', description: 'Bill CONS-00002', at: '2026-09-10T09:00:00Z', debit: 850, credit: null, balance: 1150, currency: 'GHS', note: null, link: null },
+                    { kind: 'payment', reference: 'PSK-7712', description: 'Payment received', at: '2026-09-20T09:00:00Z', debit: null, credit: 300, balance: 850, currency: 'GHS', note: null, link: '#' },
+                ],
+                totals: { GHS: { billed: 850, paid: 300, refunded: 0, outstanding: 550, opening: 300, closing: 850 } },
+                row_count: 2, generated_at: '2026-09-26T09:00:00Z',
+            },
+            receipts: [{ id: 4, reference: 'PSK-7712', bill: 'CONS-00002', amount: 300, currency: 'GHS', paid_at: '2026-09-20', refunded: 0, receipt_url: '#' }],
+            filters: { from: '2026-08-01', to: '2026-09-26', preset: '' },
+        },
+    },
+    'Customer/Problems.jsx': {
+        props: {
+            companies: [{ customer_id: customer.id, company_id: company.id, name: company.name, customer_code: customer.customer_code }],
+            reports: [{
+                id: 21, subject: 'Two cartons arrived crushed', status: 'answered',
+                created_at: '2026-09-18T09:00:00Z', answered_at: '2026-09-19T09:00:00Z', resolved_at: null, resolution_note: null,
+                company: company.name, package: { id: 1, code: 'CGH-260925-001', tracking: '9823019410490' },
+                thread: [
+                    { id: 'report-21', from: 'customer', author: customer.name, body: 'Two of the four cartons were crushed.', at: '2026-09-18T09:00:00Z' },
+                    { id: 'reply-1', from: 'staff', author: 'Office', body: 'We are sending a replacement carton this week.', at: '2026-09-19T09:00:00Z' },
+                ],
+            }],
+            new_report: null,
+            notification_preferences: {
+                chosen: { package_updates: ['app', 'sms'] }, office_channels: ['sms'],
+                groups: [
+                    { key: 'package_updates', label: 'Where my packages are', hint: 'Received in China, loaded, shipped, arrived in Ghana, delays.' },
+                    { key: 'bills_payments', label: 'Bills and payments', hint: 'A new bill, a reminder, a payment we received, a refund.' },
+                    { key: 'loading_schedule', label: 'Loading dates', hint: 'A loading date is published, or one is cancelled.' },
+                    { key: 'problem_replies', label: 'Answers to my reports', hint: 'When the office answers a problem you reported.' },
+                ],
+                channels: [{ key: 'sms', label: 'Text message' }, { key: 'app', label: 'In the app' }],
+            },
+        },
+    },
+    // What a carton costs to land (item G), with the company's own published
+    // rates — the numbers the live company actually charges in.
+    'Customer/Estimates.jsx': {
+        props: {
+            companies: [{
+                customer_id: customer.id, company_id: company.id, name: company.name, customer_code: customer.customer_code,
+                rates: { sea_rate_per_cbm_usd: 180, air_rate_per_kg_usd: 6.5, cedis_per_usd: 12.75, bills_in_dollars: false, updated_at: '2026-09-20T09:00:00Z', any_duty_published: true, duty: { import_duty: 20, vat: 15, nhil: 2.5, getfund: 2.5, covid: 1, exam: null } },
+                duty_lines: [
+                    { key: 'import_duty', label: 'Import duty' }, { key: 'vat', label: 'VAT' },
+                    { key: 'nhil', label: 'NHIL' }, { key: 'getfund', label: 'GETFund levy' },
+                    { key: 'covid', label: 'COVID-19 levy' }, { key: 'exam', label: 'Examination & handling' },
+                ],
+                divisors: [{ method: 'air', divisor: 167 }, { method: 'sea', divisor: 1000 }],
+                support_phone: '+233 20 000 0001',
+            }],
+        },
+    },
+    // The office's side of a problem report: the queue with the answer box.
+    'Problems/Index.jsx': {
+        auth: staffAuth,
+        props: {
+            reports: {
+                ...paginated([{
+                    id: 21, subject: 'Two cartons arrived crushed', status: 'open',
+                    created_at: '2026-09-18T09:00:00Z', answered_at: null, resolved_at: null, resolution_note: null,
+                    company: company.name, customer: { id: customer.id, name: customer.name, code: customer.customer_code, phone: customer.phone },
+                    package: { id: 1, code: 'CGH-260925-001', tracking: '9823019410490' },
+                    thread: [{ id: 'report-21', from: 'customer', author: customer.name, body: 'Two of the four cartons were crushed.', at: '2026-09-18T09:00:00Z' }],
+                }]),
+            },
+            filters: { status: 'open' },
+            counts: { open: 1, answered: 0, closed: 4 },
+        },
+    },
     'Dashboard.jsx': { props: { metrics: { packages: 128, awaiting: 12, in_transit: 40, ready: 9, collected: 200, exceptions: 3 }, recentPackages: PACKAGES.slice(0, 3), exceptions: [], batches: [batch], activity: [], unreadCount: 3 } },
     'Packages/Index.jsx': { props: { packages: paginated(PACKAGES), filters: { search: '', status: '', method: '', awaiting_owner: null, from: '', to: '' }, awaitingOwner: 12, customers: [customer], batches: [batch] } },
     'Packages/Details.jsx': { props: { package: PACKAGES[0], warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }], canManage: true } },

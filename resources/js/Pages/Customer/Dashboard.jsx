@@ -3,7 +3,7 @@ import FormField from '@/Components/FormField';
 import CustomerAiChatbot from '@/Components/CustomerAiChatbot';
 import CustomerPackageRow from '@/Components/CustomerPackageRow';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, Box, Boxes, Check, CheckCircle2, CircleHelp, Clock3, Copy, CreditCard, Download, FileText, Image, Landmark, MapPin, MessageCircle, PackagePlus, Pencil, Plane, Plus, Search, Ship, Truck, WalletCards, X, Bell, Smartphone, Mail } from 'lucide-react';
+import { ArrowRight, Box, Boxes, Check, CheckCircle2, CircleHelp, Clock3, Copy, CreditCard, Download, FileText, Image, Landmark, MapPin, MessageCircle, PackagePlus, Pencil, Plane, Plus, Receipt, Search, Ship, Truck, WalletCards, X, Bell, Smartphone, Mail } from 'lucide-react';
 import { humanStatus, MethodBadge, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { useEffect, useState } from 'react';
 import { filterPackages, looksLikeTrackingNumber, PACKAGE_FILTERS } from '@/lib/packageList';
@@ -319,6 +319,9 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                     <div className="customer-statement-downloads">
                         <a className="customer-doc-link" href={route('customer.documents.statement', { customer_id: statement.customer?.id })} target="_blank" rel="noreferrer noopener"><FileText size={14} />{' '}{tu("Statement (print)")}</a>
                         <a className="customer-doc-link" href={route('customer.documents.statement.csv', { customer_id: statement.customer?.id })}><Download size={14} />{' '}{tu("Statement (CSV)")}</a>
+                        {/* Any period, not just the whole history: the records page
+                            holds the date range and the receipts (owner's item D). */}
+                        <Link className="customer-doc-link" href={route('customer.documents.index', { customer_id: statement.customer?.id })}><Receipt size={14} />{' '}{tu("Choose a period")}</Link>
                     </div>
                     <table className="customer-statement-table">
                         <thead><tr><th>{tu("Date")}</th><th>{tu("What it was")}</th><th>{tu("Charged")}</th><th>{tu("Paid")}</th><th>{tu("Balance")}</th></tr></thead>

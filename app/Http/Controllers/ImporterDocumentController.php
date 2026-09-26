@@ -8,9 +8,13 @@ use App\Models\Consolidation;
 use App\Models\Customer;
 use App\Models\ImporterPayment;
 use App\Services\ImporterLedgerService;
+use App\Services\LandedCostService;
 use App\Support\PackageTotals;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -69,15 +73,23 @@ class ImporterDocumentController extends Controller
         ]);
     }
 
-    /** A running statement: every bill, every payment, and the balance. */
+    /**
+     * A running statement: every bill, every payment, and the balance.
+     *
+     * `?from=` and `?to=` narrow it to a period, and a narrowed statement still
+     * balances — the ledger opens with the balance brought forward. Invalid or
+     * reversed dates are corrected rather than refused, because the thing an
+     * importer wants from this page is their paperwork, not a validation lesson.
+     */
     public function statement(Request $request): Response
     {
         $customer = $this->ownCustomer($request, null, $request->integer('customer_id') ?: null);
+        [$from, $to] = $this->period($request);
 
         return $this->printable('print.statement', [
             'company' => $customer->company,
             'customer' => $customer,
-            'statement' => $this->ledger->forCustomer($customer->load('company')),
+            'statement' => $this->ledger->forCustomer($customer->load('company'), 200, $from, $to),
             'documentDate' => now(),
             'documentTitle' => 'Your account statement',
         ]);
@@ -87,7 +99,8 @@ class ImporterDocumentController extends Controller
     public function statementCsv(Request $request): StreamedResponse
     {
         $customer = $this->ownCustomer($request, null, $request->integer('customer_id') ?: null)->load('company');
-        $statement = $this->ledger->forCustomer($customer);
+        [$from, $to] = $this->period($request);
+        $statement = $this->ledger->forCustomer($customer, 200, $from, $to);
 
         $name = 'statement-'.strtolower((string) ($customer->customer_code ?: 'importer')).'-'.now()->format('Y-m-d').'.csv';
 
@@ -96,6 +109,196 @@ class ImporterDocumentController extends Controller
             $name,
             ['Content-Type' => 'text/csv; charset=UTF-8'],
         );
+    }
+
+    /**
+     * The receipts for a period, on one printable sheet — the bundle an
+     * accountant or a bank asks for. Each payment keeps the reference its own
+     * receipt carries, so a line here and a receipt there are the same document.
+     */
+    public function receipts(Request $request): Response
+    {
+        $customer = $this->ownCustomer($request, null, $request->integer('customer_id') ?: null)->load('company');
+        [$from, $to] = $this->period($request);
+
+        return $this->printable('print.receipts', [
+            'company' => $customer->company,
+            'customer' => $customer,
+            'payments' => $this->paymentsInPeriod($customer, $from, $to),
+            'period' => ['from' => $from, 'to' => $to],
+            'documentDate' => now(),
+            'documentTitle' => 'Your receipts',
+        ]);
+    }
+
+    /** The same receipts as a spreadsheet file. */
+    public function receiptsCsv(Request $request): StreamedResponse
+    {
+        $customer = $this->ownCustomer($request, null, $request->integer('customer_id') ?: null)->load('company');
+        [$from, $to] = $this->period($request);
+
+        $rows = $this->paymentsInPeriod($customer, $from, $to);
+        $company = $customer->company;
+        $name = 'receipts-'.strtolower((string) ($customer->customer_code ?: 'importer')).'-'.now()->format('Y-m-d').'.csv';
+
+        return response()->streamDownload(function () use ($rows, $customer, $company, $from, $to): void {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Receipts', $company?->name ?? '', $customer->name], ',', '"', '');
+            fputcsv($out, ['Period', $from?->format('Y-m-d') ?? 'the beginning', 'to', $to?->format('Y-m-d') ?? 'today'], ',', '"', '');
+            fputcsv($out, [], ',', '"', '');
+            fputcsv($out, ['Date', 'Receipt reference', 'Bill', 'Amount', 'Currency', 'Gateway reference'], ',', '"', '');
+
+            foreach ($rows as $payment) {
+                fputcsv($out, [
+                    ($payment->paid_at ?? $payment->created_at)?->format('Y-m-d H:i'),
+                    $payment->reference,
+                    $payment->consolidation?->reference ?? '',
+                    number_format((float) $payment->amount, 2, '.', ''),
+                    strtoupper((string) $payment->currency),
+                    (string) $payment->provider_reference,
+                ], ',', '"', '');
+            }
+
+            fputcsv($out, [], ',', '"', '');
+            fputcsv($out, ['Total received', number_format($rows->sum(fn ($payment) => (float) $payment->amount), 2, '.', '')], ',', '"', '');
+            fclose($out);
+        }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * The card an importer hands to their supplier: their own shipping mark,
+     * the China warehouse address and the phone number, on one page.
+     */
+    public function supplierCard(Request $request): Response
+    {
+        $customer = $this->ownCustomer($request, null, $request->integer('customer_id') ?: null)->load('company');
+
+        return $this->printable('print.supplier-card', [
+            'company' => $customer->company,
+            'customer' => $customer,
+            'documentDate' => now(),
+            'documentTitle' => 'Supplier card',
+        ]);
+    }
+
+    /**
+     * The cost estimate on paper (owner's item G). The same arithmetic as the
+     * portal's calculator, with the parameters in the query string, so a page
+     * the importer can print, save or send to a partner carries exactly the
+     * numbers they were looking at on screen.
+     */
+    public function estimate(Request $request): Response
+    {
+        $customer = $this->ownCustomer($request, null, $request->integer('customer_id') ?: null)->load('company');
+
+        $method = $request->query('method') === 'air' ? 'air' : 'sea';
+        $cbm = max(0.0, (float) $request->query('cbm', 1));
+        $weight = max(0.0, (float) $request->query('weight', 0));
+        $value = max(0.0, (float) $request->query('value', 0));
+        $currency = strtoupper((string) $request->query('currency', 'GHS')) === 'USD' ? 'USD' : 'GHS';
+
+        return $this->printable('print.estimate', [
+            'company' => $customer->company,
+            'customer' => $customer,
+            'estimate' => app(LandedCostService::class)->estimate($customer->company, $method, $cbm, $weight, $value, $currency),
+            'documentDate' => now(),
+            'documentTitle' => 'Cost estimate',
+        ]);
+    }
+
+    /**
+     * The importer's records page: the statement on screen, the receipts in the
+     * same period, and every download in one place, so nobody has to ask the
+     * office for a piece of paper the system already has.
+     */
+    public function index(Request $request): InertiaResponse
+    {
+        // The one phone rule the rest of the portal reads by: whatever phone
+        // signed in, these are that phone's own accounts and nobody else's.
+        $customers = Customer::forPortalPhone((string) $request->session()->get('customer_phone_digits'))->get();
+
+        abort_unless($customers->isNotEmpty(), 404);
+
+        $selected = $customers->firstWhere('id', $request->integer('customer_id') ?: null) ?? $customers->first();
+        $selected->loadMissing('company');
+
+        [$from, $to] = $this->period($request);
+
+        return Inertia::render('Customer/Documents', [
+            'companies' => $customers->map(fn (Customer $customer) => [
+                'customer_id' => $customer->id,
+                'company_id' => $customer->company_id,
+                'name' => $customer->company?->name,
+                'customer_code' => $customer->customer_code,
+            ])->values(),
+            'selected' => $selected->id,
+            'statement' => $this->ledger->forCustomer($selected, 500, $from, $to),
+            'receipts' => $this->paymentsInPeriod($selected, $from, $to)->map(fn (ImporterPayment $payment) => [
+                'id' => $payment->id,
+                'reference' => $payment->reference,
+                'bill' => $payment->consolidation?->reference,
+                'amount' => (float) $payment->amount,
+                'currency' => strtoupper((string) $payment->currency),
+                'paid_at' => ($payment->paid_at ?? $payment->created_at)?->toDateString(),
+                'refunded' => (float) $payment->refunded_amount,
+                'receipt_url' => route('customer.documents.receipt', $payment->id, false),
+            ])->values(),
+            'filters' => [
+                'from' => $from?->toDateString(),
+                'to' => $to?->toDateString(),
+                'preset' => (string) $request->query('preset', ''),
+            ],
+        ]);
+    }
+
+    /**
+     * The two settled payments periods this portal has always used: what the
+     * importer asked for, with reversed dates put back the right way round.
+     *
+     * @return array{0: ?Carbon, 1: ?Carbon}
+     */
+    private function period(Request $request): array
+    {
+        $from = $this->day($request->query('from'));
+        $to = $this->day($request->query('to'));
+
+        if ($from !== null && $to !== null && $from->gt($to)) {
+            [$from, $to] = [$to, $from];
+        }
+
+        return [$from, $to];
+    }
+
+    private function day(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value)->startOfDay();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * The payments a period holds, oldest first. Only money that actually moved
+     * (the same states the ledger counts) — a pending checkout is not a receipt.
+     *
+     * @return \Illuminate\Support\Collection<int, ImporterPayment>
+     */
+    private function paymentsInPeriod(Customer $customer, ?Carbon $from, ?Carbon $to)
+    {
+        return ImporterPayment::withoutGlobalScopes()
+            ->with('consolidation:id,reference')
+            ->where('customer_id', $customer->id)
+            ->whereIn('status', ['success', 'part_refunded', 'refunded'])
+            ->when($from !== null, fn ($query) => $query->whereRaw('COALESCE(paid_at, created_at) >= ?', [$from->toDateTimeString()]))
+            ->when($to !== null, fn ($query) => $query->whereRaw('COALESCE(paid_at, created_at) <= ?', [$to->copy()->endOfDay()->toDateTimeString()]))
+            ->orderByRaw('COALESCE(paid_at, created_at)')
+            ->orderBy('id')
+            ->get();
     }
 
     /**

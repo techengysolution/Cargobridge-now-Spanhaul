@@ -6,6 +6,8 @@ use App\Models\Consolidation;
 use App\Models\CustomsClearance;
 use App\Models\CustomsClearanceEvent;
 use App\Models\Customer;
+use App\Models\CustomerProblemReply;
+use App\Models\CustomerProblemReport;
 use App\Models\ImporterPayment;
 use App\Models\LoadingSchedule;
 use App\Models\Notification;
@@ -13,6 +15,7 @@ use App\Models\Package;
 use App\Models\ShipmentBatch;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
 
 /**
  * Every customer-facing sentence is looked up in lang/<locale>.json against the
@@ -703,13 +706,171 @@ class CustomerNotificationService
         return $sent > 0 ? array_values(array_unique($channels)) : [];
     }
 
+
+    /**
+     * What an importer can have an opinion about, and which events belong to it.
+     *
+     * The owner's words (26 September 2026): *"Choose how we reach them — text,
+     * in-app, or both, per event type. Fewer wasted texts, fewer 'I never heard'
+     * complaints."* These four groups are the whole list importers see; the
+     * mapping from internal event names to a group lives here rather than in the
+     * portal, so a new event cannot quietly end up in the wrong group or in none.
+     *
+     * Customs stages are deliberately absent: the owner's own rule decides which
+     * clearing stages are quiet and which are texted (see sendCustomsStage), and
+     * an importer's preference must never override the office on that.
+     *
+     * @var array<string, array{events: array<int, string>}>
+     */
+    public const EVENT_GROUPS = [
+        'package_updates' => ['events' => [
+            'batch_status_update', 'warehouse_receipt', 'package_registered',
+            'eta_delay_alert', 'transit_delay_reminder',
+        ]],
+        'bills_payments' => ['events' => [
+            'payment_bill', 'payment_reminder', 'payment_received', 'payment_refunded',
+        ]],
+        'loading_schedule' => ['events' => [
+            'loading_schedule_published', 'loading_schedule_cancelled',
+        ]],
+        'problem_replies' => ['events' => ['problem_reply']],
+    ];
+
+    /** The channels an importer may choose for themselves. */
+    public const CHOOSABLE_CHANNELS = ['app', 'sms'];
+
+    /**
+     * How each kind of message is described to an importer, in their own words.
+     * Never an internal event name — "batch_status_update" means nothing to the
+     * person receiving it (owner rule: plain English on customer surfaces).
+     */
+    public static function groupLabel(string $group): string
+    {
+        return match ($group) {
+            'package_updates' => 'Where my packages are',
+            'bills_payments' => 'Bills and payments',
+            'loading_schedule' => 'Loading dates',
+            'problem_replies' => 'Answers to my reports',
+            default => 'Messages',
+        };
+    }
+
+    /** One line under each choice, saying what it covers and what it does not. */
+    public static function groupHint(string $group): string
+    {
+        return match ($group) {
+            'package_updates' => 'Received in China, loaded, shipped, arrived in Ghana, delays.',
+            'bills_payments' => 'A new bill, a reminder, a payment we received, a refund.',
+            'loading_schedule' => 'A loading date is published, or one is cancelled.',
+            'problem_replies' => 'When the office answers a problem you reported.',
+            default => '',
+        };
+    }
+
+    /** What a channel is called on the screen: text message, or inside the app. */
+    public static function channelLabel(string $channel): string
+    {
+        return match ($channel) {
+            'sms' => 'Text message',
+            'app' => 'In the app',
+            'email' => 'Email',
+            'whatsapp' => 'WhatsApp',
+            default => ucfirst($channel),
+        };
+    }
+
+    /** Which group an internal event name belongs to, if any. */
+    public static function groupFor(string $event): ?string
+    {
+        foreach (self::EVENT_GROUPS as $group => $definition) {
+            if (in_array($event, $definition['events'], true)) {
+                return $group;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The channels one event will actually use, in the order they will be tried.
+     *
+     * Resolution order, and the reason for it:
+     *   1. a stage that brings its own channel rule (customs) — the owner's policy;
+     *   2. the importer's own choice for this kind of event, when they have made
+     *      one — the whole point of the preference;
+     *   3. the office's `preferred_channels` for that importer, set on the
+     *      customer screen — unchanged behaviour for everyone who never chooses;
+     *   4. the configured default.
+     *
+     * Only 'app' and 'sms' are honoured from an importer's own map: a customer
+     * choosing for themselves must not be able to add a channel (an email
+     * address the office has not verified, say) that the office never allowed.
+     *
+     * @return array<int, string>
+     */
+    public function channelsFor(Customer $customer, string $event, array $context = []): array
+    {
+        if (isset($context['channels']) && is_array($context['channels'])) {
+            return array_values($context['channels']);
+        }
+
+        $group = self::groupFor($event);
+        $chosen = $group !== null ? ($customer->notification_preferences[$group] ?? null) : null;
+
+        if (is_array($chosen)) {
+            $chosen = array_values(array_intersect(self::CHOOSABLE_CHANNELS, $chosen));
+            if ($chosen !== []) {
+                return $chosen;
+            }
+        }
+
+        return array_values((array) ($customer->preferred_channels ?: config('services.notifications.default_channels', ['sms'])));
+    }
+
+    /**
+     * Tell the importer the office answered their problem report, and where to
+     * read it. This is the message that closes the loop the owner described —
+     * without it, the reply exists only if the importer thinks to look.
+     */
+    public function sendProblemReply(CustomerProblemReport $report, CustomerProblemReply $reply): int
+    {
+        $customer = $report->customer;
+
+        if ($customer === null) {
+            return 0;
+        }
+
+        $locale = $this->localeFor($customer);
+        $snippet = Str::limit(trim(strip_tags($reply->body)), 140);
+
+        $params = [
+            'name' => $customer->name,
+            'subject' => $report->subject,
+            'snippet' => $snippet,
+            'link' => self::trackLink(),
+        ];
+
+        return $this->createNotifications(
+            $customer,
+            $this->trans($locale, 'notifications.problem.reply', $params),
+            'problem_reply',
+            [
+                'locale' => $locale,
+                'idempotency_scope' => "problem:{$report->id}:reply:{$reply->id}:{$locale}",
+                'template_name' => config('services.whatsapp.templates.shipment_update', 'shipment_update'),
+                'sms_message' => $this->trans($locale, 'notifications.problem.sms_reply', $params),
+            ],
+        );
+    }
+
     private function createNotifications(Customer $customer, string $message, string $event, array $context): int
     {
         $created = 0;
-        // A stage with its own channel rule passes the list in; everything else
-        // keeps using the importer's own preference, exactly as before.
-        $channels = $context['channels']
-            ?? ($customer->preferred_channels ?: config('services.notifications.default_channels', ['sms']));
+        // One resolver decides, so the settings screen and the sending code can
+        // never disagree about what a choice means (channelsFor documents the
+        // order: owner's stage rule → importer's own choice → office's setting →
+        // default).
+        $channels = $this->channelsFor($customer, $event, $context);
 
         foreach ($channels as $channel) {
             if ($channel === 'whatsapp'

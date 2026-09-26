@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { BarChart3, Bell, BookOpen, Boxes, Building2, CalendarDays, ChevronDown, ChevronRight, ExternalLink, Eye, Landmark, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, UsersRound, WalletCards, X , Ruler } from 'lucide-react';
+import { BarChart3, Bell, BookOpen, Boxes, Building2, CalendarDays, ChevronDown, ChevronRight, ExternalLink, Eye, Landmark, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, UsersRound, WalletCards, X , Ruler, CircleHelp } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import LanguageToggle from '@/Components/LanguageToggle';
 import TrackingLabelScanner from '@/Components/TrackingLabelScanner';
@@ -45,6 +45,7 @@ export default function OperationsLayout({ children }) {
             // their container is needs to be able to answer.
             { route: 'clearance.index', label: t('staff.nav.clearance', null, 'Customs clearance'), icon: Landmark },
             { route: 'staff.alerts.index', label: t('staff.nav.alerts', null, 'Alerts'), icon: Bell },
+            { route: 'staff.problems.index', label: t('staff.nav.problems', null, 'Importer questions'), icon: CircleHelp },
         ];
         const manage = isAdmin && !isAgent ? [{ route: 'customers.index', label: t('staff.nav.customers', null, 'Customers'), icon: Users }, { route: 'team.index', label: t('staff.nav.team', null, 'Team & staff'), icon: UsersRound }, { route: 'notifications.index', label: t('staff.nav.notifications', null, 'Notifications'), icon: Bell }, { route: 'usage.index', label: t('staff.nav.usage', null, 'Usage & billing'), icon: WalletCards }, { route: 'reports.index', label: t('staff.nav.reports', null, 'Reports'), icon: BarChart3 }, { route: 'company.settings.edit', label: t('staff.nav.settings', null, 'Company settings'), icon: Building2 }] : [];
         const help = isAgent ? [] : [{ route: 'staff.guide', label: t('staff.nav.guide', null, 'Guide'), icon: BookOpen }];

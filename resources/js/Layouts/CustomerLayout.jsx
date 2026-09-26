@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { CircleHelp, Download, LayoutDashboard, LogOut, Menu, Package, PackagePlus, X } from 'lucide-react';
+import { Calculator, CircleHelp, Download, LayoutDashboard, LogOut, Menu, Package, PackagePlus, Receipt, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import LanguageToggle from '@/Components/LanguageToggle';
 import { FlashToast, Logo } from '@/Components/ProductUI';
@@ -58,8 +58,19 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
                     <button type="button" onClick={onRegister}>
                         <PackagePlus size={16} />{t('portal.register', null, 'Register package')}
                     </button>
+                    <Link className={route().current('customer.problems.index') ? 'active' : ''} href={route('customer.problems.index')}>
+                        <CircleHelp size={16} />{t('portal.help_replies', null, 'Help & replies')}
+                    </Link>
+                    <Link className={route().current('customer.documents.index') ? 'active' : ''} href={route('customer.documents.index')}>
+                        <Receipt size={16} />{t('portal.documents', null, 'Documents & receipts')}
+                    </Link>
+                    <Link className={route().current('customer.estimates.index') ? 'active' : ''} href={route('customer.estimates.index')}>
+                        <Calculator size={16} />{t('portal.estimates', null, 'What it will cost')}
+                    </Link>
+                    {/* The quick "tell us about a problem" action stays: it opens
+                        the same form as before, and now lands on the thread. */}
                     <button type="button" onClick={onProblem}>
-                        <CircleHelp size={16} />{t('portal.help', null, 'Get help')}
+                        <CircleHelp size={16} />{t('portal.report_problem', null, 'Report a problem')}
                     </button>
                 </nav>
                 {/* The importer's language is remembered on their own record, so

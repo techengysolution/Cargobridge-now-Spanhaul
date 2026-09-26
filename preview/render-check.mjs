@@ -690,6 +690,154 @@ assert('the row itself is unchanged by the journey being available',
 assert('pre-alerting a list is offered from the list page',
     [...q('button')].some(b => b.textContent.includes('Pre-alert a list')));
 
+/* ── D · the importer's own paperwork, with a period of their choosing ──
+   Owner's item D, 26 September: statement and receipts as downloads, with a
+   date range, so an importer keeps their own records without asking the
+   office. A ranged statement opens with the balance brought forward, which is
+   the line that makes the arithmetic close on paper. */
+
+await renderPage('/resources/js/Pages/Customer/Documents.jsx', {
+    companies: [{ customer_id: 11, company_id: 3, name: 'GoldCoast Cargo', customer_code: 'GC-0042' }],
+    selected: 11,
+    statement: {
+        customer: { id: 11, name: 'Ama Boateng', customer_code: 'GC-0042' },
+        currency: 'GHS',
+        currencies: ['GHS'],
+        period: { from: '2026-08-01T00:00:00+00:00', to: '2026-09-26T00:00:00+00:00', opening: { GHS: 300 } },
+        rows: [
+            { kind: 'bill', reference: 'CON-00077', description: 'Bill CON-00077', at: '2026-09-10T09:00:00+00:00', debit: 850, credit: null, balance: 1150, currency: 'GHS', note: null, link: null },
+            { kind: 'payment', reference: 'PSK-7712', description: 'Payment received', at: '2026-09-20T09:00:00+00:00', debit: null, credit: 300, balance: 850, currency: 'GHS', note: null, link: '/?p=receipt' },
+        ],
+        totals: { GHS: { billed: 850, paid: 300, refunded: 0, outstanding: 550, opening: 300, closing: 850 } },
+        row_count: 2,
+        generated_at: '2026-09-26T09:00:00+00:00',
+    },
+    receipts: [
+        { id: 4, reference: 'PSK-7712', bill: 'CON-00077', amount: 300, currency: 'GHS', paid_at: '2026-09-20', refunded: 0, receipt_url: '/?p=receipt' },
+    ],
+    filters: { from: '2026-08-01', to: '2026-09-26', preset: '' },
+});
+assert('the records page offers a period, not just the whole history', q('input[type="date"]').length === 2);
+assert('a period statement shows the balance brought forward and the closing balance',
+    text().includes('Balance brought forward') && text().includes('Closing balance'));
+assert('every piece of paperwork is downloadable from one place',
+    q('a.customer-download').length === 5
+    && [...q('a.customer-download')].some(a => a.textContent.includes('Payment receipts (print)'))
+    && [...q('a.customer-download')].some(a => a.textContent.includes('Card for your supplier')));
+assert('the receipts in the period are listed with the reference each one carries',
+    q('.customer-payment-list > div').length === 1 && text().includes('PSK-7712'));
+assert('preset periods are buttons a thumb can hit, not a dropdown', q('.customer-period-presets button').length === 4);
+
+/* ── E + F · the reply thread on a report, and the channel choices ── */
+
+await renderPage('/resources/js/Pages/Customer/Problems.jsx', {
+    companies: [{ customer_id: 11, company_id: 3, name: 'GoldCoast Cargo', customer_code: 'GC-0042' }],
+    reports: [
+        {
+            id: 21, subject: 'Two cartons arrived crushed', status: 'answered',
+            created_at: '2026-09-18T09:00:00+00:00', answered_at: '2026-09-19T09:00:00+00:00',
+            resolved_at: null, resolution_note: null, company: 'GoldCoast Cargo',
+            package: { id: 900, code: 'CGH-260831-001', tracking: 'YT893472501CN' },
+            thread: [
+                { id: 'report-21', from: 'customer', author: 'Ama Boateng', body: 'Two of the four cartons were crushed.', at: '2026-09-18T09:00:00+00:00' },
+                { id: 'reply-1', from: 'staff', author: 'Office', body: 'We are sending a replacement carton this week.', at: '2026-09-19T09:00:00+00:00' },
+            ],
+        },
+    ],
+    new_report: null,
+    notification_preferences: {
+        chosen: { package_updates: ['app', 'sms'] },
+        office_channels: ['sms'],
+        groups: [
+            { key: 'package_updates', label: 'Where my packages are', hint: 'Received in China, loaded, shipped, arrived in Ghana, delays.' },
+            { key: 'bills_payments', label: 'Bills and payments', hint: 'A new bill, a reminder, a payment we received, a refund.' },
+            { key: 'loading_schedule', label: 'Loading dates', hint: 'A loading date is published, or one is cancelled.' },
+            { key: 'problem_replies', label: 'Answers to my reports', hint: 'When the office answers a problem you reported.' },
+        ],
+        channels: [
+            { key: 'sms', label: 'Text message' },
+            { key: 'app', label: 'In the app' },
+        ],
+    },
+});
+assert('a problem report shows its state in words the importer understands',
+    text().includes('The office answered') && q('.report-status-answered').length === 1);
+assert('the thread stays behind a tap, so the page opens short',
+    q('.customer-report-thread').length === 0 && q('.customer-report-toolbar, .customer-journey-toggle').length >= 1);
+await act(async () => q('.customer-journey-toggle')[0].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
+assert('the office answer is in the same thread as the report',
+    q('.customer-report-thread li').length === 2
+    && q('.customer-report-thread li.from-office').length === 1
+    && text().includes('We are sending a replacement carton this week.'));
+assert('the importer can add to it, and can say it is sorted', q('.customer-report-actions textarea').length === 1
+    && [...q('button')].some(b => b.textContent.includes('This is sorted, thank you')));
+assert('each kind of message has its own choice of text, in-app or both',
+    q('.customer-preference-row').length === 4 && q('.customer-preference-channels label').length === 8);
+assert('a choice not made yet says what the shipping company does today',
+    text().includes('Following your shipping company:'));
+
+/* ── G · what a carton costs to land, before it is bought ── */
+
+await renderPage('/resources/js/Pages/Customer/Estimates.jsx', {
+    companies: [{
+        customer_id: 11, company_id: 3, name: 'GoldCoast Cargo', customer_code: 'GC-0042',
+        rates: {
+            sea_rate_per_cbm_usd: 120, air_rate_per_kg_usd: 6.5, cedis_per_usd: 12.5,
+            bills_in_dollars: false, updated_at: '2026-09-20T09:00:00+00:00', any_duty_published: true,
+            duty: { import_duty: 20, vat: 15, nhil: 2.5, getfund: 2.5, covid: 1, exam: null },
+        },
+        duty_lines: [
+            { key: 'import_duty', label: 'Import duty' }, { key: 'vat', label: 'VAT' },
+            { key: 'nhil', label: 'NHIL' }, { key: 'getfund', label: 'GETFund levy' },
+            { key: 'covid', label: 'COVID-19 levy' }, { key: 'exam', label: 'Examination & handling' },
+        ],
+        divisors: [{ method: 'air', divisor: 167 }, { method: 'sea', divisor: 1000 }],
+        support_phone: '+233 30 200 4411',
+    }],
+});
+assert('the estimate is offered before anything is bought', text().includes('What it will cost to land'));
+assert('the company\'s own published rates are what the page works from',
+    text().includes('120.00') && text().includes('12.50'));
+assert('freight and duties are shown as lines, in cedis',
+    text().includes('Import duty') && text().includes('VAT') && text().includes('PLAN FOR'));
+// 1 CBM at US$120 is US$120 freight = GHS 1,500 at 12.5; duties are 20% + 15%
+// + 2.5% + 2.5% + 1% of that same CIF value, which is GHS 615 — so the plan
+// figure on the screen is GHS 2,115. The screen and the tested service agree.
+assert('the arithmetic on the screen is the arithmetic in the service',
+    text().includes('GHS 2,115.00') && text().includes('20.00%'));
+await act(async () => [...q('.customer-estimate-method button')].find(b => b.textContent.includes('Air freight')).dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
+assert('switching to air freight recomputes on the phone, with no round trip',
+    text().includes('Air freight, per kg'));
+
+/* ── E (office side) · the queue that answers those reports ── */
+
+pageAuth.current = { id: 5, name: 'Office Admin', email: 'office@carrier.test' };
+await renderPage('/resources/js/Pages/Problems/Index.jsx', {
+    reports: {
+        data: [{
+            id: 21, subject: 'Two cartons arrived crushed', status: 'open',
+            created_at: '2026-09-18T09:00:00+00:00', answered_at: null, resolved_at: null,
+            resolution_note: null, company: 'GoldCoast Cargo',
+            customer: { id: 11, name: 'Ama Boateng', code: 'GC-0042', phone: '+233 24 000 0000' },
+            package: { id: 900, code: 'CGH-260831-001', tracking: 'YT893472501CN' },
+            thread: [{ id: 'report-21', from: 'customer', author: 'Ama Boateng', body: 'Two of the four cartons were crushed.', at: '2026-09-18T09:00:00+00:00' }],
+        }],
+        current_page: 1, last_page: 1, total: 1, per_page: 25,
+    },
+    filters: { status: 'open' },
+    counts: { open: 1, answered: 0, closed: 4 },
+});
+assert('the office sees the reports waiting on them, with the company count', q('.tab-row a').length === 3
+    && text().includes('Waiting on us'));
+assert('the office has the importer\'s number next to the report they are reading',
+    text().includes('+233 24 000 0000'));
+await act(async () => q('.customer-journey-toggle')[0].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
+assert('the office can answer in one box, and close it in the same act',
+    q('.customer-report-actions textarea').length === 1
+    && [...q('button')].some(b => b.textContent.includes('Send answer'))
+    && [...q('label')].some(l => l.textContent.includes('Answer and close it')));
+pageAuth.current = null;
+
 
 
 /* ── 9. Control panel — the owner portal ──────────────────────────────

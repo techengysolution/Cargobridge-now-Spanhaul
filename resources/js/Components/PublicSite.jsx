@@ -65,6 +65,19 @@ export function sectionHref(anchor, onMarketingPage = false) {
     return onMarketingPage ? anchor : `${publicRoute('marketing.home')}${anchor}`;
 }
 
+/**
+ * Whether this page belongs to a portal that is installable.
+ *
+ * The server decides (app.blade.php renders <link rel="manifest"> on the three
+ * portals and not on the website), and this reads that decision rather than
+ * duplicating it: one rule, one place, and the button can never disagree with
+ * what the browser will actually offer.
+ */
+export function hasInstallableApp() {
+    if (typeof document === 'undefined') return false;
+    return !!document.querySelector('link[rel="manifest"]');
+}
+
 export function campaignHref(routeName, content, campaign = 'website-navigation') {
     const query = new URLSearchParams({
         utm_source: 'website',
@@ -251,10 +264,19 @@ export function PublicFooter({ showStaffLink = false, marketing = false }) {
                     <span className="sep">·</span>
                     <span>{t('site.footer.tagline_short', null, 'China–Ghana shipment visibility')}</span>
                     <span className="sep">·</span>
-                    <button type="button" className="cb-footer-get-app" onClick={() => window.spanhaulInstall && window.spanhaulInstall()}>
-                        <Download size={14} /> {t('site.footer.get_app', null, 'Get the app')}
-                    </button>
-                    <span className="sep">·</span>
+                    {/* Only where there is an app to get. Each portal serves its
+                        own manifest and the website deliberately serves none, so
+                        the button appears on the tracking pages and not on the
+                        marketing ones — a "Get the app" that leads to a browser
+                        menu is worse than no button at all. */}
+                    {hasInstallableApp() && (
+                        <>
+                            <button type="button" className="cb-footer-get-app" onClick={() => window.spanhaulInstall && window.spanhaulInstall()}>
+                                <Download size={14} /> {t('site.footer.get_app', null, 'Get the app')}
+                            </button>
+                            <span className="sep">·</span>
+                        </>
+                    )}
                     <Link href={publicRoute('marketing.privacy')}>{t('site.footer.privacy_short', null, 'Privacy')}</Link>
                     <span className="sep">·</span>
                     <Link href={publicRoute('marketing.terms')}>{t('site.footer.terms_short', null, 'Terms')}</Link>

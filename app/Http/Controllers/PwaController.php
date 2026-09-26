@@ -8,33 +8,93 @@ use Illuminate\Http\Response;
 class PwaController extends Controller
 {
     /**
-     * Web app manifest. Served on every portal host so browsers offer the
-     * "Install app" action; start_url/scope are relative so they resolve
-     * against whichever subdomain the manifest was fetched from.
+     * Which of the four addresses this request came in on.
+     *
+     *   control  — the owner's console
+     *   staff    — the staff portal
+     *   tracking — the importer portal and the public tracking page
+     *   public   — the website
+     *
+     * The owner asked for these to stay in their lanes for good (26 September
+     * 2026), and the installed app is where the lanes are easiest to lose: every
+     * host used to serve the SAME manifest — one name, one icon, one start_url —
+     * so two apps installed from two different portals were indistinguishable
+     * on a home screen and opened whichever address they were installed from.
+     * "When you download any of the apps, the domain changes to the spanhaul or
+     * track domain," is what that looks like from the outside.
+     *
+     * An unknown host (the apex, a preview host) is treated as the tracking
+     * portal, which is the only installable app that is public by nature.
+     */
+    public function lane(): string
+    {
+        $host = strtolower((string) request()->getHost());
+
+        foreach ([
+            'control' => config('portals.owner_domain'),
+            'staff' => config('portals.staff_domain'),
+            'tracking' => config('portals.customer_domain'),
+            'public' => config('portals.legacy_domain'),
+        ] as $lane => $domain) {
+            $domain = strtolower((string) $domain);
+            if ($domain !== '' && $host === $domain) {
+                return $lane;
+            }
+        }
+
+        return 'tracking';
+    }
+
+    /**
+     * Web app manifest, one per portal.
+     *
+     * Served on the three portals so a browser offers "Install app", and NOT on
+     * the website: the website in the browser is the thing people want, and an
+     * installable app for it is how a "Spanhaul" icon on the home screen ends up
+     * opening a marketing page. start_url and scope stay relative ('/'), so an
+     * app always opens on the address it was installed from — which is the
+     * promise the owner is asking about, and the one PwaPerPortalTest holds.
      */
     public function manifest(): JsonResponse
     {
-        // The owner/control portal gets its own icon set (the Spanhaul "S"
-        // monogram) so its installed app is distinguishable from the customer
-        // tracking portal (which keeps the arrow mark). Everything else — the
-        // public/customer portal and the staff portal — keeps the brand arrow.
-        $icons = $this->isOwnerHost()
-            ? [
-                ['src' => '/images/control-pwa-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => '/images/control-pwa-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => '/images/control-pwa-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
-            ]
-            : [
-                ['src' => '/images/pwa-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => '/images/pwa-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => '/images/pwa-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
-            ];
+        $lane = $this->lane();
+
+        // The website is not an app. A shortcut to it is the browser's own
+        // "Add to home screen", which needs nothing from us.
+        abort_if($lane === 'public', 404);
+
+        $apps = [
+            'tracking' => [
+                'name' => 'Spanhaul Tracking',
+                'short_name' => 'Tracking',
+                'description' => 'Live visibility of your China–Ghana cargo, from the China warehouse to collection in Ghana.',
+                'icons' => '',
+            ],
+            'staff' => [
+                'name' => 'Spanhaul Staff',
+                'short_name' => 'Staff',
+                'description' => 'The staff portal: receiving, consolidations, bills and customer updates.',
+                // The arrow with the colours swapped, so the staff app is
+                // recognisable beside the tracking app rather than identical.
+                'icons' => 'staff-',
+            ],
+            'control' => [
+                'name' => 'Spanhaul Control',
+                'short_name' => 'Control',
+                'description' => 'The platform console: every company, every workspace, on Spanhaul.',
+                // The "S" monogram, distinct from the portals the customers see.
+                'icons' => 'control-',
+            ],
+        ];
+
+        $app = $apps[$lane] ?? $apps['tracking'];
+        $icon = $app['icons'];
 
         return response()->json([
             'id' => '/',
-            'name' => 'Spanhaul',
-            'short_name' => 'Spanhaul',
-            'description' => 'Live visibility of your China–Ghana cargo, from the China warehouse to collection in Ghana.',
+            'name' => $app['name'],
+            'short_name' => $app['short_name'],
+            'description' => $app['description'],
             'start_url' => '/',
             'scope' => '/',
             'display' => 'standalone',
@@ -43,22 +103,20 @@ class PwaController extends Controller
             'theme_color' => '#0B1728',
             'lang' => 'en',
             'categories' => ['business', 'shopping'],
-            'icons' => $icons,
-        ], 200, ['Content-Type' => 'application/manifest+json']);
-    }
-
-    /**
-     * Whether the current request is for the platform-owner (control) portal.
-     * Used to switch the PWA icon set per portal host.
-     */
-    protected function isOwnerHost(): bool
-    {
-        $owner = strtolower((string) config('portals.owner_domain'));
-        if ($owner === '') {
-            return false;
-        }
-
-        return strtolower((string) request()->getHost()) === $owner;
+            'icons' => [
+                ['src' => '/images/'.$icon.'pwa-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/images/'.$icon.'pwa-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/images/'.$icon.'pwa-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+            ],
+        ], 200, [
+            'Content-Type' => 'application/manifest+json',
+            // What the browser remembers about the app it installed lives in
+            // this document — its name, its icon, the address it opens. Served
+            // with no-cache so a portal that changes hands (or an app installed
+            // before a portal had its own identity) can never keep handing out
+            // the old one.
+            'Cache-Control' => 'no-cache, must-revalidate, max-age=0',
+        ]);
     }
 
     /**
@@ -72,7 +130,7 @@ class PwaController extends Controller
 // Version-safe service worker. The page shell is network-first so a deploy never
 // serves stale HTML; only content-hashed assets are cached. Bump SW_VERSION to
 // force the update and clear the previous caches.
-const SW_VERSION = 'spanhaul-v4';
+const SW_VERSION = 'spanhaul-v5';
 const CACHE = SW_VERSION + '-cache';
 const PRECACHE = [ '/', '/offline' ];
 
@@ -99,6 +157,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  // The manifest is the app's identity — its name, its icon, the address it
+  // opens. It is never cached: an installed app must be able to learn that the
+  // portal it came from now serves a different app. (spanhaul-v5 cleared the
+  // cache that held the old shared name and icon for every host.)
+  if (url.pathname === '/manifest.webmanifest') return;
 
   const isPage = event.request.mode === 'navigate' || event.request.destination === 'document';
 

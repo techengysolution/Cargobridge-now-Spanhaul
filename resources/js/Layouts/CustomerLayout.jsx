@@ -3,6 +3,7 @@ import { Calculator, CircleHelp, Download, LayoutDashboard, LogOut, Menu, Packag
 import { useEffect, useState } from 'react';
 import LanguageToggle from '@/Components/LanguageToggle';
 import { FlashToast, Logo } from '@/Components/ProductUI';
+import { hasInstallableApp } from '@/Components/PublicSite';
 import { t, tu } from '@/Hooks/useI18n';
 import useModalAccessibility from '@/Hooks/useModalAccessibility';
 
@@ -112,9 +113,13 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
             <footer className="customer-footer">
                 <span>{tu("© 2026 Spanhaul")}</span>
                 <span>{t('portal.foot_line', null, 'Simple, secure shipment visibility')}</span>
-                <button type="button" className="customer-get-app" onClick={() => window.spanhaulInstall && window.spanhaulInstall()}>
-                    <Download size={13} /> {t('portal.get_app', null, 'Get the app')}
-                </button>
+                {/* Only where there is an app to get — the server decides, by
+                    rendering the manifest link or not (see app.blade.php). */}
+                {hasInstallableApp() && (
+                    <button type="button" className="customer-get-app" onClick={() => window.spanhaulInstall && window.spanhaulInstall()}>
+                        <Download size={13} /> {t('portal.get_app', null, 'Get the app')}
+                    </button>
+                )}
             </footer>
             <FlashToast message={toast} onClose={() => setToast('')} />
         </div>

@@ -55,15 +55,25 @@
             $ogBase = request()->getSchemeAndHttpHost().'/images/';
             $socialImage = $ogBase.($seo['image'] ?? 'spanhaul-og.png');
 
-            // The platform-owner (control) portal uses its own icon set — the
-            // Spanhaul "S" monogram — so its installed app is distinguishable
-            // from the customer tracking portal, which keeps the brand arrow.
-            $ownerHost = strtolower(request()->getHost() ?? '') === strtolower(config('portals.owner_domain') ?? '');
-            $icon = $ownerHost ? 'control-' : '';
+            // One address, one job (owner, 26 September 2026: "can the track
+            // always remain the tracking portal and the spanhaul always remain
+            // the public and the freight always remain the staff portal and the
+            // control always remain the control portal?"). Each portal's app
+            // gets its own name, icon and install text; the website gets none,
+            // because the website is not an app.
+            $lane = app(\App\Http\Controllers\PwaController::class)->lane();
+            $laneLabels = [
+                'tracking' => ['icon' => '', 'app' => 'Spanhaul Tracking', 'message' => 'Install the Spanhaul Tracking app to follow your cargo.'],
+                'staff' => ['icon' => 'staff-', 'app' => 'Spanhaul Staff', 'message' => 'Install the Spanhaul Staff app for receiving and updates.'],
+                'control' => ['icon' => 'control-', 'app' => 'Spanhaul Control', 'message' => 'Install the Spanhaul Control app for the platform console.'],
+                'public' => ['icon' => '', 'app' => 'Spanhaul', 'message' => null],
+            ];
+            $laneLabel = $laneLabels[$lane] ?? $laneLabels['tracking'];
+            $icon = $laneLabel['icon'];
         @endphp
         <title inertia>{{ $seo['title'] ?? 'Spanhaul' }}</title>
 
-        <meta name="application-name" content="Spanhaul">
+        <meta name="application-name" content="{{ $laneLabel['app'] }}">
         <meta name="theme-color" content="#101B21">
         @if (config('marketing.ga_id'))
             <script async src="https://www.googletagmanager.com/gtag/js?id={{ config('marketing.ga_id') }}"></script>
@@ -78,12 +88,16 @@
         <link rel="icon" type="image/png" href="/images/{{ $icon }}favicon-48x48.png" sizes="48x48">
         <link rel="icon" type="image/png" href="/images/{{ $icon }}favicon-32x32.png" sizes="32x32">
         <link rel="apple-touch-icon" href="/images/{{ $icon }}apple-touch-icon.png" sizes="180x180">
-        <!-- PWA: installable on the home screen (manifest served on every portal host) -->
-        <link rel="manifest" href="{{ route('pwa.manifest') }}">
+        <!-- PWA: each PORTAL is installable, on its own address and under its
+             own name. The website is not: an installable marketing site is how a
+             home-screen icon ends up opening the wrong place. -->
+        @unless ($lane === 'public')
+            <link rel="manifest" href="{{ route('pwa.manifest') }}">
+        @endunless
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-        <meta name="apple-mobile-web-app-title" content="Spanhaul">
+        <meta name="apple-mobile-web-app-title" content="{{ $laneLabel['app'] }}">
         <link rel="icon" type="image/png" sizes="192x192" href="/images/{{ $icon }}pwa-192.png">
         <link rel="icon" type="image/png" sizes="512x512" href="/images/{{ $icon }}pwa-512.png">
 
@@ -178,7 +192,7 @@
              otherwise (e.g. iOS Safari, which never fires one) we show a short
              "Add to Home Screen" hint. Brand-matched, removable. --}}
         <div id="pwa-install" style="position:fixed;right:16px;bottom:16px;z-index:2147483647;display:none;align-items:center;gap:12px;max-width:340px;padding:12px 16px;background:#101B21;color:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.35;">
-            <span id="pwa-install-msg">{{ __('Install the Spanhaul app for quick access.') }}</span>
+            <span id="pwa-install-msg">{{ __($laneLabel['message'] ?? 'Install the Spanhaul app for quick access.') }}</span>
             <button id="pwa-install-btn" style="border:0;border-radius:8px;padding:9px 14px;background:#C08A22;color:#101B21;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;">{{ __('Install') }}</button>
             <button id="pwa-install-dismiss" aria-label="{{ __('Dismiss') }}" style="border:0;background:transparent;color:#9aa4b2;font-size:20px;line-height:1;cursor:pointer;padding:0 2px;">&times;</button>
         </div>
@@ -219,7 +233,7 @@
                     window.addEventListener('beforeinstallprompt', function (e) {
                         e.preventDefault();
                         deferred = e;
-                        if (msg) { msg.textContent = @json(__('Install the Spanhaul app for quick access.')); }
+                        if (msg) { msg.textContent = @json(__($laneLabel['message'] ?? 'Install the Spanhaul app for quick access.')); }
                         if (btn) { btn.textContent = @json(__('Install')); }
                         show();
                     });

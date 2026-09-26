@@ -3291,5 +3291,8 @@
     "ui.every_package_in_this_group_is_at_this_stage": "该柜内所有包裹均处于此状态。",
     "ui.now_at": "当前状态",
     "ui.packages_travelling_together_as_one_consignment_and_ever": "作为一个货件一起运输的包裹，以及其中每一个箱子。",
-    "ui.shown_at_the_stage_of_the_package_that_still_needs_atten": "显示的是仍需处理的那个包裹所处的阶段，其余包裹进度更靠前。"
+    "ui.shown_at_the_stage_of_the_package_that_still_needs_atten": "显示的是仍需处理的那个包裹所处的阶段，其余包裹进度更靠前。",
+    "statuses.loaded_for_shipment": "已装柜待运",
+    "statuses.discrepancy_reported": "已上报差异",
+    "statuses.damaged_package": "货物破损"
 }

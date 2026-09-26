@@ -609,11 +609,24 @@ class LocalizationTest extends TestCase
 
     public function test_the_status_vocabulary_the_pages_lookup_is_complete(): void
     {
-        // These exact enums are looked up by publicStatusLabel() and by the
-        // messaging service; a missing key degrades to the raw enum, which is
-        // precisely what must not appear on a customer's screen.
-        foreach (['package_expected', 'received_verified_china', 'assigned_to_batch', 'in_transit',
-            'arrived_ghana', 'customs_clearance', 'ready_for_collection', 'released'] as $status) {
+        // EVERY status a page can print, not a hand-picked sample. A missing key
+        // degrades to the raw enum — or worse, to the key itself where a screen
+        // calls trans() directly, which is what the importer's consolidated-
+        // shipment card did with loaded_for_shipment until a live group was read
+        // back and the screen was about to say "statuses.loaded_for_shipment".
+        //
+        // The lists are read from the models, so a new status cannot be added
+        // without either a translation or a failing test.
+        $statuses = array_values(array_unique(array_merge(
+            \App\Models\Package::STATUSES,
+            \App\Models\Package::EXCEPTION_STATUSES,
+            \App\Models\ShipmentBatch::STATUSES,
+        )));
+
+        foreach ($statuses as $status) {
+            if (in_array($status, ['draft'], true)) {
+                continue; // staff-only working state, never shown to an importer
+            }
             foreach (array_keys((array) config('localization.locales')) as $locale) {
                 $value = trans("statuses.{$status}", locale: $locale);
                 $this->assertNotSame("statuses.{$status}", $value, "{$status} missing in {$locale}");

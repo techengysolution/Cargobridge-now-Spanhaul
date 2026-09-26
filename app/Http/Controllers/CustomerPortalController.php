@@ -27,6 +27,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -550,6 +551,29 @@ class CustomerPortalController extends Controller
         ]);
     }
 
+    /**
+     * A package status in the importer's own words.
+     *
+     * translation → the words of the status → nothing. The middle step matters:
+     * trans() returns the KEY when a status has no entry, and a customer reading
+     * "statuses.loaded_for_shipment" is reading our internals. Callers that
+     * need a non-null string should treat null as "say nothing".
+     */
+    private function statusWords(?string $status, string $locale): ?string
+    {
+        if (! $status) {
+            return null;
+        }
+
+        $key = "statuses.{$status}";
+
+        if (Lang::has($key, $locale)) {
+            return (string) trans($key, locale: $locale);
+        }
+
+        return ucfirst(str_replace('_', ' ', $status));
+    }
+
     public function dashboard(Request $request): Response
     {
         $customers = $this->portalCustomers($request);
@@ -713,9 +737,12 @@ class CustomerPortalController extends Controller
                         'reference' => $consolidation->reference,
                         'company' => $consolidation->company?->name,
                         'stage' => $progress['stage'],
-                        'stage_label' => $progress['stage']
-                            ? (string) trans("statuses.{$progress['stage']}", locale: $locale)
-                            : null,
+                        // Never a raw enum and never a raw key. A status with
+                        // no translation yet (loaded_for_shipment had none, and
+                        // would have printed "statuses.loaded_for_shipment" on
+                        // the importer's own page) degrades to the words of the
+                        // status itself, which a person can still read.
+                        'stage_label' => $this->statusWords($progress['stage'], $locale),
                         'all_at_one_stage' => $progress['all_at_one_stage'],
                         'packages' => $consolidation->packages->map(fn (Package $package): array => [
                             'id' => $package->id,

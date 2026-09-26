@@ -636,5 +636,8 @@
     "notifications.consolidation.released": "Good news :name: your consolidated shipment :reference has arrived and your goods are READY FOR COLLECTION. This group holds :packages: :numbers. Please contact :destination to arrange pickup.",
     "notifications.consolidation.sms_released": "READY FOR COLLECTION: your consolidated shipment :reference has arrived (:packages). Contact :destination to collect. :link",
     "notifications.consolidation.unit_one": ":count package",
-    "notifications.consolidation.unit_many": ":count packages"
+    "notifications.consolidation.unit_many": ":count packages",
+    "statuses.loaded_for_shipment": "Loaded for shipment",
+    "statuses.discrepancy_reported": "Discrepancy reported",
+    "statuses.damaged_package": "Damaged package"
 }

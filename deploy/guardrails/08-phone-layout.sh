@@ -20,6 +20,17 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 2
 
+# The Chromium the harness drives is downloaded outside the repository, so a
+# commit made from a fresh shell (no PUPPETEER_CACHE_DIR, no LD_LIBRARY_PATH)
+# used to fail this guardrail with "a screen breaks on a phone" when nothing
+# was broken — the browser simply would not start. Point the harness at the
+# download if it is there; a machine that has it on its normal path is not
+# touched.
+[ -d "$HOME/.cache/puppeteer" ] && export PUPPETEER_CACHE_DIR="${PUPPETEER_CACHE_DIR:-$HOME/.cache/puppeteer}"
+if [ -z "${LD_LIBRARY_PATH:-}" ] && [ -d "$HOME/.local/chrome-libs/usr/lib/x86_64-linux-gnu" ]; then
+    export LD_LIBRARY_PATH="$HOME/.local/chrome-libs/usr/lib/x86_64-linux-gnu"
+fi
+
 if [ ! -d preview/mobile-audit/dist ]; then
     echo "  · building the audit harness (first run)"
     npx vite build --config preview/mobile-audit/vite.config.mjs >/dev/null 2>&1 || {

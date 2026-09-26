@@ -28,3 +28,8 @@ unless you ask for it with `--with-bed`.
 
 Working rule: a check that has never failed is theatre. Each file here names the
 real failure it was written after.
+
+- **09 — the stylesheets must parse.** Added after a merge left `app.css` with
+  an unclosed block: the build failed, but the built assets were already
+  committed, so the broken stylesheet reached GitHub while the live site kept
+  serving the last good bundle. Catches it in under a second.

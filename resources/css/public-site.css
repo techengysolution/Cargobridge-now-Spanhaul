@@ -2687,6 +2687,8 @@
      margin means the row does not move by a pixel. */
   .cb-footer-bottom button, .cb-footer-bottom a,
   .cb-legal a { padding-top: 10px; padding-bottom: 10px; margin-top: -10px; margin-bottom: -10px; }
+}
+
 /* ── Phone tap targets on the public pages ─────────────────────────────
    Measured by preview/mobile-sweep at 390x844: the footer's "Get the app"
    button was 24px tall and the .cb-link calls to action 23px — both smaller

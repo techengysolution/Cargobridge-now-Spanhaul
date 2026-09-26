@@ -2254,6 +2254,8 @@ tr.row-selected { background: var(--blue-soft); }
      — but only on pages that actually show the button, so nobody else gets
      an empty strip at the bottom of the page. */
   .customer-portal:has(.customer-ai-fab) .customer-footer { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
+
 /* ── Phone layout for the owner's billing actions ──────────────────────
    Found by the mobile sweep (preview/mobile-sweep): the "Issue statement"
    button sat beside a month field in a row that could not wrap, so on a

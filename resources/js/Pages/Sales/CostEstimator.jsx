@@ -53,7 +53,7 @@ export default function CostEstimator({ lanes }) {
                         <CheckList dark items={[
                             tu("Light, bulky cargo almost always bills by volume"),
                             tu("Machines and liquids bill by actual weight"),
-                            tu("The gap between the two is the surprise fee"),
+                            tu("The gap between the two is the unplanned charge"),
                             tu("This tool shows the gap before booking does"),
                         ]} />
                     </div>
@@ -62,7 +62,7 @@ export default function CostEstimator({ lanes }) {
 
             <section className="cb-section cb-on-white">
                 <div className="cb-shell" style={{ maxWidth: '780px' }}>
-                    <SectionHead eyebrow={tu("The calculator")} title={tu("Three numbers in, the billable truth out.")} center />
+                    <SectionHead eyebrow={tu("The calculator")} title={tu("Three figures in, the chargeable weight out.")} center />
 
                     <form className="cb-form-card" onSubmit={(e) => e.preventDefault()}>
                         <div className="cb-hero-actions" role="group" aria-label={tu("Shipping mode")}>
@@ -132,7 +132,7 @@ export default function CostEstimator({ lanes }) {
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow={tu("What to do with this number")}
-                        title={tu("Walk into every quote conversation already knowing the maths.")}
+                        title={tu("Enter every quote conversation knowing the chargeable weight.")}
                         center
                     />
                     <div className="cb-card-grid">

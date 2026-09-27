@@ -96,7 +96,7 @@ export default function Contact({ submitted = false }) {
             <section className="cb-section cb-on-paper cb-contact-section">
                 <div className="cb-shell cb-contact-grid">
                     <aside className="cb-contact-aside">
-                        <SectionHead eyebrow={tu("A useful first conversation")} title={tu("Start with your workflow, not a generic pitch.")} />
+                        <SectionHead eyebrow={tu("A useful first conversation")} title={tu("The conversation begins with your workflow.")} />
                         <CheckList items={[
                             tu("Review China receiving and Ghana operations"),
                             tu("Map staff roles and importer touchpoints"),
@@ -115,7 +115,7 @@ export default function Contact({ submitted = false }) {
                             <div ref={successRef} tabIndex="-1" role="status" className="cb-form-success" data-testid="sales-enquiry-success">
                                 <span><CheckCircle2 size={30} /></span>
                                 <p className="cb-eyebrow">{tu("Workflow-review request received")}</p>
-                                <h2>{tu("Thank you. Your request is now in the Spanhaul sales inbox.")}</h2>
+                                <h2>{tu("Your request has been received by the Spanhaul sales team.")}</h2>
                                 <p>{tu("We will review your company, volume and current process before following up to arrange the conversation. The review is not a subscription, and no importer or shipment record has been created.")}</p>
                                 <div className="cb-form-success-actions">
                                     <Link className="cb-btn cb-btn-blue" href={publicRoute('marketing.companies')}>{tu("Explore the platform")}{' '}<ArrowRight size={16} /></Link>

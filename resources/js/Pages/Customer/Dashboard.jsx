@@ -491,7 +491,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                     <div className="modal-scrim" onClick={() => setRegisterOpen(false)} />
                     <form className="modal" role="dialog" aria-modal="true" aria-label={tu("Register a package")} onSubmit={submitPackage}>
                         <div className="modal-head">
-                            <div><span className="eyebrow">{tu("EXPECTED PACKAGE")}</span><h2>{tu("Register a package")}</h2><p>{tu("Tell your shipping company what is coming. Copy the number under the barcode — don’t retype from memory.")}</p></div>
+                            <div><span className="eyebrow">{tu("EXPECTED PACKAGE")}</span><h2>{tu("Register a package")}</h2><p>{tu("Tell your shipping company what is coming. Copy the number beneath the barcode rather than typing it from memory.")}</p></div>
                             <button type="button" className="icon-btn" aria-label={tu("Close register package dialog")} onClick={() => setRegisterOpen(false)}><X size={20} /></button>
                         </div>
                         <div className="modal-body">
@@ -509,7 +509,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                                 <FormField label={tu("Chinese tracking number")} required error={register.errors.courier_tracking_number} className="span-2">
                                     <input value={register.data.courier_tracking_number} onChange={e => register.setData('courier_tracking_number', e.target.value)} placeholder={tu("e.g. 435322492298732 — copy from under barcode")} autoFocus />
                                     <small style={{color:'#4f8171', fontSize: 14.5, marginTop:4, display:'block'}}>{tu("Already arrived? Register it anyway — if the warehouse has scanned this carton, it goes into your account straight away.")}</small>
-                                    <small style={{color:'#6F767D', fontSize: 14.5, marginTop:4, display:'block'}}>{tu("Tip: 15 digits for Yunda. If you typed 14, you missed a digit. Copy, don’t memorize.")}</small>
+                                    <small style={{color:'#6F767D', fontSize: 14.5, marginTop:4, display:'block'}}>{tu("Note: Yunda numbers have 15 digits. A 14-digit entry is missing one. Copy the number rather than memorising it.")}</small>
                                 </FormField>
                                 <FormField label={tu("Description")} required error={register.errors.description} className="span-2">
                                     <input value={register.data.description} onChange={e => register.setData('description', e.target.value)} placeholder={tu("What goods are expected?")} />

@@ -202,7 +202,7 @@ function ReplyBox({ report }) {
                             className="btn btn-secondary"
                             onClick={() => router.post(route('customer.problems.close', report.id), {}, { preserveScroll: true })}
                         >
-                            <CheckCircle2 size={15} />{tu("This is sorted, thank you")}
+                            <CheckCircle2 size={15} />{tu("Mark as resolved")}
                         </button>
                     )}
                 </div>

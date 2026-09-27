@@ -7,7 +7,7 @@ const MAX_QUESTIONS = 10;
 export default function AiChatbot({ pkg }) {
     const [open, setOpen] = useState(false);
     const [messages, setMessages] = useState([
-        { role: 'assistant', text: t('ai.chat.welcome', null, 'Hi! I can help you track your package. Ask me where it is, when it arrives, or what to do next.') }
+        { role: 'assistant', text: t('ai.chat.welcome', null, 'Ask about a shipment: where it is, when it arrives, or what to do next.') }
     ]);
     const [input, setInput] = useState('');
     const [loading, setLoading] = useState(false);
@@ -50,7 +50,7 @@ export default function AiChatbot({ pkg }) {
             return t('ai.chat.answer_sms', null, 'Check phone number correct in profile and communication consent given. Every update is also in customer portal — sign in with phone + PIN to see all updates even without SMS.');
         }
         if (q.includes('not found') || q.includes('找不到') || q.includes('no record')) {
-            return t('ai.chat.answer_notfound', null, 'Check spelling — tracking numbers case-sensitive. If just got from supplier, wait 2-4h for warehouse verify. If still not found after 24h, contact shipping company with supplier name and shipping mark. Shipping marks work in customer portal sign-in, not public tracking.');
+            return t('ai.chat.answer_notfound', null, 'Check the spelling: tracking numbers are case-sensitive. A number issued in the last 2–4 hours may not yet be registered at the warehouse. If it is still not found after 24 hours, contact the shipping company with the supplier name and shipping mark. Shipping marks work in customer portal sign-in, not public tracking.');
         }
         if (q.includes('mark') || q.includes('唛头') || q.includes('shipping mark')) {
             return t('ai.chat.answer_mark', { mark: pkg?.current_shipping_mark || 'C-0042' }, `Shipping mark is your importer code on carton, e.g. ${pkg?.current_shipping_mark || 'C-0042'}. It helps warehouse match package to you. Find it on carton or invoice. Use it to sign in to customer portal (phone or mark + PIN), not public tracking for privacy.`);
@@ -120,7 +120,7 @@ export default function AiChatbot({ pkg }) {
     };
 
     const clearChat = () => {
-        setMessages([{ role: 'assistant', text: t('ai.chat.welcome', null, 'Hi! I can help you track your package. Ask me where it is, when it arrives, or what to do next.') }]);
+        setMessages([{ role: 'assistant', text: t('ai.chat.welcome', null, 'Ask about a shipment: where it is, when it arrives, or what to do next.') }]);
         setCount(0);
     };
 

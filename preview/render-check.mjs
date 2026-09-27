@@ -257,7 +257,7 @@ globalThis.__TPROBE_ALL = false;
 await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking').props);
 
 assert('renders the search field', q('#cb-track-input').length === 1);
-assert('separates the shipping-company buyer path above tracking', q('.cb-track-b2b-banner').length === 1 && text().includes('Run a China–Ghana shipping company?'));
+assert('separates the shipping-company buyer path above tracking', q('.cb-track-b2b-banner').length === 1 && text().includes('For China–Ghana shipping companies'));
 assert('offers first-time importer guidance', q('.cb-track-first-time a').length === 1 && text().includes('private invitation link'));
 const publicLogos = [...q('.cb-logo svg[data-brand="spanhaul-mark"]')];
 assert('public lockups keep the wordmark inside the SVG viewport', publicLogos.length >= 2
@@ -271,7 +271,7 @@ assert('search placeholder shows a supplier tracking number example',
     (q('#cb-track-input')[0]?.getAttribute('placeholder') || '').includes('YT7939342259138'),
     'placeholder must be the YT… tracking number example (owner instruction 2 Sep 2026)');
 assert('lead copy says tracking numbers come from the supplier or platform',
-    text().includes('supplier or platform you bought from'),
+    text().includes('issued by your supplier or platform'),
     'tracking lead must not claim the shipping company provides the tracking number');
 
 /* ── 3. Tracking — package found ───────────────────────────────────── */
@@ -335,7 +335,7 @@ console.log('\nTracking/Show.jsx — what the box remembers');
 console.log('\nTracking/Show.jsx — package not found');
 await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=tracking-missing').props);
 
-assert('renders the not-found state', text().includes('couldn’t find that package'));
+assert('renders the not-found state', text().includes('No record found for that package'));
 assert('echoes the searched ID back', text().includes('CGH-0000-NOPE'));
 assert('offers sign-in as the recovery path', [...q('a')].some(a => a.getAttribute('href') === '/?p=login'));
 
@@ -358,7 +358,7 @@ assert('captures the typed number', phoneInput.value === '+233 24 000 0000', `va
 assert('customer sign-in offers no staff link', !/staff/i.test(text()),
     'the customer sign-in page still mentions staff');
 assert('sign-in explains the PIN-first flow while WhatsApp is unlinked', text().includes('Next, enter your personal PIN'));
-assert('sign-in points first-timers to the invite link', text().includes('invite link'));
+assert('sign-in points first-timers to the invitation link', text().includes('invitation link'));
 assert('the new brand mark from the brand sheet is rendered', q('svg[data-brand="spanhaul-mark"]').length >= 1);
 
 await act(async () => {
@@ -980,8 +980,8 @@ assert('the office answer is in the same thread as the report',
     q('.customer-report-thread li').length === 2
     && q('.customer-report-thread li.from-office').length === 1
     && text().includes('We are sending a replacement carton this week.'));
-assert('the importer can add to it, and can say it is sorted', q('.customer-report-actions textarea').length === 1
-    && [...q('button')].some(b => b.textContent.includes('This is sorted, thank you')));
+assert('the importer can add to it, and can mark it resolved', q('.customer-report-actions textarea').length === 1
+    && [...q('button')].some(b => b.textContent.includes('Mark as resolved')));
 assert('each kind of message has its own choice of text, in-app or both',
     q('.customer-preference-row').length === 4 && q('.customer-preference-channels label').length === 8);
 assert('a choice not made yet says what the shipping company does today',
@@ -1522,7 +1522,7 @@ assert('the hook resolves the Chinese CTA for this render',
     i18nModule.t('tracking.submit', null, 'FB') === '查询包裹',
     `resolved ${JSON.stringify(i18nModule.t('tracking.submit', null, 'FB'))}`);
 assert('the hook resolves the Chinese hero lead',
-    i18nModule.t('tracking.lead', null, 'FB').startsWith('跟踪您的货物从中国仓到加纳提货的全过程'));
+    i18nModule.t('tracking.lead', null, 'FB').startsWith('跟踪每票货物从中国仓库到加纳提货的全过程'));
 assert('the hook resolves Chinese journey stages',
     i18nModule.t('stages.transit.label', null, 'FB') === '运输中'
     && i18nModule.t('stages.handover.label', null, 'FB') === '加纳交付');
@@ -1593,7 +1593,7 @@ assert('switching back restores English', i18nModule.t('tracking.submit', null, 
    public page actually renders. */
 const driftGuards = {
     'tracking.submit': 'Track package',
-    'tracking.privacy_note': 'Personal and internal details stay private \u2014 only shipment stages are shown.',
+    'tracking.privacy_note': 'Only shipment stages are shown. Personal and internal details remain private. Tracking numbers are the primary ID.',
     'site.cta.portal': 'Customer portal',
     'site.skip': 'Skip to main content',
     'statuses.in_transit': 'In transit',

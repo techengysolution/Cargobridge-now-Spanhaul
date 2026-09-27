@@ -7,7 +7,7 @@ const MAX_QUESTIONS = 10;
 export default function CustomerAiChatbot({ packages = [], metrics = {}, customer = {}, companies = [] }) {
     const [open, setOpen] = useState(false);
     const [messages, setMessages] = useState([
-        { role: 'assistant', text: t('customer.ai.welcome', null, 'Hi! I’m your shipment assistant. Ask me where your packages are, when they arrive, how to collect, or how billing works — I know your packages in this portal.') }
+        { role: 'assistant', text: t('customer.ai.welcome', null, 'Ask about your shipments: current location, arrival, collection, or billing.') }
     ]);
     const [input, setInput] = useState('');
     const [loading, setLoading] = useState(false);
@@ -54,7 +54,7 @@ export default function CustomerAiChatbot({ packages = [], metrics = {}, custome
             return `I can't find ${reference} in your packages. Register this number in your account — if the warehouse has already scanned the carton, it is linked to you at once; if not, it tells them to expect it. If you believe it has already arrived, contact your shipping company with this number.`;
         }
         if (q.includes('where') || q.includes('status') || q.includes('在哪') || q.includes('状态') || q.includes('my package')) {
-            if (!packages.length) return t('customer.ai.no_packages', null, 'You have no packages yet. Register an expected package with the tracking number from your supplier, then I can track it.');
+            if (!packages.length) return t('customer.ai.no_packages', null, 'No packages are registered yet. Register an expected package using the tracking number from your supplier.');
             const last = packages[0];
             return t('customer.ai.answer_where', { summary, id: last.internal_package_id || last.courier_tracking_number, status: last.current_status }, `${summary} Your latest: ${last.internal_package_id || last.courier_tracking_number} — status ${last.current_status}. Open it to see journey timeline. SMS and portal both update on each stage.`);
         }
@@ -67,7 +67,7 @@ export default function CustomerAiChatbot({ packages = [], metrics = {}, custome
             return t('customer.ai.answer_eta_pending', null, 'ETA appears when your shipping company confirms batch loading and departure. Check Upcoming loading dates for cargo cutoff, then batch assignment. You’ll get SMS when loaded and when in transit.');
         }
         if (q.includes('collect') || q.includes('pickup') || q.includes('提货') || q.includes('取货') || q.includes('someone else') || q.includes('share')) {
-            return t('customer.ai.answer_collect', null, 'Ready for collection packages show in your dashboard. Bring tracking number + shipping mark (e.g. C-0042). You can share tracking link — it’s read-only, so someone else can collect with tracking + mark. No extra permission needed. Keep PIN private.');
+            return t('customer.ai.answer_collect', null, 'Packages ready for collection are listed in your dashboard. Bring the tracking number and the shipping mark, for example C-0042. The tracking link is read-only, so another person can collect on your behalf with the tracking number and mark.');
         }
         if (q.includes('pay') || q.includes('bill') || q.includes('cost') || q.includes('多少钱') || q.includes('费用') || q.includes('charge')) {
             return t('customer.ai.answer_bill', null, 'Bills & payments shows confirmed bills only. Each bill: charge, paid, outstanding, status. If online payment is enabled for your company, the Pay button opens secure checkout. Both China and Ghana teams see the updated status after payment. Contact support if a bill looks wrong.');
@@ -81,10 +81,10 @@ export default function CustomerAiChatbot({ packages = [], metrics = {}, custome
             return t('customer.ai.answer_mark', null, 'Shipping mark is your importer code (e.g. C-0042 or DCL(AMA-ACCRA-021)) on every carton. It helps warehouse auto-match package to you. Find it in Where to send your goods section, or on your customer profile. Give full address block to supplier.');
         }
         if (q.includes('register') || q.includes('expected') || q.includes('add package') || q.includes('how to send')) {
-            return t('customer.ai.answer_register', null, 'To register: tap Register expected package, choose shipping company if you have multiple, paste tracking number from under barcode (copy, don’t retype — 15 digits for Yunda, 14 vs 15 is common typo), add description, quantity, air/sea. Warehouse will then match scan to your registration. You can edit expected packages (pencil icon) to fix typo before warehouse receives.');
+            return t('customer.ai.answer_register', null, 'To register: select Register expected package, choose the shipping company if you use more than one, and paste the tracking number printed beneath the barcode. Copy it rather than typing it: Yunda numbers have 15 digits, and 14 instead of 15 is the most common error.');
         }
         if (q.includes('edit') || q.includes('typo') || q.includes('fix') || q.includes('wrong number')) {
-            return t('customer.ai.answer_edit', null, 'Tap pencil icon on expected packages to fix typo. Example: if label shows 435322492298732 (15 digits) but you saved 43522492298732 (14 digits), you missed a 3. Paste correct 15-digit number. Only expected packages editable — once warehouse verifies, it’s locked. History records your edit.');
+            return t('customer.ai.answer_edit', null, 'Select the pencil icon on an expected package to correct a typographical error. For example, if the label shows 435322492298732 (15 digits) and the saved number is 43522492298732 (14 digits), a digit is missing. Paste the correct 15-digit number. Only expected packages can be edited.');
         }
         if (q.includes('problem') || q.includes('help') || q.includes('怎么') || q.includes('帮助') || q.includes('report')) {
             return t('customer.ai.answer_help', null, 'You can: 1) Check Your packages list for status, 2) Open tracking link for journey, 3) Check Bills & payments, 4) Check Updates for SMS history, 5) Report a problem via Report problem button (shipping team gets it), 6) Ask me specifics like "Where is CGH-001?" or "How to pay bill?"');
@@ -148,7 +148,7 @@ export default function CustomerAiChatbot({ packages = [], metrics = {}, custome
     };
 
     const clearChat = () => {
-        setMessages([{ role: 'assistant', text: t('customer.ai.welcome', null, 'Hi! I’m your shipment assistant. Ask me where your packages are, when they arrive, how to collect, or how billing works — I know your packages in this portal.') }]);
+        setMessages([{ role: 'assistant', text: t('customer.ai.welcome', null, 'Ask about your shipments: current location, arrival, collection, or billing.') }]);
         setCount(0);
     };
 

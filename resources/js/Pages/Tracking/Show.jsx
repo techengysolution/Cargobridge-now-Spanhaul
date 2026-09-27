@@ -234,7 +234,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                     <aside className="cb-track-b2b-banner" aria-label={t('tracking.b2b.title', null, 'Spanhaul for shipping companies')}>
                         <span className="cb-track-b2b-icon"><Building2 size={20} aria-hidden="true" /></span>
                         <div>
-                            <strong>{t('tracking.b2b.title', null, 'Run a China–Ghana shipping company?')}</strong>
+                            <strong>{t('tracking.b2b.title', null, 'For China–Ghana shipping companies')}</strong>
                             <p>{t('tracking.b2b.body', null, 'Manage receiving, batches, importer updates and handover in one company-isolated workspace.')}</p>
                         </div>
                         <Link href={campaignHref('marketing.companies', 'tracking-b2b-banner', 'tracking-audience-split')}>{t('tracking.b2b.cta', null, 'See the operations platform')} <ArrowRight size={15} /></Link>
@@ -280,11 +280,11 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
 
                     <span className="cb-track-hint">
                         <ShieldCheck size={15} />
-                        {t('tracking.privacy_note', null, 'Personal and internal details stay private — only shipment stages are shown. Tracking numbers are primary ID.')}
+                        {t('tracking.privacy_note', null, 'Only shipment stages are shown. Personal and internal details remain private. Tracking numbers are the primary ID.')}
                     </span>
                     <p className="cb-track-first-time">
                         {t('tracking.first_time', null, 'First time here? Your shipping company can send you a private invitation link so you can set a PIN. Shipping marks like DCL(AMA-ACCRA-021) work in customer portal sign-in, not public tracking.')}{' '}
-                        <Link href={publicRoute('customer.login')}>{t('tracking.first_time_link', null, 'Already invited? Open importer sign in.')}</Link>
+                        <Link href={publicRoute('customer.login')}>{t('tracking.first_time_link', null, 'Holding an invitation? Open importer sign in.')}</Link>
                     </p>
                     <p style={{ marginTop: 8, fontSize: 14.5 }}><Link href={publicRoute('tracking.guide')} style={{ color: '#8B9299', textDecoration: 'underline' }}>{t('tracking.guide_link', null, 'How to track guide — shipping marks work in customer portal')}</Link></p>
                 </div>
@@ -295,7 +295,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                 <div className="cb-shell">
                     <div className="cb-notfound">
                         <span className="cb-notfound-icon"><SearchX size={28} /></span>
-                        <h2>{t('tracking.notfound_title', null, 'We couldn’t find that package')}</h2>
+                        <h2>{t('tracking.notfound_title', null, 'No record found for that package')}</h2>
                         <p>
                             {t('tracking.notfound_body', { query }, `Nothing is recorded for ${query}. Check the tracking number from your supplier or platform, or the package ID from your shipping company, and try again. Shipping marks like DCL(AMA-ACCRA-021) work when you sign in to customer portal, not in public tracking. Or sign in with your phone number to see every shipment registered to you.`)}
                         </p>
@@ -334,7 +334,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                     <div style={{ marginTop: 10, display: 'flex', gap: 6, flexWrap: 'wrap' }} className="no-print">
                                         <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={() => copy(query, 'tracking')}><Copy size={14} /> {copied==='tracking'?t('tracking.copied', null, 'Copied!'):t('tracking.copy_tracking', null, 'Copy tracking number')}</button>
                                         <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={() => copy(pkg.internal_id, 'package')}><Copy size={14} /> {copied==='package'?t('tracking.copied', null, 'Copied!'):t('tracking.copy_package_id', null, 'Copy package ID')}</button>
-                                        <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={shareLink}><Share2 size={14} /> {copied==='link'?t('tracking.link_copied', null, 'Link copied!'):t('tracking.share_link', null, 'Share link')}</button>
+                                        <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={shareLink}><Share2 size={14} /> {copied==='link'?t('tracking.link_copied', null, 'Link copied'):t('tracking.share_link', null, 'Share link')}</button>
                                         <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={whatsappShare}><MessageCircle size={14} /> {t('tracking.share_whatsapp', null, 'WhatsApp')}</button>
                                         <button type="button" className="cb-btn cb-btn-ghost-light cb-btn-sm" onClick={() => window.print()}><Printer size={14} /> {t('tracking.print', null, 'Print')}</button>
                                     </div>
@@ -344,13 +344,13 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                     <small>{t('tracking.current_stage', null, 'Current stage')}</small>
                                     <strong>{publicStatusLabel(pkg.current_status)}</strong>
                                     <span>{eta ? `${t('tracking.eta_prefix', null, 'Estimated arrival')} ${eta}` : t('tracking.stage_updates_on', null, 'Stage updates enabled')}</span>
-                                    {aiEta && <small style={{display:'block', marginTop:6, fontSize: 14.5, color: aiEta.is_delayed ? '#A33A32' : '#6F767D'}}>{aiEta.is_delayed ? tu("⚠ :value1 — :aieta_days_in_transit :value3 (expected :aieta_avg_date)", { value1: t('tracking.delayed', null, 'Delayed'), aieta_days_in_transit: aiEta.days_in_transit, value3: t('tracking.days_in_transit', null, 'days in transit'), aieta_avg_date: aiEta.avg_date }) : `${t('tracking.predicted', null, 'Predicted')} ${aiEta.avg_date} ${aiEta.min_date && aiEta.max_date ? `(${aiEta.min_date} - ${aiEta.max_date})` : ''} · ${aiEta.method?.toUpperCase()} ${aiEta.days_in_transit !== null ? `· ${aiEta.days_in_transit} ${t('tracking.days', null, 'days')}` : ''} ${aiEta.source==='historical' ? `· ${t('tracking.based_on', null, 'Based on last')} ${aiEta.historical_count} ${t('tracking.shipments', null, 'shipments')}` : ''}`}</small>}
+                                    {aiEta && <small style={{display:'block', marginTop:6, fontSize: 14.5, color: aiEta.is_delayed ? '#A33A32' : '#6F767D'}}>{aiEta.is_delayed ? tu(":value1 — :aieta_days_in_transit :value3 (expected :aieta_avg_date)", { value1: t('tracking.delayed', null, 'Delayed'), aieta_days_in_transit: aiEta.days_in_transit, value3: t('tracking.days_in_transit', null, 'days in transit'), aieta_avg_date: aiEta.avg_date }) : `${t('tracking.predicted', null, 'Predicted')} ${aiEta.avg_date} ${aiEta.min_date && aiEta.max_date ? `(${aiEta.min_date} - ${aiEta.max_date})` : ''} · ${aiEta.method?.toUpperCase()} ${aiEta.days_in_transit !== null ? `· ${aiEta.days_in_transit} ${t('tracking.days', null, 'days')}` : ''} ${aiEta.source==='historical' ? `· ${t('tracking.based_on', null, 'Based on last')} ${aiEta.historical_count} ${t('tracking.shipments', null, 'shipments')}` : ''}`}</small>}
                                     {aiEta?.min_date && aiEta?.max_date && !aiEta.is_delayed && <small style={{ display: 'block', marginTop: 4, fontSize: 13, color: '#8B9299' }}>{t('tracking.eta_range_note', null, 'Range shows earliest to latest based on history — your package usually lands inside.')}</small>}
                                 </div>
                             </div>
                             {aiEta?.is_delayed && (
                                 <div style={{marginTop:12, background:'#F7E9E7', border:'1px solid #E3C6C2', borderRadius:8, padding:12, fontSize: 15, color:'#8E2F28'}}>
-                                    <strong>⚠ {t('tracking.delay_notice', null, 'Delay notice')}</strong> — {t('tracking.delay_body', { avg: aiEta.avg_date, days: aiEta.days_in_transit }, `This shipment was expected around ${aiEta.avg_date} and has been in transit for ${aiEta.days_in_transit} days. We are following up with the carrier.`)} 
+                                    <strong>{t('tracking.delay_notice', null, 'Delay notice')}</strong> — {t('tracking.delay_body', { avg: aiEta.avg_date, days: aiEta.days_in_transit }, `This shipment was expected around ${aiEta.avg_date} and has been in transit for ${aiEta.days_in_transit} days. The carrier has been contacted.`)} 
                                 </div>
                             )}
 
@@ -444,7 +444,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                             </div>
                                             <div>
                                                 <dt>{t('tracking.details.method', null, 'Shipping method')}</dt>
-                                                <dd>{pkg.shipping_method ? `${publicStatusLabel(pkg.shipping_method)} ${t('tracking.values.freight', null, 'freight')}` : t('tracking.values.pending', null, 'Pending')}</dd>
+                                                <dd>{pkg.shipping_method ? `${publicStatusLabel(pkg.shipping_method)} ${t('tracking.values.freight', null, 'Freight')}` : t('tracking.values.pending', null, 'Pending')}</dd>
                                             </div>
                                             <div>
                                                 <dt>{t('tracking.details.weight', null, 'Recorded weight')}</dt>

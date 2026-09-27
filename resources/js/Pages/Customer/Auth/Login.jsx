@@ -46,7 +46,7 @@ export default function Login({ status, whatsappLive = false, otpLive = false })
                 <div className="cb-auth-brand-copy">
                     <span className="cb-eyebrow cb-eyebrow-on-dark">{t('login.eyebrow', null, 'Customer portal')}</span>
                     <h2 className="cb-h2">{t('login.headline_a', null, 'All your shipments.')} <span className="cb-mark">{t('login.headline_mark', null, 'One simple view.')}</span></h2>
-                    <p>{t('login.body', null, 'Use the phone number your shipping company has on file, and the PIN you chose when joining. First time here? Your company’s invite link gets you set up.')}</p>
+                    <p>{t('login.body', null, 'Use the phone number your shipping company holds on file and the PIN you chose when joining. For a first sign-in, use your company’s invitation link.')}</p>
 
                     <ul className="cb-auth-points">
                         {POINTS.map(({ icon: Icon, text }) => (
@@ -87,9 +87,9 @@ export default function Login({ status, whatsappLive = false, otpLive = false })
                     <div className="cb-auth-head">
                         <span className="cb-eyebrow">{t('login.secure', null, 'Sign in securely')}</span>
                         <h1 className="cb-h2">{t('login.headline', null, 'Enter your phone number')}</h1>
-                        <p>{t('login.sub', null, 'Your phone number (or the special ID a company gave you) plus your PIN — that’s the whole sign-in.')}</p>
+                        <p>{t('login.sub', null, 'Your phone number, or the special ID issued by your company, together with your PIN. Nothing further is required.')}</p>
                         <p style={{ fontSize: 15.5, color: '#6F767D', marginTop: 12 }}>
-                            {t('login.invite_hint', null, 'First time here? Ask your shipping company for your invite link — you’ll link your phone number and choose your PIN.')}
+                            {t('login.invite_hint', null, 'For a first sign-in, request the invitation link from your shipping company: you will link your phone number and set your PIN.')}
                         </p>
                     </div>
 
@@ -136,13 +136,13 @@ export default function Login({ status, whatsappLive = false, otpLive = false })
                     <p className="cb-form-note">
                         {otpLive
                             ? t('login.note_otp', null, 'If your account needs a code, Spanhaul sends one authentication SMS to your registered phone number. We never use it for marketing.')
-                            : t('login.note_pin', null, 'Next, enter your personal PIN. Automatic SMS shipment, bill and payment updates are being switched on company by company; until yours is live, every update remains available securely inside the app.')}
+                            : t('login.note_pin', null, 'Next, enter your personal PIN. Automatic SMS updates for shipments, bills and payments are enabled company by company; until your company is enabled, every update remains available in the portal.')}
                     </p>
 
                     <div className="cb-auth-alt">
-                        <span>{t('login.alt_question', null, 'Only checking one package?')}</span>
+                        <span>{t('login.alt_question', null, 'Tracking a single package?')}</span>
                         <Link className="cb-link" href={publicRoute('tracking.home')}>
-                            <Search size={15} /> {t('login.alt_link', null, 'Track it without signing in')} <ArrowRight size={15} />
+                            <Search size={15} /> {t('login.alt_link', null, 'Track without signing in')} <ArrowRight size={15} />
                         </Link>
                     </div>
                 </div>

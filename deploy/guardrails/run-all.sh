@@ -14,7 +14,7 @@ with_bed=0
 echo "guardrails — $(date -u '+%Y-%m-%d %H:%M UTC')"
 failed=0
 
-for check in 01-build-freshness.sh 09-css-parses.sh 02-secrets-and-keys.sh 03-debug-residue.sh 04-extracted-components.mjs 06-no-absolute-staging.sh 07-no-vendor-names.sh 08-phone-layout.sh; do
+for check in 01-build-freshness.sh 09-css-parses.sh 02-secrets-and-keys.sh 03-debug-residue.sh 04-extracted-components.mjs 06-no-absolute-staging.sh 07-no-vendor-names.sh 08-phone-layout.sh 11-house-voice.sh; do
     echo "→ $check"
     bash "$check" || failed=$((failed + 1))
 done

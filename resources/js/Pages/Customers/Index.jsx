@@ -270,7 +270,7 @@ export default function Index({ customers, filters }) {
                             <div>
                                 <span className="eyebrow">{pinFor.name}</span>
                                 <h2>{tu("Set a new PIN")}</h2>
-                                <p>{tu("Give it to")}{' '}{pinFor.name}{' '}{tu("securely. It signs them in with their phone number.")}</p>
+                                <p>{tu("Share it with")}{' '}{pinFor.name}{' '}{tu("securely; it signs them in with their phone number.")}</p>
                             </div>
                             <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={() => setPinFor(null)}><X size={20} /></button>
                         </div>

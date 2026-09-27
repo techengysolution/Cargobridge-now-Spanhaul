@@ -156,7 +156,7 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                     <div className="panel-head border-head">
                         <div>
                             <h2>{tu("Member packages")}</h2>
-                            <p>{tu("Each tracking number still exists — they simply bill together.")}</p>
+                            <p>{tu("Each tracking number remains valid and is billed together with the group.")}</p>
                         </div>
                     </div>
                     {/* A 6-column table at 390px is a sideways scroll and a

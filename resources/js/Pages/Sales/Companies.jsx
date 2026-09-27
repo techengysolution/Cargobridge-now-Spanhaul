@@ -135,7 +135,7 @@ export default function Companies() {
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow={tu("Operational outcomes")}
-                        title={tu("A clearer day for staff. A calmer journey for importers.")}
+                        title={tu("Clearer operations for staff. A visible journey for importers.")}
                         lead="Spanhaul keeps each physical freight event connected to the people who need to act on it or see it."
                     />
                     <div className="cb-card-grid">
@@ -155,23 +155,23 @@ export default function Companies() {
                     <div>
                         <SectionHead
                             eyebrow={tu("One source of truth")}
-                            title={tu("Move the operation out of memory and message threads.")}
+                            title={tu("Replace memory and message threads with one operating record.")}
                             lead="The platform does not replace operational judgement. It gives every handoff an explicit owner, state and history."
                         />
                         <div className="cb-compare-grid">
                             <article className="cb-compare-card before">
                                 <span>{tu("Before")}</span>
-                                <h3>{tu("Teams reconstruct the story")}</h3>
+                                <h3>{tu("Teams piece the record together")}</h3>
                                 <ul>
-                                    <li>{tu("Warehouse receipt lives in chat")}</li>
-                                    <li>{tu("Loading sheets drift from package records")}</li>
+                                    <li>{tu("Warehouse receipts sit in chat threads")}</li>
+                                    <li>{tu("Loading sheets diverge from package records")}</li>
                                     <li>{tu("Importers ask staff for every update")}</li>
                                     <li>{tu("Payment status is hard to see across teams")}</li>
                                 </ul>
                             </article>
                             <article className="cb-compare-card after">
                                 <span>{tu("With Spanhaul")}</span>
-                                <h3>{tu("The shipment record tells the story")}</h3>
+                                <h3>{tu("The shipment record carries the history")}</h3>
                                 <CheckList items={[
                                     tu("Receipt evidence and discrepancies stay attached"),
                                     tu("Packages are assigned to named consolidations"),
@@ -234,7 +234,7 @@ export default function Companies() {
                     <div>
                         <SectionHead
                             eyebrow={tu("Pre-arrival controls")}
-                            title={tu("Give Ghana operations a complete handoff before cargo lands.")}
+                            title={tu("Ghana operations receive a complete handoff before the cargo lands.")}
                             lead="A practical review surface makes missing ownership, evidence, assignment or billing information visible while the team can still act."
                         />
                         <CheckList items={preArrivalChecks} />
@@ -252,7 +252,7 @@ export default function Companies() {
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow={tu("Transparent rollout")}
-                        title={tu("Know what is available now—and what stays gated.")}
+                        title={tu("What is available today, and what remains gated")}
                         lead="Payments and automatic messaging are presented separately from the core product, with no live claim before provider setup and end-to-end acceptance."
                         center
                     />

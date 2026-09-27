@@ -368,15 +368,15 @@ export function SupportCta({ id = 'support', marketing = false }) {
             <div className="cb-shell cb-cta-inner">
                 <div className="cb-col" style={{ gap: 16 }}>
                     <span className="cb-eyebrow cb-eyebrow-on-dark">
-                        {marketing ? <><Building2 size={14} />{' '}{tu("Built around your operation")}</> : <><Headphones size={14} /> {t('site.support.eyebrow_public', null, 'Need an update?')}</>}
+                        {marketing ? <><Building2 size={14} />{' '}{tu("Built around your operation")}</> : <><Headphones size={14} /> {t('site.support.eyebrow_public', null, 'Shipment status')}</>}
                     </span>
                     <h2 className="cb-h2">
-                        {marketing ? tu("See how your team would run freight in Spanhaul.") : t('site.support.heading_public', null, 'Your shipment should not be a mystery.')}
+                        {marketing ? tu("See how your team would run freight in Spanhaul.") : t('site.support.heading_public', null, 'Every shipment, fully accounted for.')}
                     </h2>
                     <p className="cb-lead">
                         {marketing
                             ? tu("Tell us how your China and Ghana teams work today. We will shape the conversation around your volume, roles and customer journey.")
-                            : t('site.support.body_public', null, 'Track one package with its ID, or open your private account to see every shipment and update linked to you.')}
+                            : t('site.support.body_public', null, 'Track a single package by its ID, or sign in to your account for every shipment and update linked to you.')}
                     </p>
                 </div>
                 <div className="cb-cta-actions">
@@ -434,8 +434,8 @@ export function PublicStatusBadge({ status }) {
 }
 
 export function PublicMethodBadge({ method }) {
-    if (method === 'air') return <span className="cb-method"><Plane size={14} /> {t('methods.air', null, 'Air')} {t('tracking.values.freight', null, 'freight')}</span>;
-    if (method === 'sea') return <span className="cb-method"><Ship size={14} /> {t('methods.sea', null, 'Sea')} {t('tracking.values.freight', null, 'freight')}</span>;
+    if (method === 'air') return <span className="cb-method"><Plane size={14} /> {t('methods.air', null, 'Air')} {t('tracking.values.freight', null, 'Freight')}</span>;
+    if (method === 'sea') return <span className="cb-method"><Ship size={14} /> {t('methods.sea', null, 'Sea')} {t('tracking.values.freight', null, 'Freight')}</span>;
     return <span className="cb-method muted">{t('tracking.values.pending', null, 'Pending')}</span>;
 }
 

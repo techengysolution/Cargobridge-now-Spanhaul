@@ -115,7 +115,7 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
             <main className="customer-main">{children}</main>
             <footer className="customer-footer">
                 <span>{tu("© 2026 Spanhaul")}</span>
-                <span>{t('portal.foot_line', null, 'Simple, secure shipment visibility')}</span>
+                <span>{t('portal.foot_line', null, 'Secure shipment visibility')}</span>
                 {/* Only where there is an app to get — the server decides, by
                     rendering the manifest link or not (see app.blade.php) — and
                     not once it has been got. Owner, 26 September 2026, reading

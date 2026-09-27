@@ -30,16 +30,28 @@ import { useEffect, useState } from 'react';
 
 const FLAG = 'spanhaul_app_installed';
 
+const DISPLAY_MODES = ['standalone', 'minimal-ui', 'fullscreen'];
+
+/** The live media queries for those modes, for anything that must react to them. */
+function displayModeQueries() {
+    if (typeof window === 'undefined' || !window.matchMedia) return [];
+
+    return DISPLAY_MODES
+        .map(mode => {
+            try {
+                return window.matchMedia(`(display-mode: ${mode})`);
+            } catch {
+                return null;
+            }
+        })
+        .filter(Boolean);
+}
+
 /** True when the page itself is the installed app (any platform). */
 export function isRunningAsApp() {
     if (typeof window === 'undefined') return false;
 
-    try {
-        const modes = ['standalone', 'minimal-ui', 'fullscreen'];
-        if (modes.some(mode => window.matchMedia?.(`(display-mode: ${mode})`)?.matches)) return true;
-    } catch {
-        /* a browser without matchMedia is simply not running as an app */
-    }
+    if (displayModeQueries().some(query => query.matches)) return true;
 
     // iOS: Safari has no display-mode query; the app window says so here.
     return window.navigator?.standalone === true;
@@ -56,6 +68,28 @@ export function isInstalledApp() {
     } catch {
         return false;
     }
+}
+
+/**
+ * Reactive answer to "is this page being displayed AS the app?" — the standalone
+ * window an installed icon opens, on iOS navigator.standalone, or full screen.
+ *
+ * Separate from useInstalledApp() on purpose: that one also becomes true after an
+ * install has happened even in a normal tab, which is right for hiding an invite
+ * and wrong for anything that should only appear inside the app window.
+ */
+export function useRunningAsApp() {
+    const [running, setRunning] = useState(isRunningAsApp());
+
+    useEffect(() => {
+        const sync = () => setRunning(isRunningAsApp());
+        sync();
+        const queries = displayModeQueries();
+        queries.forEach((query) => query.addEventListener?.('change', sync));
+        return () => queries.forEach((query) => query.removeEventListener?.('change', sync));
+    }, []);
+
+    return running;
 }
 
 /**
@@ -81,25 +115,15 @@ export function useInstalledApp() {
 
         window.addEventListener('appinstalled', remember);
 
-        let query = null;
         const onDisplayChange = event => {
             if (event?.matches) remember();
         };
-
-        try {
-            query = window.matchMedia?.('(display-mode: standalone)');
-            query?.addEventListener?.('change', onDisplayChange);
-        } catch {
-            /* nothing to listen to */
-        }
+        const queries = displayModeQueries();
+        queries.forEach(query => query.addEventListener?.('change', onDisplayChange));
 
         return () => {
             window.removeEventListener('appinstalled', remember);
-            try {
-                query?.removeEventListener?.('change', onDisplayChange);
-            } catch {
-                /* already gone */
-            }
+            queries.forEach(query => query.removeEventListener?.('change', onDisplayChange));
         };
     }, []);
 

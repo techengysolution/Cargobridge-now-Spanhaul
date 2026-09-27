@@ -77,6 +77,18 @@ class PwaController extends Controller
                 // The arrow with the colours swapped, so the staff app is
                 // recognisable beside the tracking app rather than identical.
                 'icons' => 'staff-',
+                // The staff app opens the sign-in, not "/". Two reasons, both
+                // learned the hard way on 26 September 2026:
+                //   · "/" on this host has redirected in the past (to the
+                //     service address, on the day the staff portal lived there),
+                //     and a phone that remembered that redirect opened an app
+                //     onto the wrong page — the owner's "it lands me on the
+                //     public page";
+                //   · an app that opens its own sign-in shows the person
+                //     something useful in the first frame instead of a hop.
+                // A signed-in staff member opening /login is sent straight on to
+                // the dashboard, so this costs nobody a screen.
+                'start_url' => '/login',
             ],
             'control' => [
                 'name' => 'Spanhaul Control',
@@ -95,7 +107,7 @@ class PwaController extends Controller
             'name' => $app['name'],
             'short_name' => $app['short_name'],
             'description' => $app['description'],
-            'start_url' => '/',
+            'start_url' => $app['start_url'] ?? '/',
             'scope' => '/',
             'display' => 'standalone',
             'orientation' => 'portrait',
@@ -130,9 +142,32 @@ class PwaController extends Controller
 // Version-safe service worker. The page shell is network-first so a deploy never
 // serves stale HTML; only content-hashed assets are cached. Bump SW_VERSION to
 // force the update and clear the previous caches.
-const SW_VERSION = 'spanhaul-v6';
+//
+// ── WHY THIS FILE LOOKS PARANOID ABOUT REDIRECTS ────────────────────────────
+// The owner, 26 September 2026: "I go back to open the freight portal, it
+// reloads and then lands me on the … public page … let this kind of thing stop."
+//
+// He was describing this file. `cache.put(request, response)` keys a body by the
+// URL that was ASKED FOR, while `fetch()` follows redirects and hands back the
+// page that ANSWERED — so a navigation to this host's "/" that redirected to
+// another address stored THAT address's page under this app's own URL. Installed
+// apps then served a page from another portal out of their own cache, offline or
+// on a flaky connection, and it survived every deploy: the URL was this host's,
+// the bytes were somebody else's. (Measured on the live host, not reasoned about:
+// preview/app-launch/ goes offline and reads back what the worker serves.)
+//
+// Two rules now, and they are the whole fix:
+//   1. a body is only ever cached under the URL it actually arrived from
+//      (`response.url`), and never when the response is a redirect's destination
+//      (`response.redirected`);
+//   2. nothing is precached except our own /offline page — never a URL that can
+//      redirect, which is how the first poisoned entry got in.
+//
+// v7 also purges what v6 and earlier left behind, on every installed app, the
+// first time it opens online. No reinstall is needed for this.
+const SW_VERSION = 'spanhaul-v7';
 const CACHE = SW_VERSION + '-cache';
-const PRECACHE = [ '/', '/offline' ];
+const PRECACHE = [ '/offline' ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -146,13 +181,23 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     // Delete every versioned cache EXCEPT the one this build uses. Using
     // `k !== CACHE` (not a "startsWith" test) guarantees the previous build's
-    // cache is purged, so an installed app never keeps serving an old asset
-    // (e.g. a stale app icon) after an update.
+    // cache is purged — including the entries an older worker wrote under our
+    // URLs from somebody else's page.
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
+
+/* Store a page only under the address that served it. */
+function remember(request, response) {
+  if (!response || !response.ok) return;
+  if (response.redirected) return;              // somebody else's page, or another URL's
+  const key = response.url || request.url;
+  if (new URL(key).origin !== self.location.origin) return;
+  const copy = response.clone();
+  caches.open(CACHE).then((cache) => cache.put(key, copy));
+}
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
@@ -160,22 +205,21 @@ self.addEventListener('fetch', (event) => {
 
   // The manifest is the app's identity — its name, its icon, the address it
   // opens. It is never cached: an installed app must be able to learn that the
-  // portal it came from now serves a different app. (spanhaul-v5 cleared the
-  // cache that held the old shared name and icon for every host.)
+  // portal it came from now serves a different app.
   if (url.pathname === '/manifest.webmanifest') return;
 
   const isPage = event.request.mode === 'navigate' || event.request.destination === 'document';
 
   if (isPage) {
     // Network-first so a newly deployed app shell is always served; fall back to
-    // the cached copy, then to the /offline screen, so the installed app opens.
+    // this same URL's cached copy, then to the /offline screen, so an installed
+    // app opens — as ITSELF — without a network.
     event.respondWith(
       fetch(event.request)
         .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(event.request, copy));
-          }
+          // A redirect is followed by the browser exactly as it always was; we
+          // simply do not keep a copy of wherever it landed.
+          if (res && res.ok && !res.redirected) remember(event.request, res);
           return res;
         })
         .catch(() => caches.match(event.request).then((hit) => hit || caches.match('/offline')))
@@ -187,10 +231,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(event.request).then((hit) => {
       const refresh = fetch(event.request).then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(event.request, copy));
-        }
+        if (res && res.ok && !res.redirected) remember(event.request, res);
         return res;
       }).catch(() => hit);
       return hit || refresh;

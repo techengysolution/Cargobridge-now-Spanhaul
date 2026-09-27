@@ -86,9 +86,19 @@ class PwaPerPortalTest extends TestCase
 
             $names[$lane] = $manifest['name'];
 
-            // An app opens where it was installed from.
-            $this->assertSame('/', $manifest['start_url'], "{$lane}'s app must start on its own address");
+            /* An app opens on its own address, always. `/` is that address for
+               the tracking and control apps; the STAFF app opens its own sign-in
+               instead, because on 26 September 2026 the owner's installed staff
+               app opened onto a page that was not the staff portal: `/` on that
+               host had redirected in the past, a phone remembered it, and the
+               app was handing the person the wrong address. Opening the sign-in
+               costs a signed-in staff member nothing (they are sent straight to
+               the dashboard) and removes the hop entirely. Either way it must be
+               an address on this lane's own host and inside its own scope. */
+            $expected = $lane === 'staff' ? '/login' : '/';
+            $this->assertSame($expected, $manifest['start_url'], "{$lane}'s app must start on its own address");
             $this->assertSame('/', $manifest['scope'], "{$lane}'s app must stay on its own address");
+            $this->assertStringStartsWith('/', $manifest['start_url'], 'a start_url must be inside the scope');
         }
 
         // …and two apps on one home screen must not be called the same thing.
@@ -213,6 +223,53 @@ class PwaPerPortalTest extends TestCase
 
         $this->assertStringContainsString("url.pathname === '/manifest.webmanifest'", $sw, 'the worker must hand the manifest straight to the network');
         $this->assertStringNotContainsString('spanhaul-v4', $sw, 'the cache that held the old shared app name must be purged');
+    }
+
+    /**
+     * An installed app must open ITS OWN portal — not another address's page.
+     *
+     * The owner, 26 September 2026: *"I go back to open the freight portal, it
+     * reloads and then lands me on the … public page … let this kind of thing
+     * stop."* He was describing the service worker: `cache.put(request,
+     * response)` keys a body by the URL that was ASKED FOR, while `fetch()`
+     * follows redirects and returns the page that ANSWERED — so a navigation
+     * through a redirect stored another address's page under this app's own
+     * URL, and the installed app served it out of its own cache, surviving
+     * every deploy. Measured live before the fix (preview/app-launch/ reports
+     * `redirected: true` for `/` on two hosts, v6), and this holds the two
+     * rules that close it.
+     */
+    public function test_the_worker_never_stores_another_address_page_under_its_own(): void
+    {
+        foreach (['tracking', 'staff', 'control'] as $lane) {
+            $sw = (string) $this->get('https://'.$this->host($lane).'/sw.js')->assertOk()->getContent();
+
+            // 1. A body is only remembered when it is not the destination of a
+            //    redirect, and then only under the URL that actually served it.
+            $this->assertStringContainsString('if (response.redirected) return;', $sw,
+                'the worker must refuse to cache a redirected response');
+            $this->assertStringContainsString('const key = response.url || request.url;', $sw,
+                'a page must be cached under the address that served it');
+            $this->assertStringContainsString("new URL(key).origin !== self.location.origin", $sw,
+                'and never for another origin');
+
+            // The failing shape must be gone: no put() keyed by the request with
+            // a response that could have come from somewhere else.
+            $this->assertStringNotContainsString('c.put(event.request, copy)', $sw,
+                'the old cache.put(keyed by request) is how the wrong page got in');
+            $this->assertStringNotContainsString('cache.put(event.request, copy)', $sw);
+
+            // 2. Nothing is precached except our own offline page — never a URL
+            //    that can redirect.
+            $this->assertMatchesRegularExpression("/PRECACHE = \[ '\/offline' \];/", $sw,
+                'the worker must not precache a URL that can redirect');
+            $this->assertStringNotContainsString("PRECACHE = [ '/', '/offline' ]", $sw);
+
+            // 3. And every installed app throws the poisoned caches away: this
+            //    version bump is what heals a phone without a reinstall.
+            $this->assertStringContainsString("SW_VERSION = 'spanhaul-v7'", $sw);
+            $this->assertStringContainsString('k !== CACHE', $sw, 'older caches must be deleted on activate');
+        }
     }
 
     public function test_a_signed_in_owner_can_still_reach_the_console_from_its_own_address(): void

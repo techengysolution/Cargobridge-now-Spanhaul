@@ -85,8 +85,8 @@
   --cb-shadow-gold: 0 10px 30px rgba(192, 138, 34, .30);
 
   /* Type */
-  --cb-display: 'PlexDisplay', 'Plex', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --cb-body: 'Plex', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --cb-display: 'PlexDisplay', 'Plex', 'PlexCJK', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --cb-body: 'Plex', 'PlexCJK', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Layout */
   --cb-shell: 1200px;
@@ -2130,6 +2130,14 @@
   .cb-contact-aside { max-width: 720px; padding-top: 0; }
   .cb-form-card { max-width: 760px; }
 }
+
+/* A home-screen icon pointing at the website: said plainly, in the app window
+   only (the component renders nothing in a browser tab). See WrongAppNotice. */
+.cb-wrong-app { background: #16324F; color: #F2F4F8; font-size: 12.5px; }
+.cb-wrong-app-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; padding: 9px 16px; text-align: center; }
+.cb-wrong-app-actions { display: inline-flex; gap: 12px; }
+.cb-wrong-app-actions a { color: #fff; font-weight: 700; text-underline-offset: 3px; }
+.cb-wrong-app-actions a:first-child { color: var(--cb-gold, #C8A24A); }
 
 @media (max-width: 760px) {
   /* ── A card slides rather than cuts its contents off ────────────────────

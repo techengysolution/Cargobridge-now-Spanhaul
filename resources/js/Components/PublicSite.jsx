@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { captureMarketingAttribution } from '@/lib/marketingAttribution';
+import { useRunningAsApp } from '@/lib/pwa';
 import LanguageToggle from '@/Components/LanguageToggle';
 import { t, tu } from '@/Hooks/useI18n';
 import { packageEndingKey } from '@/lib/packageEnding';
@@ -129,6 +130,38 @@ export function SpanhaulLogo({ dark = true, href = null }) {
         : <span className={className} role="img" aria-label="Spanhaul">{mark}</span>;
 }
 
+/**
+ * A wrong-app landing, caught where it happens.
+ *
+ * The website has no manifest — it is deliberately not installable — but a home
+ * screen icon can still point here: Chrome's own "Add to home screen" makes a
+ * shortcut of whatever page you were looking at, and an icon created while the
+ * address map was being rearranged can carry an address that now serves the
+ * website. When that happens the person sees a marketing page inside an app
+ * window and reasonably concludes the app is broken.
+ *
+ * So: inside an app window, on the website, say exactly that — and put the two
+ * portals one tap away. In a normal browser tab this renders nothing at all.
+ */
+function WrongAppNotice() {
+    const runningAsApp = useRunningAsApp();
+    if (!runningAsApp) return null;
+
+    return (
+        <div className="cb-wrong-app" role="note">
+            <div className="cb-shell cb-wrong-app-inner">
+                <span>
+                    {tu("You are running this as an app, but this is the Spanhaul website.")}
+                </span>
+                <span className="cb-wrong-app-actions">
+                    <a href={publicRoute('staff.login')}>{tu("Staff portal")}</a>
+                    <a href={publicRoute('customer.login')}>{tu("Importer portal")}</a>
+                </span>
+            </div>
+        </div>
+    );
+}
+
 export function PublicHeader({ active = null, showNav = true, showStaffLink = false, marketing = false }) {
     const [open, setOpen] = useState(false);
 
@@ -139,6 +172,7 @@ export function PublicHeader({ active = null, showNav = true, showStaffLink = fa
 
     return (
         <header className="cb-header">
+            <WrongAppNotice />
             <a className="cb-skip-link" href="#main-content">{t('site.skip', null, 'Skip to main content')}</a>
             <div className="cb-shell cb-header-inner">
                 <SpanhaulLogo dark href={publicRoute('tracking.home')} />

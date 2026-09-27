@@ -106,6 +106,10 @@ class PublicAndPortalHostsTest extends TestCase
         // exists on both portals (/login, /dashboard, /packages, /problems,
         // /guide) the staff host wins, because the person typing a bare portal
         // path on the company's own address is staff — importers arrive by link.
+        // The owner was asked on 26 September and answered on the 27th:
+        // "Staff-first for shared sign-in paths." So this is his rule now, not
+        // ours; the live hosts were measured afterwards and agree (all five
+        // 301 from spanhaul… to freight…).
         // StaffAddressMoveTest asserts that half of the rule; this asserts the
         // other half, where there is nothing to be ambiguous about.
         // GET pages only: /login-pin is a POST endpoint, and a GET to it is a

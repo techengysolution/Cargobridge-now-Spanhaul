@@ -13,6 +13,13 @@ use Illuminate\Http\Request;
  * query string: bookmarks and SMS links carry real tracking numbers, and
  * dropping them on the floor (the old behaviour: everything landed on the
  * customer home) strands people mid-task.
+ *
+ * Owner decision, 27 September 2026 — "Staff-first for shared sign-in paths."
+ * The five paths that exist on both portals (/login, /dashboard, /packages,
+ * /problems, /guide) resolve to the STAFF portal when typed on a company
+ * address, because importers arrive by link (the SMS and the website's own
+ * sign-in button) and a bare path typed by hand belongs to the desk that types
+ * it. Both halves are asserted: StaffAddressMoveTest and PublicAndPortalHostsTest.
  */
 class PortalRedirectController extends Controller
 {

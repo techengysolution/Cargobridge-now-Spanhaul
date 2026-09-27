@@ -149,6 +149,77 @@ class CustomsClearanceTest extends TestCase
                 ->where('icums.tracking_url', config('customs.icums.tracking_url')));
     }
 
+    // ------------------------------------------------- in the reader's language
+
+    /**
+     * The customs vocabulary is written the way the port talks, and it lives in
+     * config/customs.php — which means it never passed through the translator. A
+     * screen in Chinese showed "Duty assessed" and "Yellow — documentary check"
+     * between Chinese sentences, on the staff worklist and on the importer's own
+     * timeline. Found by looking at a real screen
+     * (preview/cjk-font/shots/customs-worklist.png), not by a test — so here is
+     * the test.
+     */
+    public function test_the_stage_names_reach_the_reader_in_their_own_language(): void
+    {
+        $company = Company::firstOrFail();
+        [$customer, $batch] = $this->consignment($company);
+
+        $this->actingAs($this->staff('ghana_operations', $company))
+            ->post(route('clearance.store'), [
+                'customer_id' => $customer->id,
+                'shipment_batch_id' => $batch->id,
+                'boe_number' => 'BOE-2026-990011',
+                'risk_channel' => 'yellow',
+            ])
+            ->assertRedirect();
+
+        // English first: the vocabulary the port uses is what an English reader sees.
+        $this->actingAs($this->staff('ghana_operations', $company))
+            ->get(route('clearance.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('stages.0.label', 'Declaration lodged')
+                ->where('stages.6.label', 'Ready for collection')
+                ->where('riskChannels.yellow', 'Yellow — documentary check'));
+
+        // …and the same page in Chinese, stage for stage, in order. The language
+        // arrives the way it does in the product — a staff account's own preferred
+        // locale (ConfigurableLocale precedence 3) — not by reaching into app().
+        $chineseReader = $this->staff('ghana_operations', $company);
+        $chineseReader->update(['preferred_locale' => 'zh']);
+
+        $this->actingAs($chineseReader)
+            ->get(route('clearance.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('stages.0.label', '已报关')
+                ->where('stages.1.label', '正在估价')
+                ->where('stages.2.label', '关税已核定')
+                ->where('stages.3.label', '关税已缴清')
+                ->where('stages.4.label', '查验中')
+                ->where('stages.5.label', '海关已放行')
+                ->where('stages.6.label', '可提货')
+                ->where('riskChannels.green', '绿通 — 无需查验')
+                ->where('riskChannels.yellow', '黄通 — 单证查验')
+                ->where('riskChannels.red', '红通 — 实物查验'));
+
+        // The stage the record shows, and the importer's own timeline, come from
+        // the same place — a translated dropdown beside an English badge would be
+        // worse than either. (The label is resolved when it is read, in whatever
+        // locale the reader is in.)
+        app()->setLocale('zh');
+        $clearance = CustomsClearance::firstOrFail();
+        $this->assertSame('已报关', $clearance->stageLabel());
+
+        $event = CustomsClearanceEvent::create([
+            'company_id' => $company->id,
+            'customs_clearance_id' => $clearance->id,
+            'stage' => 'released',
+            'from_stage' => 'lodged',
+            'source' => 'staff',
+        ]);
+        $this->assertSame('海关已放行', $event->stageLabel());
+    }
+
     // ------------------------------------------------- who is told, and how loudly
 
     public function test_the_working_stages_reach_the_portal_but_not_the_phone(): void

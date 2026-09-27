@@ -645,5 +645,15 @@
     "notifications.prealert.sms_one": "We have your :count expected package registered. We will text you as soon as it is scanned. :link",
     "notifications.prealert.sms_many": "We have your :count expected packages registered. We will text you as each carton is scanned. :link",
     "notifications.problem.reply": "Hello :name, your shipping team has answered your report \":subject\". Read the whole conversation here: :link",
-    "notifications.problem.sms_reply": "Your shipping team answered your report \":subject\": :snippet Reply in your portal: :link"
+    "notifications.problem.sms_reply": "Your shipping team answered your report \":subject\": :snippet Reply in your portal: :link",
+    "customs.stages.lodged": "Declaration lodged",
+    "customs.stages.valued": "Being valued",
+    "customs.stages.duty_assessed": "Duty assessed",
+    "customs.stages.duty_paid": "Duty paid",
+    "customs.stages.examination": "Under examination",
+    "customs.stages.released": "Released by customs",
+    "customs.stages.ready_for_collection": "Ready for collection",
+    "customs.risk.green": "Green — no examination",
+    "customs.risk.yellow": "Yellow — documentary check",
+    "customs.risk.red": "Red — physical examination"
 }

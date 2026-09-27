@@ -231,6 +231,12 @@ class CustomsClearanceService
      */
     private function notifyStaff(CustomsClearance $clearance, string $stage, string $source, ?User $actor): void
     {
+        // Deliberately the config's English, not the acting user's language: one
+        // stored notification is read by every role in the company, and a message
+        // frozen in whoever happened to be at the port is worse than a shared word.
+        // The screens each reader opens are translated; the inbox line is the office's
+        // own record. (The importer's own text message is translated properly — it is
+        // written per recipient through the notifications.* keys.)
         $label = (string) config('customs.stages.'.$stage, $stage);
         $reference = (string) ($clearance->batch->reference ?? '');
         $importer = (string) ($clearance->customer->name ?? 'importer');

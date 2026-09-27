@@ -60,7 +60,7 @@ class CustomsClearance extends Model
 
     public function stageLabel(): string
     {
-        return config('customs.stages.'.$this->stage, str_replace('_', ' ', (string) $this->stage));
+        return \App\Support\CustomsVocabulary::stage((string) $this->stage);
     }
 
     /** Where this stage sits in the journey; 0 when the stage is unknown. */

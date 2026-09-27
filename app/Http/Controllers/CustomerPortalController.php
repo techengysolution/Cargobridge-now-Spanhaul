@@ -814,15 +814,17 @@ class CustomerPortalController extends Controller
                     'boe_number' => $clearance->boe_number,
                     'stage' => $clearance->stage,
                     'stage_label' => $clearance->stageLabel(),
-                    'stages' => collect(config('customs.stages', []))->map(
-                        fn ($label, $key) => ['key' => $key, 'label' => $label]
-                    )->values(),
+                    // The importer's own timeline — Chinese readers see this,
+                    // so the stage names come through the translator too.
+                    'stages' => collect(\App\Support\CustomsVocabulary::stages())
+                        ->map(fn (array $stage) => ['key' => $stage['key'], 'label' => $stage['label']])
+                        ->values(),
                     'position' => $clearance->stagePosition(),
                     'reference' => $clearance->batch?->reference,
                     'shipping_method' => $clearance->batch?->shipping_method,
                     'destination' => $clearance->batch?->destination,
                     'risk_channel' => $clearance->risk_channel,
-                    'risk_label' => config('customs.risk_channels.'.$clearance->risk_channel),
+                    'risk_label' => \App\Support\CustomsVocabulary::risk($clearance->risk_channel),
                     'duty_assessed' => $clearance->duty_assessed !== null ? (float) $clearance->duty_assessed : null,
                     'duty_paid' => $clearance->duty_paid !== null ? (float) $clearance->duty_paid : null,
                     'currency' => $clearance->currency,

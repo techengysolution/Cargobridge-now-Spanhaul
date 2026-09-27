@@ -7,11 +7,52 @@
 @font-face { font-family: 'Plex'; src: url('../fonts/IBMPlexSans-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
 @font-face { font-family: 'PlexMono'; src: url('../fonts/IBMPlexMono-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
 
+/* ── Chinese gets its own face ───────────────────────────────────────────
+   The Chinese interface is the one the Guangzhou warehouse team reads all
+   day, and until now it was drawn in whatever font the phone happened to
+   have: Plex carries Latin only, so every Han character fell through to the
+   system font — a different typeface on every device, at a weight nobody
+   chose, sitting beside Plex's Latin in the same sentence (a tracking number
+   inside a Chinese line is the everyday case).
+
+   Two subsetted faces, 0.25 MB each, built from the 931 characters the
+   product's own Chinese copy uses — see tools/one-off/make-cjk-font.py and
+   tests/Feature/ChineseFontTest.php, which fails when new copy outgrows them.
+   The full font would have been 17.7 MB per weight, which is why this is a
+   subset and not a download.
+
+   unicode-range is the other half of the deal: a browser only fetches these
+   when Chinese text is on the page, so an English-only visitor downloads
+   nothing at all. A character outside the subset (a company's own name in
+   Chinese, say) is not in the file, and the browser falls through to the
+   system font for that one glyph — the interface is consistent, nobody's data
+   is ever hidden.
+
+   The family is declared here rather than in public-site.css on purpose:
+   app.css is loaded on every page of every host, and declaring the same
+   family twice, under two URLs, would make a page fetch the font twice. */
+@font-face {
+  font-family: 'PlexCJK';
+  src: url('../fonts/SpanhaulCJK-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+}
+@font-face {
+  font-family: 'PlexCJK';
+  src: url('../fonts/SpanhaulCJK-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+}
+
 /* Spanhaul house style v1 — ink, warm paper, one loud colour (2026-09-25).
    The names below are kept deliberately: hundreds of rules already use them,
    so the identity lives here rather than scattered through the file. */
 :root {
-  font-family: 'Plex', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Plex', 'PlexCJK', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   color: #16212A;
   background: #F4F1EA;
   font-synthesis: none;
@@ -69,7 +110,9 @@
   --shadow-md: 0 12px 34px rgba(23, 32, 38, 0.13);
   --radius: 6px;
   --radius-sm: 4px;
-  --sans: 'Plex', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  /* 'PlexCJK' sits immediately after Plex: Latin from Plex (as designed), Han
+     from the subsetted Chinese face, and only when the page has Chinese on it. */
+  --sans: 'Plex', 'PlexCJK', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --mono: 'PlexMono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 

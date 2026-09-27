@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\CustomsClearance;
 use App\Models\ShipmentBatch;
 use App\Models\User;
+use App\Support\CustomsVocabulary;
 use App\Services\CustomsClearanceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,15 +67,11 @@ class ClearanceController extends Controller
 
         return Inertia::render('Clearance/Index', [
             'clearances' => $clearances,
-            'stages' => collect(config('customs.stages', []))
-                ->map(fn ($label, $key) => [
-                    'key' => $key,
-                    'label' => $label,
-                    // Which of these stages reach the importer as a text, so the
-                    // person recording knows what the importer is about to get.
-                    'texts_importer' => in_array('sms', (array) config('customs.channels.'.$key, []), true),
-                ])->values(),
-            'riskChannels' => config('customs.risk_channels', []),
+            // Labels in the reader's language: the customs vocabulary lives in
+            // config as English, so it goes through CustomsVocabulary rather than
+            // straight to the screen (see that class for why).
+            'stages' => CustomsVocabulary::stages(),
+            'riskChannels' => CustomsVocabulary::risks(),
             'icums' => config('customs.icums', []),
             'focus' => $request->integer('focus') ?: null,
             // An agent records stages; opening declarations and handing work
@@ -167,7 +164,7 @@ class ClearanceController extends Controller
 
         $this->clearance->advance($clearance, $stage, $data, $user, $user->role === 'clearing_agent' ? 'agent' : 'staff');
 
-        $label = (string) config('customs.stages.'.$stage, $stage);
+        $label = CustomsVocabulary::stage($stage);
 
         return back()->with('success', $label.' recorded for '.($clearance->customer->name ?? 'the importer').'.');
     }

@@ -205,6 +205,58 @@ for (const entry of LANES) {
 
 await browser.close();
 
+/* ── And the last rung: an old icon that opens the WEBSITE as an app ─────
+   The website deliberately has no manifest, but a home-screen icon can still
+   point at it — Chrome's own "add to home screen" makes a shortcut of whatever
+   page you were looking at, and this address has been behind the portals'
+   icons at various times. Someone who taps that sees a marketing page inside an
+   app window and concludes the app is broken. So in an app window only, the
+   website says what it is and hands them the two portals. In a browser tab it
+   says nothing. Verified live, in a real app window (`--app` is what puts a
+   page in one; there is no other way to get here from a test). */
+if (!base) {
+    console.log('── spanhaul.techengysolutions.com — opened as an app');
+    const website = 'https://spanhaul.techengysolutions.com/';
+    const chrome = await puppeteer.launch({
+        args: ['--no-sandbox', '--window-size=390,844', `--app=${website}`],
+    });
+    await new Promise(resolve => setTimeout(resolve, 4000));
+    const pages = await chrome.pages();
+    const window_ = pages.find(one => one.url().includes('spanhaul.techengysolutions.com')) || pages[0];
+    await window_.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    await window_.waitForSelector('.cb-wrong-app', { timeout: 20000 }).catch(() => {});
+
+    const rescue = await window_.evaluate(() => {
+        const notice = document.querySelector('.cb-wrong-app');
+        return {
+            runningAsApp: matchMedia('(display-mode: standalone)').matches,
+            shown: Boolean(notice) && notice.offsetHeight > 0,
+            said: notice ? notice.innerText.replace(/\s+/g, ' ').trim() : '',
+            offers: notice ? [...notice.querySelectorAll('a')].map(a => a.getAttribute('href')) : [],
+        };
+    });
+
+    assert('website: a home-screen icon that opens it as an app is told what it is looking at',
+        rescue.runningAsApp && rescue.shown, JSON.stringify(rescue));
+    assert('website: and both portals are one tap away',
+        rescue.offers.includes('https://freight.techengysolutions.com/login')
+        && rescue.offers.includes('https://track.techengysolutions.com/login'),
+        rescue.offers.join(', '));
+
+    // In a plain tab it must say nothing at all — the website is not a nanny.
+    const tab = await chrome.newPage();
+    await tab.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+    await tab.goto(website, { waitUntil: 'domcontentloaded' });
+    const quiet = await tab.evaluate(() => {
+        const notice = document.querySelector('.cb-wrong-app');
+        return { runningAsApp: matchMedia('(display-mode: standalone)').matches, shown: Boolean(notice) };
+    });
+    assert('website: says nothing at all in a browser tab', !quiet.runningAsApp && !quiet.shown,
+        JSON.stringify(quiet));
+
+    await chrome.close();
+}
+
 console.log(`\n${failures === 0
     ? `PASS — ${checks} checks: every portal's app opens its own address, online and offline.`
     : `${failures} of ${checks} checks failed.`}`);

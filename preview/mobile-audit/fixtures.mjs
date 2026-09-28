@@ -310,7 +310,12 @@ export const FIXTURES = {
     'Packages/Index.jsx': { props: { packages: paginated(PACKAGES), filters: { search: '', status: '', method: '', awaiting_owner: null, from: '', to: '' }, awaitingOwner: 12, customers: [customer], batches: [batch] } },
     'Packages/Details.jsx': { props: { package: PACKAGES[0], warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }], canManage: true } },
     'Packages/Show.jsx': { props: {
-        package: { ...PACKAGES[0], attachments: [], customer },
+        /* histories rides on the package: the page reads pkg.histories (line
+           337). It sat at the top level until 28 September 2026, so the page
+           threw on `.map` of undefined and the audit could never vouch for the
+           platform-cost panel it renders. */
+        package: { ...PACKAGES[0], attachments: [], customer, warehouse: { id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01' },
+            histories: [{ id: 1, source: 'staff', note: 'Received & verified', created_at: '2026-09-25T10:00:00Z', user: { name: 'Ama Boateng' } }] },
         histories: [{ id: 1, source: 'staff', note: 'Received & verified', created_at: '2026-09-25T10:00:00Z', user: { name: 'Ama Boateng' } }],
         charges: [],
         warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }],

@@ -1,8 +1,9 @@
-/* Read back the platform-cost lines on the batches page, at phone width.
+/* Read back the platform-cost lines — the batches page and the package panel —
+   at phone width.
 
      cd preview/mobile-audit
      npx vite build --config vite.config.mjs     # after any JSX change
-     node probe-batches-cost.mjs
+     node probe-cost-panels.mjs
 
    Why this exists: on 28 September 2026 the batches page showed "rebate saved
    GHS 2.00" for a company on the list rate with a 0% rebate — the figure was
@@ -64,6 +65,44 @@ for (const width of [390, 1280]) {
     if (!read.length) console.log('  nothing carrying GHS on this page — the panel is not rendering');
 
     await page.screenshot({ path: path.join(here, 'shots', `batches-cost-${width}.png`), fullPage: false });
+
+    /* The per-package panel, which until tonight the audit could not mount at
+       all (its fixture put `histories` outside the package). */
+    await page.evaluate(() => window.__render('Packages/Show.jsx'));
+    await new Promise(r => setTimeout(r, 200));
+    const panel = await page.evaluate(() => [...document.querySelectorAll('div, small, span, strong, p')]
+        .filter(el => !el.querySelector('div, small, span, strong, p'))
+        .map(el => (el.textContent || '').replace(/\s+/g, ' ').trim())
+        .filter(text => /Platform cost|GHS|shipment unit|text message/i.test(text)));
+    console.log(`\n${width}px — the package panel`);
+    for (const line of [...new Set(panel)]) console.log('  ' + line);
+    /* Bring the panel into the viewport before the shot: a fullPage screenshot
+       paints the fixed bottom bar over the middle of the page, so the panel has
+       to be scrolled to and photographed where a thumb would actually see it. */
+    const box = await page.evaluate(() => {
+        /* The panel itself, not the page: the fixed bottom bar sits over the
+           bottom of the viewport, so a page screenshot of a panel that lands
+           there photographs the nav instead of the numbers. */
+        const heading = [...document.querySelectorAll('h2, h3')].find(n => /^Platform cost$/.test((n.textContent || '').trim()));
+        const panel = heading?.closest('.panel') || heading?.parentElement?.parentElement;
+        if (!panel) return null;
+        const r = panel.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+    });
+    if (box && box.height > 0) {
+        await page.evaluate(() => {
+            const heading = [...document.querySelectorAll('h2, h3')].find(n => /^Platform cost$/.test((n.textContent || '').trim()));
+            heading?.scrollIntoView({ block: 'start' });
+        });
+        await new Promise(r => setTimeout(r, 200));
+        const el = await page.evaluateHandle(() => {
+            const heading = [...document.querySelectorAll('h2, h3')].find(n => /^Platform cost$/.test((n.textContent || '').trim()));
+            return heading?.closest('.panel') || heading?.parentElement?.parentElement;
+        });
+        await el.asElement().screenshot({ path: path.join(here, 'shots', `package-cost-${width}.png`) });
+    } else {
+        await page.screenshot({ path: path.join(here, 'shots', `package-cost-${width}.png`), fullPage: false });
+    }
 }
 
 await browser.close();

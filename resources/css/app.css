@@ -664,7 +664,11 @@ button:disabled { cursor: not-allowed; opacity: .45; }
   gap: 14px;
   flex-wrap: wrap;
   border-left: 3px solid var(--amber);
-  background: var(--amber-soft);
+  /* The panel keeps the surface every other panel has. Amber-soft here was
+     1.09:1 against the page's cream: a card lost against its page, which the
+     owner asked for by name on 26 September. The amber rule on the left and
+     the amber copy carry the "needs attention" reading on their own. */
+  background: #fff;
 }
 
 .detail-incomplete strong { font-size: 17px; color: #8A6116; }

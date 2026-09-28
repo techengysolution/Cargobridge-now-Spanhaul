@@ -356,9 +356,9 @@ export const FIXTURES = {
             [batch.id]: {
                 batch_id: batch.id, reference: batch.reference, packages: 3,
                 rate: { rate: 0.75, list_rate: 1.0, rebate_percent: 25, shipments_this_month: 2140, month: 'September 2026', provisional: true, tiers: { 2000: 0.75, 5000: 0.5 } },
-                lines: [], unit_amount: 2.25, sms_messages: 9, sms_amount: 0.9,
-                whatsapp_amount: 0, free_messages: 0, list_amount: 3.0,
-                saved_by_rebate: 0.75, total: 3.15, average_per_package: 1.05,
+                lines: [], unit_amount: 1.5, sms_messages: 9, sms_amount: 0.9,
+                whatsapp_amount: 0, free_messages: 0, list_amount: 1.5,
+                saved_by_rebate: 0.5, saved_by_shipment: 0.75, total: 2.4, average_per_package: 0.8,
             },
         },
     }, interact: openBatchPicker },

@@ -3543,5 +3543,6 @@
     "ui.units": "计费单位",
     "ui.volume_rebate_value1_applied": "已应用批量返利 −:value1%",
     "ui.volume_rebate_value1_applied_to_every_package": "批量返利 −:value1% 已应用于每个包裹",
-    "ui.what_this_package_costs_on_the_platform_its_share_of_the": "此包裹在平台上的费用：分摊的计费单位加上与其相关的短信。"
+    "ui.what_this_package_costs_on_the_platform_its_share_of_the": "此包裹在平台上的费用：分摊的计费单位加上与其相关的短信。",
+    "ui.shipped_together": "合并装运"
 }

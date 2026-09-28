@@ -38,6 +38,7 @@ export default function Index({ batches, platformCosts = {} }) {
         return {
             total: rows.reduce((n, r) => n + Number(r.total || 0), 0),
             saved_by_rebate: rows.reduce((n, r) => n + Number(r.saved_by_rebate || 0), 0),
+            saved_by_shipment: rows.reduce((n, r) => n + Number(r.saved_by_shipment || 0), 0),
             rebate_percent: rows[0].rate?.rebate_percent || 0,
         };
     })();
@@ -193,7 +194,7 @@ export default function Index({ batches, platformCosts = {} }) {
                 <div className="summary-tile"><span className="batch-mode batch-mode-teal"><Ship size={19} /></span><span><small>{tu("Sea batches")}</small><strong>{batches.data.filter(b => b.shipping_method === 'sea').length}</strong></span></div>
                 <div className="summary-tile"><span className="batch-mode batch-mode-amber"><Package size={19} /></span><span><small>{tu("Total assigned")}</small><strong>{batches.data.reduce((n, b) => n + b.packages_count, 0)}</strong><small style={{ display: 'block' }}>{batches.data.reduce((n, b) => n + (b.cartons_count || 0), 0)} {tu("cartons")}</small></span></div>
                 {pageCost && (
-                    <div className="summary-tile"><span className="batch-mode batch-mode-blue"><WalletCards size={19} /></span><span><small>{tu("Platform cost, this page")}</small><strong>{ghs(pageCost.total)}</strong><small style={{ display: 'block' }}>{pageCost.rebate_percent > 0 ? tu("Volume rebate −:value1% applied to every package", { value1: pageCost.rebate_percent }) : tu("at GHS 1.00 per unit")}</small></span></div>
+                    <div className="summary-tile"><span className="batch-mode batch-mode-blue"><WalletCards size={19} /></span><span><small>{tu("Platform cost, this page")}</small><strong>{ghs(pageCost.total)}</strong><small style={{ display: 'block' }}>{pageCost.rebate_percent > 0 ? tu("Volume rebate −:value1% applied to every package", { value1: pageCost.rebate_percent }) : tu("at GHS 1.00 per unit")}{pageCost.saved_by_shipment > 0 ? ` · ${tu("shipped together")} −${ghs(pageCost.saved_by_shipment)}` : ''}</small></span></div>
                 )}
             </div>
 
@@ -223,6 +224,9 @@ export default function Index({ batches, platformCosts = {} }) {
                                         <span>· {ghs(platformCosts[batch.id].average_per_package)}{tu("/package")}</span>
                                         {platformCosts[batch.id].saved_by_rebate > 0 && (
                                             <span style={{ color: '#0c8058' }}>· {tu("rebate saved")} {ghs(platformCosts[batch.id].saved_by_rebate)}</span>
+                                        )}
+                                        {platformCosts[batch.id].saved_by_shipment > 0 && (
+                                            <span style={{ color: '#0c8058' }}>· {tu("shipped together")} −{ghs(platformCosts[batch.id].saved_by_shipment)}</span>
                                         )}
                                     </div>
                                 )}
@@ -277,7 +281,7 @@ export default function Index({ batches, platformCosts = {} }) {
                                     <td>{batch.packages_sum_actual_weight || 0} kg</td>
                                     <td>
                                         {platformCosts[batch.id]
-                                            ? <><strong>{ghs(platformCosts[batch.id].total)}</strong><small style={{ display: 'block', color: '#6F767D' }}>{tu("units")} {ghs(platformCosts[batch.id].unit_amount)}{platformCosts[batch.id].saved_by_rebate > 0 ? ` · ${tu("rebate")} −${ghs(platformCosts[batch.id].saved_by_rebate)}` : ''}</small></>
+                                            ? <><strong>{ghs(platformCosts[batch.id].total)}</strong><small style={{ display: 'block', color: '#6F767D' }}>{tu("units")} {ghs(platformCosts[batch.id].unit_amount)}{platformCosts[batch.id].saved_by_rebate > 0 ? ` · ${tu("rebate")} −${ghs(platformCosts[batch.id].saved_by_rebate)}` : ''}{platformCosts[batch.id].saved_by_shipment > 0 ? ` · ${tu("shipped together")} −${ghs(platformCosts[batch.id].saved_by_shipment)}` : ''}</small></>
                                             : '—'}
                                     </td>
                                     <td>{batch.estimated_arrival_at ? new Date(batch.estimated_arrival_at).toLocaleDateString() : '—'}</td>

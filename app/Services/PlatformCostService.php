@@ -217,6 +217,7 @@ class PlatformCostService
             'unit_amount' => $unitShares['amount'],
             'unit_list_amount' => $unitShares['list_amount'],
             'saved_by_rebate' => $unitShares['saved_by_rebate'],
+            'saved_by_shipment' => $unitShares['saved_by_shipment'],
             'sms_messages' => round($sms, 2),
             'sms_free_messages' => round($free, 2),
             'sms_amount' => $smsAmount,
@@ -252,18 +253,45 @@ class PlatformCostService
             }
         }
 
-        $units = array_sum($shares) / max(0.0001, $rate['rate']);
-
-        return [
-            'units' => round($units, 3),
+        return array_merge([
             'rate' => $rate['rate'],
             'list_rate' => $rate['list_rate'],
             'rebate_percent' => $rate['rebate_percent'],
             'amount' => round(array_sum($shares), 2),
-            'list_amount' => round($packages->count() * $rate['list_rate'], 2),
-            'saved_by_rebate' => round(max(0, $packages->count() * $rate['list_rate'] - array_sum($shares)), 2),
             'shares' => $shares,
             'rate_meta' => $rate,
+        ], $this->savings(array_sum($shares), $packages->count(), $rate));
+    }
+
+    /**
+     * The two discounts, kept apart.
+     *
+     * A company's platform cost has two separate causes of being lower than a
+     * naive per-parcel multiplication, and until now they came out of here as
+     * one figure called "saved by rebate" — which on 28 September 2026 read
+     * "rebate saved GHS 2.00" for a company on the list rate with a 0% rebate,
+     * because what it was really showing was the consolidation. Two honest
+     * lines instead of one misleading one:
+     *
+     *   saved_by_rebate    the monthly volume rebate — the same shipment units
+     *                      at the list rate minus what they were charged
+     *   saved_by_shipment  the consolidation — parcels sharing one shipment
+     *                      unit instead of each paying for its own
+     */
+    private function savings(float $charged, int $parcels, array $rate): array
+    {
+        $rateNow = (float) ($rate['rate'] ?? 0);
+        if ($rateNow <= 0) {
+            return ['units' => 0.0, 'list_amount' => 0.0, 'saved_by_rebate' => 0.0, 'saved_by_shipment' => 0.0];
+        }
+
+        $units = $charged / $rateNow;
+
+        return [
+            'units' => round($units, 3),
+            'list_amount' => round($units * (float) $rate['list_rate'], 2),
+            'saved_by_rebate' => round(max(0.0, $units * ((float) $rate['list_rate'] - $rateNow)), 2),
+            'saved_by_shipment' => round(max(0.0, $parcels * $rateNow - $charged), 2),
         ];
     }
 
@@ -473,7 +501,7 @@ class PlatformCostService
             ];
         }
 
-        return [
+        return array_merge([
             'batch_id' => (int) $batch->id,
             'reference' => $batch->reference,
             'packages' => $packages->count(),
@@ -484,13 +512,11 @@ class PlatformCostService
             'sms_amount' => round($smsTotal, 2),
             'whatsapp_amount' => round($whatsapp * $this->whatsappUnit(), 2),
             'free_messages' => round($free, 2),
-            'list_amount' => round($packages->count() * $rate['list_rate'], 2),
-            'saved_by_rebate' => round(max(0, $packages->count() * $rate['list_rate'] - $unitTotal), 2),
             'total' => round($unitTotal + $smsTotal + $whatsapp * $this->whatsappUnit(), 2),
             'average_per_package' => $packages->count() > 0
                 ? round(($unitTotal + $smsTotal + $whatsapp * $this->whatsappUnit()) / $packages->count(), 2)
                 : 0.0,
-        ];
+        ], $this->savings($unitTotal, $packages->count(), $rate));
     }
 
     /**

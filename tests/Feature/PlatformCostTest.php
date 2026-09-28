@@ -207,9 +207,50 @@ class PlatformCostTest extends TestCase
         $this->assertSame(2, $cost['packages']);
         $this->assertEqualsWithDelta(1.50, $cost['unit_amount'], 0.001, 'both packages carry the rebated rate');
         $this->assertEqualsWithDelta(0.50, $cost['saved_by_rebate'], 0.001);
+        $this->assertSame(0.0, (float) $cost['saved_by_shipment'], 'loose parcels each pay their own unit, so there is nothing to consolidate');
         foreach ($cost['lines'] as $line) {
             $this->assertEqualsWithDelta(0.75, $line['unit_share'], 0.001, 'every package in the batch, not just the first');
         }
+    }
+
+    public function test_the_consolidation_discount_is_not_reported_as_a_rebate(): void
+    {
+        // Two parcels that ship together pay ONE shipment unit between them.
+        // That saving is the consolidation, not the monthly volume rebate, and
+        // on 28 September 2026 one figure called "saved by rebate" was showing
+        // it — "rebate saved GHS 2.00" for a company on the list rate with no
+        // rebate at all. The owner reads these panels; a discount he did not
+        // grant must not be named after one he did.
+        config(['billing.shipment_rebates' => []]);
+
+        $batch = ShipmentBatch::create([
+            'company_id' => $this->company->id,
+            'reference' => 'BATCH-CONS-01',
+            'shipping_method' => 'air',
+            'origin' => 'Guangzhou',
+            'destination' => 'Accra',
+            'status' => 'open_for_assignment',
+            'created_by' => $this->admin->id,
+        ]);
+
+        $first = $this->package(['shipment_batch_id' => $batch->id]);
+        $second = $this->package(['shipment_batch_id' => $batch->id]);
+        $this->consolidation([$first, $second]);
+
+        $rate = $this->costs()->effectiveRate($this->company);
+        $this->assertSame(0, $rate['rebate_percent'], 'no rebate is in force for this company');
+
+        $cost = $this->costs()->batchCost($batch, $this->company);
+        $this->assertEqualsWithDelta(1.00, $cost['unit_amount'], 0.001, 'one unit for the shipment, not one per parcel');
+        $this->assertSame(0.0, (float) $cost['saved_by_rebate'], 'a company with no rebate has no rebate saving');
+        $this->assertEqualsWithDelta(1.00, $cost['saved_by_shipment'], 0.001, 'the parcel that did not pay its own unit');
+        foreach ($cost['lines'] as $line) {
+            $this->assertEqualsWithDelta(0.50, $line['unit_share'], 0.001, 'each parcel carries half of the one unit');
+        }
+
+        $summary = $this->costs()->companySummary($this->company);
+        $this->assertArrayHasKey('saved_by_shipment', $summary);
+        $this->assertGreaterThanOrEqual(1.00, $summary['saved_by_shipment']);
     }
 
     public function test_the_free_pilot_allowance_is_never_charged(): void

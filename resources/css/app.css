@@ -1064,6 +1064,43 @@ tr.row-selected { background: var(--blue-soft); }
   .app-lang-toggle .lang-option { min-height: 40px; padding: 8px 14px; }
 }
 
+/* ── Installing the app ───────────────────────────────────────────
+   The one path that installs the app rather than a shortcut. Chrome's install
+   dialog is the whole difference: the browser menu's "Add to Home screen" makes
+   a plain shortcut carrying a small Chrome badge, which is what the owner found
+   on his phone ("it doesn't install, instead it only adds a shortcut to home
+   screen carrying a tiny chrome attachment to the carton logo"). Every portal
+   shell offers this row; it removes itself once the page is the installed app
+   and where there is no app to install (the marketing site serves no manifest). */
+.install-app-button {
+    display: flex; align-items: center; gap: 11px;
+    width: 100%; min-height: 44px; padding: 0 11px;
+    border: 0; border-radius: 4px; background: transparent;
+    color: var(--brass); font: inherit; font-size: 16px; font-weight: 650;
+    text-align: left; cursor: pointer; transition: .16s ease;
+}
+.install-app-button:hover { background: rgba(192, 138, 34, .12); color: #E0A636; }
+.install-app-button svg { flex: 0 0 auto; }
+.install-app-button > span { flex: 1; }
+.install-app-button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+/* On the light sign-in screen the row is a bordered button, dark on white:
+   brass text would not carry enough contrast there. */
+.install-app-button.on-light {
+    padding: 0 14px; min-height: 46px; font-size: 15px;
+    border: 1px solid var(--line); background: #fff; color: #0B1728;
+}
+.install-app-button.on-light:hover { border-color: var(--brass); color: #0B1728; }
+.internal-guest-install { width: min(100%, 470px); margin-top: 16px; }
+.internal-guest-install:empty { display: none; }
+.login-install { margin-top: 14px; }
+.login-install:empty { display: none; }
+
+/* The install offer floats bottom-right; on a phone the staff bottom navigation
+   owns that strip (68–72px), so the offer sits above it rather than on it. */
+@media (max-width: 880px) {
+  body:has(.mobile-bottom-nav) { --pwa-install-bottom: 88px; }
+}
+
 /* ── Staff Guide — task-based, visual, multilingual ─────────────── */
 .guide-overview .guide-journey{display:flex;gap:8px;padding:18px 20px;overflow-x:auto}
 .guide-journey-step{flex:1;min-width:110px;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;text-align:center}

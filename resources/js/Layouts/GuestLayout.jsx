@@ -1,3 +1,4 @@
+import InstallAppButton from '@/Components/InstallAppButton';
 import LanguageToggle from '@/Components/LanguageToggle';
 import { Logo } from '@/Components/ProductUI';
 import { Link } from '@inertiajs/react';
@@ -28,6 +29,12 @@ export default function GuestLayout({ children }) {
             <section className="internal-guest-content">
                 <div className="internal-guest-mobile-logo"><Logo dark={false} /></div>
                 <div className="internal-guest-card">{children}</div>
+                {/* The sign-in screen is where this portal's app points (its
+                    manifest start_url), so the install offer belongs here — a
+                    person who installs before signing in gets the app, not a
+                    shortcut. It renders itself away on the marketing site and
+                    inside the installed app. */}
+                <div className="internal-guest-install"><InstallAppButton className="on-light" /></div>
                 <Link className="internal-guest-back" href="/login">{tu("Return to sign in")}</Link>
                 <div className="internal-guest-lang-mobile">
                     <span>{tu("界面语言 / Interface language")}</span>

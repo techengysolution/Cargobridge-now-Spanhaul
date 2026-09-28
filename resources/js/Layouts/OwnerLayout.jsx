@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Activity, BarChart3, Bell, Building2, ChevronRight, Globe2, History, Inbox, LayoutDashboard, Menu, MessageCircle, PackageSearch, Search, Settings, ShieldCheck, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import InstallAppButton from '@/Components/InstallAppButton';
 import { Avatar, FlashToast, Logo } from '@/Components/ProductUI';
 import useModalAccessibility from '@/Hooks/useModalAccessibility';
 import LanguageToggle from '@/Components/LanguageToggle';
@@ -87,6 +88,7 @@ export default function OwnerLayout({ children }) {
                     </div>
                 </nav>
                 <div className="sidebar-bottom">
+                    <InstallAppButton />
                     <Link className="nav-item" href={route('profile.edit')}><Settings size={19} /><span>{tu("Owner settings")}</span></Link>
                     <div className="user-card">
                         <Avatar name={auth.user?.name} tone="amber" />

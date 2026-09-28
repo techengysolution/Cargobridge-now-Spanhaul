@@ -178,12 +178,15 @@
             <a href="/language/{{ $noscriptZh ? 'en' : 'zh' }}" style="color:#C08A22;font-weight:700">{{ $noscriptZh ? 'Switch to English' : '切换为中文' }}</a>
         </div></noscript>
         @inertia
-        {{-- Register the PWA service worker for offline + installable-app behaviour. --}}
+        {{-- Register the PWA service worker for offline + installable-app behaviour.
+             Registered when this script runs, not on window "load": Chrome decides
+             whether the app can be installed at the moment the person asks for it,
+             and on a slow connection waiting for every image first is the
+             difference between Chrome offering "Install app" and only offering
+             "Add to Home screen", which makes a shortcut rather than an app. --}}
         <script>
             if ('serviceWorker' in navigator) {
-                window.addEventListener('load', function () {
-                    navigator.serviceWorker.register('{{ route('pwa.serviceworker') }}').catch(function () {});
-                });
+                navigator.serviceWorker.register('{{ route('pwa.serviceworker') }}').catch(function () {});
             }
         </script>
         {{-- Installable-app behaviour. Exposes window.spanhaulInstall() so the site
@@ -191,8 +194,8 @@
              If the browser offers a native install (beforeinstallprompt) we use it;
              otherwise (e.g. iOS Safari, which never fires one) we show a short
              "Add to Home Screen" hint. Brand-matched, removable. --}}
-        <div id="pwa-install" style="position:fixed;right:16px;bottom:16px;z-index:2147483647;display:none;align-items:center;gap:12px;max-width:340px;padding:12px 16px;background:#101B21;color:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.35;">
-            <span id="pwa-install-msg">{{ __($laneLabel['message'] ?? 'Install the Spanhaul app for quick access.') }}</span>
+        <div id="pwa-install" style="position:fixed;right:16px;bottom:var(--pwa-install-bottom,16px);z-index:2147483647;display:none;align-items:center;gap:12px;max-width:340px;padding:12px 16px;background:#101B21;color:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.35;">
+            <span id="pwa-install-msg" style="white-space:pre-line">{{ __($laneLabel['message'] ?? 'Install the Spanhaul app for quick access.') }}</span>
             <button id="pwa-install-btn" style="border:0;border-radius:8px;padding:9px 14px;background:#C08A22;color:#101B21;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;">{{ __('Install') }}</button>
             <button id="pwa-install-dismiss" aria-label="{{ __('Dismiss') }}" style="border:0;background:transparent;color:#9aa4b2;font-size:20px;line-height:1;cursor:pointer;padding:0 2px;">&times;</button>
         </div>
@@ -206,24 +209,48 @@
                 function show() { if (box) { box.style.display = 'flex'; } }
                 function hide() { if (box) { box.style.display = 'none'; } }
 
-                // Trigger installation. Returns nothing. Used by both the auto-prompt
-                // and the footer "Get the app" link.
+                // Is there a native install offer in hand right now? Chrome fires
+                // `beforeinstallprompt` only once it judges the app installable,
+                // so this is the honest answer to "can this install in one tap?".
+                function notify() {
+                    try {
+                        window.dispatchEvent(new CustomEvent('spanhaul:installable', { detail: { ready: Boolean(deferred) } }));
+                    } catch (e) {}
+                }
+                window.spanhaulInstallReady = function () { return Boolean(deferred); };
+
+                // The manual route, said precisely. "Add to Home screen" is the
+                // trap: on Android it makes a shortcut carrying a small Chrome
+                // badge, not the app. Owner, 27 September 2026, on the freight
+                // icon he added: "it doesn't install, instead it only adds a
+                // shortcut to home screen carrying a tiny chrome attachment to
+                // the carton logo." So this names the install entry, in order,
+                // and says which entry not to take.
+                function howToInstall() {
+                    var ua = navigator.userAgent || '';
+                    if (/(FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Twitter|MicroMessenger|; wv\))/i.test(ua)) {
+                        return @json(__('install.howto.inapp'));
+                    }
+                    if (/iphone|ipad|ipod/i.test(ua)) {
+                        return @json(__('install.howto.ios'));
+                    }
+                    return @json(__('install.howto.chrome')) + '\n' + @json(__('install.howto.shortcut'));
+                }
+
+                // Trigger installation. Returns nothing. Used by the auto-prompt,
+                // the site footer's "Get the app" and the staff portal's row.
                 window.spanhaulInstall = function () {
                     if (deferred) {
                         deferred.prompt();
                         deferred.userChoice.then(function (choice) {
                             if (choice.outcome === 'accepted') { hide(); }
                             deferred = null;
+                            notify();
                         });
                     } else {
-                        // No native prompt: show an alternate text and a manual hint.
-                        if (msg) {
-                            var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-                            msg.textContent = ios
-                                ? 'Tap the Share button, then "Add to Home Screen".'
-                                : 'Use your browser menu, then "Install app" or "Add to Home Screen".';
-                        }
-                        if (btn) { btn.textContent = 'Got it'; }
+                        // No native prompt on this page: say exactly what to tap.
+                        if (msg) { msg.textContent = howToInstall(); }
+                        if (btn) { btn.textContent = @json(__('Got it')); }
                         show();
                     }
                 };
@@ -235,11 +262,12 @@
                         deferred = e;
                         if (msg) { msg.textContent = @json(__($laneLabel['message'] ?? 'Install the Spanhaul app for quick access.')); }
                         if (btn) { btn.textContent = @json(__('Install')); }
+                        notify();
                         show();
                     });
                     btn.addEventListener('click', window.spanhaulInstall);
                     dismiss.addEventListener('click', hide);
-                    window.addEventListener('appinstalled', hide);
+                    window.addEventListener('appinstalled', function () { deferred = null; notify(); hide(); });
                 }
             })();
         </script>

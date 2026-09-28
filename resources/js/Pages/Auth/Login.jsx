@@ -1,4 +1,5 @@
 import InputError from '@/Components/InputError';
+import InstallAppButton from '@/Components/InstallAppButton';
 import PasswordInput from '@/Components/PasswordInput';
 import { Logo } from '@/Components/ProductUI';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -155,6 +156,12 @@ export default function Login({ status, canResetPassword }) {
                     <div className="login-public-link">
                         {tu("Looking for your package?")} <Link href={route('tracking.home')}>{tu("Open customer tracking")}</Link>
                     </div>
+                    {/* This screen is where each portal's app starts (its manifest
+                        start_url is /login), so the install offer sits here: a
+                        person who installs before signing in gets the app, not a
+                        shortcut. Self-removing, and absent where there is no app
+                        to install. */}
+                    <div className="login-install"><InstallAppButton className="on-light" /></div>
                 </div>
             </section>
         </main>

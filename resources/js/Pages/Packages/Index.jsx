@@ -19,6 +19,8 @@ const BULK_STATUS_OPTIONS = [
     ['arrived_ghana', 'Arrived Ghana'],
     ['customs_clearance', 'Customs clearance'],
     ['ready_for_collection', 'Ready for collection'],
+    /* "Collected" is the screen's word for the delivered status: the goods
+       have left the counter. The database keeps `delivered`. */
     ['delivered', 'Collected'],
 ];
 const CHINA_BULK_STATUSES = new Set(['received_verified_china', 'loaded_for_shipment', 'departed_china', 'in_transit']);
@@ -36,6 +38,10 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
     const [detailsFor, setDetailsFor] = useState(null);
     const [selected, setSelected] = useState([]);
     const [bulkStatus, setBulkStatus] = useState('loaded_for_shipment');
+    /* Collection records WHO took the goods, because the proof of delivery
+       prints it. The fields only exist for the "Collected" option — every
+       other status has nobody at the counter. */
+    const [collector, setCollector] = useState({ name: '', phone: '', relation: '' });
     const [bulkBatch, setBulkBatch] = useState('');
     const [bulkCustomer, setBulkCustomer] = useState('');
     const [newShipment, setNewShipment] = useState(false);
@@ -91,6 +97,11 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
         router.post(route('packages.bulk'), payload, { onSuccess: () => { setSelected([]); setAllMatching(false); } });
     };
     const selectedCount = allMatching ? packages.total : selected.length;
+    const collecting = bulkStatus === 'delivered';
+    const collectorMissing = collecting && (!collector.name.trim() || !collector.phone.trim());
+    const applyStatus = () => runBulk('status', collecting
+        ? { status: bulkStatus, collected_by_name: collector.name, collected_by_phone: collector.phone, collected_by_relation: collector.relation }
+        : { status: bulkStatus });
     const exportUrl = route('packages.export', {
         search: filters.search || undefined,
         status: filters.status || undefined,
@@ -164,7 +175,41 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                                 .filter(([status]) => role !== 'china_warehouse' || CHINA_BULK_STATUSES.has(status))
                                 .map(([status, label]) => <option key={status} value={status}>{label}</option>)}
                         </select>
-                        <button type="button" className="btn btn-primary btn-tiny" onClick={() => runBulk('status', { status: bulkStatus })}>{tu("Apply status")}</button>
+                        <button
+                            type="button"
+                            className="btn btn-primary btn-tiny"
+                            disabled={collectorMissing}
+                            title={collectorMissing ? tu("Name and phone of the person collecting are required") : undefined}
+                            onClick={applyStatus}
+                        >{tu("Apply status")}</button>
+                        {collecting && (
+                            <>
+                                <input
+                                    className="bulk-input"
+                                    value={collector.name}
+                                    onChange={event => setCollector(current => ({ ...current, name: event.target.value }))}
+                                    placeholder={tu("Collected by — name")}
+                                    aria-label={tu("Collected by — name")}
+                                    required
+                                />
+                                <input
+                                    className="bulk-input"
+                                    value={collector.phone}
+                                    onChange={event => setCollector(current => ({ ...current, phone: event.target.value }))}
+                                    placeholder={tu("Phone")}
+                                    aria-label={tu("Collector phone")}
+                                    inputMode="tel"
+                                    required
+                                />
+                                <input
+                                    className="bulk-input"
+                                    value={collector.relation}
+                                    onChange={event => setCollector(current => ({ ...current, relation: event.target.value }))}
+                                    placeholder={tu("Relation (optional)")}
+                                    aria-label={tu("Relation to the importer")}
+                                />
+                            </>
+                        )}
                         <span className="bulk-sep" />
                         <select value={bulkBatch} onChange={event => setBulkBatch(event.target.value)} aria-label={tu("Shipment")}>
                             <option value="">{tu("Add to shipment…")}</option>
@@ -187,8 +232,8 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                         <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setSelected([])}>{tu("Clear")}</button>
                     </div>
                 )}
-                {(errors.ids || errors.shipment_batch_id || errors.shipping_method) && (
-                    <p className="bulk-error" role="alert">{errors.ids || errors.shipment_batch_id || errors.shipping_method}</p>
+                {(errors.ids || errors.shipment_batch_id || errors.shipping_method || errors.collected_by_name || errors.collected_by_phone) && (
+                    <p className="bulk-error" role="alert">{errors.ids || errors.shipment_batch_id || errors.shipping_method || errors.collected_by_name || errors.collected_by_phone}</p>
                 )}
 
                 <div className="table-wrap">

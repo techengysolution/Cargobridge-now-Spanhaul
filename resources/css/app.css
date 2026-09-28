@@ -874,6 +874,12 @@ tr.row-selected { background: var(--blue-soft); }
 .bulk-bar select { height: 38px; padding: 0 8px; border-radius: 4px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; font-size: 15.5px; }
 .bulk-bar select option { color: #16212A; }
 .bulk-bar .bulk-sep { width: 1px; height: 24px; background: rgba(255,255,255,.2); }
+/* Collection needs three answers before it can be recorded, so the fields sit
+   in the bar itself, 44px tall, where the person at the counter already is. */
+.bulk-bar .bulk-input { flex: 1 1 150px; min-width: 130px; height: 44px; padding: 0 10px; border-radius: 4px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; font-size: 15.5px; }
+.bulk-bar .bulk-input::placeholder { color: rgba(255,255,255,.62); }
+.bulk-bar .bulk-input:focus { outline: 2px solid #fff; outline-offset: 1px; }
+.bulk-bar .btn-tiny { min-height: 38px; }
 .bulk-error { margin: -3px 0 12px; padding: 9px 12px; border: 1px solid #E3C6C2; border-radius: 4px; background: #F7E9E7; color: #8E2F28; font-size: 15px; font-weight: 650; }
 
 /* ── Importer join (invite) + company branding ─────────────────────── */

@@ -4,6 +4,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, BellRing, Boxes, Check, Clock3, CreditCard, FileText, Printer, RefreshCcw, Send, Tag, Trash2, Truck, WalletCards, X } from 'lucide-react';
 import FormField from '@/Components/FormField';
 import PrintLink from '@/Components/PrintLink';
+import PdfLink from '@/Components/PdfLink';
 import { PackageStatusBadge, PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 
 const money = (amount, currency) =>
@@ -74,14 +75,6 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                 actions={
                     <>
                         <Link className="btn btn-secondary" href={route('consolidations.index')}><ArrowLeft size={17} />{tu("Consolidations")}</Link>
-                        {/* The paperwork the importer and the warehouse carry. A
-                            draft consolidation has nothing to bill yet. */}
-                        {consolidation.status !== 'draft' && (
-                            <PrintLink href={route('documents.bill', consolidation.id)} icon={FileText}>{tu("Print bill")}</PrintLink>
-                        )}
-                        {canPrintLabels && (
-                            <PrintLink href={route('documents.labels', consolidation.id)} icon={Tag}>{tu("Print carton labels")}</PrintLink>
-                        )}
                         {canManage && consolidation.status === 'draft' && (
                             <PrimaryButton icon={Check} onClick={() => router.post(route('consolidations.confirm', consolidation.id))}>{tu("Confirm for billing")}{' '}</PrimaryButton>
                         )}
@@ -124,6 +117,33 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                     ))}
                 </ol>
             </section>
+
+            {/* Every document this shipment has, side by side: the file to send
+                and the page to print. The owner asked for both on 28 September
+                and for them to read the same — one presenter per document, so
+                they do. */}
+            <section className="panel" style={{ marginBottom: 16 }}>
+                <div className="panel-head border-head">
+                    <div>
+                        <h2>{tu("Documents")}</h2>
+                        <p>{tu("Print it, or download it as a PDF to send. The figures are the same either way.")}</p>
+                    </div>
+                </div>
+                {[
+                    consolidation.status !== 'draft' && { label: tu("Bill"), print: route('documents.bill', consolidation.id), pdf: route('documents.bill.pdf', consolidation.id) },
+                    { label: tu("Proof of delivery"), print: route('documents.pod', consolidation.id), pdf: route('documents.pod.pdf', consolidation.id) },
+                    { label: tu("Delivery note"), print: route('documents.delivery-note', consolidation.id), pdf: route('documents.delivery-note.pdf', consolidation.id) },
+                    { label: tu("Waybill"), print: route('documents.waybill', consolidation.id), pdf: route('documents.waybill.pdf', consolidation.id) },
+                    canPrintLabels && { label: tu("Carton labels"), print: route('documents.labels', consolidation.id), pdf: route('documents.labels.pdf', consolidation.id) },
+                ].filter(Boolean).map(document => (
+                    <div key={document.label} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: '12px 19px', borderTop: '1px solid var(--line)' }}>
+                        <strong style={{ flex: '1 1 140px', fontSize: 14 }}>{document.label}</strong>
+                        <PrintLink href={document.print}>{tu("Print")}</PrintLink>
+                        <PdfLink href={document.pdf}>{tu("Download PDF")}</PdfLink>
+                    </div>
+                ))}
+            </section>
+
 
             <div className="owner-company-summary">
                 <div className="panel company-profile-card">

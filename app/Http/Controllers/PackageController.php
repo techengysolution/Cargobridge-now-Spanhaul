@@ -180,6 +180,16 @@ class PackageController extends Controller
     ];
 
     /**
+     * The status a collection writes. The interface says "Collected" and the
+     * importer reads "Collected"; the stored value has been `delivered` since
+     * the first migration, and "delivered" in Spanhaul means a message reached
+     * a phone, never that cargo was handed over. Both are true at once because
+     * the customer-facing copy is what people read — see the collected word
+     * check in the guardrails.
+     */
+    private const COLLECTED_STATUS = 'delivered';
+
+    /**
      * Apply one action to a hand-picked group of packages.
      *
      * Staff tick the packages they mean, then either move just those to a
@@ -190,6 +200,13 @@ class PackageController extends Controller
     {
         $company = $request->user()->company;
         $companyId = (int) $company->id;
+
+        /* A collection is the one status change that must name a person: the
+           POD answers "who took this carton?" months later, and a package
+           marked collected with nobody recorded is a shrug. The three fields
+           are required exactly when the chosen status is a collection, and
+           ignored otherwise. */
+        $collecting = $request->input('action') === 'status' && $request->input('status') === self::COLLECTED_STATUS;
 
         $data = $request->validate([
             'ids' => ['required_without_all:all_matching', 'nullable', 'array'],
@@ -203,6 +220,9 @@ class PackageController extends Controller
             'status' => ['required_if:action,status', Rule::in(self::BULK_STATUSES)],
             'shipment_batch_id' => ['required_if:action,assign_batch', 'integer'],
             'customer_id' => ['required_if:action,assign_customer', 'integer'],
+            'collected_by_name' => [$collecting ? 'required' : 'nullable', 'string', 'max:120'],
+            'collected_by_phone' => [$collecting ? 'required' : 'nullable', 'string', 'max:40'],
+            'collected_by_relation' => ['nullable', 'string', 'max:60'],
         ]);
 
         $search = trim((string) ($data['f_search'] ?? ''));
@@ -287,13 +307,79 @@ class PackageController extends Controller
 
         $changed = 0;
         foreach ($packages as $package) {
+            if ($collecting) {
+                $this->recordCollection($package, $data, $workflow);
+                $changed++;
+
+                continue;
+            }
             if ($package->current_status !== $data['status']) {
                 $workflow->transition($package, $data['status'], null, 'Bulk update by staff', 'status_update', true);
                 $changed++;
             }
         }
 
+        if ($collecting) {
+            return back()->with('success', $changed.' package(s) collected by '.$data['collected_by_name'].'. The POD is ready on the shipment.');
+        }
+
         return back()->with('success', $changed.' package(s) moved to '.str_replace('_', ' ', $data['status']).'. Customers queued for notification.');
+    }
+
+    /**
+     * Record one collection at the counter.
+     *
+     * The same door as the bulk path — same fields, same rules — for the case
+     * it exists for: an importer walks in with their tracking number, takes
+     * their carton, and the desk records who they are. Returns with a success
+     * message naming the person, and the shipment screen offers the POD.
+     */
+    public function collect(Request $request, Package $package, PackageWorkflowService $workflow): RedirectResponse
+    {
+        $data = $request->validate([
+            'collected_by_name' => ['required', 'string', 'max:120'],
+            'collected_by_phone' => ['required', 'string', 'max:40'],
+            'collected_by_relation' => ['nullable', 'string', 'max:60'],
+        ]);
+
+        abort_unless((int) $package->company_id === (int) $request->user()->company_id, 404);
+
+        $this->recordCollection($package, $data, $workflow);
+
+        return back()->with('success', $package->internal_package_id.' collected by '.$data['collected_by_name'].'. The POD is ready.');
+    }
+
+    /**
+     * A collection, written once, from either door.
+     *
+     * Cargo is often booked out in two visits, so the collector is recorded on
+     * the CARTON and a second visit overwrites nothing historical: the package
+     * history keeps the story, and the POD reads the columns for the visit
+     * that actually took the goods.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function recordCollection(Package $package, array $data, PackageWorkflowService $workflow): void
+    {
+        $relation = trim((string) ($data['collected_by_relation'] ?? ''));
+
+        $package->update([
+            'collected_by_name' => $data['collected_by_name'],
+            'collected_by_phone' => $data['collected_by_phone'],
+            'collected_by_relation' => $relation !== '' ? $relation : null,
+            'collected_at' => now(),
+        ]);
+
+        $workflow->transition(
+            $package,
+            self::COLLECTED_STATUS,
+            null,
+            'Collected by '.$data['collected_by_name']
+                .($relation !== '' ? ' ('.$relation.')' : '')
+                .' · '.$data['collected_by_phone'],
+            'collection',
+            true,
+        );
     }
 
     /**

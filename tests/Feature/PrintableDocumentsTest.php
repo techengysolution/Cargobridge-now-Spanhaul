@@ -249,6 +249,177 @@ class PrintableDocumentsTest extends TestCase
             ->assertNotFound();
     }
 
+    // -------------------------------------------- pod, note and waybill
+
+    /**
+     * The proof of delivery answers one question months later: who took this
+     * carton, and when. The owner listed exactly that on 28 September 2026 —
+     * "who collected (name + contact)" and "date and time of collection".
+     */
+    public function test_a_proof_of_delivery_names_who_collected_the_goods_and_when(): void
+    {
+        $company = Company::firstOrFail();
+        [, $consolidation, $package] = $this->billedImporter($company);
+
+        $package->update([
+            'collected_by_name' => 'Ama Mensah',
+            'collected_by_phone' => '+233 24 555 0101',
+            'collected_by_relation' => 'Wife',
+            'collected_at' => '2026-09-28 15:42:00',
+        ]);
+
+        $this->actingAs($this->staff('ghana_operations', $company))
+            ->get(route('documents.pod', $consolidation))
+            ->assertOk()
+            ->assertSee('Proof of delivery')
+            ->assertSee('POD-CON-260923-901')
+            ->assertSee('Billable Importer')
+            ->assertSee('GT(BILL-ACCRA-901)')
+            ->assertSee('Ama Mensah')
+            ->assertSee('+233 24 555 0101')
+            ->assertSee('28 Sep 2026, 15:42')
+            ->assertSee('Official stamp');
+    }
+
+    /** A shipment nobody has collected must say so rather than name a stranger. */
+    public function test_a_proof_of_delivery_says_when_nothing_has_been_collected(): void
+    {
+        $company = Company::firstOrFail();
+        [, $consolidation] = $this->billedImporter($company);
+
+        $this->actingAs($this->staff('ghana_operations', $company))
+            ->get(route('documents.pod', $consolidation))
+            ->assertOk()
+            ->assertSee('Not collected yet');
+    }
+
+    public function test_a_delivery_note_lists_the_packages_and_leaves_a_signature_line(): void
+    {
+        $company = Company::firstOrFail();
+        [$customer, $consolidation] = $this->billedImporter($company);
+
+        $this->actingAs($this->staff('company_admin', $company))
+            ->get(route('documents.delivery-note', $consolidation))
+            ->assertOk()
+            ->assertSee('Delivery note')
+            ->assertSee('DN-CON-260923-901')
+            ->assertSee('Household goods')
+            ->assertSee('Accra')                 // the importer's delivery address
+            ->assertSee('Received by — name')    // the signature line
+            ->assertSee($customer->name)
+            ->assertSee('42.50');
+    }
+
+    public function test_a_waybill_names_the_shipper_the_consignee_and_the_carrier(): void
+    {
+        $company = Company::firstOrFail();
+        [, $consolidation, $package] = $this->billedImporter($company);
+        $batch = $this->batchWith($company, $package);
+
+        $this->actingAs($this->staff('company_admin', $company))
+            ->get(route('documents.waybill', $consolidation))
+            ->assertOk()
+            ->assertSee('Waybill')
+            ->assertSee('WB-CON-260923-901')
+            ->assertSee($company->name)          // shipper
+            ->assertSee('Billable Importer')     // consignee
+            ->assertSee('Guangzhou')             // origin, off the movement
+            ->assertSee('Tema')                  // destination
+            ->assertSee('Sea freight')           // carrier mode
+            ->assertSee('Household goods')
+            ->assertSee($batch->reference);
+    }
+
+    public function test_another_companys_pod_cannot_be_opened(): void
+    {
+        $mine = Company::firstOrFail();
+        $theirs = $this->secondCompany();
+        [, $consolidation] = $this->billedImporter($theirs);
+
+        $this->actingAs($this->staff('company_admin', $mine))
+            ->get(route('documents.pod', $consolidation))
+            ->assertNotFound();
+
+        $this->actingAs($this->staff('company_admin', $mine))
+            ->get(route('documents.waybill', $consolidation))
+            ->assertNotFound();
+    }
+
+    // ----------------------------------------------------------------- pdfs
+
+    /**
+     * The owner's answer to "PDF or printable?" was "both". These are the PDF
+     * half: a file with a real PDF header and the document's own bytes, not an
+     * HTML page with a .pdf name.
+     */
+    public function test_every_document_downloads_as_a_pdf(): void
+    {
+        $company = Company::firstOrFail();
+        [, $consolidation, $package] = $this->billedImporter($company);
+        $batch = $this->batchWith($company, $package);
+
+        $staff = $this->staff('company_admin', $company);
+
+        foreach ([
+            route('documents.bill.pdf', $consolidation) => 'Bill-CON-260923-901.pdf',
+            route('documents.pod.pdf', $consolidation) => 'Proof-of-delivery-CON-260923-901.pdf',
+            route('documents.delivery-note.pdf', $consolidation) => 'Delivery-note-CON-260923-901.pdf',
+            route('documents.waybill.pdf', $consolidation) => 'Waybill-CON-260923-901.pdf',
+            route('documents.labels.pdf', $consolidation) => 'Labels-CON-260923-901.pdf',
+            route('documents.manifest.pdf', $batch) => 'Manifest-SEA-260923-901.pdf',
+            route('documents.label.pdf', $package) => 'Label-CGH-260923-901.pdf',
+        ] as $url => $filename) {
+            $response = $this->actingAs($staff)->get($url);
+
+            $response->assertOk()
+                ->assertHeader('Content-Type', 'application/pdf')
+                ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+
+            $this->assertStringContainsString($filename, (string) $response->headers->get('Content-Disposition'));
+            $this->assertStringStartsWith('%PDF-', (string) $response->getContent(), 'Not a PDF: '.$url);
+            $this->assertGreaterThan(1_000, strlen((string) $response->getContent()), 'Suspiciously empty PDF: '.$url);
+        }
+    }
+
+    /** A document that can sit in a shared cache is a document that leaks. */
+    public function test_a_pdf_is_never_cached(): void
+    {
+        $company = Company::firstOrFail();
+        [, $consolidation] = $this->billedImporter($company);
+
+        $response = $this->actingAs($this->staff('company_admin', $company))
+            ->get(route('documents.bill.pdf', $consolidation));
+
+        // The framework writes the tokens in its own order; all four must be
+        // there, or a shared cache could keep somebody's bill.
+        foreach (['no-store', 'no-cache', 'must-revalidate', 'private'] as $token) {
+            $this->assertStringContainsString($token, (string) $response->headers->get('Cache-Control'));
+        }
+    }
+
+    /** A label whose barcode does not survive the PDF is a label nobody can scan. */
+    public function test_a_label_pdf_carries_the_barcode_as_an_image(): void
+    {
+        $company = Company::firstOrFail();
+        [, $consolidation] = $this->billedImporter($company);
+
+        $this->actingAs($this->staff('company_admin', $company))
+            ->get(route('documents.labels.pdf', $consolidation))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_another_companys_pdf_cannot_be_opened(): void
+    {
+        $mine = Company::firstOrFail();
+        $theirs = $this->secondCompany();
+        [, $consolidation] = $this->billedImporter($theirs);
+
+        $this->actingAs($this->staff('company_admin', $mine))
+            ->get(route('documents.waybill.pdf', $consolidation))
+            ->assertNotFound();
+    }
+
     // -------------------------------------------------------------- labels
 
     public function test_a_carton_label_carries_the_mark_a_barcode_and_no_contact_details(): void

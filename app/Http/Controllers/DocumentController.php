@@ -10,8 +10,12 @@ use App\Models\Package;
 use App\Models\ShipmentBatch;
 use App\Support\Barcode;
 use App\Services\PaystackService;
+use App\Services\DocumentPdf;
 use App\Support\BillContents;
+use App\Support\DeliveryNoteContents;
 use App\Support\PackageTotals;
+use App\Support\PodContents;
+use App\Support\WaybillContents;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -84,6 +88,87 @@ class DocumentController extends Controller
             'totals' => PackageTotals::of($shipmentBatch->packages),
             'documentDate' => now(),
         ]);
+    }
+
+    /** The proof of delivery for one shipment. */
+    public function pod(Request $request, Consolidation $consolidation): Response
+    {
+        return $this->printable('print.pod', $this->podData($request, $consolidation));
+    }
+
+    /** The delivery note for one shipment. */
+    public function deliveryNote(Request $request, Consolidation $consolidation): Response
+    {
+        return $this->printable('print.delivery-note', $this->deliveryNoteData($request, $consolidation));
+    }
+
+    /** The waybill for one shipment. */
+    public function waybill(Request $request, Consolidation $consolidation): Response
+    {
+        return $this->printable('print.waybill', $this->waybillData($request, $consolidation));
+    }
+
+    /*
+     * The PDF half. Same presenters, one template each, a file the office can
+     * send on WhatsApp instead of asking the importer to come and read a screen.
+     */
+
+    public function billPdf(Request $request, Consolidation $consolidation): Response
+    {
+        $data = $this->billData($request, $consolidation);
+
+        return $this->pdf('pdf.bill', $data, 'Bill-'.$consolidation->reference.'.pdf');
+    }
+
+    public function podPdf(Request $request, Consolidation $consolidation): Response
+    {
+        $data = $this->podData($request, $consolidation);
+
+        return $this->pdf('pdf.pod', $data, 'Proof-of-delivery-'.$consolidation->reference.'.pdf');
+    }
+
+    public function deliveryNotePdf(Request $request, Consolidation $consolidation): Response
+    {
+        $data = $this->deliveryNoteData($request, $consolidation);
+
+        return $this->pdf('pdf.delivery-note', $data, 'Delivery-note-'.$consolidation->reference.'.pdf');
+    }
+
+    public function waybillPdf(Request $request, Consolidation $consolidation): Response
+    {
+        $data = $this->waybillData($request, $consolidation);
+
+        return $this->pdf('pdf.waybill', $data, 'Waybill-'.$consolidation->reference.'.pdf');
+    }
+
+    public function manifestPdf(Request $request, ShipmentBatch $shipmentBatch): Response
+    {
+        $data = $this->manifestData($request, $shipmentBatch);
+
+        return $this->pdf('pdf.manifest', $data, 'Manifest-'.$shipmentBatch->reference.'.pdf');
+    }
+
+    public function labelsPdf(Request $request, Consolidation $consolidation): Response
+    {
+        $data = $this->labelsData($request, $consolidation);
+
+        return $this->pdf('pdf.labels', $data, 'Labels-'.$consolidation->reference.'.pdf');
+    }
+
+    public function labelPdf(Request $request, Package $package): Response
+    {
+        $company = $request->user()->company;
+        $this->authoriseCompany($company->id, $package->company_id);
+
+        $package->load(['customer:id,company_id,name,customer_code,location,shipping_mark']);
+
+        return $this->pdf('pdf.labels', [
+            'company' => $company,
+            'labels' => collect([$this->labelData($package)]),
+            'documentTitle' => 'Carton label',
+            'documentNumber' => (string) $package->internal_package_id,
+            'documentDate' => now(),
+        ], 'Label-'.$package->internal_package_id.'.pdf');
     }
 
     /** One carton label. */
@@ -187,6 +272,117 @@ class DocumentController extends Controller
             'barcode' => Barcode::svg((string) $package->courier_tracking_number, 1.6, 30),
             'barcodePackageId' => Barcode::svg((string) $package->internal_package_id, 1.6, 30),
         ];
+    }
+
+    /**
+     * The facts a document prints, gathered once.
+     *
+     * The print view and the PDF template read the same array, so the paper
+     * version and the file version of a bill can never disagree about a figure.
+     */
+    private function billData(Request $request, Consolidation $consolidation): array
+    {
+        $company = $request->user()->company;
+        $this->authoriseCompany($company->id, $consolidation->company_id);
+
+        return BillContents::for(
+            $company,
+            $consolidation->load('customer:id,company_id,name,customer_code,phone,location,shipping_mark'),
+            $consolidation->customer,
+        ) + [
+            'documentTitle' => 'Bill',
+            'documentNumber' => (string) $consolidation->reference,
+            'documentDate' => now(),
+        ];
+    }
+
+    private function podData(Request $request, Consolidation $consolidation): array
+    {
+        $company = $request->user()->company;
+        $this->authoriseCompany($company->id, $consolidation->company_id);
+
+        $consolidation->load('customer:id,company_id,name,customer_code,phone,location,shipping_mark');
+
+        return PodContents::for($company, $consolidation, $consolidation->customer) + [
+            'documentTitle' => 'Proof of delivery',
+            'documentDate' => now(),
+        ];
+    }
+
+    private function deliveryNoteData(Request $request, Consolidation $consolidation): array
+    {
+        $company = $request->user()->company;
+        $this->authoriseCompany($company->id, $consolidation->company_id);
+
+        $consolidation->load('customer:id,company_id,name,customer_code,phone,location,shipping_mark');
+
+        return DeliveryNoteContents::for($company, $consolidation, $consolidation->customer) + [
+            'documentTitle' => 'Delivery note',
+            'documentDate' => now(),
+        ];
+    }
+
+    private function waybillData(Request $request, Consolidation $consolidation): array
+    {
+        $company = $request->user()->company;
+        $this->authoriseCompany($company->id, $consolidation->company_id);
+
+        $consolidation->load('customer:id,company_id,name,customer_code,phone,location,shipping_mark');
+
+        return WaybillContents::for($company, $consolidation, $consolidation->customer) + [
+            'documentTitle' => 'Waybill',
+            'documentDate' => now(),
+        ];
+    }
+
+    private function manifestData(Request $request, ShipmentBatch $shipmentBatch): array
+    {
+        $company = $request->user()->company;
+        $this->authoriseCompany($company->id, $shipmentBatch->company_id);
+
+        $shipmentBatch->load([
+            'packages' => fn ($query) => $query
+                ->with('customer:id,company_id,name,customer_code,shipping_mark')
+                ->orderBy('shipping_mark'),
+        ]);
+
+        return [
+            'company' => $company,
+            'batch' => $shipmentBatch,
+            'packages' => $shipmentBatch->packages,
+            'totals' => PackageTotals::of($shipmentBatch->packages),
+            'documentTitle' => 'Load manifest',
+            'documentNumber' => (string) $shipmentBatch->reference,
+            'documentDate' => now(),
+        ];
+    }
+
+    private function labelsData(Request $request, Consolidation $consolidation): array
+    {
+        $company = $request->user()->company;
+        $this->authoriseCompany($company->id, $consolidation->company_id);
+
+        $consolidation->load([
+            'customer:id,company_id,name,customer_code,location,shipping_mark',
+            'packages' => fn ($query) => $query->orderBy('internal_package_id'),
+        ]);
+
+        return [
+            'company' => $company,
+            'labels' => $consolidation->packages
+                ->map(fn (Package $package): array => $this->labelData($package, $consolidation))
+                ->map(fn (array $label): array => $label + ['barcode' => Barcode::forPdf($label['tracking'], 1.0, 26)]),
+            'groupLabel' => $this->groupLabelData($consolidation),
+            'documentTitle' => 'Carton labels',
+            'documentNumber' => (string) $consolidation->reference,
+            'documentDate' => now(),
+        ];
+    }
+
+    /** A PDF response from the shared renderer — one engine, one font set. */
+    private function pdf(string $view, array $data, string $filename): Response
+    {
+        return app(DocumentPdf::class)->render($view, $data, $filename, true);
     }
 
     /** Counts and weights a bill or manifest needs, never negative, never null. */

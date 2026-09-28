@@ -39,4 +39,24 @@ class Barcode
             return '';
         }
     }
+
+    /**
+     * The same symbol, as markup a PDF renderer embeds.
+     *
+     * mPDF cannot read a `.woff2` and does not render inline `<svg>` markup, but
+     * it does read an SVG image, so the generator's output is handed over as a
+     * base64 data URI. `labelPdf()` in the labels template is where this is
+     * used; if a future engine stops accepting SVG, the fix lives here and
+     * nowhere else.
+     */
+    public static function forPdf(?string $value, float $widthFactor = 1.2, int $height = 28): string
+    {
+        $svg = self::svg($value, $widthFactor, $height);
+
+        if ($svg === '') {
+            return '';
+        }
+
+        return '<img src="data:image/svg+xml;base64,'.base64_encode($svg).'" style="height: '.$height.'pt">';
+    }
 }

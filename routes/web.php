@@ -195,6 +195,13 @@ Route::domain($customerDomain)->group(function () {
         // in as — the portal knows people by phone, so there is no user to hang
         // a company scope on.
         Route::get('/documents/bill/{consolidation}', [ImporterDocumentController::class, 'bill'])->name('customer.documents.bill');
+        Route::get('/documents/pod/{consolidation}', [ImporterDocumentController::class, 'pod'])->name('customer.documents.pod');
+        Route::get('/documents/delivery-note/{consolidation}', [ImporterDocumentController::class, 'deliveryNote'])->name('customer.documents.delivery-note');
+        Route::get('/documents/waybill/{consolidation}', [ImporterDocumentController::class, 'waybill'])->name('customer.documents.waybill');
+        Route::get('/documents/bill/{consolidation}.pdf', [ImporterDocumentController::class, 'billPdf'])->name('customer.documents.bill.pdf');
+        Route::get('/documents/pod/{consolidation}.pdf', [ImporterDocumentController::class, 'podPdf'])->name('customer.documents.pod.pdf');
+        Route::get('/documents/delivery-note/{consolidation}.pdf', [ImporterDocumentController::class, 'deliveryNotePdf'])->name('customer.documents.delivery-note.pdf');
+        Route::get('/documents/waybill/{consolidation}.pdf', [ImporterDocumentController::class, 'waybillPdf'])->name('customer.documents.waybill.pdf');
         Route::get('/documents/receipt/{payment}', [ImporterDocumentController::class, 'receipt'])->name('customer.documents.receipt');
         Route::get('/documents/statement.csv', [ImporterDocumentController::class, 'statementCsv'])->name('customer.documents.statement.csv');
         Route::get('/documents/statement', [ImporterDocumentController::class, 'statement'])->name('customer.documents.statement');
@@ -356,6 +363,11 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/team/{user}/reset-password', [TeamController::class, 'resetPassword'])->name('team.reset');
             });
             Route::get('/packages/{package}', [PackageController::class, 'show'])->name('packages.show');
+            // A collection names the person who took the goods — the POD prints
+            // it, so it is recorded at the moment of handover, not afterwards.
+            Route::post('/packages/{package}/collect', [PackageController::class, 'collect'])
+                ->middleware('staff.role:company_admin,ghana_operations')
+                ->name('packages.collect');
             // Decide, photo by photo, whether the importer may see it.
             Route::patch('/packages/{package}/attachments/{attachment}', [PackageController::class, 'updateAttachmentVisibility'])
                 ->middleware('staff.role:company_admin,china_warehouse,ghana_operations')
@@ -384,7 +396,18 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/cargo-details/{package}/photo', [CargoDetailController::class, 'storePhoto'])->name('packages.details.photo');
 
                 Route::get('/consolidations/{consolidation}/bill', [DocumentController::class, 'bill'])->name('documents.bill');
+                Route::get('/consolidations/{consolidation}/pod', [DocumentController::class, 'pod'])->name('documents.pod');
+                Route::get('/consolidations/{consolidation}/delivery-note', [DocumentController::class, 'deliveryNote'])->name('documents.delivery-note');
+                Route::get('/consolidations/{consolidation}/waybill', [DocumentController::class, 'waybill'])->name('documents.waybill');
                 Route::get('/payments/{payment}/receipt', [DocumentController::class, 'receipt'])->name('documents.receipt');
+
+                /* The PDF half of the same paperwork. A file the office can
+                   send on WhatsApp instead of asking somebody to come and read
+                   a screen. Same presenters as the print views. */
+                Route::get('/documents/bill/{consolidation}.pdf', [DocumentController::class, 'billPdf'])->name('documents.bill.pdf');
+                Route::get('/documents/pod/{consolidation}.pdf', [DocumentController::class, 'podPdf'])->name('documents.pod.pdf');
+                Route::get('/documents/delivery-note/{consolidation}.pdf', [DocumentController::class, 'deliveryNotePdf'])->name('documents.delivery-note.pdf');
+                Route::get('/documents/waybill/{consolidation}.pdf', [DocumentController::class, 'waybillPdf'])->name('documents.waybill.pdf');
                 Route::post('/consolidations/{consolidation}/send-bill', [ImporterBillingController::class, 'send'])->name('consolidations.bill.send');
                 Route::post('/consolidations/{consolidation}/remind-payment', [ImporterBillingController::class, 'remind'])->name('consolidations.bill.remind');
             });
@@ -394,6 +417,8 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/consolidations/{consolidation}/recompute', [ConsolidationController::class, 'recompute'])->name('consolidations.recompute');
                 Route::post('/consolidations/{consolidation}/confirm', [ConsolidationController::class, 'confirm'])->name('consolidations.confirm');
                 Route::get('/consolidations/{consolidation}/labels', [DocumentController::class, 'labels'])->name('documents.labels');
+                Route::get('/documents/labels/{consolidation}.pdf', [DocumentController::class, 'labelsPdf'])->name('documents.labels.pdf');
+                Route::get('/documents/label/{package}.pdf', [DocumentController::class, 'labelPdf'])->name('documents.label.pdf');
                 Route::post('/consolidations/{consolidation}/packages/{package}/remove', [ConsolidationController::class, 'removePackage'])->name('consolidations.packages.remove');
                 Route::post('/consolidations/{consolidation}/delete', [ConsolidationController::class, 'destroy'])->name('consolidations.destroy');
 
@@ -429,6 +454,7 @@ Route::domain($staffDomain)->group(function () {
             Route::get('/loading-schedules', [LoadingScheduleController::class, 'index'])->name('schedules.index');
             Route::get('/shipments', [ShipmentBatchController::class, 'index'])->name('batches.index');
             Route::get('/shipments/{shipmentBatch}/manifest', [DocumentController::class, 'manifest'])->name('documents.manifest');
+            Route::get('/documents/manifest/{shipmentBatch}.pdf', [DocumentController::class, 'manifestPdf'])->name('documents.manifest.pdf');
             Route::post('/shipments/{shipmentBatch}/advance', [ShipmentBatchController::class, 'advance'])->name('batches.advance');
             Route::post('/shipments/{shipmentBatch}/set-status', [ShipmentBatchController::class, 'setStatus'])->name('batches.setStatus');
             Route::get('/guide', fn () => Inertia::render('Staff/Guide'))->name('staff.guide');

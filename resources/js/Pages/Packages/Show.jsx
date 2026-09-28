@@ -2,6 +2,7 @@ import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2, History, MapPin, Pencil, Tag, UserCheck, WalletCards, X } from 'lucide-react';
 import PrintLink from '@/Components/PrintLink';
+import PdfLink from '@/Components/PdfLink';
 import { Avatar, MethodBadge, PackageStatusBadge, PageHeading, StatusBadge, humanStatus } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import ImporterPicker from '@/Components/ImporterPicker';
@@ -14,6 +15,14 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
     const ghs = v => `GHS ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const [editing, setEditing] = useState(false);
     const [busyPhoto, setBusyPhoto] = useState(null);
+    /* Collection is recorded here as well as from the packages list, because
+       the person handing the carton over is often standing on this screen.
+       Whoever took the goods is named, and that name is what the proof of
+       delivery prints. */
+    const [collecting, setCollecting] = useState(false);
+    const [collector, setCollector] = useState({ name: '', phone: '', relation: '' });
+    const canCollect = role === 'company_admin' || role === 'ghana_operations';
+    const collected = Boolean(pkg.collected_by_name);
 
     /* Whether the importer may see a photo of their own carton. Default off: a
        courier label or a pallet carrying other people's marks is not something to
@@ -65,6 +74,14 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
 
     const detailsComplete = Boolean(pkg.actual_weight && pkg.warehouse_location && pkg.condition && pkg.condition !== 'unverified');
 
+    const recordCollection = event => {
+        event.preventDefault();
+        router.post(route('packages.collect', pkg.id), collector, {
+            preserveScroll: true,
+            onSuccess: () => { setCollecting(false); setCollector({ name: '', phone: '', relation: '' }); },
+        });
+    };
+
     return (
         <OperationsLayout>
             <Head title={pkg.internal_package_id} />
@@ -75,7 +92,10 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                 actions={
                     <div className="row-actions">
                         {canManage && (
-                            <PrintLink href={route('documents.label', pkg.id)} icon={Tag}>{tu("Print carton label")}</PrintLink>
+                            <>
+                                <PrintLink href={route('documents.label', pkg.id)} icon={Tag}>{tu("Print carton label")}</PrintLink>
+                                <PdfLink href={route('documents.label.pdf', pkg.id)}>{tu("Download PDF")}</PdfLink>
+                            </>
                         )}
                         {canManage && (
                             <button type="button" className="btn btn-secondary" onClick={() => setEditing(value => !value)}>
@@ -86,6 +106,56 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                     </div>
                 }
             />
+
+            {/* Who collected the goods. The proof of delivery prints this, so a
+                handover that is not recorded here cannot be printed later. */}
+            {(collected || canCollect) && (
+                <div className="panel" style={{ marginBottom: 16 }}>
+                    <div className="panel-head border-head">
+                        <div>
+                            <h2>{tu("Collection")}</h2>
+                            <p>{tu("Who took the goods, and when. This is what the proof of delivery prints.")}</p>
+                        </div>
+                    </div>
+                    <div style={{ padding: '14px 19px' }}>
+                        {collected ? (
+                            <div className="row-actions" style={{ alignItems: 'baseline', gap: 14 }}>
+                                <div>
+                                    <div className="eyebrow">{tu("Collected by")}</div>
+                                    <strong>{pkg.collected_by_name}</strong>
+                                    {pkg.collected_by_relation ? <span className="muted"> · {pkg.collected_by_relation}</span> : null}
+                                </div>
+                                <div>
+                                    <div className="eyebrow">{tu("Contact")}</div>
+                                    <span>{pkg.collected_by_phone}</span>
+                                </div>
+                                <div>
+                                    <div className="eyebrow">{tu("Collected at")}</div>
+                                    <span>{pkg.collected_at ? new Date(pkg.collected_at).toLocaleString() : '—'}</span>
+                                </div>
+                            </div>
+                        ) : collecting ? (
+                            <form onSubmit={recordCollection} className="row-actions" style={{ flexWrap: 'wrap', gap: 10 }}>
+                                <FormField label={tu("Collected by — name")}>
+                                    <input value={collector.name} onChange={e => setCollector(c => ({ ...c, name: e.target.value }))} required />
+                                </FormField>
+                                <FormField label={tu("Phone")}>
+                                    <input value={collector.phone} onChange={e => setCollector(c => ({ ...c, phone: e.target.value }))} inputMode="tel" required />
+                                </FormField>
+                                <FormField label={tu("Relation (optional)")}>
+                                    <input value={collector.relation} onChange={e => setCollector(c => ({ ...c, relation: e.target.value }))} placeholder={tu("Wife, driver, staff…")} />
+                                </FormField>
+                                <div className="row-actions">
+                                    <button type="submit" className="btn btn-primary"><UserCheck size={17} />{' '}{tu("Record collection")}</button>
+                                    <button type="button" className="btn btn-secondary" onClick={() => setCollecting(false)}>{tu("Cancel")}</button>
+                                </div>
+                            </form>
+                        ) : (
+                            <button type="button" className="btn btn-primary" onClick={() => setCollecting(true)}><UserCheck size={17} />{' '}{tu("Mark as collected")}</button>
+                        )}
+                    </div>
+                </div>
+            )}
 
             {/* Packing-list receipts arrive with numbers only — flag what is
                 still missing so staff know to come back and finish it. */}

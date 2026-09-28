@@ -9,8 +9,12 @@ use App\Models\Customer;
 use App\Models\ImporterPayment;
 use App\Services\ImporterLedgerService;
 use App\Services\LandedCostService;
+use App\Services\DocumentPdf;
 use App\Support\BillContents;
+use App\Support\DeliveryNoteContents;
 use App\Support\PackageTotals;
+use App\Support\PodContents;
+use App\Support\WaybillContents;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
@@ -51,6 +55,68 @@ class ImporterDocumentController extends Controller
             'documentDate' => now(),
             'documentTitle' => 'Your shipping bill',
         ]);
+    }
+
+    /** The proof of delivery for one of the importer's own shipments. */
+    public function pod(Request $request, Consolidation $consolidation): Response
+    {
+        return $this->printable('print.pod', $this->documentData($request, $consolidation, 'pod'));
+    }
+
+    /** The delivery note for one of the importer's own shipments. */
+    public function deliveryNote(Request $request, Consolidation $consolidation): Response
+    {
+        return $this->printable('print.delivery-note', $this->documentData($request, $consolidation, 'delivery-note'));
+    }
+
+    /** The waybill for one of the importer's own shipments. */
+    public function waybill(Request $request, Consolidation $consolidation): Response
+    {
+        return $this->printable('print.waybill', $this->documentData($request, $consolidation, 'waybill'));
+    }
+
+    /**
+     * The same four documents as a PDF.
+     *
+     * The owner asked for both: printable from the office, and a file the
+     * importer can keep or forward. One presenter feeds both, so the paper and
+     * the file cannot say different things about the same shipment.
+     */
+    public function billPdf(Request $request, Consolidation $consolidation): Response
+    {
+        $customer = $this->ownCustomer($request, $consolidation->customer_id);
+        $data = BillContents::for(
+            $customer->company,
+            $consolidation->load('customer:id,company_id,name,customer_code,phone,location,shipping_mark'),
+            $customer,
+        ) + [
+            'documentTitle' => 'Your shipping bill',
+            'documentNumber' => (string) $consolidation->reference,
+            'documentDate' => now(),
+        ];
+
+        return $this->pdf('pdf.bill', $data, 'Bill-'.$consolidation->reference.'.pdf');
+    }
+
+    public function podPdf(Request $request, Consolidation $consolidation): Response
+    {
+        $data = $this->documentData($request, $consolidation, 'pod');
+
+        return $this->pdf('pdf.pod', $data, 'Proof-of-delivery-'.$consolidation->reference.'.pdf');
+    }
+
+    public function deliveryNotePdf(Request $request, Consolidation $consolidation): Response
+    {
+        $data = $this->documentData($request, $consolidation, 'delivery-note');
+
+        return $this->pdf('pdf.delivery-note', $data, 'Delivery-note-'.$consolidation->reference.'.pdf');
+    }
+
+    public function waybillPdf(Request $request, Consolidation $consolidation): Response
+    {
+        $data = $this->documentData($request, $consolidation, 'waybill');
+
+        return $this->pdf('pdf.waybill', $data, 'Waybill-'.$consolidation->reference.'.pdf');
     }
 
     /** The receipt for a payment the importer made online. */
@@ -306,6 +372,40 @@ class ImporterDocumentController extends Controller
      * @param  int|null  $subjectId  the customer the record belongs to, or null when the
      *                               caller picks a linked customer explicitly
      */
+    /**
+     * One importer-facing document's facts, authorised against the session's
+     * own customers. `$which` is the presenter's name, not a URL, so a typo
+     * fails in the test suite rather than on somebody's phone.
+     *
+     * @return array<string, mixed>
+     */
+    private function documentData(Request $request, Consolidation $consolidation, string $which): array
+    {
+        $customer = $this->ownCustomer($request, $consolidation->customer_id);
+        $consolidation->load('customer:id,company_id,name,customer_code,phone,location,shipping_mark');
+
+        $contents = match ($which) {
+            'pod' => PodContents::for($customer->company, $consolidation, $customer),
+            'delivery-note' => DeliveryNoteContents::for($customer->company, $consolidation, $customer),
+            'waybill' => WaybillContents::for($customer->company, $consolidation, $customer),
+            default => throw new \InvalidArgumentException('Unknown document: '.$which),
+        };
+
+        return $contents + [
+            'documentTitle' => match ($which) {
+                'pod' => 'Proof of delivery',
+                'delivery-note' => 'Delivery note',
+                default => 'Waybill',
+            },
+            'documentDate' => now(),
+        ];
+    }
+
+    private function pdf(string $view, array $data, string $filename): Response
+    {
+        return app(DocumentPdf::class)->render($view, $data, $filename, true);
+    }
+
     private function ownCustomer(Request $request, ?int $subjectId, ?int $explicitId = null): Customer
     {
         /** @var \Illuminate\Support\Collection<int, Customer> $customers */

@@ -122,6 +122,14 @@ class PlatformCostService
         $lines = [];
 
         foreach ($rows as $row) {
+            /* A message the importer asked us for — a sign-in code — is not a
+               cost of any carton. It is free, and it belongs to the company, so
+               it never lands on a parcel's cost even if a caller ties the row to
+               one. (Found by a test that did exactly that.) */
+            if ($this->isServiceMessage($row)) {
+                continue;
+            }
+
             $coverage = $this->resolveCoverage($row, $maps);
             $share = $this->messageShare($coverage, $ids);
             if ($share <= 0.0) {
@@ -190,6 +198,13 @@ class PlatformCostService
         $unattached = 0;
         $unattachedAmount = 0.0;
         foreach ($rows as $row) {
+            /* Sign-in codes are company-level by nature: free, and never on a
+               parcel. Counted here only as what they are — messages asked for. */
+            if ($this->isServiceMessage($row)) {
+                $unattached++;
+                continue;
+            }
+
             $coverage = $this->resolveCoverage($row, $maps);
             if ($coverage === []) {
                 $unattached++;
@@ -645,10 +660,15 @@ class PlatformCostService
         return $business->take($remaining)->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
-    /** A login code is a message the importer asked for, not a free pilot update. */
+    /**
+     * A message the importer asked for, not a business update: free in its own
+     * right, and never the thing that spends the free hundred. The list lives
+     * in UsageBillingService so the statement, the per-package cost and the
+     * importer's bill cannot answer this question differently.
+     */
     private function isServiceMessage(object $row): bool
     {
-        return in_array((string) $row->event_type, ['customer_login_code'], true);
+        return UsageBillingService::isServiceEvent((string) $row->event_type);
     }
 
     /**

@@ -139,8 +139,21 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                 }
             } catch { /* not offered on this phone */ }
             setLiveState('scanning');
-        }).catch(() => {
-            openPhotoInstead(tu('The camera did not open. Take a photo instead.'));
+        }).catch((error) => {
+            /* Say WHICH door closed. A blocked camera and a phone without one
+               look identical to the person holding it, and only one of them is
+               something they can fix themselves — the live scanner was dead for
+               a day on this platform because a `camera=()` header refused
+               getUserMedia before the browser ever asked, and the screen could
+               only say "the camera did not open". */
+            const name = error?.name || '';
+            const note = name === 'NotAllowedError'
+                ? tu('Camera access is blocked in your browser settings for this site. Allow it, or take a photo instead.')
+                : name === 'NotFoundError' || name === 'DevicesNotFoundError'
+                    ? tu('No camera is available to this page. Take a photo instead.')
+                    : tu('The camera did not open. Take a photo instead.');
+
+            openPhotoInstead(note);
         });
     };
 

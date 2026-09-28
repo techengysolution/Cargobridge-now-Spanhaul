@@ -110,6 +110,32 @@ class PublicSurfaceHardeningTest extends TestCase
             ->assertRedirect('https://'.$owner.'/dashboard');
     }
 
+    /**
+     * The camera must stay available to this app's own pages.
+     *
+     * `Permissions-Policy: camera=()` is not "we do not use the camera" — it
+     * refuses `getUserMedia` before the browser asks the user, so the live
+     * scanner opened for a fraction of a second and fell through to the phone's
+     * camera app. That is the owner's bug report of 28 September 2026
+     * ("it just flashes and the camera screen open for you to shutter"),
+     * reported again after the live scanner shipped. `camera=(self)` keeps the
+     * protection where it matters — nothing embedded elsewhere may use the
+     * camera — and this test stops anyone tightening it back by accident.
+     */
+    public function test_our_own_pages_may_use_the_camera_and_nothing_else_may(): void
+    {
+        $response = $this->get('https://freight.techengysolutions.com/login');
+        $response->assertOk();
+
+        $policy = (string) $response->headers->get('Permissions-Policy');
+        $this->assertStringContainsString('camera=(self)', $policy);
+
+        // The rest of the sensitive features stay shut: nothing in the app asks.
+        foreach (['geolocation=()', 'microphone=()', 'payment=()'] as $closed) {
+            $this->assertStringContainsString($closed, $policy);
+        }
+    }
+
     public function test_csp_header_ships_report_only_with_a_sink(): void
     {
         $this->get('https://'.$this->customerHost().'/')

@@ -178,7 +178,7 @@ class PlatformCostTest extends TestCase
         $this->assertSame(0.0, (float) $cost['sms_messages'], 'a login code is not a package cost');
         $summary = $this->costs()->companySummary($this->company);
         $this->assertSame(1, $summary['unattached_messages'], 'it is reported as company-level instead');
-        $this->assertEqualsWithDelta(0.10, $summary['unattached_amount'], 0.001);
+        $this->assertSame(0.0, (float) $summary['unattached_amount'], 'and, being free, it carries no amount');
     }
 
     public function test_the_volume_rebate_applies_to_every_package_in_a_batch(): void
@@ -421,8 +421,17 @@ class PlatformCostTest extends TestCase
         $this->assertSame(0.30, $estimate['sms_amount']);
     }
 
-    /** Sign-in codes are charged from the first one — they are not a business update. */
-    public function test_a_login_code_is_never_free_and_never_comes_out_of_the_allowance(): void
+    /**
+     * Sign-in codes are free — and they spend nothing of the allowance.
+     *
+     * The owner, 28 September 2026, having first agreed they were charged:
+     * "But sign codes should not be charged for." The rule behind it is his
+     * own: "A login code must never be blocked by a marketing allowance
+     * running out – that's a safety rule, not a billing choice." So a company
+     * that signs importers in all month loses neither money nor the hundred
+     * business updates it was promised.
+     */
+    public function test_a_login_code_is_free_and_spends_none_of_the_allowance(): void
     {
         $billing = app(UsageBillingService::class);
 
@@ -432,8 +441,9 @@ class PlatformCostTest extends TestCase
 
         $sms = $billing->smsBilling($this->company, now()->subDay(), now()->addMinute());
         $this->assertSame(6, $sms['sent']);
-        $this->assertSame(0, $sms['free'], 'a sign-in code does not use up the free hundred');
-        $this->assertSame(6, $sms['billable'], 'and it is charged from the first one');
+        $this->assertSame(6, $sms['free'], 'a sign-in code is free in its own right');
+        $this->assertSame(0, $sms['billable'], 'and is not charged for');
+        $this->assertSame(6, $sms['service']);
 
         // The allowance is untouched: the next hundred business updates are free.
         foreach (range(1, 100) as $i) {
@@ -441,8 +451,37 @@ class PlatformCostTest extends TestCase
         }
 
         $sms = $billing->smsBilling($this->company, now()->subDay(), now()->addMinute());
-        $this->assertSame(100, $sms['free']);
-        $this->assertSame(6, $sms['billable'], 'still only the sign-in codes');
+        $this->assertSame(106, $sms['sent']);
+        $this->assertSame(106, $sms['free'], 'a hundred business updates plus six sign-ins');
+        $this->assertSame(0, $sms['billable']);
+        $this->assertSame(0.0, $billing->estimate($this->company, now()->subDay(), now()->addMinute())['sms_amount']);
+
+        // Past the hundred, only business updates are charged — never the codes.
+        foreach (range(1, 5) as $i) {
+            $this->message('warehouse_receipt');
+        }
+        foreach (range(1, 4) as $i) {
+            $this->message('customer_login_code');
+        }
+
+        $sms = $billing->smsBilling($this->company, now()->subDay(), now()->addMinute());
+        $this->assertSame(5, $sms['billable'], 'five business updates past the allowance');
+        $this->assertSame(0.50, app(UsageBillingService::class)->estimate($this->company, now()->subDay(), now()->addMinute())['sms_amount']);
+    }
+
+    /** What the importer's bill carries agrees: a sign-in code is never billed. */
+    public function test_a_login_code_never_reaches_an_importer_bill(): void
+    {
+        $package = $this->package();
+
+        $this->message('customer_login_code', ['package_id' => $package->id]);
+        $this->message('warehouse_receipt', ['package_id' => $package->id]);
+
+        config(['billing.pilot.free_sms' => 0]);
+        $cost = app(PlatformCostService::class)->packageCost($package);
+
+        $this->assertSame(1.0, (float) $cost['sms_messages'], 'only the business update is on the parcel');
+        $this->assertSame(0.10, round((float) $cost['sms_amount'], 2));
     }
 
     /**

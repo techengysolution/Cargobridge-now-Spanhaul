@@ -112,12 +112,26 @@ class UsageBillingService
      * "Went out" is the same test billing uses — the gateway took it — so the
      * free allowance cannot be spent on messages that never left the platform.
      */
+    /**
+     * A message the importer asked us for, not a business update we sent.
+     *
+     * One list, read by every meter: a sign-in code is free and spends nothing
+     * of the allowance. Adding a second such event later is a one-line change
+     * here, on purpose.
+     */
+    public const SERVICE_EVENTS = ['customer_login_code'];
+
+    public static function isServiceEvent(?string $eventType): bool
+    {
+        return in_array((string) $eventType, self::SERVICE_EVENTS, true);
+    }
+
     public function businessSmsBefore(Company $company, Carbon $before): int
     {
         return Notification::withoutGlobalScopes()
             ->where('company_id', $company->id)
             ->where('channel', 'sms')
-            ->where('event_type', '!=', 'customer_login_code')
+            ->whereNotIn('event_type', self::SERVICE_EVENTS)
             ->where('created_at', '<', $before)
             ->reached()
             ->count();
@@ -131,7 +145,16 @@ class UsageBillingService
      * importer bill use this arithmetic, so the two documents can never
      * disagree about whether a given message was free.
      *
-     * @return array{sent: int, free: int, billable: int}
+     * ── A sign-in code is free (owner, 28 September 2026) ───────────────────
+     *
+     * "Sign codes should not be charged for." He asked for it twice, and the
+     * reason he gave is the rule: "A login code must never be blocked by a
+     * marketing allowance running out – that's a safety rule, not a billing
+     * choice." So a sign-in code is free AND it does not spend the free
+     * hundred: a company that signs its importers in all month has lost nothing
+     * of its promised business-update allowance.
+     *
+     * @return array{sent: int, free: int, billable: int, service: int}
      */
     public function smsBilling(Company $company, Carbon $start, Carbon $end): array
     {
@@ -142,16 +165,20 @@ class UsageBillingService
             ->whereBetween('created_at', [$start, $end])
             ->get(['id', 'event_type']);
 
-        $business = $rows->where('event_type', '!=', 'customer_login_code')->count();
+        $business = $rows->reject(fn ($row) => self::isServiceEvent($row->event_type))->count();
         $service = $rows->count() - $business;
 
+        /* Business messages are counted before this period to find how much of
+           the hundred is left. Sign-in codes are deliberately not counted there
+           either — they never spend it. */
         $freeRemaining = max(0, $this->pilotFreeAllowance($company) - $this->businessSmsBefore($company, $start));
         $included = min($business, $freeRemaining);
 
         return [
             'sent' => $rows->count(),
-            'free' => $included,
-            'billable' => ($business - $included) + $service,
+            'free' => $included + $service,
+            'billable' => $business - $included,
+            'service' => $service,
         ];
     }
 

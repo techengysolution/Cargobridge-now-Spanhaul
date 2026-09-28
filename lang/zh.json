@@ -3571,5 +3571,7 @@
     "ui.starting_camera": "正在启动相机…",
     "ui.take_a_photo_instead": "改用拍照",
     "ui.the_camera_did_not_open_take_a_photo_instead": "相机未能打开，请改用拍照。",
-    "ui.this_phone_cannot_show_a_live_camera_here_take_a_photo_i": "此手机无法显示实时相机，请改用拍照。"
+    "ui.this_phone_cannot_show_a_live_camera_here_take_a_photo_i": "此手机无法显示实时相机，请改用拍照。",
+    "ui.camera_access_is_blocked_in_your_browser_settings_for_th": "本网站已被浏览器设置禁止使用相机。请开启权限，或改用拍照。",
+    "ui.no_camera_is_available_to_this_page_take_a_photo_instead": "此页面没有可用的相机，请改用拍照。"
 }

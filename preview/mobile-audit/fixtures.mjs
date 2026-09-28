@@ -53,6 +53,62 @@ const paginated = (rows) => ({
 const staffAuth = { user: { id: 1, name: 'Company Admin', email: 'admin@goldfileds.test', role: 'company_admin' }, company };
 const ownerAuth = { user: { id: 2, name: 'Owner', email: 'owner@techengysolutions.com', role: 'system_admin' }, company };
 
+/* ── screens that only exist after a tap ────────────────────────────── */
+
+/**
+ * Open the receiving desk's AI preview with a payload that includes the lines
+ * the reader could not read.
+ *
+ * The block this reveals is the one that tells the desk which lines carried no
+ * number; it only exists after "AI Parse" is pressed and a response comes back,
+ * so the static pass never saw it. The endpoint is stubbed rather than called:
+ * the audit is about layout, and the shape of the answer is copied from the
+ * controller. One of the lines is long and Chinese, which is the case most
+ * likely to overflow a phone.
+ */
+async function openReceiveAiPreview() {
+    const payload = {
+        rows: [
+            { tracking: 'SF1234567890123', mark: 'GT(JOSHUA-TESHIE-005)', suggested_customer: { id: 3, name: 'Naomi Tetteh', code: 'C-0001' }, confidence: 'high', already_exists: false },
+            { tracking: '7390123456789012', mark: 'DCL(AMA-ACCRA-021)', suggested_customer: null, confidence: 'medium', already_exists: true, existing_status: 'received_verified_china' },
+            { tracking: '8141301097411', mark: null, suggested_customer: null, confidence: 'low', already_exists: false },
+        ],
+        summary: { total: 3, high_confidence: 1, with_customer: 1, valid_tracking: 3, already_exists: 1, needs_review: 1 },
+        unread_lines: [
+            '菜鸟 6212345678901234567 张伟 备注：这批货要发到阿克拉的仓库，请务必核对单号后再装箱',
+            '参考 998877665544332211 王芳',
+            '小王 说他明天把货送过来 大概5箱',
+            '顺丰单号看不清 麻烦仓库的同事收到后帮忙核对一下是不是同一个客户的货',
+            '圆通 7390123456789013',
+            '没有单号 一件纸箱',
+        ],
+        ai_enabled: true,
+        ai_provider: 'gemini',
+    };
+
+    window.fetch = async () => ({ ok: true, status: 200, json: async () => payload });
+
+    /* This fixture passes `searched`, so the page opens on the single-package
+       tab and the AI bar is not on screen at all. Press the bulk tab first —
+       without this the interaction "succeeds" while the preview stays hidden
+       and the audit measures the wrong screen (which is exactly what happened
+       the first time this was written). */
+    const bulkTab = [...document.querySelectorAll('.receive-tabs button')].find(node => /Bulk receive/.test(node.textContent || ''));
+    if (bulkTab) bulkTab.click();
+    await new Promise(resolve => setTimeout(resolve, 120));
+
+    const area = document.querySelector('textarea');
+    if (!area) return;
+    const setValue = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
+    setValue.call(area, 'SF1234567890123\tGT(JOSHUA-TESHIE-005)\n菜鸟 6212345678901234567 张伟');
+    area.dispatchEvent(new Event('input', { bubbles: true }));
+
+    await new Promise(resolve => setTimeout(resolve, 60));
+
+    const button = [...document.querySelectorAll('button')].find(node => /AI Parse|Parsing/.test(node.textContent || ''));
+    if (button) button.click();
+}
+
 export const FIXTURES = {
     'Customer/Dashboard.jsx': {
         props: {
@@ -233,7 +289,10 @@ export const FIXTURES = {
         cargo: { total: 3, counts: { received_verified_china: 3 }, stage: 'received_verified_china', all_at_one_stage: true },
         payments: [], canManageFinance: true, paystack: { enabled: false, company_connected: false, mode: 'test' },
     } },
-    'Receive/Index.jsx': { props: { tracking: '9823019410490', matchedPackage: PACKAGES[0], searched: true, suggestions: [], warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }], awaitingOwner: [], importers: [customer] } },
+    /* The AI preview only exists after the button is pressed, so this fixture
+       also says how to press it — otherwise the block that tells the desk which
+       lines could not be read is never on screen while the audit looks. */
+    'Receive/Index.jsx': { interact: openReceiveAiPreview, props: { tracking: '9823019410490', matchedPackage: PACKAGES[0], searched: true, suggestions: [], warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }], awaitingOwner: [], importers: [customer] } },
     'Customers/Index.jsx': { props: { customers: paginated([customer]), filters: {} } },
     'Reports/Index.jsx': { props: { summary: { billed: 48200, collected: 31000, outstanding: 17200, packages: 128 }, currenciesExcluded: [], currency: 'GHS', ageing: [{ bucket: '0-30', amount: 12000 }, { bucket: '31-60', amount: 4000 }], topDebtors: [{ name: 'Joshua Binka', outstanding: 1440 }], monthly: [{ month: 'Sep', billed: 12000, collected: 9000 }] } },
     'Settings/Company.jsx': { props: { company: { ...company, contact_name: 'Kofi', contact_email: 'ops@goldfileds.test', contact_phone: '+233 20 000 0000', support_email: 'help@goldfileds.test', support_phone: '+233 20 000 0001', china_warehouse_address: 'Guangzhou Warehouse, Baiyun', ghana_office_address: 'Accra', china_warehouse_contact: '+86 85131364357', warehouse_receiver_prefix: 'GT', usd_rate_per_cbm: '180.00', ghs_per_usd: '12.7500', logo_data: null }, warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou', is_active: true }], staff: [], paystack: { enabled: false, company_connected: false, mode: 'test' }, canManageWarehouses: true } },

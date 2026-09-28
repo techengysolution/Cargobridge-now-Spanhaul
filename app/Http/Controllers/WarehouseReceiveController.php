@@ -385,7 +385,7 @@ class WarehouseReceiveController extends Controller
 
         $customers = Customer::where('company_id', $companyId)->where('is_active', true)->get();
 
-        $rows = $this->parsePackingList($data['tracking_numbers'], $customers);
+        $rows = $this->parsePackingList($data['tracking_numbers'], $customers, $company);
 
         if ($rows->isEmpty()) {
             return back()->withErrors(['tracking_numbers' => 'Enter at least one tracking number.'])->withInput();
@@ -503,11 +503,21 @@ class WarehouseReceiveController extends Controller
      * the text after the first tab is the shipping mark. Any other separator
      * (newline, comma, semicolon, space) splits single-column tracking numbers.
      */
-    private function parsePackingList(string $raw, $customers)
+    private function parsePackingList(string $raw, $customers, $company = null)
     {
         // Each line is one package: the FIRST value is the tracking number and
         // everything after it (which may itself contain spaces, e.g. a name) is
         // the shipping mark. A line with a single value has no mark.
+        /* This path deliberately keeps its own, plainer reading: the desk is
+           pasting numbers IT recorded (PL-0001 and the like) plus the mark from
+           the carton, so the shapes are its own and not a courier's. The rule
+           engine is for supplier pastes and lives in the preview; here, first
+           token is the number and the rest of the line is the mark.
+
+           Tried the rule engine on this path first: it refused the desk's own
+           internal numbers and 20+ packing-list tests went red — a rule set that
+           cannot read the house's own numbers is the wrong rule set for this
+           door. */
         return collect(explode("\n", $raw))
             ->map(fn ($line) => trim($line))
             ->filter(fn ($line) => $line !== '')
@@ -582,7 +592,13 @@ class WarehouseReceiveController extends Controller
                 'with_customer' => $enriched->whereNotNull('suggested_customer')->count(),
                 'valid_tracking' => $enriched->where('is_valid_tracking', true)->count(),
                 'already_exists' => $enriched->where('already_exists', true)->count(),
+                // Rows the reader was not sure of. They are never filled in on
+                // the reader's authority, so the desk is told about them by name.
+                'needs_review' => $enriched->where('confidence', 'low')->count(),
             ],
+            // Lines nothing could read: shown to the desk so nothing is lost
+            // quietly, and nothing is invented to fill the gap.
+            'unread_lines' => $parser->unreadLines,
             'ai_enabled' => (bool) config('ai.enabled', false),
             'ai_provider' => config('ai.provider'),
         ]);

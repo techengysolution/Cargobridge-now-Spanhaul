@@ -1615,4 +1615,9 @@ MAP = {
  "To close this enquiry, move the status away from \"New\" (for example \"Won\" or \"Not a fit\") and press \"Save follow-up\".": "要结束此询盘，请将状态从“新询盘”改为其他值（例如“已成交”或“不合适”），然后点击“保存跟进”。",
  "We aim to keep Spanhaul available at all times, but the service is provided on an \"as available\" basis. Maintenance, hosting failures, carrier outages and failures of third-party services — including the WhatsApp Business Platform — may interrupt access or delay notifications. A delayed notification does not change the underlying status of your cargo, which remains recorded on the platform.": "我们力求 Spanhaul 始终可用，但本服务按“现状可用”提供。维护、主机故障、承运人中断以及第三方服务（包括 WhatsApp Business Platform）故障都可能中断访问或延迟通知。通知延迟不会改变您货物的实际状态，该状态仍记录在平台上。",
  "We may update these terms as the service develops. The \"last updated\" date above reflects the current version. Continued use after a change indicates acceptance of it.": "随着服务发展，我们可能更新本条款。上方的“最后更新”日期即为当前版本。条款变更后继续使用即表示接受。",
+ "Nothing is invented for these lines. If you know the number, add it by hand.": "这些行未识别出单号。不会为它们编造任何内容；如您知道单号，请手动补上。",
+ "Unread lines": "未识别行",
+ "more line": "行",
+ "more lines": "行",
+ "to check": "待核对",
 }

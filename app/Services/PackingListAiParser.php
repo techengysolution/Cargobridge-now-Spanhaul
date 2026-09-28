@@ -44,49 +44,62 @@ class PackingListAiParser
 
     public function parse(string $raw, Collection $customers, Company $company): Collection
     {
-        // Try Gemini AI if enabled and API key present
+        /* Rules first. The owner's rule set (App\Support\PackingListParser)
+           reads the shapes this warehouse actually receives — pasted spreadsheet
+           columns, WeChat copy-outs, Chinese supplier lists, notebook lines —
+           and marks every row with a confidence. Nothing leaves the server for a
+           row the rules are sure of, which is the large majority of a real list,
+           and that is where the cost saving is.
+
+           The model is then asked about the lines the rules could NOT place, and
+           nothing else: a Chinese sentence with a number in it we do not
+           recognise, or a number whose shape we do not know. If the model is off
+           or fails, those lines simply stay unread and are handed to the desk —
+           a row nobody could read is not a row to guess at. */
+        $rules = new \App\Support\PackingListParser();
+        $parsed = $rules->parse($raw, $customers, $company);
+
+        $unread = $parsed->filter(fn ($row) => ($row['needs_model'] ?? false) === true);
+        $read = $parsed->reject(fn ($row) => ($row['needs_model'] ?? false) === true)->values();
+
+        if ($unread->isEmpty()) {
+            return $read;
+        }
+
+        $modelRows = collect();
         if (config('ai.enabled') && config('ai.api_key') && config('ai.provider') === 'gemini') {
-            try {
-                $aiRows = $this->parseWithGemini($raw, $customers, $company);
-                if ($aiRows && $aiRows->isNotEmpty()) {
-                    return $aiRows;
+            $text = $unread->pluck('original_line')->filter()->unique()->implode("\n");
+            if (trim($text) !== '') {
+                try {
+                    $aiRows = $this->parseWithGemini($text, $customers, $company);
+                    if ($aiRows) {
+                        $modelRows = $aiRows
+                            ->filter(fn ($row) => ! empty($row['tracking']))
+                            ->map(function ($row) {
+                                $row['read_by'] = 'model';
+                                return $row;
+                            });
+                    }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::channel('csp')->warning('Model read of unread lines failed; the lines go to the desk', [
+                        'error' => $e->getMessage(),
+                    ]);
                 }
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::channel('csp')->warning('Gemini parse failed, fallback to heuristics', [
-                    'error' => $e->getMessage(),
-                ]);
             }
         }
 
-        // Fallback: heuristic regex
-        $lines = collect(explode("\n", $raw))
-            ->map(fn ($l) => trim($l))
-            ->filter(fn ($l) => $l !== '' && mb_strlen($l) > 3)
+        // The lines nobody could read still travel with the answer, so the desk
+        // sees what to type by hand instead of wondering what was lost.
+        $this->unreadLines = $unread->pluck('original_line')->filter()->values()->all();
+
+        return $read
+            ->concat($modelRows)
+            ->unique('tracking')
             ->values();
-
-        $rows = collect();
-        $seen = [];
-
-        foreach ($lines as $line) {
-            $parsed = $this->parseLine($line, $customers, $company);
-            if (! $parsed) {
-                continue;
-            }
-
-            $tracking = strtoupper($parsed['tracking']);
-            if (isset($seen[$tracking])) {
-                continue; // dedupe
-            }
-            $seen[$tracking] = true;
-
-            $rows->push($parsed);
-            if ($rows->count() >= 500) {
-                break;
-            }
-        }
-
-        return $rows;
     }
+
+    /** Lines the rules could not read and the model did not recover. */
+    public array $unreadLines = [];
 
     /**
      * Use Gemini Flash to intelligently extract tracking numbers + marks

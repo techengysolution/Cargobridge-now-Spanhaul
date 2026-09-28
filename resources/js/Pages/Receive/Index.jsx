@@ -360,6 +360,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                         <span className="ai-tag high">{aiPreview.summary.high_confidence} {tu("high")}</span>
                                         <span className="ai-tag customer">{aiPreview.summary.with_customer} {tu("matched")}</span>
                                         {aiPreview.summary.already_exists > 0 && <span className="ai-tag exists">{aiPreview.summary.already_exists} {tu("exists")}</span>}
+                                        {(aiPreview.summary.needs_review || 0) > 0 && <span className="ai-tag check">{aiPreview.summary.needs_review} {tu("to check")}</span>}
                                     </div>
                                     <div className="ai-table-wrap">
                                         <table className="ai-table">
@@ -377,6 +378,24 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                         </table>
                                         {aiPreview.rows.length > 20 && <div className="ai-more">+ {aiPreview.rows.length - 20} {tu("more rows")}</div>}
                                     </div>
+                                    {(aiPreview.unread_lines?.length || 0) > 0 && (
+                                        <div className="ai-unread">
+                                            <div className="ai-unread-head">
+                                                <AlertTriangle size={14} />
+                                                <strong>{tu("Unread lines")}</strong>
+                                                <span>{aiPreview.unread_lines.length}</span>
+                                            </div>
+                                            <ul>
+                                                {aiPreview.unread_lines.slice(0, 5).map((line, idx) => (
+                                                    <li key={idx}>{line}</li>
+                                                ))}
+                                            </ul>
+                                            {aiPreview.unread_lines.length > 5 && (
+                                                <div className="ai-more">+ {aiPreview.unread_lines.length - 5} {aiPreview.unread_lines.length - 5 === 1 ? tu("more line") : tu("more lines")}</div>
+                                            )}
+                                            <small>{tu("Nothing is invented for these lines. If you know the number, add it by hand.")}</small>
+                                        </div>
+                                    )}
                                 </div>
                             )}
 

@@ -54,6 +54,19 @@ window.__render = (relative) => {
     return true;
 };
 
+/* Some screens only exist after a tap: the AI preview on the receiving desk is
+   one of them, and a block that only appears after a button is a block the
+   static audit never measured. A fixture may therefore declare an `interact`
+   step — a function that drives the page the way a person would — and the check
+   calls it here, after the render and before it measures. */
+window.__interact = async (relative) => {
+    const entry = pages.find(page => page.relative === relative);
+    const step = entry?.fixture?.interact;
+    if (typeof step !== 'function') return false;
+    await step();
+    return true;
+};
+
 /* A first render so the page is never blank while the audit decides what to
    do — and because a component that throws on mount should throw immediately,
    in a message the check can print, rather than on the first navigation. */

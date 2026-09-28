@@ -1246,6 +1246,17 @@ tr.row-selected { background: var(--blue-soft); }
 .ai-preview-clean { margin: 12px 20px 0; border: 1px solid #E4DDD1; border-radius: 5px; overflow: hidden; background: #fff; }
 .ai-summary-clean { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 14px; background: #FAF8F4; border-bottom: 1px solid #E4DDD1; font-size: 15px; align-items: center; }
 .ai-more { padding: 8px 14px; text-align: center; font-size: 14.5px; color: #6F767D; background: #FAF8F4; border-top: 1px solid #E4DDD1; }
+.ai-tag.check { background: #F7E9E7; color: #8E2F28; }
+.ai-unread { border-top: 1px solid #E4DDD1; padding: 12px 14px 14px; background: #FDFBFA; }
+.ai-unread-head { display: flex; align-items: center; gap: 8px; color: #8E2F28; font-size: 14.5px; }
+.ai-unread-head span { margin-left: auto; font-weight: 700; font-size: 13px; }
+.ai-unread ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.ai-unread li { font-family: var(--font-mono, monospace); font-size: 13.5px; color: #3C4348; background: #FFFFFF; border: 1px solid #EDE7DC; border-radius: 4px; padding: 6px 8px; overflow-wrap: anywhere; }
+.ai-unread small { display: block; margin-top: 8px; color: #6F767D; font-size: 13.5px; }
+@media (max-width: 640px) {
+    .ai-unread { padding: 10px 12px 12px; }
+    .ai-unread li { font-size: 13px; }
+}
 
 .bulk-clean-footer { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #F0ECE3; background: #FAF8F4; margin-top: 16px; }
 .bulk-count-clean { font-size: 16px; color: #6F767D; }
@@ -2474,8 +2485,11 @@ tr.row-selected { background: var(--blue-soft); }
   .data-table input[type="checkbox"] { width: 20px; height: 20px; }
   .data-table .sel-col input[type="checkbox"] { width: 26px; height: 32px; }
 
-  /* Text buttons used as actions on the desk and in the owner's lists. */
-  .text-button { min-height: 40px; }
+  /* Text buttons used as actions on the desk and in the owner's lists. 44px is
+     the thumb standard the owner asked for; this rule said 40, which the phone
+     audit reported as a small target the moment the bulk receiving tab was
+     driven instead of only being rendered. */
+  .text-button { min-height: 44px; }
 
   /* The login screen's "Remember this device" and "Forgot password?" line. */
   .login-options { min-height: 44px; }

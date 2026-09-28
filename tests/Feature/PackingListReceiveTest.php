@@ -277,6 +277,57 @@ class PackingListReceiveTest extends TestCase
         }
     }
 
+    /* ── The preview reads by rule first, and says what it could not read ── */
+
+    public function test_the_preview_reads_a_supplier_paste_by_rule_and_never_invents_a_row(): void
+    {
+        $paste = "SF1234567890123 GT(JOSHUA-TESHIE-005)\n"
+            ."圆通 7390123456789012 张伟\n"
+            ."2026-08-22 10:23 45×40×33 12.5kg\n"
+            ."菜鸟 6212345678901234567 李娜\n";
+
+        $response = $this->actingAs($this->china)
+            ->post(route('receive.ai-parse'), ['tracking_numbers' => $paste])
+            ->assertOk();
+
+        $rows = $response->json('rows');
+
+        // Two numbers are printed on the paste and two rows come back — no more.
+        $this->assertSame(
+            ['SF1234567890123', '7390123456789012'],
+            array_values(array_filter(array_column($rows, 'tracking'))),
+            'the preview must return the numbers it read and no others'
+        );
+
+        // The date/size line is not a package and must not become one.
+        foreach ($rows as $row) {
+            if (($row['tracking'] ?? '') !== '') {
+                continue;
+            }
+            $this->assertTrue($row['needs_model'], 'a numberless row must be flagged for a look');
+        }
+        $this->assertSame('GT(JOSHUA-TESHIE-005)', $rows[0]['mark'], 'the mark keeps its brackets');
+
+        // The nineteen-digit line could not be read. It is handed over by name
+        // rather than dropped, and it is not in the rows as a blank tracking.
+        $this->assertContains('菜鸟 6212345678901234567 李娜', $response->json('unread_lines'));
+        $this->assertSame(0, $response->json('summary.needs_review'), 'nothing was read with low confidence');
+    }
+
+    public function test_the_preview_marks_a_row_it_is_unsure_of_instead_of_filling_it_in(): void
+    {
+        // A number whose shape nobody knows: the model may recover it, and if it
+        // cannot, the row goes to the desk flagged rather than guessed at.
+        $response = $this->actingAs($this->china)
+            ->post(route('receive.ai-parse'), ['tracking_numbers' => "参考 998877665544332211 王芳\n"])
+            ->assertOk();
+
+        $this->assertContains('参考 998877665544332211 王芳', $response->json('unread_lines'));
+        foreach ($response->json('rows') as $row) {
+            $this->assertNotSame('', $row['tracking'], 'a row with nothing in it is not a row');
+        }
+    }
+
     /* ── Attaching cargo to a shipment ─────────────────────────────── */
 
     public function test_staff_attach_received_cargo_to_a_shipment_in_one_action(): void

@@ -514,6 +514,12 @@ for (const entry of pages) {
     try {
         await page.evaluate((relative) => window.__render(relative), entry.relative);
         await new Promise(resolve => setTimeout(resolve, 120));
+
+        /* Screens that only exist after a tap (the receiving desk's AI preview)
+           are driven here, so the audit measures the block the tap reveals and
+           not just the page before it. */
+        const opened = await page.evaluate((relative) => window.__interact(relative), entry.relative);
+        if (opened) await new Promise(resolve => setTimeout(resolve, 350));
         // Measure at the bottom of the page: the fixed bottom bar only traps
         // something if it is still covering it after the page has been scrolled
         // as far as it goes.

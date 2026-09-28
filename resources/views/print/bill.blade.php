@@ -145,6 +145,20 @@
             @endif
             <tr><td class="k">Weight carried — {{ number_format($totals['weight'], 2) }} kg on {{ $totals['cartons'] }} carton(s)</td>
                 <td class="num"></td></tr>
+            {{-- Passed on to the importer only when the COMPANY switched it on,
+                 and fixed at the moment the bill was issued. --}}
+            @if ($consolidation->passthroughSmsAmount() > 0)
+                <tr><td class="k">Digital updates — {{ $consolidation->passthrough_sms_messages }} text message(s) about your packages</td>
+                    <td class="num">{{ $currency }} {{ $money($consolidation->passthroughSmsAmount()) }}</td></tr>
+            @endif
+            @if ($consolidation->passthroughPlatformAmount() > 0)
+                <tr><td class="k">Platform fee — {{ rtrim(rtrim(number_format((float) $consolidation->passthrough_platform_units, 3), '0'), '.') }} shipment unit(s)</td>
+                    <td class="num">{{ $currency }} {{ $money($consolidation->passthroughPlatformAmount()) }}</td></tr>
+            @endif
+            @if ($consolidation->bill_sent_at === null && $showPassThroughNote)
+                <tr><td class="k" style="font-size:9.6px;color:var(--muted)">Digital updates and the platform fee, where this company passes them on, are added when the bill is issued.</td>
+                    <td class="num"></td></tr>
+            @endif
             <tr><td class="k">Amount received</td><td class="num">{{ $currency }} {{ $money($consolidation->amount_paid) }}</td></tr>
             <tr><td>Outstanding balance</td><td class="num">{{ $currency }} {{ $money($outstanding) }}</td></tr>
         </table>

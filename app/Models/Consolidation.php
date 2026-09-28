@@ -36,6 +36,7 @@ class Consolidation extends Model
         'company_id', 'customer_id', 'reference', 'total_cbm', 'cbm_overridden',
         'rate_per_cbm', 'rate_currency', 'fx_rate', 'currency', 'charge_amount', 'amount_paid', 'payment_note',
         'paid_at', 'last_payment_at', 'confirmed_at', 'bill_due_at', 'bill_sent_at', 'bill_sent_by', 'last_payment_reminder_at', 'status', 'notes', 'created_by',
+        'passthrough_sms_amount', 'passthrough_sms_messages', 'passthrough_platform_amount', 'passthrough_platform_units',
     ];
 
     protected static function booted(): void
@@ -57,6 +58,10 @@ class Consolidation extends Model
             'fx_rate' => 'decimal:4',
             'charge_amount' => 'decimal:2',
             'amount_paid' => 'decimal:2',
+            'passthrough_sms_amount' => 'decimal:2',
+            'passthrough_sms_messages' => 'integer',
+            'passthrough_platform_amount' => 'decimal:2',
+            'passthrough_platform_units' => 'decimal:3',
             'paid_at' => 'datetime',
             'last_payment_at' => 'datetime',
             'confirmed_at' => 'datetime',
@@ -154,11 +159,45 @@ class Consolidation extends Model
     }
 
     /** The confirmed customer-facing charge, including a manual override. */
+    /**
+     * What the importer owes: the freight charge plus whatever the company
+     * asked us to pass on to its importers — the SMS cost, and the platform
+     * fee if the company distributes that too.
+     *
+     * The pass-through figures are FIXED when the bill is issued, so this
+     * number, and the bill, portal and checkout that all read it, cannot change
+     * under a customer who has already seen the bill.
+     */
     public function finalCharge(): ?float
+    {
+        $freight = $this->freightCharge();
+
+        return $freight === null
+            ? null
+            : round($freight + $this->passthroughSmsAmount() + $this->passthroughPlatformAmount(), 2);
+    }
+
+    /** The freight alone, before anything passed on to the importer. */
+    public function freightCharge(): ?float
     {
         return $this->charge_amount !== null
             ? round((float) $this->charge_amount, 2)
             : $this->computedCharge();
+    }
+
+    public function passthroughSmsAmount(): float
+    {
+        return round((float) ($this->passthrough_sms_amount ?? 0), 2);
+    }
+
+    public function passthroughPlatformAmount(): float
+    {
+        return round((float) ($this->passthrough_platform_amount ?? 0), 2);
+    }
+
+    public function hasPassThroughs(): bool
+    {
+        return $this->passthroughSmsAmount() > 0 || $this->passthroughPlatformAmount() > 0;
     }
 
     public function outstandingAmount(): ?float

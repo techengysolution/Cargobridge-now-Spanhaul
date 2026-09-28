@@ -358,6 +358,10 @@ class CustomerNotificationService
                 'idempotency_scope' => "bulk_receipt:{$idsHash}:{$locale}",
                 'sms_message' => $sms,
                 'package_id' => $count === 1 ? $items->first()->id : null,
+                'covered_package_ids' => $items->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
+                'shipment_batch_id' => $items->pluck('shipment_batch_id')->filter()->unique()->count() === 1
+                    ? $items->pluck('shipment_batch_id')->filter()->first()
+                    : null,
             ]);
         });
 
@@ -421,6 +425,7 @@ class CustomerNotificationService
                 'locale' => $locale,
                 'idempotency_scope' => "bulk_prealert:{$idsHash}:{$locale}",
                 'sms_message' => $sms,
+                'covered_package_ids' => $items->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
             ]);
         });
 
@@ -914,6 +919,10 @@ class CustomerNotificationService
                     'shipment_batch_id' => $context['shipment_batch_id'] ?? null,
                     'loading_schedule_id' => $context['loading_schedule_id'] ?? null,
                     'consolidation_id' => $context['consolidation_id'] ?? null,
+                    // Which cartons ONE message covered. A message about three
+                    // packages is one charge between them, and without this the
+                    // per-package cost could only be guessed at.
+                    'covered_package_ids' => $context['covered_package_ids'] ?? null,
                     'event_type' => $event,
                     'channel' => $channel,
                     'recipient' => $recipient,

@@ -396,6 +396,14 @@ class PackageController extends Controller
         return Inertia::render('Packages/Show', [
             'package' => $package,
             'eta' => $eta,
+            /* What this package costs the platform: its share of the shipment
+               unit and the messages sent about it. Company admins and the
+               platform owner only — the owner's rule of 28 September 2026:
+               "Only shipping company admin and me." Other staff roles get
+               nothing here rather than a half-explained number. */
+            'platformCost' => $request->user()->isCompanyAdmin()
+                ? app(\App\Services\PlatformCostService::class)->packageCost($package)
+                : null,
             'warehouses' => Warehouse::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'city']),
             'customers' => $this->customerOptions($company),
             'batches' => ShipmentBatch::where('company_id', (int) $company->id)->whereNotIn('status', ['closed'])->orderByDesc('id')->get(['id', 'reference']),

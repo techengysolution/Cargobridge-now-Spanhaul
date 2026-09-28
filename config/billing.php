@@ -26,7 +26,10 @@ return [
     'pilot' => [
         // Free SMS a company may send in its pilot month (business updates only;
         // login/OTP codes are never capped, so sign-in keeps working).
-        'free_sms' => (int) env('PILOT_FREE_SMS', 50),
+        // The owner raised this from 50 to 100 on 28 September 2026. The
+        // statement must never charge for a message inside this allowance —
+        // "free" on a brochure and "free" on the invoice have to agree.
+        'free_sms' => (int) env('PILOT_FREE_SMS', 100),
         // Length of the pilot month in days.
         'period_days' => (int) env('PILOT_PERIOD_DAYS', 30),
         // Plan names that count as "paid/upgraded" (messaging uncapped). Any

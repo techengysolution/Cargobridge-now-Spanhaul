@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle2, History, MapPin, Pencil, Tag, UserCheck, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, History, MapPin, Pencil, Tag, UserCheck, WalletCards, X } from 'lucide-react';
 import PrintLink from '@/Components/PrintLink';
 import { Avatar, MethodBadge, PackageStatusBadge, PageHeading, StatusBadge, humanStatus } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
@@ -8,9 +8,10 @@ import ImporterPicker from '@/Components/ImporterPicker';
 import { useState } from 'react';
 import { tu } from '@/Hooks/useI18n';
 
-export default function Show({ package: pkg, warehouses = [], customers = [], eta = null }) {
+export default function Show({ package: pkg, warehouses = [], customers = [], eta = null, platformCost = null }) {
     const role = usePage().props.auth.user?.role;
     const canManage = role === 'company_admin' || role === 'china_warehouse';
+    const ghs = v => `GHS ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const [editing, setEditing] = useState(false);
     const [busyPhoto, setBusyPhoto] = useState(null);
 
@@ -287,6 +288,45 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                         <div><span>{tu("Details recorded")}</span><strong>{detailsStamp(pkg)}</strong></div>
                     </div>
                 </section>
+
+                {platformCost && (
+                    /* What this parcel costs the platform. Company admins (and
+                       the platform owner) only, per the owner's rule of
+                       28 September 2026: "Only shipping company admin and me."
+                       The numbers are the same ones the monthly statement is
+                       built from — nothing here is rounded for comfort. */
+                    <section className="panel" style={{ marginBottom: 16 }}>
+                        <div className="panel-head border-head">
+                            <div>
+                                <h2>{tu("Platform cost")}</h2>
+                                <p>{tu("What this package costs on the platform: its share of the shipment unit and the messages sent about it.")}</p>
+                            </div>
+                            <WalletCards size={19} />
+                        </div>
+                        <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                                <span style={{ fontSize: 12, color: '#6F767D' }}>{tu("Share of the shipment unit")}</span>
+                                <strong>{ghs(platformCost.unit_share)}</strong>
+                                <small style={{ color: '#6F767D', fontSize: 12 }}>{ghs(platformCost.unit_rate)}{platformCost.consolidation_packages > 1 ? ` · ${tu("one unit shared by")} ${platformCost.consolidation_packages} ${tu("packages")}` : ''}</small>
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                                <span style={{ fontSize: 12, color: '#6F767D' }}>{tu("Messages about it")}</span>
+                                <strong>{platformCost.sms_messages} × {ghs(platformCost.sms_unit)}</strong>
+                                <small style={{ color: '#6F767D', fontSize: 12 }}>{ghs(platformCost.sms_amount)}{platformCost.free_messages > 0 ? ` · ${platformCost.free_messages} ${tu("included in the free pilot")}` : ''}</small>
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                                <span style={{ fontSize: 12, color: '#6F767D' }}>{tu("Platform cost for this package")}</span>
+                                <strong>{ghs(platformCost.total)}</strong>
+                                <small style={{ color: '#6F767D', fontSize: 12 }}>
+                                    {platformCost.rate.rebate_percent > 0
+                                        ? tu("Volume rebate −:value1% applied", { value1: platformCost.rate.rebate_percent })
+                                        : tu("No rebate yet: :value1 shipments this month, :value2 earns one", { value1: platformCost.rate.shipments_this_month, value2: Object.keys(platformCost.rate.tiers || {})[0] || '' })}
+                                    {platformCost.rate.provisional ? ` · ${tu("provisional until the month closes")}` : ''}
+                                </small>
+                            </div>
+                        </div>
+                    </section>
+                )}
 
                 <section className="panel package-history-card">
                     <div className="panel-head border-head">

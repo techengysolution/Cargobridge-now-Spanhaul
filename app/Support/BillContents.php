@@ -33,6 +33,17 @@ class BillContents
 
         return [
             'company' => $company,
+            /* Both pass-throughs are the COMPANY's choice, switched in its own
+             * settings and off until it says otherwise — the owner's rule of
+             * 28 September 2026: the SMS cost is the one a company may pass to
+             * its importers, and the per-shipment platform fee is the company's
+             * own cost unless it asks us to distribute that too. Nobody's
+             * customer sees a new line because we shipped a feature.
+             *
+             * The amounts themselves sit on the bill row, fixed when the bill
+             * was issued; while a bill is still a draft the paper says so
+             * instead of quoting a figure that is about to change. */
+            'showPassThroughNote' => (bool) ($company->importer_bill_show_sms || $company->importer_bill_show_platform_fee),
             'consolidation' => $consolidation,
             'customer' => $customer,
             'packages' => $consolidation->packages,

@@ -9,7 +9,7 @@ class UsageStatement extends Model
 {
     protected $fillable = [
         'company_id', 'period_start', 'period_end', 'shipments', 'packages_count', 'consolidations_count',
-        'sms_count', 'whatsapp_count',
+        'sms_count', 'sms_free_count', 'whatsapp_count',
         'shipment_rate', 'sms_rate', 'whatsapp_rate', 'rebate_percent',
         'shipments_amount', 'sms_amount', 'whatsapp_amount', 'total', 'credits_applied',
         'status', 'issued_by',

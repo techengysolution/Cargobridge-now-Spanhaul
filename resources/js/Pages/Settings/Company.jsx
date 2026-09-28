@@ -83,6 +83,12 @@ export default function Company({ company, warehouses = [], invites = [], invite
         support_phone: company.support_phone || '',
         momo_number: company.momo_number || '',
         momo_account_name: company.momo_account_name || '',
+        // Two pass-throughs, both the company's own decision and both off
+        // until it says otherwise: an audit trail for the SMS cost it pays for
+        // its importers' messages, and the platform fee if it chooses to
+        // distribute that too.
+        importer_bill_show_sms: !!company.importer_bill_show_sms,
+        importer_bill_show_platform_fee: !!company.importer_bill_show_platform_fee,
     });
     const brandingForm = useForm({
         brand_color: company.brand_color || '#16324F',
@@ -273,6 +279,31 @@ export default function Company({ company, warehouses = [], invites = [], invite
                         <FormField label={tu("Mobile Money account name")} error={contactForm.errors.momo_account_name}>
                             <input value={contactForm.data.momo_account_name} onChange={event => contactForm.setData('momo_account_name', event.target.value)} placeholder={tu("Name on the MoMo account")} />
                         </FormField>
+                        {/* What an importer's bill carries beyond freight. Both
+                            default to off: nobody's customer sees a new line
+                            until this company decides. */}
+                        <label className="checkbox-line span-2">
+                            <input
+                                type="checkbox"
+                                checked={contactForm.data.importer_bill_show_sms}
+                                onChange={event => contactForm.setData('importer_bill_show_sms', event.target.checked)}
+                            />
+                            <span>
+                                <strong>{tu("Show the SMS cost on importer bills")}</strong>
+                                <span style={{ marginTop: 4, color: '#6F767D', fontSize: 12, lineHeight: 1.45 }}>{tu("Each bill adds what your importers' own messages cost — in cedis. Leave it off and you absorb it in your rates instead.")}</span>
+                            </span>
+                        </label>
+                        <label className="checkbox-line span-2">
+                            <input
+                                type="checkbox"
+                                checked={contactForm.data.importer_bill_show_platform_fee}
+                                onChange={event => contactForm.setData('importer_bill_show_platform_fee', event.target.checked)}
+                            />
+                            <span>
+                                <strong>{tu("Also pass the platform fee to importer bills")}</strong>
+                                <span style={{ marginTop: 4, color: '#6F767D', fontSize: 12, lineHeight: 1.45 }}>{tu("The per-shipment platform fee is your own cost. Switch this on to put it on your importers' bills as well.")}</span>
+                            </span>
+                        </label>
                     </div>
                     <div className="form-actions">
                         <button type="submit" className="btn btn-primary" disabled={contactForm.processing}>

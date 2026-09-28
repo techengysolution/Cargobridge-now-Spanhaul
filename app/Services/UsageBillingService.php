@@ -71,21 +71,81 @@ class UsageBillingService
     public function usage(Company $company, Carbon $start, Carbon $end): array
     {
         $units = $this->billableUnits($company, $start, $end);
+        $sms = $this->smsBilling($company, $start, $end);
 
         return [
             'shipments' => $units['total'],
             'packages' => $units['packages'],
             'consolidations' => $units['consolidations'],
-            'sms' => Notification::withoutGlobalScopes()
-                ->where('company_id', $company->id)
-                ->where('channel', 'sms')
-                ->whereIn('delivery_status', ['sent', 'delivered'])
-                ->whereBetween('created_at', [$start, $end])->count(),
+            // Only messages the company actually paid for are billable: the
+            // free pilot allowance the platform promised is subtracted here, or
+            // "free" on the brochure and "free" on the invoice stop agreeing.
+            'sms' => $sms['billable'],
+            'sms_free' => $sms['free'],
+            'sms_sent' => $sms['sent'],
             'whatsapp' => Notification::withoutGlobalScopes()
                 ->where('company_id', $company->id)
                 ->where('channel', 'whatsapp')
                 ->whereIn('delivery_status', ['sent', 'delivered'])
                 ->whereBetween('created_at', [$start, $end])->count(),
+        ];
+    }
+
+    /**
+     * The free business-update SMS the platform promised a company.
+     *
+     * Raised from 50 to 100 by the owner on 28 September 2026. Upgrading a
+     * company removes the CAP on messages, not the promise: the first hundred
+     * business updates stay free either way, which is why this does not drop to
+     * zero on a paid plan. Login codes are never part of the allowance — they
+     * are counted and billed separately, because a person asking for a sign-in
+     * code must never be blocked by a marketing allowance.
+     */
+    public function pilotFreeAllowance(Company $company): int
+    {
+        return (int) config('billing.pilot.free_sms', 100);
+    }
+
+    /** Business-update SMS sent before a moment (login/OTP codes excluded). */
+    public function businessSmsBefore(Company $company, Carbon $before): int
+    {
+        return Notification::withoutGlobalScopes()
+            ->where('company_id', $company->id)
+            ->where('channel', 'sms')
+            ->where('event_type', '!=', 'customer_login_code')
+            ->where('created_at', '<', $before)
+            ->count();
+    }
+
+    /**
+     * Messages inside a period, split into what is free and what is billable.
+     *
+     * The allowance is spent in the order messages went out, so a period that
+     * contains the last of it bills only the rest. Both the statement and every
+     * importer bill use this arithmetic, so the two documents can never
+     * disagree about whether a given message was free.
+     *
+     * @return array{sent: int, free: int, billable: int}
+     */
+    public function smsBilling(Company $company, Carbon $start, Carbon $end): array
+    {
+        $rows = Notification::withoutGlobalScopes()
+            ->where('company_id', $company->id)
+            ->where('channel', 'sms')
+            ->whereIn('delivery_status', ['sent', 'delivered'])
+            ->whereBetween('created_at', [$start, $end])
+            ->get(['id', 'event_type']);
+
+        $business = $rows->where('event_type', '!=', 'customer_login_code')->count();
+        $service = $rows->count() - $business;
+
+        $freeRemaining = max(0, $this->pilotFreeAllowance($company) - $this->businessSmsBefore($company, $start));
+        $included = min($business, $freeRemaining);
+
+        return [
+            'sent' => $rows->count(),
+            'free' => $included,
+            'billable' => ($business - $included) + $service,
         ];
     }
 
@@ -122,6 +182,8 @@ class UsageBillingService
             'packages_count' => $usage['packages'],
             'consolidations_count' => $usage['consolidations'],
             'sms_count' => $usage['sms'],
+            'sms_free_count' => $usage['sms_free'],
+            'sms_sent_count' => $usage['sms_sent'],
             'whatsapp_count' => $usage['whatsapp'],
             'shipment_rate' => $pricing['rate'],
             'sms_rate' => (float) config('billing.units.sms', 0.10),
@@ -240,7 +302,9 @@ class UsageBillingService
         }
 
         $estimate = $this->estimate($company, $periodStart, $periodStart->copy()->endOfMonth());
-        unset($estimate['currency'], $estimate['rebate_tiers']);
+        // sms_sent_count is for the reader, not the ledger: the statement
+        // stores what was billed and what was free, which is what it can defend.
+        unset($estimate['currency'], $estimate['rebate_tiers'], $estimate['sms_sent_count']);
         $balance = $this->creditBalance($company);
         $credits = round(min($balance, $estimate['total']), 2);
 

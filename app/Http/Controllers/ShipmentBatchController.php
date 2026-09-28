@@ -35,17 +35,34 @@ class ShipmentBatchController extends Controller
             ->whereColumn('packages.shipment_batch_id', 'shipment_batches.id')];
     }
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $batches = ShipmentBatch::withCount('packages')
+            ->addSelect(self::cartonCountSelect())
+            ->withSum('packages', 'actual_weight')
+            ->with([
+                'histories' => fn ($query) => $query->with('changedBy:id,name')->latest('created_at'),
+            ])
+            ->latest()
+            ->paginate(20);
+
+        /* What each shipment on this page costs the platform, with the volume
+           rebate applied to every package in it. Company admins and the
+           platform owner only (the owner's rule: "Only shipping company admin
+           and me"), and only for shipments that actually hold cargo — an empty
+           shipment has no cost to show. */
+        $costs = [];
+        if ($request->user()->isCompanyAdmin()) {
+            $company = $request->user()->company;
+            $costs = app(\App\Services\PlatformCostService::class)->batchCostsBulk(
+                $company,
+                collect($batches->items())->filter(fn ($batch) => $batch->packages_count > 0)->values(),
+            );
+        }
+
         return Inertia::render('Batches/Index', [
-            'batches' => ShipmentBatch::withCount('packages')
-                ->addSelect(self::cartonCountSelect())
-                ->withSum('packages', 'actual_weight')
-                ->with([
-                    'histories' => fn ($query) => $query->with('changedBy:id,name')->latest('created_at'),
-                ])
-                ->latest()
-                ->paginate(20),
+            'batches' => $batches,
+            'platformCosts' => $costs,
         ]);
     }
 

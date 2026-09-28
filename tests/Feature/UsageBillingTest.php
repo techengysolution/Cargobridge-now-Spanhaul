@@ -78,6 +78,12 @@ class UsageBillingTest extends TestCase
     public function test_estimate_meters_shipments_and_only_delivered_sms(): void
     {
         $company = $this->admin->company;
+        /* What is measured here is METERING — shipments, and only the messages
+           that actually went out. The free pilot allowance is a separate
+           promise with its own tests (PlatformCostTest: "the free pilot
+           allowance is never charged"), so it is switched off for this one and
+           the arithmetic under test stays visible. */
+        config(['billing.pilot.free_sms' => 0]);
         $this->makeUsage($company);
 
         $estimate = app(UsageBillingService::class)->estimate($company, now()->startOfMonth(), now());
@@ -104,6 +110,9 @@ class UsageBillingTest extends TestCase
     public function test_closing_a_period_applies_credit_and_is_idempotent(): void
     {
         $company = $this->admin->company;
+        // Credit, totals and idempotency — the free pilot allowance has its own
+        // tests and is switched off here so the statement arithmetic is plain.
+        config(['billing.pilot.free_sms' => 0]);
         $this->makeUsage($company);
         $service = app(UsageBillingService::class);
 

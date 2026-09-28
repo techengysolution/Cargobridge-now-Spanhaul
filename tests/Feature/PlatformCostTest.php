@@ -1,0 +1,351 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Company;
+use App\Models\Consolidation;
+use App\Models\Customer;
+use App\Models\Notification;
+use App\Models\Package;
+use App\Models\ShipmentBatch;
+use App\Models\User;
+use App\Models\Warehouse;
+use App\Services\PlatformCostService;
+use App\Services\UsageBillingService;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+/**
+ * What a package costs the platform, and what reaches the importer's bill.
+ *
+ * The owner's ask of 28 September 2026: "add the cost of the sms to every
+ * package and the volume rebate to every package in a batch" — with the
+ * commercial model he settled the same evening. Only the SMS cost may be passed
+ * to an importer, the platform fee (GHS 1.00, rebated to 0.75 / 0.50 on monthly
+ * volume) is the company's own cost unless the company chooses to distribute it
+ * too, and BOTH are switches in the company's own settings, off until it says
+ * otherwise. Raised the same night: the free pilot allowance is 100 messages,
+ * not 50, and the statement must never charge for one of them.
+ *
+ * The numbers are the ones in his pricing document (PRICING-STRUCTURE v2):
+ * GHS 1.00 per shipment unit, GHS 0.10 per SMS, GHS 0.20 per WhatsApp.
+ */
+class PlatformCostTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected Company $company;
+
+    protected User $admin;
+
+    protected Customer $customer;
+
+    protected Warehouse $warehouse;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+
+        $this->company = Company::firstOrFail();
+        $this->admin = $this->staff('company_admin');
+        $this->customer = Customer::where('company_id', $this->company->id)->firstOrFail();
+        $this->warehouse = Warehouse::where('company_id', $this->company->id)->firstOrFail();
+    }
+
+    private function staff(string $role, ?Company $company = null): User
+    {
+        return User::create([
+            'company_id' => ($company ?: $this->company)->id,
+            'name' => ucfirst($role).' User',
+            'email' => $role.'.'.Str::random(8).'@carrier.test',
+            'phone' => '+233 20 111 1111',
+            'role' => $role,
+            'is_active' => true,
+            'email_verified_at' => now(),
+            'password' => bcrypt('ChangeMe!2026'),
+        ]);
+    }
+
+    private function package(array $overrides = []): Package
+    {
+        return Package::create(array_merge([
+            'company_id' => $this->company->id,
+            'customer_id' => $this->customer->id,
+            'warehouse_id' => $this->warehouse->id,
+            'courier_tracking_number' => 'PC-'.Str::upper(Str::random(6)),
+            'internal_package_id' => 'GT-PC-'.Str::upper(Str::random(5)),
+            'secure_token' => Str::random(32),
+            'shipping_mark' => 'GT(COST-ACCRA-01)',
+            'shipping_method' => 'air',
+            'description' => 'Cartons',
+            'expected_quantity' => 1,
+            'received_quantity' => 1,
+            'actual_weight' => 10,
+            'current_status' => 'received_china',
+            'received_at' => now(),
+        ], $overrides));
+    }
+
+    /** A message that really went out, attributed the way the senders attribute them. */
+    private function message(string $event, array $attributes = [], ?string $when = null): Notification
+    {
+        return Notification::create([
+            'company_id' => $this->company->id,
+            'customer_id' => $this->customer->id,
+            'event_type' => $event,
+            'channel' => 'sms',
+            'recipient' => (string) $this->customer->phone,
+            'rendered_message' => 'Update',
+            'idempotency_key' => hash('sha256', $event.Str::random(12)),
+            'delivery_status' => 'sent',
+            'sent_at' => $when ? now()->parse($when) : now(),
+            'created_at' => $when ? now()->parse($when) : now(),
+            'updated_at' => $when ? now()->parse($when) : now(),
+        ] + $attributes);
+    }
+
+    /** A confirmed consolidation holding the given packages. */
+    private function consolidation(array $packages, array $overrides = []): Consolidation
+    {
+        $consolidation = Consolidation::create(array_merge([
+            'company_id' => $this->company->id,
+            'customer_id' => $this->customer->id,
+            'reference' => 'CONS-COST-'.Str::upper(Str::random(4)),
+            'status' => 'confirmed',
+            'currency' => 'GHS',
+            'rate_per_cbm' => 900,
+            'rate_currency' => 'GHS',
+            'total_cbm' => 1.0,
+            'charge_amount' => 900,
+            'created_by' => $this->admin->id,
+            'confirmed_at' => now(),
+        ], $overrides));
+
+        foreach ($packages as $package) {
+            $package->update(['consolidation_id' => $consolidation->id]);
+        }
+
+        return $consolidation;
+    }
+
+    private function costs(): PlatformCostService
+    {
+        return app(PlatformCostService::class);
+    }
+
+    public function test_a_message_about_three_cartons_is_a_third_each_and_the_shares_add_up(): void
+    {
+        // The free pilot allowance is a billing question, not an attribution
+        // one: this test is about how a message divides, so the messages here
+        // are billable from the first one.
+        config(['billing.pilot.free_sms' => 0]);
+        [$first, $second, $third] = [$this->package(), $this->package(), $this->package()];
+
+        // One message about the first carton alone, one covering all three.
+        $this->message('warehouse_receipt', ['package_id' => $first->id]);
+        $this->message('package_registered', ['covered_package_ids' => [$first->id, $second->id, $third->id]]);
+
+        $a = $this->costs()->packageCost($first->fresh());
+        $b = $this->costs()->packageCost($second->fresh());
+        $c = $this->costs()->packageCost($third->fresh());
+
+        $this->assertEqualsWithDelta(1.33, $a['sms_messages'], 0.01, 'the named message is the first carton’s alone');
+        $this->assertEqualsWithDelta(0.33, $b['sms_messages'], 0.01);
+        $this->assertEqualsWithDelta(0.33, $c['sms_messages'], 0.01);
+
+        // Two messages were sent, so two messages are charged — no more.
+        $total = $a['sms_messages'] + $b['sms_messages'] + $c['sms_messages'];
+        $this->assertEqualsWithDelta(2.0, $total, 0.02, 'the shares must add back to exactly what the company pays for');
+        $this->assertEqualsWithDelta(0.20, $a['sms_amount'] + $b['sms_amount'] + $c['sms_amount'], 0.02);
+    }
+
+    public function test_a_login_code_is_never_laid_on_a_carton(): void
+    {
+        $package = $this->package();
+        $this->message('customer_login_code', [
+            'recipient' => '+233 20 000 0000',
+        ]);
+
+        $cost = $this->costs()->packageCost($package);
+
+        $this->assertSame(0.0, (float) $cost['sms_messages'], 'a login code is not a package cost');
+        $summary = $this->costs()->companySummary($this->company);
+        $this->assertSame(1, $summary['unattached_messages'], 'it is reported as company-level instead');
+        $this->assertEqualsWithDelta(0.10, $summary['unattached_amount'], 0.001);
+    }
+
+    public function test_the_volume_rebate_applies_to_every_package_in_a_batch(): void
+    {
+        // The seeded month already carries shipments, so the tier is set
+        // relative to the volume this company is actually at — the rebate is a
+        // monthly volume rule and the test must not fight the fixture.
+        $baseline = $this->costs()->effectiveRate($this->company)['shipments_this_month'];
+        config(['billing.shipment_rebates' => [$baseline + 2 => 0.75, $baseline + 10 => 0.50]]);
+
+        $batch = ShipmentBatch::create([
+            'company_id' => $this->company->id,
+            'reference' => 'BATCH-COST-01',
+            'shipping_method' => 'air',
+            'origin' => 'Guangzhou',
+            'destination' => 'Accra',
+            'status' => 'open_for_assignment',
+            'created_by' => $this->admin->id,
+        ]);
+
+        $first = $this->package(['shipment_batch_id' => $batch->id]);
+        $second = $this->package(['shipment_batch_id' => $batch->id]);
+
+        $rate = $this->costs()->effectiveRate($this->company);
+        $this->assertEqualsWithDelta(0.75, $rate['rate'], 0.001, 'two shipments this month earn the first rebate');
+        $this->assertSame(25, $rate['rebate_percent']);
+        $this->assertTrue($rate['provisional'], 'mid-month the tier is not settled yet');
+
+        $cost = $this->costs()->batchCost($batch, $this->company);
+        $this->assertSame(2, $cost['packages']);
+        $this->assertEqualsWithDelta(1.50, $cost['unit_amount'], 0.001, 'both packages carry the rebated rate');
+        $this->assertEqualsWithDelta(0.50, $cost['saved_by_rebate'], 0.001);
+        foreach ($cost['lines'] as $line) {
+            $this->assertEqualsWithDelta(0.75, $line['unit_share'], 0.001, 'every package in the batch, not just the first');
+        }
+    }
+
+    public function test_the_free_pilot_allowance_is_never_charged(): void
+    {
+        config(['billing.pilot.free_sms' => 2]);
+        $package = $this->package();
+        for ($i = 0; $i < 3; $i++) {
+            $this->message('batch_status_update', ['package_id' => $package->id], now()->subMinutes(30 - $i)->toDateTimeString());
+        }
+
+        $billing = app(UsageBillingService::class);
+        $split = $billing->smsBilling($this->company, now()->startOfMonth(), now()->endOfMonth());
+
+        $this->assertSame(3, $split['sent']);
+        $this->assertSame(2, $split['free'], 'the first two business messages are the free allowance');
+        $this->assertSame(1, $split['billable'], 'only the third is billed');
+
+        // And the statement is priced on the billable count, not the sent count.
+        $estimate = $billing->estimate($this->company, now()->startOfMonth(), now()->endOfMonth());
+        $this->assertSame(1, $estimate['sms_count']);
+        $this->assertSame(2, $estimate['sms_free_count']);
+        $this->assertEqualsWithDelta(0.10, $estimate['sms_amount'], 0.001);
+
+        // The package view shows the same split: two free, one billable.
+        $cost = $this->costs()->packageCost($package);
+        $this->assertEqualsWithDelta(2.0, $cost['free_messages'], 0.01);
+        $this->assertEqualsWithDelta(1.0, $cost['sms_messages'], 0.01);
+        $this->assertEqualsWithDelta(0.10, $cost['sms_amount'], 0.001);
+    }
+
+    public function test_the_bill_carries_the_sms_cost_only_when_the_company_switches_it_on(): void
+    {
+        $package = $this->package();
+        $consolidation = $this->consolidation([$package]);
+        $this->message('batch_status_update', ['package_id' => $package->id]);
+
+        // Default: off. The importer's bill says nothing about messages.
+        $this->assertFalse((bool) $this->company->fresh()->importer_bill_show_sms);
+        $html = $this->actingAs($this->admin)
+            ->get(route('documents.bill', $consolidation))->assertOk()->getContent();
+        $this->assertStringNotContainsString('Digital updates', $html);
+
+        // The company switches it on, in its own settings.
+        $this->actingAs($this->admin)->put(route('company.settings.update'), [
+            'importer_bill_show_sms' => true,
+        ])->assertRedirect();
+        $this->assertTrue((bool) $this->company->fresh()->importer_bill_show_sms);
+
+        // Issuing the bill fixes the figure on it.
+        $this->actingAs($this->admin)->post(route('consolidations.bill.send', $consolidation), [
+            'bill_due_at' => now()->addDays(7)->toDateString(),
+        ])->assertRedirect();
+
+        $consolidation->refresh();
+        $this->assertEqualsWithDelta(0.10, (float) $consolidation->passthrough_sms_amount, 0.001);
+        $this->assertSame(1, (int) $consolidation->passthrough_sms_messages);
+        $this->assertEqualsWithDelta(900.10, (float) $consolidation->finalCharge(), 0.001, 'what the importer owes includes it');
+
+        $html = $this->actingAs($this->admin)
+            ->get(route('documents.bill', $consolidation))->assertOk()->getContent();
+        $this->assertStringContainsString('Digital updates', $html);
+        $this->assertStringContainsString('0.10', $html);
+    }
+
+    public function test_the_platform_fee_reaches_the_importer_only_if_the_company_distributes_it(): void
+    {
+        $package = $this->package();
+        $consolidation = $this->consolidation([$package]);
+
+        $this->actingAs($this->admin)->put(route('company.settings.update'), [
+            'importer_bill_show_platform_fee' => true,
+        ])->assertRedirect();
+
+        $this->actingAs($this->admin)->post(route('consolidations.bill.send', $consolidation), [
+            'bill_due_at' => now()->addDays(7)->toDateString(),
+        ])->assertRedirect();
+
+        $consolidation->refresh();
+        $this->assertEqualsWithDelta(1.00, (float) $consolidation->passthrough_platform_amount, 0.001);
+        $this->assertEqualsWithDelta(901.00, (float) $consolidation->finalCharge(), 0.001);
+
+        $html = $this->actingAs($this->admin)
+            ->get(route('documents.bill', $consolidation))->assertOk()->getContent();
+        $this->assertStringContainsString('Platform fee', $html);
+    }
+
+    public function test_a_bill_a_customer_has_seen_does_not_change_when_more_messages_go_out(): void
+    {
+        $package = $this->package();
+        $consolidation = $this->consolidation([$package]);
+        $this->company->update(['importer_bill_show_sms' => true]);
+        $this->message('batch_status_update', ['package_id' => $package->id]);
+
+        $this->actingAs($this->admin)->post(route('consolidations.bill.send', $consolidation), [
+            'bill_due_at' => now()->addDays(7)->toDateString(),
+        ])->assertRedirect();
+
+        $consolidation->refresh();
+        $issued = (float) $consolidation->passthrough_sms_amount;
+        $this->assertEqualsWithDelta(0.10, $issued, 0.001);
+
+        // Two more messages after the bill went out.
+        $this->message('customs_released', ['package_id' => $package->id]);
+        $this->message('eta_delay_alert', ['package_id' => $package->id]);
+
+        $consolidation->refresh();
+        $this->assertEqualsWithDelta($issued, (float) $consolidation->passthrough_sms_amount, 0.001,
+            'the issued bill is fixed: later messages belong to the next bill');
+        $this->assertEqualsWithDelta(900.10, (float) $consolidation->finalCharge(), 0.001);
+    }
+
+    public function test_only_the_company_admin_sees_the_per_package_cost(): void
+    {
+        $package = $this->package();
+
+        $this->actingAs($this->admin)
+            ->get(route('packages.show', $package))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('platformCost.package_id', $package->id));
+
+        $operations = $this->staff('ghana_operations');
+        $this->actingAs($operations)
+            ->get(route('packages.show', $package))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('platformCost', null));
+    }
+
+    public function test_the_two_switches_start_off(): void
+    {
+        $fresh = Company::create([
+            'name' => 'New Carrier', 'slug' => 'new-carrier-'.Str::random(5),
+            'status' => 'active', 'plan' => 'pilot',
+        ]);
+
+        $this->assertFalse((bool) $fresh->importer_bill_show_sms);
+        $this->assertFalse((bool) $fresh->importer_bill_show_platform_fee);
+        $this->assertSame(100, (int) config('billing.pilot.free_sms'), 'the free pilot allowance is 100 messages');
+    }
+}

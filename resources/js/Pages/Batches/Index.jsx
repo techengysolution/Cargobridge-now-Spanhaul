@@ -1,7 +1,7 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import FormField from '@/Components/FormField';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Check, FileText, History, MoreHorizontal, Package, PackagePlus, Pencil, Plane, Plus, RefreshCw, Ship, Trash2, X } from 'lucide-react';
+import { Check, FileText, History, MoreHorizontal, Package, PackagePlus, Pencil, Plane, Plus, RefreshCw, Ship, Trash2, WalletCards, X } from 'lucide-react';
 import { MethodBadge, PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { t, tu } from '@/Hooks/useI18n';
 import { useEffect, useState } from 'react';
@@ -28,7 +28,19 @@ const ALL_BATCH_STATUSES = ['draft', 'open_for_assignment', 'scheduled', 'loadin
 const CHINA_BATCH_STATUSES = ['draft', 'open_for_assignment', 'scheduled', 'loading', 'loaded', 'departed_china', 'in_transit'];
 const GHANA_BATCH_STATUSES = ['in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed'];
 
-export default function Index({ batches }) {
+export default function Index({ batches, platformCosts = {} }) {
+    const ghs = v => `GHS ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    /* The rebate shown here is the one every package in these batches was
+       costed at — monthly volume, provisional until the month closes. */
+    const pageCost = (() => {
+        const rows = Object.values(platformCosts);
+        if (!rows.length) return null;
+        return {
+            total: rows.reduce((n, r) => n + Number(r.total || 0), 0),
+            saved_by_rebate: rows.reduce((n, r) => n + Number(r.saved_by_rebate || 0), 0),
+            rebate_percent: rows[0].rate?.rebate_percent || 0,
+        };
+    })();
     const { auth, errors = {} } = usePage().props;
     const role = auth.user?.role;
     const canManage = role === 'company_admin' || role === 'china_warehouse';
@@ -180,6 +192,9 @@ export default function Index({ batches }) {
                 <div className="summary-tile"><span className="batch-mode batch-mode-blue"><Plane size={19} /></span><span><small>{tu("Air batches")}</small><strong>{batches.data.filter(b => b.shipping_method === 'air').length}</strong></span></div>
                 <div className="summary-tile"><span className="batch-mode batch-mode-teal"><Ship size={19} /></span><span><small>{tu("Sea batches")}</small><strong>{batches.data.filter(b => b.shipping_method === 'sea').length}</strong></span></div>
                 <div className="summary-tile"><span className="batch-mode batch-mode-amber"><Package size={19} /></span><span><small>{tu("Total assigned")}</small><strong>{batches.data.reduce((n, b) => n + b.packages_count, 0)}</strong><small style={{ display: 'block' }}>{batches.data.reduce((n, b) => n + (b.cartons_count || 0), 0)} {tu("cartons")}</small></span></div>
+                {pageCost && (
+                    <div className="summary-tile"><span className="batch-mode batch-mode-blue"><WalletCards size={19} /></span><span><small>{tu("Platform cost, this page")}</small><strong>{ghs(pageCost.total)}</strong><small style={{ display: 'block' }}>{pageCost.rebate_percent > 0 ? tu("Volume rebate −:value1% applied to every package", { value1: pageCost.rebate_percent }) : tu("at GHS 1.00 per unit")}</small></span></div>
+                )}
             </div>
 
             <div className="panel list-panel">
@@ -202,6 +217,15 @@ export default function Index({ batches }) {
                                     <span><b>{batch.cartons_count || 0}</b> {tu("cartons")}</span>
                                     <span><b>{batch.packages_sum_actual_weight || 0}</b> kg</span>
                                 </div>
+                                {platformCosts[batch.id] && (
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'baseline', fontSize: 12.5, color: '#4d5b70' }}>
+                                        <span><strong style={{ fontSize: 14 }}>{ghs(platformCosts[batch.id].total)}</strong> {tu("platform cost")}</span>
+                                        <span>· {ghs(platformCosts[batch.id].average_per_package)}{tu("/package")}</span>
+                                        {platformCosts[batch.id].saved_by_rebate > 0 && (
+                                            <span style={{ color: '#0c8058' }}>· {tu("rebate saved")} {ghs(platformCosts[batch.id].saved_by_rebate)}</span>
+                                        )}
+                                    </div>
+                                )}
                                 <div className="batch-card-actions">
                                     {canManage && (
                                         <button type="button" className="btn btn-secondary btn-sm" onClick={() => openPicker(batch)} style={{ flex: 1, minHeight: 44 }}>
@@ -242,7 +266,7 @@ export default function Index({ batches }) {
                 {!isPhone && (
                 <div className="table-wrap">
                     <table className="data-table">
-                        <thead><tr><th>{tu("Batch")}</th><th>{tu("Method")}</th><th>{tu("Route")}</th><th>{tu("Packages")}</th><th>{tu("Weight")}</th><th>{tu("Estimated arrival")}</th><th>{tu("Status")}</th><th /></tr></thead>
+                        <thead><tr><th>{tu("Batch")}</th><th>{tu("Method")}</th><th>{tu("Route")}</th><th>{tu("Packages")}</th><th>{tu("Weight")}</th><th>{tu("Platform cost")}</th><th>{tu("Estimated arrival")}</th><th>{tu("Status")}</th><th /></tr></thead>
                         <tbody>
                             {batches.data.map(batch => (
                                 <tr key={batch.id} onContextMenu={e => openMenu(e, batch.id)}>
@@ -251,6 +275,11 @@ export default function Index({ batches }) {
                                     <td>{batch.origin} → {batch.destination}</td>
                                     <td><strong>{batch.packages_count}</strong> <small style={{ display: 'block', color: '#6F767D' }}>{batch.cartons_count || 0} {tu("cartons")}</small></td>
                                     <td>{batch.packages_sum_actual_weight || 0} kg</td>
+                                    <td>
+                                        {platformCosts[batch.id]
+                                            ? <><strong>{ghs(platformCosts[batch.id].total)}</strong><small style={{ display: 'block', color: '#6F767D' }}>{tu("units")} {ghs(platformCosts[batch.id].unit_amount)}{platformCosts[batch.id].saved_by_rebate > 0 ? ` · ${tu("rebate")} −${ghs(platformCosts[batch.id].saved_by_rebate)}` : ''}</small></>
+                                            : '—'}
+                                    </td>
                                     <td>{batch.estimated_arrival_at ? new Date(batch.estimated_arrival_at).toLocaleDateString() : '—'}</td>
                                     <td><StatusBadge status={batch.status} /></td>
                                     <td>

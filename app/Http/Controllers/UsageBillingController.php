@@ -30,6 +30,10 @@ class UsageBillingController extends Controller
         return Inertia::render('Usage/Index', [
             'company' => $company->only(['id', 'name']),
             'usage' => $this->billing->portalPayload($company),
+            // What the platform has cost this company this month: the rate in
+            // force, the average per package, and the messages that belong to
+            // no parcel. Company admin only — this page already is.
+            'platform' => app(\App\Services\PlatformCostService::class)->companySummary($company),
             'warnings' => $this->moneySafety->warnings($company),
             // What the platform last read from the messaging account. Shown
             // read-only: the shipping company does not own that account, it

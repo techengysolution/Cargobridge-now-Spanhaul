@@ -31,6 +31,10 @@ class ImporterBillingController extends Controller
             'bill_sent_at' => now(),
             'bill_sent_by' => $request->user()->id,
         ]);
+        /* Fix what this bill passes on to the importer, now, once. From here
+           the figures on the paper cannot move: messages sent next week belong
+           to the next bill. */
+        app(\App\Services\PlatformCostService::class)->snapshotForBill($consolidation);
         $sent = $this->notifications->sendBill($consolidation->fresh(['company', 'customer']));
         $this->activity->record(
             'consolidation.bill_sent',

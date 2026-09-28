@@ -54,6 +54,8 @@ class CompanySettingsController extends Controller
                 'support_phone' => $company->support_phone,
                 'momo_number' => $company->momo_number,
                 'momo_account_name' => $company->momo_account_name,
+                'importer_bill_show_sms' => (bool) $company->importer_bill_show_sms,
+                'importer_bill_show_platform_fee' => (bool) $company->importer_bill_show_platform_fee,
                 'china_warehouse_address' => $company->china_warehouse_address,
                 'warehouse_receiver_prefix' => $company->warehouse_receiver_prefix,
                 'cargo_detail_stage' => $company->cargo_detail_stage ?: 'china',
@@ -137,6 +139,11 @@ class CompanySettingsController extends Controller
             // number is what is required once a name is given.
             'momo_number' => ['nullable', 'string', 'max:40', 'required_with:momo_account_name'],
             'momo_account_name' => ['nullable', 'string', 'max:120'],
+            // The two pass-throughs. Boolean and optional: the settings form
+            // posts them together, and a company that never touches them keeps
+            // its customers' bills exactly as they are.
+            'importer_bill_show_sms' => ['sometimes', 'boolean'],
+            'importer_bill_show_platform_fee' => ['sometimes', 'boolean'],
             'china_warehouse_address' => ['sometimes', 'required', 'string', 'max:1000'],
             'warehouse_receiver_prefix' => ['sometimes', 'required', 'string', 'min:2', 'max:10', 'regex:/^[A-Za-z0-9]+$/'],
             'china_warehouse_contact' => ['sometimes', 'required', 'string', 'max:40'],

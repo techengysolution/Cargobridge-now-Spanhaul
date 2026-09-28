@@ -309,7 +309,21 @@ export const FIXTURES = {
     } },
     'Packages/Index.jsx': { props: { packages: paginated(PACKAGES), filters: { search: '', status: '', method: '', awaiting_owner: null, from: '', to: '' }, awaitingOwner: 12, customers: [customer], batches: [batch] } },
     'Packages/Details.jsx': { props: { package: PACKAGES[0], warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }], canManage: true } },
-    'Packages/Show.jsx': { props: { package: PACKAGES[0], histories: [{ id: 1, source: 'staff', note: 'Received & verified', created_at: '2026-09-25T10:00:00Z', user: { name: 'Ama Boateng' } }], charges: [] } },
+    'Packages/Show.jsx': { props: {
+        package: { ...PACKAGES[0], attachments: [], customer },
+        histories: [{ id: 1, source: 'staff', note: 'Received & verified', created_at: '2026-09-25T10:00:00Z', user: { name: 'Ama Boateng' } }],
+        charges: [],
+        warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }],
+        customers: [customer],
+        eta: null,
+        platformCost: {
+            package_id: PACKAGES[0].id, internal_package_id: PACKAGES[0].internal_package_id,
+            unit_share: 0.33, unit_rate: 1.0, consolidation_packages: 3,
+            sms_messages: 2.33, sms_unit: 0.1, sms_amount: 0.23,
+            whatsapp_messages: 0, whatsapp_amount: 0, free_messages: 0.67, total: 0.56,
+            rate: { rate: 1.0, list_rate: 1.0, rebate_percent: 0, shipments_this_month: 780, month: 'September 2026', provisional: true, tiers: { 2000: 0.75, 5000: 0.5 } },
+        },
+    } },
     'Consolidations/Index.jsx': { props: { consolidations: paginated([{ id: 2, reference: 'CONS-00002', status: 'confirmed', total_cbm: 0.6, currency: 'GHS', charge_amount: 144, amount_paid: 0, settlement_status: 'unpaid', outstanding_amount: 144, bill_status: 'ready_to_send', packages_count: 3, customer, created_at: '2026-09-25T09:00:00Z', creator: { id: 3, name: 'Worlesy' } }]), filters: {} } },
     'Consolidations/Show.jsx': { props: {
         consolidation: { id: 2, reference: 'CONS-00002', status: 'confirmed', currency: 'GHS', rate_currency: 'GHS', rate_per_cbm: 240, fx_rate: null, total_cbm: 0.6, charge_amount: 144, amount_paid: 0, cbm_overridden: false, bill_due_at: '2026-10-02', created_at: '2026-09-25T09:00:00Z', customer, creator: { id: 3, name: 'Worlesy' }, bill_sender: null },
@@ -331,7 +345,23 @@ export const FIXTURES = {
     'Customers/Index.jsx': { props: { customers: paginated([customer]), filters: {} } },
     'Reports/Index.jsx': { props: { summary: { billed: 48200, collected: 31000, outstanding: 17200, packages: 128 }, currenciesExcluded: [], currency: 'GHS', ageing: [{ bucket: '0-30', amount: 12000 }, { bucket: '31-60', amount: 4000 }], topDebtors: [{ name: 'Joshua Binka', outstanding: 1440 }], monthly: [{ month: 'Sep', billed: 12000, collected: 9000 }] } },
     'Settings/Company.jsx': { props: { company: { ...company, contact_name: 'Kofi', contact_email: 'ops@goldfileds.test', contact_phone: '+233 20 000 0000', support_email: 'help@goldfileds.test', support_phone: '+233 20 000 0001', china_warehouse_address: 'Guangzhou Warehouse, Baiyun', ghana_office_address: 'Accra', china_warehouse_contact: '+86 85131364357', warehouse_receiver_prefix: 'GT', usd_rate_per_cbm: '180.00', ghs_per_usd: '12.7500', logo_data: null }, warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou', is_active: true }], staff: [], paystack: { enabled: false, company_connected: false, mode: 'test' }, canManageWarehouses: true } },
-    'Batches/Index.jsx': { props: { batches: paginated([batch]), filters: {} } , interact: openBatchPicker },
+    /* With the platform cost, because that is the block the owner asked for on
+       28 September: every package in a batch costing the same rebated rate. The
+       numbers are a real shape — 25% off the unit, three packages, messages on
+       top — so the audit measures the layout the product actually draws. */
+    'Batches/Index.jsx': { props: {
+        batches: paginated([batch]),
+        filters: {},
+        platformCosts: {
+            [batch.id]: {
+                batch_id: batch.id, reference: batch.reference, packages: 3,
+                rate: { rate: 0.75, list_rate: 1.0, rebate_percent: 25, shipments_this_month: 2140, month: 'September 2026', provisional: true, tiers: { 2000: 0.75, 5000: 0.5 } },
+                lines: [], unit_amount: 2.25, sms_messages: 9, sms_amount: 0.9,
+                whatsapp_amount: 0, free_messages: 0, list_amount: 3.0,
+                saved_by_rebate: 0.75, total: 3.15, average_per_package: 1.05,
+            },
+        },
+    }, interact: openBatchPicker },
     'Schedules/Index.jsx': { props: { schedules: paginated([{ id: 3, reference: 'SCH-0003', status: 'published', method: 'sea', cargo_cutoff_at: '2026-10-01T00:00:00Z', estimated_arrival_at: '2026-10-12T00:00:00Z', rate_per_cbm: 240, currency: 'GHS', carrier: 'MSC' }]), filters: {} } },
     /* The customs worklist, with the vocabulary the server sends: the stages
        (config/customs.php), the risk colours, the official ICUMS link and the

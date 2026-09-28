@@ -43,6 +43,9 @@ class OwnerBillingController extends Controller
         $smsPilot = app(\App\Services\SmsMessagingGate::class)->pilotInfo($company);
 
         return Inertia::render('Owner/Companies/Billing', [
+            // The same per-package read the company's own admin sees, so the
+            // owner can check the arithmetic against what is invoiced.
+            'platform' => app(\App\Services\PlatformCostService::class)->companySummary($company),
             'company' => $company->only(['id', 'name', 'slug', 'status', 'plan']),
             'smsPilot' => $smsPilot,
             'subscription' => $subscription?->only([

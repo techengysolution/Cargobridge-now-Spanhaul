@@ -38,7 +38,7 @@ const emptyUsage = {
     creditBalance: 0, statements: [], topups: [],
 };
 
-export default function Billing({ company, smsPilot = {}, subscription, billingStatus, payments, summary, usage = emptyUsage }) {
+export default function Billing({ company, smsPilot = {}, subscription, billingStatus, payments, summary, usage = emptyUsage, platform = null }) {
     const [showPayment, setShowPayment] = useState(false);
     const [showTopup, setShowTopup] = useState(false);
     const ghs = v => `${usage?.current?.currency || 'GHS'} ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -139,6 +139,9 @@ export default function Billing({ company, smsPilot = {}, subscription, billingS
                     <div className="usage-stat"><strong>{usage.current.sms_count}</strong><p>{tu("SMS this month")}</p><small>{ghs(usage.current.sms_amount)}</small></div>
                     <div className="usage-stat"><strong>{usage.current.whatsapp_count}</strong><p>{tu("WhatsApp this month")}</p><small>{ghs(usage.current.whatsapp_amount)}</small></div>
                     <div className="usage-stat total"><strong>{ghs(usage.current.total)}</strong><p>{tu("Running total")}</p><small>{tu("Credit balance:")}{' '}{ghs(usage.creditBalance)}</small></div>
+                    {platform && (
+                        <div className="usage-stat"><strong>{ghs(platform.average_per_package)}</strong><p>{tu("Per package, this month")}</p><small>{tu("unit")} {ghs(platform.rate.rate)}{platform.rate.rebate_percent > 0 ? ` · −${platform.rate.rebate_percent}%` : ''} {tu("+ messages")}</small></div>
+                    )}
                 </div>
                 <div className="usage-owner-actions">
                     <label>{tu("Issue statement for ")}<input type="month" value={closeMonth} onChange={event => setCloseMonth(event.target.value)} /></label>

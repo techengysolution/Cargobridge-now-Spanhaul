@@ -10,7 +10,7 @@ import WarningStrip from '@/Components/WarningStrip';
  * the live counts, the running estimate at the published unit prices, issued
  * statements and prepaid credit. Issuing and top-ups happen in the control portal.
  */
-export default function Index({ company, usage, warnings = [], smsAccount = null }) {
+export default function Index({ company, usage, warnings = [], smsAccount = null, platform = null }) {
     const { pricing, current, creditBalance, statements, topups, pilot } = usage;
     const money = v => `${current.currency} ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const tiers = Object.entries(pricing.rebates || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
@@ -40,13 +40,21 @@ export default function Index({ company, usage, warnings = [], smsAccount = null
 
         <div className="usage-stat-grid">
             <div className="usage-stat"><span className="usage-icon"><Package size={19} /></span><strong>{current.shipments}</strong><p>{tu("Billable shipments")}</p><small>{money(current.shipments_amount)} at {money(current.shipment_rate)}/unit</small></div>
-            <div className="usage-stat"><span className="usage-icon"><Smartphone size={19} /></span><strong>{current.sms_count}</strong><p>{tu("SMS sent")}</p><small>{money(current.sms_amount)} at {money(current.sms_rate)}/SMS</small></div>
+            <div className="usage-stat"><span className="usage-icon"><Smartphone size={19} /></span><strong>{current.sms_count}</strong><p>{tu("SMS billed")}</p><small>{money(current.sms_amount)} at {money(current.sms_rate)}/SMS{current.sms_free_count > 0 ? ` · ${current.sms_free_count} ${tu("free pilot")}` : ''}</small></div>
             <div className="usage-stat"><span className="usage-icon"><MessageCircle size={19} /></span><strong>{current.whatsapp_count}</strong><p>{tu("WhatsApp sent")}</p><small>{money(current.whatsapp_amount)} at {money(current.whatsapp_rate)}/message</small></div>
             <div className="usage-stat total"><span className="usage-icon"><WalletCards size={19} /></span><strong>{money(current.total)}</strong><p>{tu("Running total this month")}</p><small>{tu("Credit balance:")}{' '}{money(creditBalance)}</small></div>
         </div>
 
         <div className="usage-note">{tu("Billable shipments this month:")}{' '}{current.packages_count}{' '}{tu("package(s) +")}{' '}{current.consolidations_count}{' '}{tu("consolidation(s) =")}{' '}<strong>{current.shipments}</strong>{tu(". A consolidation groups several packages of one importer into a single unit, so it is metered and reported as one — not a hundred.")}{' '}</div>
         {current.rebate_percent > 0 && <p className="usage-note green">{tu("Volume rebate active this month: −")}{current.rebate_percent}{tu("% on the shipment unit.")}</p>}
+        {platform && (
+            <p className="usage-note">
+                {tu("Per package so far this month:")}{' '}<strong>{money(platform.average_per_package)}</strong>
+                {tu(" — the shipment unit at")}{' '}{money(platform.rate.rate)}{tu("/unit plus the messages sent about that package, in cedis. Every package in a shipment carries the same rebated rate.")}
+                {platform.unattached_messages > 0 && <> {tu("Messages that name no parcel (login codes, announcements):")}{' '}{platform.unattached_messages}{' '}—{' '}{money(platform.unattached_amount)}{tu(", carried by the company rather than charged to a package.")}</>}
+                {platform.rate.provisional && <> {tu("The volume tier is provisional until the month closes.")}</>}
+            </p>
+        )}
         {nextTier && <p className="usage-note">{tu("Next rebate at")}{' '}{Number(nextTier[0]).toLocaleString()}{' '}{tu("shipments/month —")}{' '}{Number(nextTier[0]) - current.shipments}{' '}{tu("to go.")}</p>}
 
         <section className="panel">

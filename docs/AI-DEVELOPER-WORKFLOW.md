@@ -458,9 +458,12 @@ list read by rules first with only unread lines reaching the model, and those li
 package picker so cargo can be added to a shipment from the Shipments page, on a card layout at phone
 widths.
 
-**Next, in the owner's confirmed order:** **item 5 — the six printable documents** (bill/invoice, POD,
-delivery note, waybill, carton labels at 88mm, batch manifest; the owner supplied the required contents
-on 28 September). Then item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his
+**In hand:** **item 5 — the six printable documents** (bill/invoice, POD, delivery note, waybill, carton
+labels at 88mm, batch manifest; the owner supplied the required contents on 28 September). **Part 1, the
+bill and the Mobile Money settings, is live** (`85ab459a`): `App\Support\BillContents` builds the view's
+data for **both** doors (office and importer), the customer's bill is in cedis only, and `BillContentsTest`
+asserts every line of his list against the rendered page. **Part 2 next:** PDF engine (mPDF, Chinese-capable),
+POD, delivery note, waybill, then the labels and the batch manifest. Then item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his
 Google Cloud project), item 8 (read-only API v1 via Sanctum). Group 3–5 behind those: offline receiving
 queue, second warehouse, per-company switches, guided onboarding, sales pipeline, 2FA, tenant export and
 erasure. **Deferred by the owner, not cancelled:** the WhatsApp callback repair and the SMS delivery

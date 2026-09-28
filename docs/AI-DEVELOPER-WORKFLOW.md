@@ -3,9 +3,24 @@
 **How work gets done on this platform, written so another developer can take over without re-learning
 it the hard way.**
 
-Status: current as of 2026-09-25 · live HEAD `011eff7` · supersedes the earlier version of this file
+Status: current as of 2026-09-28 · live HEAD `e629063b` · supersedes the earlier version of this file
 (which described a local PHP toolchain and a poller-only deploy that no longer match reality: there is
 no PHP in the sandbox, and deploys now follow a push).
+
+**Read this first: the keys.** They live in `/home/user/keys`, they survive the snapshot, and **you never
+mint new ones**. A missing key is an incident to report, not a gap to fill by generating a replacement —
+the server, GitHub and the owner's website repo trust these exact keys, and a fresh key would simply be
+refused while looking like it should work.
+
+| Key | What it is for | Authenticates as |
+|---|---|---|
+| `spanhaul-ops-20260923` | Every SSH to the server: bed sync, bed tests, live checks, deploy log | `techengy@spanhaul.techengysolutions.com` |
+| `spanhaul-push-20260910` | `git push` of the app repo; set as `core.sshCommand` | GitHub deploy key on `techengysolution/Cargobridge-now-Spanhaul` |
+| `techengy-web-push-20260927` | The owner's own website repo (`techengy-web`), patch awaiting his write access | GitHub deploy key (owner adds it) |
+| `spanhaul-ops-20260912` | Older server key, superseded by `…-20260923`; kept until the owner says retire | `techengy@…` (same account) |
+
+Modes revert every session: `chmod 700 /home/user/keys && chmod 600 /home/user/keys/*`.
+`tools/session-start.sh` restores them, plus the git identity, the remote and the push key.
 
 ---
 
@@ -63,6 +78,14 @@ are deliberately kept for browsers holding an old page.
 8. **Built assets are part of the change.** A UI change without the rebuilt `public/build` (manifest + new hashed files) ships nothing.
 9. **The owner is non-technical.** Plain English, numbered steps, one command per line, expected output, common mistake. Never ask him to do something we can safely do ourselves.
 10. **Working rules that are business, not technical:** tracking numbers are the user-facing identifier; SMS-first delivery survives any Meta/WhatsApp work; never rename the `cargobridge_*` notification templates; keep the dev key `spanhaul_dev_20260902`; enquiries go to `info@techengysolutions.com`; where a company has its own branding, **its** logo and colour win.
+11. **Never mint a key.** No new SSH keys, no new deploy keys, no new GitHub tokens, no new API keys. The
+    existing ones are what the server, GitHub and the owner already trust. If one is missing, unreadable or
+    refused: stop, say so in plain English, and check `keys/` (the snapshot sometimes drops modes, not
+    files). Regenerating is not a fix — it silently invalidates what everyone else is holding.
+12. **Reuse what exists before writing anything.** The platform already has a parser, a totals rule, a
+    notification service, a menu component, harnesses, guardrails. Most duplicated work here was a second
+    copy of something that already existed; the picker in §BO found its carton rule in `PackageTotals`
+    rather than writing a third one.
 
 ---
 
@@ -79,8 +102,15 @@ git remote get-url origin >/dev/null 2>&1 \
   && git remote set-url origin git@github.com:techengysolution/Cargobridge-now-Spanhaul.git \
   || git remote add    origin git@github.com:techengysolution/Cargobridge-now-Spanhaul.git
 git config core.sshCommand "ssh -i /home/user/keys/spanhaul-push-20260910 -o IdentitiesOnly=yes"
-[ -d node_modules ] || npm ci
+[ -d node_modules ] || npm ci                  # the app
+[ -d preview/node_modules ] || (cd preview && npm ci)   # every browser harness needs this one too
+bash tools/browser-setup.sh                    # Chrome's shared libraries (snapshot drops ~/.local)
 ```
+
+The snapshot drops `node_modules` **twice over** (app and `preview/`) and `~/.local/chrome-libs`, and
+`preview/mobile-audit/dist` has to be rebuilt before the phone audit can run. `tools/session-start.sh`
+now restores all of it; run it first, and treat a harness that dies with "loading shared libraries" as
+this, not as a broken harness.
 
 Then **establish state from commands, not memory** — every claim you make this session must come from
 something you ran:
@@ -130,8 +160,15 @@ the file you are editing — comments explain *why*, in plain English.
 
 ```bash
 cd /home/user/spanhaul-code
-npm run check          # 283 checks: every public page renders, 372 links resolve, plus structural guards
-npm run build          # produces public/build/{manifest.json,assets/*}
+npm run build                                   # produces public/build/{manifest.json,assets/*}
+bash deploy/guardrails/run-all.sh               # the teeth: secrets, debug residue, stale build,
+                                                # phone layout, house voice, built assets staged
+node preview/render-check.mjs                   # 358 checks: every public page renders, 372 links
+
+# the browser battery (14 harnesses — see §6)
+export PUPPETEER_CACHE_DIR=/home/user/.cache/puppeteer
+export LD_LIBRARY_PATH=/home/user/.local/chrome-libs/usr/lib/x86_64-linux-gnu
+node preview/check-all.mjs                      # all 14 in one run, ~2.5 minutes
 ```
 
 `npm run check` catches what a build cannot: undefined React variables, dead links, and the
@@ -143,21 +180,22 @@ There is no PHP locally: syntax and behaviour are proven on the bed (Step 5).
 ### Step 5 — Test on the bed, exactly
 
 ```bash
-# 1. tarball the working tree (no deps, no build, no git)
-cd /home/user/spanhaul-code
-tar -czf /tmp/spanhaul-$(git rev-parse --short HEAD).tar.gz \
-    --exclude=node_modules --exclude=.git --exclude=public/build --exclude=storage \
-    app bootstrap config database lang resources routes tests artisan composer.json composer.lock preview deploy docs
+# 1. sync the working tree to the bed (tarball + extract + public-path patch, in one command)
+bash /home/user/tools/bed-sync.sh
 
-# 2. send it and extract OVER the bed (the bed is disposable; extraction is the update mechanism)
-scp -i /home/user/keys/spanhaul-ops-20260923 -o IdentitiesOnly=yes /tmp/spanhaul-*.tar.gz techengy@spanhaul.techengysolutions.com:/tmp/
+# 2. a filtered run while iterating — and read the failure HERE, not through bed-full.sh
 ssh -i /home/user/keys/spanhaul-ops-20260923 -o IdentitiesOnly=yes techengy@spanhaul.techengysolutions.com \
-  'cd ~/spanhaul-verify && tar -xzf /tmp/spanhaul-*.tar.gz && python3 ~/bed-apply-public-path.py'
+  "cd ~/spanhaul-verify && php artisan test --filter=YourNewTest"
 
-# 3. run the tests (filters first for speed, full suite before commit)
-ssh … 'cd ~/spanhaul-verify && php artisan test --filter=YourNewTest'
-ssh … 'cd ~/spanhaul-verify && php artisan test'          # ~536 tests / ~6,000 assertions / ~3 min
+# 3. the full suite before every commit
+bash /home/user/tools/bed-full.sh             # 697 tests / ~9,600 assertions / ~3.5 min
 ```
+
+**`bed-full.sh` truncates failing-test diffs.** It is for the green run; when something is red, SSH in
+and run the filter directly, or you will be reading a summary line instead of the assertion — that cost
+a round trip on the parser work (§BN). Successive SSH connections are also rate-limited by the host: if
+you get `kex_exchange_identification`, wait a minute and make ONE connection instead of retrying in a
+loop.
 
 The bed **must** be told to use its own public path after any tarball that contains `bootstrap/app.php`:
 `python3 ~/bed-apply-public-path.py` (it is idempotent, and it prints "bed patch present"). Skip it and
@@ -167,10 +205,20 @@ debugging session. The bed has no node/npm, and it keeps its own sqlite database
 ### Step 6 — Commit
 
 ```bash
-git add <explicit source paths> public/build/manifest.json $(git status --porcelain -- public/build | grep '^??' | awk '{print $2}')
+# The snapshot leaves ~300–500 `D public/build/...` deletions that are NOT real: the files are on disk.
+# Resurrect them first (a `vite build` removes old hashed names), then stage the build.
+git checkout -- $(git diff --name-only --diff-filter=D -- public/build)
+git add -A -f public/build $(git status --porcelain -- public/build | grep '^??' | awk '{print $2}') \
+        <explicit source paths>
 git diff --cached --stat | tail -3      # review; expect sources + new hashed assets
+bash deploy/guardrails/06-no-absolute-staging.sh   # proves no built asset is staged for deletion
 git commit            # first line: what changed, for a person. Body: why.
 ```
+
+**If guardrail 06 says a built asset is staged for deletion, you forgot the resurrect line.** And after a
+snapshot, `deploy/guardrails/*.sh` come back mode 644: `chmod 755 deploy/guardrails/*.sh` (or
+`git checkout -- deploy/guardrails/`) before staging, or the commit carries 11 mode-only changes nobody
+wanted — that happened twice on 28 September.
 
 Then push:
 
@@ -266,6 +314,33 @@ browser.
 The method generalises: **render the same structure twice, once with the old artefact and once with the
 new, at the width the owner reported, and compare measured values.** "Row count 0 → 2" is a proof;
 "the CSS looks right" is not.
+
+### 6.2b The battery, and the screens that only exist after a tap
+
+```bash
+cd /home/user/spanhaul-code
+export PUPPETEER_CACHE_DIR=/home/user/.cache/puppeteer
+export LD_LIBRARY_PATH=/home/user/.local/chrome-libs/usr/lib/x86_64-linux-gnu
+node preview/check-all.mjs          # 14 harnesses, ~2.5 min — run before every commit
+node preview/render-check.mjs       # 358 page checks + 372 links
+node preview/{scan-check,table-check,carton-reader}/check.mjs   # individually
+```
+
+The **phone audit** (`preview/mobile-audit`) walks all 68 screens in `resources/js/Pages` at 390×844 with
+the real stylesheet and measures sideways scroll, off-screen content, overlaps, clipped fields, targets
+under 44px and text under 12px. It fails guardrail 08 on any blocking finding. Two lessons worth carrying:
+
+* **A screen that only appears after a tap is never measured.** A fixture may declare `interact:` — a
+  function that drives the page the way a person would — and `check.mjs` performs it before measuring.
+  Written for the receiving desk's AI preview (§BN) and the package picker (§BO).
+* **Prove the interaction opened something.** The first version of the receive interaction "succeeded"
+  while opening nothing (the fixture renders the single-package tab, so the button was never in the DOM)
+  and the audit stayed green on an unseen screen. Every such probe here asserts the panel exists AND
+  reads its contents back (`preview/mobile-audit/probe-*.mjs`). A green run with nothing on screen is
+  the most expensive kind of green.
+
+The same class of trap: a **full-page screenshot draws the fixed bottom bar over content it is not
+actually covering** (the measured gap was ~100px). Before "fixing" a suspected overlap, measure it.
 
 ### 6.3 Guards that keep a fixed bug fixed
 
@@ -371,30 +446,39 @@ He is non-technical, runs a real business, and reads on a phone. What has worked
 
 ## 11. Where the work stands — and where the next developer starts
 
-**Live:** `011eff7` (control-portal phone fix) on top of `18caa3d` + `ca8a1df` (clearing-agent login,
-importer papers/statement, collection notice) and `549c7ac` (one browser, all portals). Deploy webroots
-synced 5; `/health` 200; no errors since the last deploy.
+**Live:** `e629063b` (package picker on the Shipments page + the AI fallbacks) on top of `7631ceb8` (the
+packing list read by rule), `793ec004`/`5eb0eb68` (the on-device carton readers), `72d348d9`, `be351574`.
+Deploy webroots synced 5; health 200; the owner's queue is being worked one item at a time and each
+delivery has a note in `notes/` and a section in `SPANHAUL-TAKEOVER-AUDIT.md` (through §BO).
 
-**Immediate next work, in order**
+**Shipped since 25 September:** house voice across all portals; per-portal PWAs that install correctly;
+staff-first shared sign-in; the on-device carton reader (barcode ladder, then the printed number under a
+pen — nothing leaves the phone by default, and the one path that sends the photo says so); the packing
+list read by rules first with only unread lines reaching the model, and those lines named on screen; a
+package picker so cargo can be added to a shipment from the Shipments page, on a card layout at phone
+widths.
 
-1. **The CJK font for Chinese (`zh`).** The dictionaries are in place and the strings render, but there is
-   **no CJK typeface on the platform** — `resources/fonts/` holds only the four IBM Plex latin files, so
-   Chinese falls back to whatever the device has. Deliver: a subsetted CJK face wired the way Plex is
-   (`@font-face` + the built `public/fonts` copy that the poller syncs to each webroot), verified in a
-   real browser, with the four latin faces untouched.
-2. **The human visual pass** — the remainder of the "less AI" overhaul: every surface (app, owner portal,
-   importer portal, site, paperwork), using the browser harness to look at real pixels at phone and
-   desktop widths rather than reasoning about CSS. The palette in place: navy `#16324F` (soft `#EDF1F6`),
-   brass `#C08A22`, ink `#101B21`, paper `#F4F1EA`, green `#16714F`, brick `#A33A32`, teal `#1B6670`,
-   amber `#8A6116`; decision still pending on the 117 muted grey-blues (178 uses).
-3. **Phase 4** (backlog): offline receiving queue, second warehouse.
+**Next, in the owner's confirmed order:** **item 5 — the six printable documents** (bill/invoice, POD,
+delivery note, waybill, carton labels at 88mm, batch manifest; the owner supplied the required contents
+on 28 September). Then item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his
+Google Cloud project), item 8 (read-only API v1 via Sanctum). Group 3–5 behind those: offline receiving
+queue, second warehouse, per-company switches, guided onboarding, sales pipeline, 2FA, tenant export and
+erasure. **Deferred by the owner, not cancelled:** the WhatsApp callback repair and the SMS delivery
+status webhook — revisit before the WhatsApp switch-on.
 
-**Waiting on the owner** (chase these before starting anything that depends on them): create the
-clearing-agent login and assign a consignment; should agents count towards the staff limit (they do
-today); one importer email address (0 of 3 have one); re-verify carton `CGH-260925-001`; customer 4's
-correct phone number; the item-7 upload check; whether to retire `spanhaul-ops-20260912`.
+**Waiting on the owner** (do not start the dependent work): the Google Cloud project for Drive; the
+merchant account and Meta business verification (both switch-on gated); MoMo details for the bill's
+payment block if they are not in company settings; retirement of the old `spanhaul-ops-20260912` key.
 
-**Housekeeping he asked about:** the Drive folder he re-opened should be set back to **Restricted**.
+**Queued but not approved:** tenant domains (the answer he asked for is `notes/tenant-domains-20260928.md`
+— per-company subdomain, addresses as data; he has not scheduled it).
+
+**Workspace hygiene** (he asked on 28 September; do this whenever the workspace grows): delete what is
+generated — `preview/*/shots`, `preview/*/dist`, `node_modules`, log files — keep the app, the records
+(`audit/`, `notes/`, `evidence/`, `docs/`), the builders and the keys. Run `git reflog expire --expire=now
+--all && git gc --prune=now` in the repo: on 28 September that took the workspace from **99 MB / 3,840
+files to 78 MB / 882 files**, and 2,921 of the removed files were loose git objects. `.git` (60 MB) is
+the floor because every commit carries the built assets, and that is deliberate — the server has no Node.
 
 ---
 
@@ -418,14 +502,23 @@ chmod 700 /home/user/keys && chmod 600 /home/user/keys/*
 ssh -i /home/user/keys/spanhaul-ops-20260923 -o IdentitiesOnly=yes techengy@spanhaul.techengysolutions.com
 
 # Local build and checks
-cd /home/user/spanhaul-code && npm ci && npm run check && npm run build
+cd /home/user/spanhaul-code
+[ -d node_modules ] || npm ci
+[ -d preview/node_modules ] || (cd preview && npm ci)
+bash /home/user/tools/browser-setup.sh
+npm run build
+bash deploy/guardrails/run-all.sh
+node preview/render-check.mjs
+node preview/check-all.mjs          # 14 harnesses (needs the two exports above)
 
-# Bed: extract, patch, test
-tar -czf /tmp/spanhaul-$(git rev-parse --short HEAD).tar.gz --exclude=node_modules --exclude=.git \
-    --exclude=public/build --exclude=storage app bootstrap config database lang resources routes tests \
-    artisan composer.json composer.lock preview deploy docs
-scp -i … /tmp/spanhaul-*.tar.gz techengy@spanhaul.techengysolutions.com:/tmp/
-ssh … 'cd ~/spanhaul-verify && tar -xzf /tmp/spanhaul-*.tar.gz && python3 ~/bed-apply-public-path.py && php artisan test'
+# Bed
+bash /home/user/tools/bed-sync.sh
+ssh … 'cd ~/spanhaul-verify && php artisan test --filter=X'    # read failures here
+bash /home/user/tools/bed-full.sh                              # green runs only
+
+# Workspace hygiene
+rm -rf preview/*/shots preview/*/dist
+git reflog expire --expire=now --all && git gc --prune=now
 
 # Commit and deploy
 git add <paths> && git diff --cached --stat && git commit && git push origin main

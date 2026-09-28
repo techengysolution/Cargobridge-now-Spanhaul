@@ -2,6 +2,7 @@ import { Camera, Check, ScanLine, X, AlertTriangle, Zap } from 'lucide-react';
 import { useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { tu } from '@/Hooks/useI18n';
+import { createLabelReader } from '@/lib/labelDecode';
 /**
  * Reads the courier tracking number off a carton label.
  *
@@ -23,6 +24,7 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
     const [barcodeSupported, setBarcodeSupported] = useState(false);
     const [usingAI, setUsingAI] = useState(false);
     const [scanMethod, setScanMethod] = useState('');
+    const [alternates, setAlternates] = useState([]);
 
     const fileRef = useRef(null);
     const detectorRef = useRef(null);
@@ -50,6 +52,7 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         setLoading(false);
         setUsingAI(false);
         setScanMethod('');
+        setAlternates([]);
         fileRef.current?.click();
     };
 
@@ -61,44 +64,20 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         setError(null);
         setUsingAI(false);
         setScanMethod('');
+        setAlternates([]);
     };
 
-    const tryNativeBarcode = async (imgElement) => {
-        if (!barcodeSupported || !detectorRef.current) return null;
-        try {
-            const barcodes = await detectorRef.current.detect(imgElement);
-            if (barcodes.length > 0) {
-                for (const bc of barcodes) {
-                    const raw = bc.rawValue || '';
-                    const cleaned = raw.replace(/[^A-Z0-9]/gi, '').toUpperCase();
-                    if (cleaned.length >= 8 && /\d/.test(cleaned)) {
-                        if (/^1\d{10}$/.test(cleaned)) continue;
-                        return { tracking: cleaned, method: 'native-' + (bc.format || 'barcode') };
-                    }
-                }
-            }
-        } catch {}
-        return null;
-    };
-
-    const tryZxing = async (imgElement) => {
-        try {
-            if (!zxingRef.current) {
-                const { BrowserMultiFormatReader } = await import('@zxing/library');
-                zxingRef.current = new BrowserMultiFormatReader();
-            }
-
-            const result = await zxingRef.current.decodeFromImageElement(imgElement);
-            if (result) {
-                const raw = result.getText() || '';
-                const cleaned = raw.replace(/[^A-Z0-9]/gi, '').toUpperCase();
-                if (cleaned.length >= 8 && /\d/.test(cleaned)) {
-                    if (/^1\d{10}$/.test(cleaned)) return null;
-                    return { tracking: cleaned, method: 'zxing-' + result.getBarcodeFormat().toString() };
-                }
-            }
-        } catch {}
-        return null;
+    /* One reader, built once, shared with the harness that tests it against
+       real receiving photographs (preview/carton-reader). The library is still
+       fetched only when a photo actually has to be decoded. */
+    const readerRef = useRef(null);
+    const reader = () => {
+        if (!readerRef.current) {
+            readerRef.current = createLabelReader({
+                loadZxing: async () => await import('@zxing/library'),
+            });
+        }
+        return readerRef.current;
     };
 
     const handleFile = async (e) => {
@@ -130,38 +109,24 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                 const compressed = canvas.toDataURL('image/jpeg', 0.85);
                 setPhoto(compressed);
 
-                let found = await tryNativeBarcode(originalImg);
-                if (found) {
-                    setDetected(found.tracking);
-                    setScanMethod(found.method);
-                    setLoading(false);
-                    return;
+                /* The ladder: the device's own detector, then the library, up
+                   and turned and doubled — the reading the real cartons need. */
+                setScanMethod('reading');
+                let found = await reader().read(originalImg);
+                if (!found) {
+                    const compressedImg = new Image();
+                    compressedImg.src = compressed;
+                    await new Promise(res => { compressedImg.onload = res; compressedImg.onerror = res; });
+                    found = await reader().read(compressedImg);
                 }
-
-                const compressedImg = new Image();
-                compressedImg.src = compressed;
-                await new Promise(res => { compressedImg.onload = res; compressedImg.onerror = res; });
-                found = await tryNativeBarcode(compressedImg);
                 if (found) {
                     setDetected(found.tracking);
                     setScanMethod(found.method);
-                    setLoading(false);
-                    return;
-                }
-
-                setScanMethod('zxing');
-                found = await tryZxing(originalImg);
-                if (found) {
-                    setDetected(found.tracking);
-                    setScanMethod(found.method);
-                    setLoading(false);
-                    return;
-                }
-
-                found = await tryZxing(compressedImg);
-                if (found) {
-                    setDetected(found.tracking);
-                    setScanMethod(found.method);
+                    /* A frame can carry more than one number — a wide photo holds
+                       two labels, or a QR beside the barcode. Start with the first
+                       plausible read and let the reader switch if it is the wrong
+                       one, rather than making them scan again. */
+                    setAlternates((found.alt || []).map(hit => hit.tracking));
                     setLoading(false);
                     return;
                 }
@@ -281,6 +246,25 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                             <div className="mark-detected" ref={detectedRef} style={{marginTop:12}}>
                                 <label>{tu('Tracking number')}</label>
                                 <input value={detected} onChange={e => setDetected(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''))} placeholder="e.g. 773429255526095" style={{width:'100%', height:42, padding:'0 12px', border:'1px solid #DCD4C6', borderRadius:8, marginTop:6, fontFamily:'monospace', fontSize: 16, fontWeight:700}} />
+                                {/* A wide photo can carry two labels, or a QR beside
+                                    the barcode. If the first read is the wrong one,
+                                    the others found in the same frame are one tap
+                                    away — no rescanning. Numbers only, so there is
+                                    nothing here to translate. */}
+                                {alternates.length > 0 && (
+                                    <div style={{display:'flex', gap:6, flexWrap:'wrap', marginTop:8}}>
+                                        {alternates.filter(n => n !== detected).map(n => (
+                                            <button
+                                                key={n}
+                                                type="button"
+                                                className="btn btn-secondary btn-sm"
+                                                aria-label={`${tu('Tracking number')}: ${n}`}
+                                                onClick={() => setDetected(n)}
+                                                style={{fontFamily:'monospace', fontWeight:700}}
+                                            >{n}</button>
+                                        ))}
+                                    </div>
+                                )}
                                 <small style={{fontSize: 14.5, color:'#6F767D', marginTop:6, display:'block'}}>
                                     {tu('Photo will be saved with package as reference.')}
                                 </small>

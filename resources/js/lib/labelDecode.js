@@ -59,6 +59,9 @@ export function cleanTracking(raw) {
  * @param {function} [options.onStage]  called with a short human label as each
  *        stage starts, for the screen to say what it is doing.
  */
+const PROBE_LADDER_9C = 'PROBE_LADDER_9C';
+void PROBE_LADDER_9C;
+
 export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } = {}) {
     /** Draw the frame to a canvas: optionally turned, optionally scaled. */
     function frame(source, rotation, scale) {

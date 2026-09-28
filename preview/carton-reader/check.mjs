@@ -45,6 +45,35 @@ execFileSync(path.join(repo, 'node_modules/.bin/esbuild'), [
 const bundle = fs.readFileSync(bundlePath, 'utf8');
 fs.unlinkSync(bundlePath);
 
+
+// ── Ship gate: is the ladder actually IN the app's built bundle?
+//
+// This exists because of a real miss. On 28 September the scanner was pointed at
+// the shared reader and the build stayed green — while the reader was nowhere in
+// the output. A local variable inside the component shadowed the factory, so the
+// call was compiled as a call on the wrong object and the reader became
+// unreachable, which let Rollup drop it from the bundle entirely. Nothing in the
+// suite noticed. This does: the chunk that carries the scanner must carry the
+// ladder that reads the carton.
+const assetsDir = path.join(repo, 'public/build/assets');
+const chunks = fs.readdirSync(assetsDir).filter(f => f.endsWith('.js'));
+const scannerChunk = chunks.find(f => fs.readFileSync(path.join(assetsDir, f), 'utf8').includes('Scan courier label'));
+const ladderChunk = chunks.find(f => fs.readFileSync(path.join(assetsDir, f), 'utf8').includes('POSSIBLE_FORMATS'));
+
+console.log('ship gate — is the reader in the bundle the app serves?');
+if (!scannerChunk) {
+    console.log('  ✗ no built chunk carries the scanner at all — run `npm run build`');
+    process.exit(1);
+}
+if (!ladderChunk) {
+    console.log(`  ✗ the scanner ships (${scannerChunk}) but the reading ladder does NOT — \n` +
+                '    the report below would be testing code the phone never loads.\n' +
+                '    This is the shadowed-factory bug: check that the component calls its own\n' +
+                '    reader by a name nothing else in that function uses.');
+    process.exit(1);
+}
+console.log(`  ✓ scanner and ladder both ship (${scannerChunk} / ${ladderChunk})\n`);
+
 const photos = fs.readdirSync(sampleDir).filter(f => /\.(jpe?g|png)$/i.test(f)).sort();
 if (!photos.length) { console.error(`no photographs in ${sampleDir}`); process.exit(2); }
 

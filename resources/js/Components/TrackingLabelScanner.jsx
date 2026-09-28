@@ -13,7 +13,9 @@ import { createLabelReader } from '@/lib/labelDecode';
  * `renderTrigger={({ open }) => <button onClick={open}>…</button>}` — and the
  * camera still opens on the first tap, because the tap is what opens it.
  */
+const PROBE_COMPONENT_9C = 'PROBE_COMPONENT_9C';
 export default function TrackingLabelScanner({ onDetected, renderTrigger = null }) {
+    void PROBE_COMPONENT_9C;
     const [open, setOpen] = useState(false);
     const [photo, setPhoto] = useState(null);
     const detectedRef = useRef(null);
@@ -70,14 +72,14 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
     /* One reader, built once, shared with the harness that tests it against
        real receiving photographs (preview/carton-reader). The library is still
        fetched only when a photo actually has to be decoded. */
-    const readerRef = useRef(null);
-    const reader = () => {
-        if (!readerRef.current) {
-            readerRef.current = createLabelReader({
+    const labelReaderRef = useRef(null);
+    const labelReader = () => {
+        if (!labelReaderRef.current) {
+            labelReaderRef.current = createLabelReader({
                 loadZxing: async () => await import('@zxing/library'),
             });
         }
-        return readerRef.current;
+        return labelReaderRef.current;
     };
 
     const handleFile = async (e) => {
@@ -91,9 +93,9 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         setUsingAI(false);
         setScanMethod('phone-native');
 
-        const reader = new FileReader();
-        reader.onload = async () => {
-            const dataUrl = reader.result;
+        const fileReader = new FileReader();
+        fileReader.onload = async () => {
+            const dataUrl = fileReader.result;
             try {
                 const originalImg = new Image();
                 originalImg.src = dataUrl;
@@ -112,12 +114,12 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                 /* The ladder: the device's own detector, then the library, up
                    and turned and doubled — the reading the real cartons need. */
                 setScanMethod('reading');
-                let found = await reader().read(originalImg);
+                let found = await labelReader().read(originalImg);
                 if (!found) {
                     const compressedImg = new Image();
                     compressedImg.src = compressed;
                     await new Promise(res => { compressedImg.onload = res; compressedImg.onerror = res; });
-                    found = await reader().read(compressedImg);
+                    found = await labelReader().read(compressedImg);
                 }
                 if (found) {
                     setDetected(found.tracking);
@@ -140,7 +142,7 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                 setError(tu('Scan failed. Try again with clearer photo.'));
             }
         };
-        reader.readAsDataURL(file);
+        fileReader.readAsDataURL(file);
         e.target.value = '';
     };
 

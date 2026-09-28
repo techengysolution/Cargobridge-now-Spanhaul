@@ -449,7 +449,7 @@ He is non-technical, runs a real business, and reads on a phone. What has worked
 **Live:** `e629063b` (package picker on the Shipments page + the AI fallbacks) on top of `7631ceb8` (the
 packing list read by rule), `793ec004`/`5eb0eb68` (the on-device carton readers), `72d348d9`, `be351574`.
 Deploy webroots synced 5; health 200; the owner's queue is being worked one item at a time and each
-delivery has a note in `notes/` and a section in `SPANHAUL-TAKEOVER-AUDIT.md` (through §BS).
+delivery has a note in `notes/` and a section in `SPANHAUL-TAKEOVER-AUDIT.md` (through §BT).
 
 **Shipped since 25 September:** house voice across all portals; per-portal PWAs that install correctly;
 staff-first shared sign-in; the on-device carton reader (barcode ladder, then the printed number under a
@@ -472,9 +472,18 @@ to the phone's own fonts, a PDF cannot. Collection now records **who took the go
 on the package page and from the packages list, and that is what the POD prints.
 `PrintableDocumentsTest` (23 tests) and `CollectionRecordTest` (7) hold it.
 
-**Next in hand:** item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his
-Google Cloud project), item 8 (read-only API v1 via Sanctum). Small open follow-up from part 2: the importer's
-own documents page does not link the new POD/delivery-note/waybill yet (their customer routes exist). Group 3–5 behind those: offline receiving
+**Next in hand:** a **navigation reorganisation proposal** the owner asked for on 28 September ("make the
+system more organized and simple to relate") — written up at `notes/navigation-reorganisation-20260928.txt`
+and **waiting on his choice**; nothing is built until he answers. Then item 6 (importer photo/evidence UI),
+item 7 (Google Drive mirror — waits on his Google Cloud project), item 8 (read-only API v1 via Sanctum).
+Small open follow-up from part 2: the importer's own documents page does not link the new
+POD/delivery-note/waybill yet (their customer routes exist).
+
+**Billing reads a fact, not a state** (`56b67fee`): `Notification::scopeReached()` — `sent_at` plus a
+provider reference — is the one test for "the company paid for this message", and every meter reads it
+(statement, per-package split, importer bill, free allowance). Do not go back to filtering on
+`delivery_status`: a `read` row WAS sent, and a queued row that an old bug marked read was not.
+`preview/scan-live/` holds the live scanner's twelve checks; `carton-reader` gates on aim-to-number time. Group 3–5 behind those: offline receiving
 queue, second warehouse, per-company switches, guided onboarding, sales pipeline, 2FA, tenant export and
 erasure. **Deferred by the owner, not cancelled:** the WhatsApp callback repair and the SMS delivery
 status webhook — revisit before the WhatsApp switch-on.

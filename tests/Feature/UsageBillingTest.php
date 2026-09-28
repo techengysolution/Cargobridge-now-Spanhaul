@@ -60,6 +60,10 @@ class UsageBillingTest extends TestCase
                 'recipient' => '0240000000',
                 'rendered_message' => 'test',
                 'delivery_status' => 'delivered',
+                // Billing reads what the gateway did, not what the status says
+                // (Notification::scopeReached).
+                'sent_at' => now(),
+                'provider_reference' => "ark-{$i}",
                 'idempotency_key' => "use-sms-{$i}",
             ]);
         }

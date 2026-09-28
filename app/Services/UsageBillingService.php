@@ -86,7 +86,7 @@ class UsageBillingService
             'whatsapp' => Notification::withoutGlobalScopes()
                 ->where('company_id', $company->id)
                 ->where('channel', 'whatsapp')
-                ->whereIn('delivery_status', ['sent', 'delivered'])
+                ->reached()
                 ->whereBetween('created_at', [$start, $end])->count(),
         ];
     }
@@ -106,7 +106,12 @@ class UsageBillingService
         return (int) config('billing.pilot.free_sms', 100);
     }
 
-    /** Business-update SMS sent before a moment (login/OTP codes excluded). */
+    /**
+     * Business-update SMS that went out before a moment (login codes excluded).
+     *
+     * "Went out" is the same test billing uses — the gateway took it — so the
+     * free allowance cannot be spent on messages that never left the platform.
+     */
     public function businessSmsBefore(Company $company, Carbon $before): int
     {
         return Notification::withoutGlobalScopes()
@@ -114,6 +119,7 @@ class UsageBillingService
             ->where('channel', 'sms')
             ->where('event_type', '!=', 'customer_login_code')
             ->where('created_at', '<', $before)
+            ->reached()
             ->count();
     }
 
@@ -132,7 +138,7 @@ class UsageBillingService
         $rows = Notification::withoutGlobalScopes()
             ->where('company_id', $company->id)
             ->where('channel', 'sms')
-            ->whereIn('delivery_status', ['sent', 'delivered'])
+            ->reached()
             ->whereBetween('created_at', [$start, $end])
             ->get(['id', 'event_type']);
 

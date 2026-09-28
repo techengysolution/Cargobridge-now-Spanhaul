@@ -3563,5 +3563,13 @@
     "ui.mark_as_collected": "标记为已提货",
     "ui.record_collection": "记录提货",
     "ui.who_took_the_goods_and_when_this_is_what_the_proof_of_de": "谁提走货物及提货时间，签收单即打印此内容。",
-    "ui.wife_driver_staff": "妻子、司机、员工…"
+    "ui.wife_driver_staff": "妻子、司机、员工…",
+    "ui.hold_the_barcode_inside_the_frame_keep_the_phone_steady_": "请将条码置于取景框内，保持手机稳定，无需按快门。",
+    "ui.looking_for_a_barcode_it_reads_by_itself": "正在寻找条码，自动识别",
+    "ui.nothing_yet_hold_the_barcode_inside_the_frame_and_keep_t": "尚未识别。请将条码置于取景框内并保持稳定，或改用拍照。",
+    "ui.photo_mode_the_picture_is_read_on_this_phone": "拍照模式：照片在本机识别。",
+    "ui.starting_camera": "正在启动相机…",
+    "ui.take_a_photo_instead": "改用拍照",
+    "ui.the_camera_did_not_open_take_a_photo_instead": "相机未能打开，请改用拍照。",
+    "ui.this_phone_cannot_show_a_live_camera_here_take_a_photo_i": "此手机无法显示实时相机，请改用拍照。"
 }

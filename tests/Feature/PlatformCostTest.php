@@ -101,7 +101,11 @@ class PlatformCostTest extends TestCase
             'rendered_message' => 'Update',
             'idempotency_key' => hash('sha256', $event.Str::random(12)),
             'delivery_status' => 'sent',
+            /* The two facts billing reads: the gateway answered, and there is a
+               message id. A fixture without them describes a text that never
+               left the platform — see Notification::scopeReached(). */
             'sent_at' => $when ? now()->parse($when) : now(),
+            'provider_reference' => 'ark-'.Str::lower(Str::random(10)),
             'created_at' => $when ? now()->parse($when) : now(),
             'updated_at' => $when ? now()->parse($when) : now(),
         ] + $attributes);
@@ -376,6 +380,155 @@ class PlatformCostTest extends TestCase
             ->get(route('packages.show', $package))
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('platformCost', null));
+    }
+
+    /*
+     * ── "Is everything charged once the free messages run out?" ──────────
+     *
+     * The owner asked exactly that on 28 September 2026, having seen a small
+     * SMS figure on a company that still had most of its free hundred in hand.
+     * The answer is in these four tests, and none of them is about the display:
+     * they pin what the statement bills and what the importer's bill carries.
+     */
+
+    /** Every business message past the hundredth is charged, at the unit price. */
+    public function test_every_business_message_after_the_free_hundred_is_charged(): void
+    {
+        $billing = app(UsageBillingService::class);
+
+        // Spend the allowance exactly: one hundred messages went out.
+        foreach (range(1, 100) as $i) {
+            $this->message('warehouse_receipt', [], now()->subMinutes(300 - $i)->toDateTimeString());
+        }
+
+        $spent = $billing->smsBilling($this->company, now()->subDay(), now()->addMinute());
+        $this->assertSame(100, $spent['sent']);
+        $this->assertSame(100, $spent['free'], 'the first hundred business messages are the promise');
+        $this->assertSame(0, $spent['billable']);
+
+        // Three more go out: all three are charged.
+        foreach (range(1, 3) as $i) {
+            $this->message('package_loaded');
+        }
+
+        $after = $billing->smsBilling($this->company, now()->subDay(), now()->addMinute());
+        $this->assertSame(103, $after['sent']);
+        $this->assertSame(100, $after['free']);
+        $this->assertSame(3, $after['billable'], 'nothing is grandfathered once the allowance is gone');
+        $this->assertSame(0.30, round($after['billable'] * (float) config('billing.units.sms', 0.10), 2));
+
+        $estimate = $billing->estimate($this->company, now()->subDay(), now()->addMinute());
+        $this->assertSame(0.30, $estimate['sms_amount']);
+    }
+
+    /** Sign-in codes are charged from the first one — they are not a business update. */
+    public function test_a_login_code_is_never_free_and_never_comes_out_of_the_allowance(): void
+    {
+        $billing = app(UsageBillingService::class);
+
+        foreach (range(1, 6) as $i) {
+            $this->message('customer_login_code');
+        }
+
+        $sms = $billing->smsBilling($this->company, now()->subDay(), now()->addMinute());
+        $this->assertSame(6, $sms['sent']);
+        $this->assertSame(0, $sms['free'], 'a sign-in code does not use up the free hundred');
+        $this->assertSame(6, $sms['billable'], 'and it is charged from the first one');
+
+        // The allowance is untouched: the next hundred business updates are free.
+        foreach (range(1, 100) as $i) {
+            $this->message('warehouse_receipt');
+        }
+
+        $sms = $billing->smsBilling($this->company, now()->subDay(), now()->addMinute());
+        $this->assertSame(100, $sms['free']);
+        $this->assertSame(6, $sms['billable'], 'still only the sign-in codes');
+    }
+
+    /**
+     * A message the gateway took is charged even if the customer later reads it
+     * in the portal. Found live: one message carried both `sent_at` and a
+     * provider id and was marked read, and billing could not see it.
+     */
+    public function test_a_message_that_was_sent_is_charged_even_if_it_is_later_marked_read(): void
+    {
+        config(['billing.pilot.free_sms' => 0]);
+        $billing = app(UsageBillingService::class);
+
+        $this->message('warehouse_receipt', [
+            'delivery_status' => 'read',
+            'provider_reference' => 'ark-live-1',
+        ]);
+
+        $sms = $billing->smsBilling($this->company, now()->subDay(), now()->addMinute());
+        $this->assertSame(1, $sms['sent']);
+        $this->assertSame(1, $sms['billable']);
+    }
+
+    /** A text that never left the platform is never charged, and never burns the allowance. */
+    public function test_a_message_that_never_went_out_is_not_charged_and_does_not_use_the_allowance(): void
+    {
+        $billing = app(UsageBillingService::class);
+
+        // The historical shape, straight off the live account: the portal marked
+        // a queued SMS as read before it was ever sent.
+        foreach (range(1, 2) as $i) {
+            Notification::create([
+                'company_id' => $this->company->id,
+                'customer_id' => $this->customer->id,
+                'event_type' => 'package_registered',
+                'channel' => 'sms',
+                'recipient' => (string) $this->customer->phone,
+                'rendered_message' => 'Update',
+                'delivery_status' => 'read',
+                'idempotency_key' => 'never-sent-'.$i,
+            ]);
+        }
+        // And a preview: the simulate path writes sent_at but no gateway id.
+        Notification::create([
+            'company_id' => $this->company->id,
+            'customer_id' => $this->customer->id,
+            'event_type' => 'warehouse_receipt',
+            'channel' => 'sms',
+            'recipient' => (string) $this->customer->phone,
+            'rendered_message' => 'Preview',
+            'delivery_status' => 'delivered',
+            'sent_at' => now(),
+            'idempotency_key' => 'preview-1',
+        ]);
+
+        $sms = $billing->smsBilling($this->company, now()->subDay(), now()->addMinute());
+        $this->assertSame(0, $sms['sent'], 'none of these three reached a phone');
+        $this->assertSame(0, $sms['billable']);
+
+        // The whole hundred is still in hand.
+        foreach (range(1, 100) as $i) {
+            $this->message('warehouse_receipt');
+        }
+        $sms = $billing->smsBilling($this->company, now()->subDay(), now()->addMinute());
+        $this->assertSame(100, $sms['free']);
+        $this->assertSame(0, $sms['billable']);
+    }
+
+    /** The importer's bill is built from the same messages the company is billed for. */
+    public function test_a_read_message_still_reaches_the_importers_bill(): void
+    {
+        $package = $this->package();
+
+        $sent = $this->message('warehouse_receipt', ['package_id' => $package->id]);
+        $read = $this->message('warehouse_receipt', [
+            'package_id' => $package->id,
+            'delivery_status' => 'read',
+            'provider_reference' => 'ark-live-2',
+        ]);
+
+        $candidates = app(PlatformCostService::class)
+            ->candidateMessages($this->company, now()->subDay())
+            ->pluck('id')
+            ->all();
+
+        $this->assertContains($sent->id, $candidates);
+        $this->assertContains($read->id, $candidates, 'a read message is a message the platform paid for');
     }
 
     public function test_the_two_switches_start_off(): void

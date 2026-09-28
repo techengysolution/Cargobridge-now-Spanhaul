@@ -879,6 +879,21 @@ tr.row-selected { background: var(--blue-soft); }
 .bulk-bar .bulk-input { flex: 1 1 150px; min-width: 130px; height: 44px; padding: 0 10px; border-radius: 4px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; font-size: 15.5px; }
 .bulk-bar .bulk-input::placeholder { color: rgba(255,255,255,.62); }
 .bulk-bar .bulk-input:focus { outline: 2px solid #fff; outline-offset: 1px; }
+
+/* ── the live scanner (28 September 2026) ──────────────────────────────
+   The camera view inside the scan panel. It replaces the shutter: a frame with
+   corner marks to aim inside, a status line that says the thing is looking, and
+   the photo path kept underneath for damaged labels. Tall enough to be useful
+   on a phone, never so tall that "Use this number" leaves the screen. */
+.scan-live { position: relative; width: 100%; border-radius: 10px; overflow: hidden; background: #101b21; }
+.scan-live-video { display: block; width: 100%; max-height: min(42vh, 380px); object-fit: cover; }
+.scan-live-frame { position: absolute; left: 8%; right: 8%; top: 26%; height: 44%; border: 2px solid rgba(255,255,255,.85); border-radius: 8px; pointer-events: none; box-shadow: 0 0 0 2000px rgba(16,27,33,.28); }
+.scan-live-status { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; font-size: 15px; font-weight: 600; color: #0a8f63; }
+.scan-live-dot { width: 9px; height: 9px; border-radius: 50%; background: #0a8f63; animation: scan-pulse 1.1s ease-in-out infinite; }
+@keyframes scan-pulse { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+.scan-live-hint { margin: 6px 0 0; font-size: 14.5px; color: #55657d; text-align: center; }
+.scan-live-note { margin-bottom: 10px; padding: 9px 11px; border: 1px solid #E7E1D5; border-radius: 8px; background: #FBF9F5; font-size: 14.5px; color: #55657d; }
+@media (prefers-reduced-motion: reduce) { .scan-live-dot { animation: none; opacity: 1; } }
 .bulk-bar .btn-tiny { min-height: 38px; }
 .bulk-error { margin: -3px 0 12px; padding: 9px 12px; border: 1px solid #E3C6C2; border-radius: 4px; background: #F7E9E7; color: #8E2F28; font-size: 15px; font-weight: 650; }
 

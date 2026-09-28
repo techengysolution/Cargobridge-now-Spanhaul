@@ -555,7 +555,7 @@ class PlatformCostService
             ->where('company_id', $company->id)
             ->where('customer_id', $customer->id)
             ->where('channel', 'sms')
-            ->whereIn('delivery_status', ['sent', 'delivered'])
+            ->reached()
             ->where('created_at', '>=', $since)
             ->where('created_at', '<=', $billDate)
             ->orderBy('created_at')
@@ -653,16 +653,16 @@ class PlatformCostService
 
     /**
      * Candidate messages for a window: the platform's outbound SMS/WhatsApp
-     * that actually went out. Queued and failed rows are not counted anywhere —
-     * a message that never left the phone mast is not a message the company
-     * paid for.
+     * that actually went out. Queued, failed and previewed rows are not counted
+     * anywhere — see Notification::scopeReached() for why the test is "the
+     * gateway took it" and not a list of delivery states.
      */
     public function candidateMessages(Company $company, CarbonInterface $since, ?CarbonInterface $until = null): Collection
     {
         return Notification::withoutGlobalScopes()
             ->where('company_id', $company->id)
             ->whereIn('channel', ['sms', 'whatsapp'])
-            ->whereIn('delivery_status', ['sent', 'delivered'])
+            ->reached()
             ->where('created_at', '>=', $since)
             ->when($until, fn ($query) => $query->where('created_at', '<=', $until))
             ->orderBy('created_at')

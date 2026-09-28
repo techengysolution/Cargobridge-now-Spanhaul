@@ -9,10 +9,30 @@ import { createPrintedReader } from '@/lib/labelDigits';
  *
  * The camera opens the instant a control using this component is tapped, so the
  * component is light enough to sit in the bottom bar of every page: the barcode
- * library is fetched only when a photo actually has to be decoded, which is long
- * after the tap. Pass `renderTrigger` to drive it from your own button —
+ * library is fetched only when a frame actually has to be decoded. Pass
+ * `renderTrigger` to drive it from your own button —
  * `renderTrigger={({ open }) => <button onClick={open}>…</button>}` — and the
  * camera still opens on the first tap, because the tap is what opens it.
+ *
+ * ── It scans by itself (28 September 2026) ──────────────────────────────
+ *
+ * The owner, having used it: "can we make the scanner scan instantly instead of
+ * us having to snap the picture before scanning happens". He is right, and the
+ * old shape was the wrong one for a warehouse: the shutter handed the frame to
+ * the phone's camera app, which meant aiming, shooting, waiting, and only then
+ * finding out whether the number was in the picture.
+ *
+ * Now the tap opens a live camera and a loop reads frames as they arrive — no
+ * shutter, no photo in the camera app, nothing pressed. The moment a barcode
+ * reads, the loop freezes that frame, and the panel the receiver already knows
+ * appears with the number filled in, the frame kept as the package's reference
+ * photo, and "Use this number" waiting.
+ *
+ * The photo path is NOT removed. It is what a phone without camera permission
+ * falls back to, and it is the only way in for the printed-number reader and the
+ * server read — the two paths for a label somebody has drawn a pen across. The
+ * live loop deliberately keeps the cheap reader (`readLive`): it has a fresh
+ * frame every thirtieth of a second, so it does not need the photo ladder.
  */
 const PROBE_COMPONENT_9C = 'PROBE_COMPONENT_9C';
 export default function TrackingLabelScanner({ onDetected, renderTrigger = null }) {
@@ -43,8 +63,21 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
        not produced a number, the server read stops being a quiet alternative
        and becomes the named next step. */
     const [printedTried, setPrintedTried] = useState(false);
+    /* The live camera: 'off', 'starting', 'scanning', or 'refused' (no camera,
+       no permission — the photo path then carries on as it always did). */
+    const [liveState, setLiveState] = useState('off');
+    const [liveNote, setLiveNote] = useState('');
+    /* How many frames the loop has looked at without a read. A clean label
+       takes one or two; a label somebody has drawn a pen across never reads at
+       all, and the reader works hardest on exactly those frames. After a few
+       seconds of that, the panel says so — and the photo path is right there. */
+    const [liveStruggling, setLiveStruggling] = useState(false);
 
     const fileRef = useRef(null);
+    const videoRef = useRef(null);
+    const streamRef = useRef(null);
+    const loopRef = useRef(null);
+    const liveBusyRef = useRef(false);
     const detectorRef = useRef(null);
     const zxingRef = useRef(null);
 
@@ -63,6 +96,7 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         }
     }, []);
 
+    /* Open the camera as a live view and read frames as they arrive. */
     const openScanner = () => {
         setError(null);
         setPhoto(null);
@@ -74,11 +108,64 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         setPrintedOffered(false);
         setPrintedBusy(false);
         setPrintedNote('');
+        setLiveNote('');
+        setLiveStruggling(false);
+
+        if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+            openPhotoInstead(tu('This phone cannot show a live camera here. Take a photo instead.'));
+            return;
+        }
+
+        setOpen(true);
+        setLiveState('starting');
+
+        navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+                facingMode: { ideal: 'environment' },
+                width: { ideal: 1920 },
+                height: { ideal: 1080 },
+            },
+        }).then(stream => {
+            streamRef.current = stream;
+            /* Continuous focus where the phone offers it: a warehouse camera
+               hunts for focus for the first half-second, and a locked lens
+               would read nothing at arm's length. */
+            try {
+                const track = stream.getVideoTracks?.()[0];
+                const modes = track?.getCapabilities?.().focusMode;
+                if (Array.isArray(modes) && modes.includes('continuous')) {
+                    track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+                }
+            } catch { /* not offered on this phone */ }
+            setLiveState('scanning');
+        }).catch(() => {
+            openPhotoInstead(tu('The camera did not open. Take a photo instead.'));
+        });
+    };
+
+    /* The photo path, unchanged: the phone's own camera app, then the ladder. */
+    const openPhotoInstead = (note = '') => {
+        stopLive();
+        setLiveState('off');
+        setLiveNote(note);
         fileRef.current?.click();
     };
 
+    /* Put the camera away. Called on every exit, including unmount: a stream
+       left running keeps the camera light on and drains the battery. */
+    const stopLive = () => {
+        if (loopRef.current) { clearTimeout(loopRef.current); loopRef.current = null; }
+        liveBusyRef.current = false;
+        try { streamRef.current?.getTracks?.().forEach(track => track.stop()); } catch {}
+        streamRef.current = null;
+        setLiveState('off');
+    };
+
     const close = () => {
+        stopLive();
         setOpen(false);
+        setLiveNote('');
         setPhoto(null);
         setDetected('');
         setLoading(false);
@@ -266,6 +353,83 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         }
     };
 
+    /* ── the live loop ─────────────────────────────────────────────────────
+       One frame at a time, cheapest reader first. How often it looks depends on
+       which reader this device has: the phone's own detector answers in a few
+       milliseconds (read ~6×/second), the library needs a bigger slice
+       (read ~2×/second). Either way the receiver is not waiting on a shutter. */
+    useEffect(() => {
+        if (!open || liveState !== 'scanning') return undefined;
+
+        const video = videoRef.current;
+        if (video && streamRef.current) {
+            video.srcObject = streamRef.current;
+            video.play?.().catch(() => {});
+        }
+
+        const hasDeviceDetector = typeof window !== 'undefined' && 'BarcodeDetector' in window;
+        const interval = hasDeviceDetector ? 160 : 500;
+        let stopped = false;
+        let looks = 0;
+
+        const tick = async () => {
+            if (stopped) return;
+            const el = videoRef.current;
+
+            if (el && el.readyState >= 2 && !liveBusyRef.current) {
+                liveBusyRef.current = true;
+                looks += 1;
+                if (looks === 14) setLiveStruggling(true);   // ~2.5s of looking
+                try {
+                    const found = await labelReader().readLive(el);
+                    if (found && !stopped) {
+                        /* Freeze the frame that worked: it is the package's
+                           reference photo, and it is what the receiver checks
+                           the number against. */
+                        setPhoto(snapshotFrame(el));
+                        setDetected(found.tracking);
+                        setScanMethod(found.method);
+                        setAlternates((found.alt || []).map(hit => hit.tracking));
+                        setLoading(false);
+                        try { navigator.vibrate?.(60); } catch { /* no haptics */ }
+                        stopLive();
+                        return;
+                    }
+                } catch { /* keep looking */ }
+                liveBusyRef.current = false;
+            }
+
+            if (!stopped) loopRef.current = setTimeout(tick, interval);
+        };
+
+        loopRef.current = setTimeout(tick, 120);
+
+        return () => {
+            stopped = true;
+            if (loopRef.current) { clearTimeout(loopRef.current); loopRef.current = null; }
+        };
+    }, [open, liveState]);
+
+    /* Leaving the screen with the camera on would keep the light on. */
+    useEffect(() => () => stopLive(), []);
+
+    /* The frame, as a JPEG, scaled the way a photo would be. */
+    const snapshotFrame = (video) => {
+        try {
+            const maxW = 1600;
+            const w = video.videoWidth || 1280;
+            const h = video.videoHeight || 720;
+            const scale = Math.min(1, maxW / w);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(w * scale);
+            canvas.height = Math.round(h * scale);
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL('image/jpeg', 0.85);
+        } catch {
+            return null;
+        }
+    };
+
     /* The number is what the reader needs next; on a small screen it must not
        appear off-screen. scrollIntoView on the nearest scrollable ancestor. */
     useEffect(() => {
@@ -312,6 +476,44 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                         </div>
 
                         <div className="mark-camera-result">
+                            {/* The live view. No shutter, no camera app: the
+                                loop above reads frames as they arrive and this
+                                is what the receiver aims. */}
+                            {(liveState === 'starting' || liveState === 'scanning') && !photo && (
+                                <div className="scan-live">
+                                    <video
+                                        ref={videoRef}
+                                        className="scan-live-video"
+                                        playsInline
+                                        muted
+                                        autoPlay
+                                    />
+                                    <div className="scan-live-frame" aria-hidden="true" />
+                                    <div className="scan-live-status">
+                                        {liveState === 'starting'
+                                            ? <>{tu('Starting camera…')}</>
+                                            : <><span className="scan-live-dot" />{tu('Looking for a barcode — it reads by itself')}</>}
+                                    </div>
+                                    <p className="scan-live-hint">
+                                        {liveStruggling
+                                            ? tu('Nothing yet. Hold the barcode inside the frame and keep the phone steady — or take a photo instead.')
+                                            : tu('Hold the barcode inside the frame. Keep the phone steady; no need to press anything.')}
+                                    </p>
+                                    <button
+                                        type="button"
+                                        className="btn btn-secondary btn-sm"
+                                        onClick={() => openPhotoInstead(tu('Photo mode: the picture is read on this phone.'))}
+                                        style={{width: '100%', minHeight: 44, marginTop: 8}}
+                                    >
+                                        <Camera size={14} /> {tu('Take a photo instead')}
+                                    </button>
+                                </div>
+                            )}
+
+                            {liveState === 'off' && liveNote && (
+                                <div className="scan-live-note">{liveNote}</div>
+                            )}
+
                             {photo && (
                                 <img
                                     src={photo}
@@ -325,7 +527,7 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                                     }}
                                 />
                             )}
-                            {!photo && (
+                            {!photo && liveState === 'off' && (
                                 <div style={{width:'100%', height:200, background:'#F0ECE3', borderRadius:8, display:'grid', placeItems:'center', color:'#6F767D', fontSize: 15}}>
                                     {loading ? tu('Loading photo…') : tu('No image')}
                                 </div>
@@ -365,7 +567,7 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                             </div>
 
                             <div style={{display:'flex', gap:8, marginTop:12, flexWrap:'wrap'}}>
-                                <button className="btn btn-secondary" onClick={openScanner} style={{flex:1}}><Camera size={14} /> {tu('Scan another')}</button>
+                                <button className="btn btn-secondary" onClick={openScanner} style={{flex:1}}><ScanLine size={14} /> {tu('Scan another')}</button>
                                 <button className="btn btn-primary" onClick={apply} disabled={!detected || detected.length < 8} style={{flex:1}}><Check size={14} /> {tu('Use this number')}</button>
                             </div>
 

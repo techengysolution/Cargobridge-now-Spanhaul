@@ -1640,4 +1640,7 @@ MAP = {
  "Ask the server read again": "再次使用服务器识别",
  "Only received packages with no shipment can be added.": "仅可添加已收货、未加入批次的包裹。",
  "carton": "箱",
+ "Mobile Money number (printed on bills)": "Mobile Money 号码（打印在账单上）",
+ "Mobile Money account name": "Mobile Money 账户名称",
+ "Name on the MoMo account": "MoMo 账户上的姓名",
 }

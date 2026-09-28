@@ -47,9 +47,13 @@
             </div>
         </div>
         <div class="ref">
-            Bill reference
+            Bill number
             <b>{{ $consolidation->reference }}</b>
             <span>{{ $statusLabel }}</span>
+            {{-- The owner asked for a bill DATE, distinct from the moment
+                 somebody happened to print it. The billing date is when the
+                 charge was raised; the print time still sits in the header. --}}
+            <span>Bill date {{ ($consolidation->bill_sent_at ?: $consolidation->created_at)->format('d M Y') }}</span>
         </div>
     </div>
 
@@ -58,7 +62,7 @@
             <h2>Billed to</h2>
             <div class="big">{{ $customer?->name ?: 'Importer' }}</div>
             <div class="row"><span class="k">Importer code</span><span class="v">{{ $customer?->customer_code ?: '—' }}</span></div>
-            <div class="row"><span class="k">Shipping mark</span><span class="v mono">{{ $customer?->shipping_mark ?: '—' }}</span></div>
+            <div class="row"><span class="k">Shipping mark</span><span class="v mono">{{ $customerMark ?: ($customer?->shipping_mark ?: '—') }}</span></div>
             <div class="row"><span class="k">Phone</span><span class="v">{{ $customer?->phone ?: '—' }}</span></div>
             <div class="row"><span class="k">Location</span><span class="v">{{ $customer?->location ?: '—' }}</span></div>
         </div>
@@ -68,12 +72,13 @@
             <div class="row"><span class="k">Packages</span><span class="v">{{ $totals['packages'] }}</span></div>
             <div class="row"><span class="k">Cartons</span><span class="v">{{ $totals['cartons'] }}</span></div>
             <div class="row"><span class="k">Total volume</span><span class="v">{{ number_format((float) $consolidation->total_cbm, 3) }} CBM</span></div>
+            <div class="row"><span class="k">Shipment</span><span class="v mono">{{ $batches->pluck('reference')->join(', ') ?: '—' }}</span></div>
             <div class="row"><span class="k">Rate per CBM</span><span class="v">{{ $consolidation->quotedInDollars() ? 'USD' : $currency }} {{ $money($consolidation->rate_per_cbm) }}</span></div>
             @if ($consolidation->quotedInDollars() && $consolidation->fx_rate)
                 <div class="row"><span class="k">Your rate</span><span class="v">{{ $currency }} {{ $money($consolidation->fx_rate) }} per USD 1.00</span></div>
             @endif
             @if ($consolidation->bill_due_at)
-                <div class="row"><span class="k">Payment due</span><span class="v">{{ $consolidation->bill_due_at->format('d M Y') }}</span></div>
+                <div class="row"><span class="k">Due date</span><span class="v">{{ $consolidation->bill_due_at->format('d M Y') }}@if ($consolidation->bill_due_at->isPast() && $outstanding > 0) <span style="color:#8E2F28">(overdue)</span>@endif</span></div>
             @endif
         </div>
     </div>
@@ -127,12 +132,19 @@
 
     <div class="totals">
         <table>
-            <tr><td class="k">Charge ({{ number_format((float) $consolidation->total_cbm, 3) }} CBM × {{ $money($consolidation->rate_per_cbm) }}{{ $consolidation->quotedInDollars() ? ' USD' : '' }})</td>
+            {{-- Every figure a customer sees is in cedis. A company may PRICE
+                 in dollars, and the conversion happens here — but the working
+                 is stated in cedis, because that is what the importer is
+                 charged. The owner's standing rule: everything going to a
+                 customer is in GHS. --}}
+            <tr><td class="k">Freight charge — {{ number_format((float) $consolidation->total_cbm, 3) }} CBM × {{ $currency }} {{ $money($rateInCedis) }} per CBM</td>
                 <td class="num">{{ $currency }} {{ $money($charge) }}</td></tr>
             @if ($consolidation->quotedInDollars() && $consolidation->fx_rate)
-                <tr><td class="k">{{ number_format((float) $consolidation->total_cbm, 3) }} CBM × USD {{ $money($consolidation->rate_per_cbm) }} = USD {{ $money($consolidation->computedCharge() / (float) $consolidation->fx_rate) }}, converted at {{ $money($consolidation->fx_rate) }}</td>
-                    <td class="num">{{ $currency }} {{ $money($charge) }}</td></tr>
+                <tr><td class="k" style="font-size:9.6px;color:var(--muted)">Priced at USD {{ $money($consolidation->rate_per_cbm) }} per CBM, converted at {{ $money($consolidation->fx_rate) }} GHS per USD 1.00.</td>
+                    <td class="num"></td></tr>
             @endif
+            <tr><td class="k">Weight carried — {{ number_format($totals['weight'], 2) }} kg on {{ $totals['cartons'] }} carton(s)</td>
+                <td class="num"></td></tr>
             <tr><td class="k">Amount received</td><td class="num">{{ $currency }} {{ $money($consolidation->amount_paid) }}</td></tr>
             <tr><td>Outstanding balance</td><td class="num">{{ $currency }} {{ $money($outstanding) }}</td></tr>
         </table>
@@ -144,7 +156,14 @@
 
     <div class="note">
         <b>How to pay.</b>
-        Please quote the bill reference <span class="mono">{{ $consolidation->reference }}</span> with your payment.
+        Please quote the bill number <span class="mono">{{ $consolidation->reference }}</span> with your payment.
+        @if ($company->momo_number)
+            Mobile Money: <span class="mono">{{ $company->momo_number }}</span>@if ($company->momo_account_name) ({{ $company->momo_account_name }})@endif.
+        @endif
+        Cash is accepted at {{ $company->ghana_office_address ?: 'our Ghana office' }}.
+        @if ($payOnline)
+            Pay online at {{ route('customer.login') }} — open this bill in your account and pay by card.
+        @endif
         @if ($company->support_phone) Questions: {{ $company->support_phone }}.@endif
         @if ($company->support_email) {{ $company->support_email }}.@endif
         Cargo is released once the outstanding balance is settled.

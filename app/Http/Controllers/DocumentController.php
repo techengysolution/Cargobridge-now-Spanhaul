@@ -9,6 +9,8 @@ use App\Models\ImporterPayment;
 use App\Models\Package;
 use App\Models\ShipmentBatch;
 use App\Support\Barcode;
+use App\Services\PaystackService;
+use App\Support\BillContents;
 use App\Support\PackageTotals;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -36,19 +38,11 @@ class DocumentController extends Controller
         $company = $request->user()->company;
         $this->authoriseCompany($company->id, $consolidation->company_id);
 
-        $consolidation->load([
-            'customer:id,company_id,name,customer_code,phone,location,shipping_mark',
-            'packages' => fn ($query) => $query->orderBy('internal_package_id'),
-        ]);
-
-        return $this->printable('print.bill', [
-            'company' => $company,
-            'consolidation' => $consolidation,
-            'customer' => $consolidation->customer,
-            'packages' => $consolidation->packages,
-            'totals' => PackageTotals::of($consolidation->packages),
-            'documentDate' => now(),
-        ]);
+        return $this->printable('print.bill', BillContents::for(
+            $company,
+            $consolidation->load('customer:id,company_id,name,customer_code,phone,location,shipping_mark'),
+            $consolidation->customer,
+        ) + ['documentDate' => now()]);
     }
 
     /** A receipt for one recorded payment against a bill. */

@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\ImporterPayment;
 use App\Services\ImporterLedgerService;
 use App\Services\LandedCostService;
+use App\Support\BillContents;
 use App\Support\PackageTotals;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -39,16 +40,14 @@ class ImporterDocumentController extends Controller
     {
         $customer = $this->ownCustomer($request, $consolidation->customer_id);
 
-        $consolidation->load([
-            'packages' => fn ($query) => $query->orderBy('internal_package_id'),
-        ]);
-
-        return $this->printable('print.bill', [
-            'company' => $customer->company,
-            'consolidation' => $consolidation,
-            'customer' => $customer,
-            'packages' => $consolidation->packages,
-            'totals' => PackageTotals::of($consolidation->packages),
+        /* The same contents the office prints, from one place: this door and
+           the staff door feed the same view, and they must never disagree
+           about what a bill says. */
+        return $this->printable('print.bill', BillContents::for(
+            $customer->company,
+            $consolidation,
+            $customer,
+        ) + [
             'documentDate' => now(),
             'documentTitle' => 'Your shipping bill',
         ]);

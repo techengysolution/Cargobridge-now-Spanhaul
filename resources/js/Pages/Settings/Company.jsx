@@ -81,6 +81,8 @@ export default function Company({ company, warehouses = [], invites = [], invite
         contact_phone: company.contact_phone || '',
         support_email: company.support_email || '',
         support_phone: company.support_phone || '',
+        momo_number: company.momo_number || '',
+        momo_account_name: company.momo_account_name || '',
     });
     const brandingForm = useForm({
         brand_color: company.brand_color || '#16324F',
@@ -261,6 +263,15 @@ export default function Company({ company, warehouses = [], invites = [], invite
                         </FormField>
                         <FormField label={tu("Support email (shown to importers)")} error={contactForm.errors.support_email} className="span-2">
                             <input type="email" value={contactForm.data.support_email} onChange={event => contactForm.setData('support_email', event.target.value)} />
+                        </FormField>
+                        {/* Printed on every bill's "How to pay" block until
+                            Paystack is switched on. The owner's words:
+                            "currently just momo or cash". */}
+                        <FormField label={tu("Mobile Money number (printed on bills)")} error={contactForm.errors.momo_number}>
+                            <input value={contactForm.data.momo_number} onChange={event => contactForm.setData('momo_number', event.target.value)} placeholder="e.g. 024 000 0000" inputMode="tel" />
+                        </FormField>
+                        <FormField label={tu("Mobile Money account name")} error={contactForm.errors.momo_account_name}>
+                            <input value={contactForm.data.momo_account_name} onChange={event => contactForm.setData('momo_account_name', event.target.value)} placeholder={tu("Name on the MoMo account")} />
                         </FormField>
                     </div>
                     <div className="form-actions">

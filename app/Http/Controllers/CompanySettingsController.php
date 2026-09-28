@@ -52,6 +52,8 @@ class CompanySettingsController extends Controller
                 'contact_phone' => $company->contact_phone,
                 'support_email' => $company->support_email,
                 'support_phone' => $company->support_phone,
+                'momo_number' => $company->momo_number,
+                'momo_account_name' => $company->momo_account_name,
                 'china_warehouse_address' => $company->china_warehouse_address,
                 'warehouse_receiver_prefix' => $company->warehouse_receiver_prefix,
                 'cargo_detail_stage' => $company->cargo_detail_stage ?: 'china',
@@ -128,6 +130,13 @@ class CompanySettingsController extends Controller
             'contact_phone' => ['nullable', 'string', 'max:40'],
             'support_email' => ['nullable', 'email', 'max:255'],
             'support_phone' => ['nullable', 'string', 'max:40'],
+            // Where the money goes, printed on every bill until Paystack is
+            // switched on. The owner's words: "currently just momo or cash".
+            // A number with no name still prints and can still be paid; a NAME
+            // with no number is a payment instruction nobody can follow, so the
+            // number is what is required once a name is given.
+            'momo_number' => ['nullable', 'string', 'max:40', 'required_with:momo_account_name'],
+            'momo_account_name' => ['nullable', 'string', 'max:120'],
             'china_warehouse_address' => ['sometimes', 'required', 'string', 'max:1000'],
             'warehouse_receiver_prefix' => ['sometimes', 'required', 'string', 'min:2', 'max:10', 'regex:/^[A-Za-z0-9]+$/'],
             'china_warehouse_contact' => ['sometimes', 'required', 'string', 'max:40'],

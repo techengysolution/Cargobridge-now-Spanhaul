@@ -449,7 +449,7 @@ He is non-technical, runs a real business, and reads on a phone. What has worked
 **Live:** `e629063b` (package picker on the Shipments page + the AI fallbacks) on top of `7631ceb8` (the
 packing list read by rule), `793ec004`/`5eb0eb68` (the on-device carton readers), `72d348d9`, `be351574`.
 Deploy webroots synced 5; health 200; the owner's queue is being worked one item at a time and each
-delivery has a note in `notes/` and a section in `SPANHAUL-TAKEOVER-AUDIT.md` (through §BO).
+delivery has a note in `notes/` and a section in `SPANHAUL-TAKEOVER-AUDIT.md` (through §BS).
 
 **Shipped since 25 September:** house voice across all portals; per-portal PWAs that install correctly;
 staff-first shared sign-in; the on-device carton reader (barcode ladder, then the printed number under a
@@ -458,13 +458,23 @@ list read by rules first with only unread lines reaching the model, and those li
 package picker so cargo can be added to a shipment from the Shipments page, on a card layout at phone
 widths.
 
-**In hand:** **item 5 — the six printable documents** (bill/invoice, POD, delivery note, waybill, carton
-labels at 88mm, batch manifest; the owner supplied the required contents on 28 September). **Part 1, the
-bill and the Mobile Money settings, is live** (`85ab459a`): `App\Support\BillContents` builds the view's
-data for **both** doors (office and importer), the customer's bill is in cedis only, and `BillContentsTest`
-asserts every line of his list against the rendered page. **Part 2 next:** PDF engine (mPDF, Chinese-capable),
-POD, delivery note, waybill, then the labels and the batch manifest. Then item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his
-Google Cloud project), item 8 (read-only API v1 via Sanctum). Group 3–5 behind those: offline receiving
+**Item 5 — the six printable documents — is COMPLETE** (bill/invoice, POD, delivery note, waybill, carton
+labels at 88mm, batch manifest; the owner supplied the required contents on 28 September). **Part 1**
+(`85ab459a`): `App\Support\BillContents` builds the bill's data for **both** doors (office and importer),
+the customer's bill is in cedis only, and `BillContentsTest` asserts every line against the rendered page.
+**Part 2** (`92df7666`): one presenter per document (`PodContents`, `DeliveryNoteContents`,
+`WaybillContents`, plus `BillContents` and the existing labels/manifest data), each document in two
+renderers — the browser print views in `resources/views/print/` and the table-based PDF templates in
+`resources/views/pdf/` — so the page and the file cannot disagree. PDFs are mPDF ^8.3 (pinned in
+`composer.json`/`composer.lock`, which is what the deploy's `composer install` reads) with a Chinese-capable
+face committed at `resources/fonts/pdf/` (GB2312 + Latin, both weights, ~2.4 MB each): a browser falls back
+to the phone's own fonts, a PDF cannot. Collection now records **who took the goods** (name, phone, relation)
+on the package page and from the packages list, and that is what the POD prints.
+`PrintableDocumentsTest` (23 tests) and `CollectionRecordTest` (7) hold it.
+
+**Next in hand:** item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his
+Google Cloud project), item 8 (read-only API v1 via Sanctum). Small open follow-up from part 2: the importer's
+own documents page does not link the new POD/delivery-note/waybill yet (their customer routes exist). Group 3–5 behind those: offline receiving
 queue, second warehouse, per-company switches, guided onboarding, sales pipeline, 2FA, tenant export and
 erasure. **Deferred by the owner, not cancelled:** the WhatsApp callback repair and the SMS delivery
 status webhook — revisit before the WhatsApp switch-on.

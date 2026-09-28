@@ -7,8 +7,10 @@ import { tu } from '@/Hooks/useI18n';
  *
  * A plain link rather than a button on purpose: the document is its own page
  * with its own print styles, staff can keep it open beside the shipment they
- * are working on, and the browser's print dialog turns it into a PDF. Nothing
- * is generated on the server, so printing never blocks the app.
+ * are working on, and the browser's print dialog turns it into a PDF.
+ *
+ * The PDF half is `PdfLink` beside it. This one never touches the server's
+ * PDF engine, so printing cannot queue behind an invoice being generated.
  */
 export default function PrintLink({ href, children, icon: Icon = Printer, className = '' }) {
     return (

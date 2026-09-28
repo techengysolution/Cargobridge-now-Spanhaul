@@ -8,6 +8,7 @@ use App\Models\StatusHistory;
 use App\Services\CustomerNotificationService;
 use App\Services\PackageWorkflowService;
 use App\Support\PackageTotals;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -82,17 +83,102 @@ class ShipmentBatchController extends Controller
         abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
         abort_if($shipmentBatch->status === 'closed', 422, 'A closed shipment can no longer take cargo.');
 
-        $eligible = Package::where('company_id', $shipmentBatch->company_id)
+        $data = $request->validate([
+            'ids' => ['sometimes', 'array', 'min:1', 'max:500'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $waiting = Package::where('company_id', $shipmentBatch->company_id)
             ->whereNull('shipment_batch_id')
             ->where('shipping_method', $shipmentBatch->shipping_method)
-            ->where('current_status', 'received_verified_china')
-            ->get();
+            ->where('current_status', 'received_verified_china');
+
+        /* Two doors into the same rule. With no list, the desk is asking for
+           everything the warehouse is holding — the day's received cargo, as
+           before. With a list, the desk has picked the cartons itself, which is
+           what the Shipments page offers: tick the packages, add them, no
+           detour through another screen. Either way only received packages with
+           no shipment, of this shipment's own air/sea method, move. */
+        if (! empty($data['ids'])) {
+            $ids = array_values(array_unique(array_map('intval', $data['ids'])));
+            $eligible = (clone $waiting)->whereIn('id', $ids)->get();
+
+            /* If one of the ticked packages cannot go on this shipment, the
+               whole request is refused: attaching three of four and saying
+               nothing is how cargo goes missing between two screens. */
+            if ($eligible->count() !== count($ids)) {
+                return back()->withErrors([
+                    'ids' => __('One or more of those packages cannot go on this shipment. Only received '.strtoupper($shipmentBatch->shipping_method).' packages with no shipment can be added.'),
+                ]);
+            }
+
+            $eligible->each(fn (Package $package) => $package->update(['shipment_batch_id' => $shipmentBatch->id]));
+
+            return back()->with('success', $eligible->count().' package(s) added to '.$shipmentBatch->reference.'.');
+        }
+
+        $eligible = $waiting->get();
 
         abort_if($eligible->isEmpty(), 422, 'There are no received '.strtoupper($shipmentBatch->shipping_method).' packages waiting to be loaded. Receive them on the receiving desk first.');
 
         $eligible->each(fn (Package $package) => $package->update(['shipment_batch_id' => $shipmentBatch->id]));
 
         return back()->with('success', count($eligible).' received package(s) attached to '.$shipmentBatch->reference.'.');
+    }
+
+    /**
+     * The packages this shipment could still take, for the picker on the
+     * Shipments page.
+     *
+     * Same rule as attach(): received, verified, no shipment yet, this
+     * shipment's own method, this company only. Returned as JSON because the
+     * picker searches as the desk types and must never hold a stale list —
+     * two operators working the same afternoon would otherwise both attach the
+     * same carton, because both screens said it was free.
+     */
+    public function candidates(Request $request, ShipmentBatch $shipmentBatch): JsonResponse
+    {
+        abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
+
+        $search = trim((string) $request->query('q', ''));
+
+        $query = Package::with('customer:id,name,customer_code')
+            ->where('company_id', $shipmentBatch->company_id)
+            ->whereNull('shipment_batch_id')
+            ->where('shipping_method', $shipmentBatch->shipping_method)
+            ->where('current_status', 'received_verified_china');
+
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $query->where(function ($inner) use ($like) {
+                $inner->where('courier_tracking_number', 'like', $like)
+                    ->orWhere('shipping_mark', 'like', $like)
+                    ->orWhere('internal_package_id', 'like', $like)
+                    ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', $like));
+            });
+        }
+
+        $packages = $query->orderByDesc('received_at')->orderByDesc('id')->limit(200)->get();
+
+        return response()->json([
+            'batch' => [
+                'id' => $shipmentBatch->id,
+                'reference' => $shipmentBatch->reference,
+                'shipping_method' => $shipmentBatch->shipping_method,
+                'status' => $shipmentBatch->status,
+            ],
+            'packages' => $packages->map(fn (Package $package) => [
+                'id' => $package->id,
+                'tracking' => $package->courier_tracking_number,
+                'mark' => $package->shipping_mark,
+                'customer' => $package->customer?->name,
+                'customer_code' => $package->customer?->customer_code,
+                'cartons' => PackageTotals::cartonsOf($package),
+                'weight' => $package->actual_weight,
+                'received_at' => $package->received_at,
+            ])->values(),
+            'total_waiting' => (int) (clone $query)->count(),
+        ]);
     }
 
     /**

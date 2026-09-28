@@ -6,6 +6,24 @@ import { MethodBadge, PageHeading, PrimaryButton, SecondaryButton, StatusBadge }
 import { t, tu } from '@/Hooks/useI18n';
 import { useEffect, useState } from 'react';
 
+/**
+ * "Is this a phone?" — asked defensively.
+ *
+ * `window.matchMedia` is not universal: the project's own render harness runs
+ * the page in an environment without it, and the first version of the card
+ * layout threw there and took the whole screen down. A page must render
+ * wherever it is opened; when the question cannot be answered, the table is
+ * the answer, because the table is what prints and what the desk uses.
+ */
+function phoneViewport() {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null;
+    try {
+        return window.matchMedia('(max-width: 700px)');
+    } catch {
+        return null;
+    }
+}
+
 const ALL_BATCH_STATUSES = ['draft', 'open_for_assignment', 'scheduled', 'loading', 'loaded', 'departed_china', 'in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed'];
 const CHINA_BATCH_STATUSES = ['draft', 'open_for_assignment', 'scheduled', 'loading', 'loaded', 'departed_china', 'in_transit'];
 const GHANA_BATCH_STATUSES = ['in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed'];
@@ -28,13 +46,93 @@ export default function Index({ batches }) {
     const [correctionReason, setCorrectionReason] = useState('');
     const [trailFor, setTrailFor] = useState(null);
 
+    /* The package picker. The owner, looking at this page on his phone: "I
+       should be able to assign packages to this batch directly from this page…
+       give me a list of the packages with no batches yet then I can select
+       which packages I want to assign to the batch." */
+    /* The owner photographed this page on his phone: the batch table is 991px
+       wide inside a 330px slot, so he was reading three columns at a time and
+       the date column was cut. Under 700px the same records render as cards —
+       what a person needs to recognise the shipment, and the action they came
+       for, without a sideways swipe. */
+    const [isPhone, setIsPhone] = useState(() => phoneViewport()?.matches ?? false);
+
+    const [pickerFor, setPickerFor] = useState(null);
+    const [pickerRows, setPickerRows] = useState([]);
+    const [pickerTotal, setPickerTotal] = useState(0);
+    const [pickerQuery, setPickerQuery] = useState('');
+    const [pickerSelected, setPickerSelected] = useState([]);
+    const [pickerLoading, setPickerLoading] = useState(false);
+    const [pickerError, setPickerError] = useState(null);
+
+    useEffect(() => {
+        const media = phoneViewport();
+        if (!media) return;
+        const apply = () => setIsPhone(media.matches);
+        /* addEventListener on a MediaQueryList is modern-only; the older
+           addListener is still what some embedded webviews offer. */
+        if (media.addEventListener) media.addEventListener('change', apply);
+        else if (media.addListener) media.addListener(apply);
+        return () => {
+            if (media.removeEventListener) media.removeEventListener('change', apply);
+            else if (media.removeListener) media.removeListener(apply);
+        };
+    }, []);
+
     useEffect(() => {
         const close = () => setMenuId(null);
-        const key = e => { if (e.key === 'Escape') setMenuId(null); };
+        const key = e => { if (e.key === 'Escape') { setMenuId(null); } };
         window.addEventListener('click', close);
         window.addEventListener('keydown', key);
         return () => { window.removeEventListener('click', close); window.removeEventListener('keydown', key); };
     }, []);
+
+    /* Load the packages this shipment could take. Asked afresh on every open
+       and on every search, so two operators working the same afternoon cannot
+       both be shown the same free carton. */
+    const loadCandidates = (batch, query = '') => {
+        setPickerLoading(true);
+        setPickerError(null);
+        const url = route('batches.candidates', batch.id) + (query ? `?q=${encodeURIComponent(query)}` : '');
+        fetch(url, { headers: { Accept: 'application/json' } })
+            .then(response => {
+                if (!response.ok) throw new Error('failed');
+                return response.json();
+            })
+            .then(data => {
+                setPickerRows(data.packages || []);
+                setPickerTotal(data.total_waiting || 0);
+                // Anything that has since been taken off the list drops out of the selection.
+                setPickerSelected(current => current.filter(id => (data.packages || []).some(row => row.id === id)));
+            })
+            .catch(() => setPickerError(tu('Could not load the list. Try again.')))
+            .finally(() => setPickerLoading(false));
+    };
+
+    const openPicker = batch => {
+        setPickerFor(batch);
+        setPickerQuery('');
+        setPickerSelected([]);
+        setMenuId(null);
+        loadCandidates(batch, '');
+    };
+
+    useEffect(() => {
+        if (!pickerFor) return;
+        const handle = setTimeout(() => loadCandidates(pickerFor, pickerQuery.trim()), pickerQuery ? 280 : 0);
+        return () => clearTimeout(handle);
+    }, [pickerQuery]);
+
+    const togglePicked = id => setPickerSelected(current => current.includes(id) ? current.filter(one => one !== id) : [...current, id]);
+    const allPicked = pickerRows.length > 0 && pickerSelected.length === pickerRows.length;
+
+    const submitPicker = () => {
+        if (!pickerSelected.length) return;
+        router.post(route('batches.attach', pickerFor.id), { ids: pickerSelected }, {
+            preserveScroll: true,
+            onSuccess: () => { setPickerFor(null); setPickerSelected([]); },
+        });
+    };
 
     const form = useForm({ reference: '', shipping_method: 'air', origin: '', destination: '', estimated_loading_at: '', estimated_departure_at: '', transit_days: '', estimated_arrival_at: '', notes: '' });
 
@@ -86,6 +184,62 @@ export default function Index({ batches }) {
 
             <div className="panel list-panel">
                 <div className="panel-head border-head"><div><h2>{tu("Shipment batches")}</h2><p>{batches.total} {tu("total records")}</p></div></div>
+
+                {isPhone && (
+                    <ul className="batch-cards">
+                        {batches.data.map(batch => (
+                            <li key={batch.id} className="batch-card">
+                                <div className="batch-card-top">
+                                    <strong>{batch.reference}</strong>
+                                    <StatusBadge status={batch.status} />
+                                </div>
+                                <div className="batch-card-route">
+                                    <MethodBadge method={batch.shipping_method} />
+                                    <span>{batch.origin} → {batch.destination}</span>
+                                </div>
+                                <div className="batch-card-figures">
+                                    <span><b>{batch.packages_count}</b> {batch.packages_count === 1 ? tu("package") : tu("packages")}</span>
+                                    <span><b>{batch.cartons_count || 0}</b> {tu("cartons")}</span>
+                                    <span><b>{batch.packages_sum_actual_weight || 0}</b> kg</span>
+                                </div>
+                                <div className="batch-card-actions">
+                                    {canManage && (
+                                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => openPicker(batch)} style={{ flex: 1, minHeight: 44 }}>
+                                            <PackagePlus size={14} /> {tu("Add packages")}
+                                        </button>
+                                    )}
+                                    {canChangeBatchStatus(batch) && (
+                                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setStatusFor(batch); setTargetStatus(batch.status); setCorrectionReason(''); }} style={{ minHeight: 44 }}>
+                                            <RefreshCw size={14} /> {tu("Status")}
+                                        </button>
+                                    )}
+                                    <BatchRowMenu
+                                        batch={batch}
+                                        open={menuId === batch.id}
+                                        onToggle={e => openMenu(e, batch.id)}
+                                        close={() => setMenuId(null)}
+                                        openPicker={openPicker}
+                                        openEdit={openEdit}
+                                        setTrailFor={setTrailFor}
+                                        setStatusFor={setStatusFor}
+                                        setTargetStatus={setTargetStatus}
+                                        setCorrectionReason={setCorrectionReason}
+                                        remove={remove}
+                                        canManage={canManage}
+                                        canChangeBatchStatus={canChangeBatchStatus}
+                                        canAdvanceBatch={canAdvanceBatch}
+                                        className="batch-card-menu"
+                                    />
+                                </div>
+                                {batch.estimated_arrival_at && (
+                                    <small className="batch-card-eta">{tu("Estimated arrival")}: {new Date(batch.estimated_arrival_at).toLocaleDateString()}</small>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+
+                {!isPhone && (
                 <div className="table-wrap">
                     <table className="data-table">
                         <thead><tr><th>{tu("Batch")}</th><th>{tu("Method")}</th><th>{tu("Route")}</th><th>{tu("Packages")}</th><th>{tu("Weight")}</th><th>{tu("Estimated arrival")}</th><th>{tu("Status")}</th><th /></tr></thead>
@@ -100,27 +254,30 @@ export default function Index({ batches }) {
                                     <td>{batch.estimated_arrival_at ? new Date(batch.estimated_arrival_at).toLocaleDateString() : '—'}</td>
                                     <td><StatusBadge status={batch.status} /></td>
                                     <td>
-                                        <div className="row-menu-wrap">
-                                            <button type="button" className="icon-btn" aria-label={`${tu("Actions")}: ${batch.reference}`} onClick={e => openMenu(e, batch.id)}><MoreHorizontal size={17} /></button>
-                                            {menuId === batch.id && (
-                                                <div className="row-menu" onClick={e => e.stopPropagation()}>
-                                                    <button type="button" onClick={() => { setTrailFor(batch); setMenuId(null); }}><History size={15} />{tu("View audit trail")}</button>
-                                                    <a href={route('documents.manifest', batch.id)} target="_blank" rel="noopener noreferrer" onClick={() => setMenuId(null)}><FileText size={15} />{tu("Print load manifest")}</a>
-                                                    {canManage && <button type="button" onClick={() => { router.post(route('batches.attach', batch.id)); setMenuId(null); }}><PackagePlus size={15} />{tu("Attach received cargo")}</button>}
-                                                    {canManage && <button type="button" onClick={() => openEdit(batch)}><Pencil size={15} />{tu("Edit shipment")}</button>}
-                                                    {canChangeBatchStatus(batch) && <button type="button" onClick={() => { setStatusFor(batch); setTargetStatus(batch.status); setCorrectionReason(''); setMenuId(null); }}><RefreshCw size={15} />{tu("Set exact status")}</button>}
-                                                    {canAdvanceBatch(batch) && <button type="button" onClick={() => { router.post(route('batches.advance', batch.id)); setMenuId(null); }}><RefreshCw size={15} />{tu("Advance stage")}</button>}
-                                                    {canManage && <button type="button" className="danger-ghost" disabled={batch.packages_count > 0} onClick={() => remove(batch)}><Trash2 size={15} />{tu("Delete")}</button>}
-                                                </div>
-                                            )}
-                                        </div>
+                                        <BatchRowMenu
+                                            batch={batch}
+                                            open={menuId === batch.id}
+                                            onToggle={e => openMenu(e, batch.id)}
+                                            close={() => setMenuId(null)}
+                                            openPicker={openPicker}
+                                            openEdit={openEdit}
+                                            setTrailFor={setTrailFor}
+                                            setStatusFor={setStatusFor}
+                                            setTargetStatus={setTargetStatus}
+                                            setCorrectionReason={setCorrectionReason}
+                                            remove={remove}
+                                            canManage={canManage}
+                                            canChangeBatchStatus={canChangeBatchStatus}
+                                            canAdvanceBatch={canAdvanceBatch}
+                                        />
                                     </td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
-                    {!batches.data.length && <div className="empty-state"><Plane size={30} /><h3>{tu("No shipment batches")}</h3><p>{canManage ? tu("Create the first air or sea batch.") : tu("A company administrator or China warehouse operator can create the first batch.")}</p></div>}
                 </div>
+                )}
+                {!batches.data.length && <div className="empty-state"><Plane size={30} /><h3>{tu("No shipment batches")}</h3><p>{canManage ? tu("Create the first air or sea batch.") : tu("A company administrator or China warehouse operator can create the first batch.")}</p></div>}
             </div>
 
             {open && <BatchModal title={tu("Create shipment batch")} form={form} onSubmit={submitCreate} onClose={() => setOpen(false)} submitLabel={tu("Create batch")} />}
@@ -147,6 +304,24 @@ export default function Index({ batches }) {
                     </form>
                 </div>
             )}
+            {pickerFor && (
+                <BatchPicker
+                    batch={pickerFor}
+                    rows={pickerRows}
+                    total={pickerTotal}
+                    query={pickerQuery}
+                    setQuery={setPickerQuery}
+                    loading={pickerLoading}
+                    error={pickerError}
+                    selected={pickerSelected}
+                    toggle={togglePicked}
+                    allPicked={allPicked}
+                    selectAll={() => setPickerSelected(allPicked ? [] : pickerRows.map(row => row.id))}
+                    onSubmit={submitPicker}
+                    onClose={() => { setPickerFor(null); setPickerSelected([]); }}
+                    submitError={errors.ids}
+                />
+            )}
             {trailFor && (
                 <div className="modal-layer">
                     <div className="modal-scrim" onClick={() => setTrailFor(null)} />
@@ -171,6 +346,125 @@ export default function Index({ batches }) {
                 </div>
             )}
         </OperationsLayout>
+    );
+}
+
+/**
+ * One batch's action menu, shared by the table row and the phone card so the
+ * two can never drift apart — the owner asked for more options behind the
+ * "…" button, and there must be exactly one answer to what those are.
+ */
+function BatchRowMenu({ batch, open, onToggle, close, openPicker, openEdit, setTrailFor, setStatusFor, setTargetStatus, setCorrectionReason, remove, canManage, canChangeBatchStatus, canAdvanceBatch, className = '' }) {
+    return (
+        <div className={`row-menu-wrap ${className}`.trim()}>
+            <button type="button" className="icon-btn" aria-label={`${tu("Actions")}: ${batch.reference}`} onClick={onToggle}><MoreHorizontal size={17} /></button>
+            {open && (
+                <div className="row-menu" onClick={e => e.stopPropagation()}>
+                    <button type="button" onClick={() => { setTrailFor(batch); close(); }}><History size={15} />{tu("View audit trail")}</button>
+                    <a href={route('documents.manifest', batch.id)} target="_blank" rel="noopener noreferrer" onClick={close}><FileText size={15} />{tu("Print load manifest")}</a>
+                    {canManage && <button type="button" onClick={() => openPicker(batch)}><PackagePlus size={15} />{tu("Add packages")}</button>}
+                    {canManage && <button type="button" onClick={() => openEdit(batch)}><Pencil size={15} />{tu("Edit shipment")}</button>}
+                    {canChangeBatchStatus(batch) && <button type="button" onClick={() => { setStatusFor(batch); setTargetStatus(batch.status); setCorrectionReason(''); close(); }}><RefreshCw size={15} />{tu("Set exact status")}</button>}
+                    {canAdvanceBatch(batch) && <button type="button" onClick={() => { router.post(route('batches.advance', batch.id)); close(); }}><RefreshCw size={15} />{tu("Advance stage")}</button>}
+                    {canManage && <button type="button" className="danger-ghost" disabled={batch.packages_count > 0} onClick={() => remove(batch)}><Trash2 size={15} />{tu("Delete")}</button>}
+                </div>
+            )}
+        </div>
+    );
+}
+
+/**
+ * The packages waiting for one shipment, and a way to tick the ones going on it.
+ *
+ * Deliberately a sheet of rows rather than a table: it is used one-handed on a
+ * phone at the warehouse, so every row is a full-width tap target showing the
+ * number, the mark, the importer, the cartons and the weight — what a person
+ * needs to recognise a carton in front of them — and the count of what is
+ * ticked stays pinned at the bottom where the thumb is.
+ */
+function BatchPicker({ batch, rows, total, query, setQuery, loading, error, selected, toggle, allPicked, selectAll, onSubmit, onClose, submitError }) {
+    return (
+        <div className="modal-layer">
+            <div className="modal-scrim" onClick={onClose} />
+            <section className="modal picker-modal" role="dialog" aria-label={tu("Add packages")}>
+                <div className="modal-head">
+                    <div>
+                        <span className="eyebrow">{batch.reference}</span>
+                        <h2>{tu("Add packages")}</h2>
+                        <p>{batch.shipping_method
+                            ? tu("Only received :method packages with no shipment can be added.", { method: String(batch.shipping_method).toUpperCase() })
+                            : tu("Only received packages with no shipment can be added.")}</p>
+                    </div>
+                    <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={onClose}><X size={20} /></button>
+                </div>
+
+                <div className="picker-search">
+                    <input
+                        value={query}
+                        onChange={e => setQuery(e.target.value)}
+                        placeholder={tu("Search tracking, mark or importer")}
+                        inputMode="search"
+                        aria-label={tu("Search tracking, mark or importer")}
+                    />
+                    <button type="button" className="text-button" onClick={selectAll} disabled={!rows.length}>
+                        {allPicked ? tu("Clear selection") : tu("Select all")}
+                    </button>
+                </div>
+
+                <div className="modal-body picker-body">
+                    {loading && <div className="picker-status">{tu("Loading packages…")}</div>}
+                    {!loading && error && <div className="picker-status error" role="alert">{error}</div>}
+                    {!loading && !error && !rows.length && (
+                        <div className="empty-state picker-empty">
+                            <Package size={28} />
+                            <h3>{query ? tu("No packages match that search.") : tu("Nothing is waiting for this shipment.")}</h3>
+                            <p>{query ? tu("Try another number, mark or name.") : tu("Receive packages at the receiving desk first, then add them here.")}</p>
+                        </div>
+                    )}
+                    {!loading && !error && rows.length > 0 && (
+                        <ul className="picker-list">
+                            {rows.map(row => (
+                                <li key={row.id} className={selected.includes(row.id) ? 'picked' : ''}>
+                                    <label>
+                                        <input
+                                            type="checkbox"
+                                            checked={selected.includes(row.id)}
+                                            onChange={() => toggle(row.id)}
+                                        />
+                                        <span className="picker-row">
+                                            <span className="picker-row-top">
+                                                <code>{row.tracking}</code>
+                                                {row.cartons > 0 && <b>{row.cartons} {row.cartons === 1 ? tu("carton") : tu("cartons")}</b>}
+                                            </span>
+                                            <span className="picker-row-meta">
+                                                <span>{row.mark || '—'}</span>
+                                                <span>{row.customer || tu("No importer yet")}</span>
+                                                {row.weight ? <span>{row.weight} kg</span> : null}
+                                            </span>
+                                        </span>
+                                    </label>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+
+                <div className="modal-footer picker-footer">
+                    {submitError && <p className="form-error" role="alert">{submitError}</p>}
+                    <span className="picker-count">
+                        {selected.length
+                            ? <>{selected.length} {tu("selected")} · {total} {tu("waiting")}</>
+                            : <>{total} {tu("waiting")}</>}
+                    </span>
+                    <div className="picker-actions">
+                        <SecondaryButton onClick={onClose}>{tu("Cancel")}</SecondaryButton>
+                        <PrimaryButton icon={Check} onClick={onSubmit} disabled={!selected.length}>
+                            {tu("Add :count packages", { count: selected.length })}
+                        </PrimaryButton>
+                    </div>
+                </div>
+            </section>
+        </div>
     );
 }
 

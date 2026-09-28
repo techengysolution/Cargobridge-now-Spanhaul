@@ -36,6 +36,13 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
     const [printedOffered, setPrintedOffered] = useState(false);
     const [printedBusy, setPrintedBusy] = useState(false);
     const [printedNote, setPrintedNote] = useState('');
+    /* Did the on-device reader have its go in this session? The owner's rule
+       for this screen: the ways that keep the photo on the phone come first,
+       and the server read is the fallback for when those do not work. That is
+       what this flag orders — after the printed read has been tried and has
+       not produced a number, the server read stops being a quiet alternative
+       and becomes the named next step. */
+    const [printedTried, setPrintedTried] = useState(false);
 
     const fileRef = useRef(null);
     const detectorRef = useRef(null);
@@ -122,6 +129,7 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         if (!photo) return;
         setPrintedBusy(true);
         setPrintedOffered(false);
+        setPrintedTried(true);
         setError(null);
         setPrintedNote('');
         try {
@@ -148,9 +156,11 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                 setPrintedNote(tu('Check this against the label.'));
             } else {
                 setError(tu('Could not read tracking. Type manually.'));
+                setPrintedNote(tu('Nothing read on this phone. The server read is below.'));
             }
         } catch {
             setError(tu('Could not read tracking. Type manually.'));
+            setPrintedNote(tu('Nothing read on this phone. The server read is below.'));
         } finally {
             setPrintedBusy(false);
         }
@@ -165,6 +175,7 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         setPhoto(null);
         setDetected('');
         setUsingAI(false);
+        setPrintedTried(false);
         setScanMethod('phone-native');
 
         const fileReader = new FileReader();
@@ -374,9 +385,16 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                                 </div>
                             )}
 
-                            {!detected && (
-                                <div style={{marginTop:8}}>
-                                    <button type="button" className="btn btn-secondary btn-sm" onClick={tryAiOcr} disabled={loading || printedBusy || !photo} style={{width:'100%', minHeight:44, display:'flex', alignItems:'center', justifyContent:'center', gap:6}}>
+                            {/* The fallback, and it says what it is. Once the
+                                on-device reads have had their go and found
+                                nothing, this is the named next step rather
+                                than a quiet alternative below the fold. */}
+                            {!detected && (printedTried || !printedOffered) && (
+                                <div style={{marginTop:8, padding: printedTried ? '10px 12px' : 0, border: printedTried ? '1px solid #E7E1D5' : 0, borderRadius:8, background: printedTried ? '#FBF9F5' : 'transparent'}}>
+                                    {printedTried && (
+                                        <strong style={{display:'block', marginBottom:6, fontSize: 14.5}}>{tu('Read it on the server instead')}</strong>
+                                    )}
+                                    <button type="button" className={printedTried ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'} onClick={tryAiOcr} disabled={loading || printedBusy || !photo} style={{width:'100%', minHeight:44, display:'flex', alignItems:'center', justifyContent:'center', gap:6}}>
                                         <Zap size={13} /> {tu('Read it on the server')}
                                     </button>
                                     <small style={{display:'block', marginTop:6, fontSize: 14, color:'#6F767D', textAlign:'center'}}>{tu('This sends the photo to Spanhaul.')}</small>

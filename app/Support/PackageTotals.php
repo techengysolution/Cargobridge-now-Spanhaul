@@ -26,7 +26,7 @@ class PackageTotals
 
         foreach ($packages as $package) {
             $count++;
-            $cartons += (int) ($package->received_quantity ?: $package->expected_quantity ?: 1);
+            $cartons += self::cartonsOf($package);
             $weight += (float) ($package->actual_weight ?? 0);
             $cbm += (float) $package->cbm;
         }
@@ -37,6 +37,16 @@ class PackageTotals
             'weight' => round($weight, 3),
             'cbm' => round($cbm, 3),
         ];
+    }
+
+    /**
+     * One package's carton count: what was received, else what was expected,
+     * else one carton. Written once so the screens, the printed totals and the
+     * picker cannot disagree about how many boxes a row means.
+     */
+    public static function cartonsOf(\App\Models\Package $package): int
+    {
+        return (int) ($package->received_quantity ?: $package->expected_quantity ?: 1);
     }
 
     /**

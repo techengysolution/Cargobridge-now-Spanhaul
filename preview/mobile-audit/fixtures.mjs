@@ -12,7 +12,7 @@
  */
 
 const customer = { id: 5, name: 'Joshua Binka', customer_code: 'C-0005', phone: '233549253380', location: 'Teshie', shipping_mark: 'GT(JOSHUA-TESHIE-005)' };
-const batch = { id: 7, reference: 'SH-0007', status: 'in_transit', estimated_arrival_at: '2026-10-12T00:00:00Z', carrier: 'Goldfileds' };
+const batch = { id: 7, reference: 'SH-0007', status: 'in_transit', shipping_method: 'sea', origin: 'Shenzhen, China', destination: 'Tema, Ghana', packages_count: 3, cartons_count: 11, packages_sum_actual_weight: 214.4, estimated_arrival_at: '2026-10-12T00:00:00Z', carrier: 'Goldfileds' };
 const company = { id: 4, name: 'Goldfileds Translog', slug: 'goldfileds', brand_color: '#16324F', cargo_detail_stage: 'china', billing_style: 'cedis' };
 
 const pack = (id, tracking, status, extra = {}) => ({
@@ -107,6 +107,41 @@ async function openReceiveAiPreview() {
 
     const button = [...document.querySelectorAll('button')].find(node => /AI Parse|Parsing/.test(node.textContent || ''));
     if (button) button.click();
+}
+
+/**
+ * Open the package picker on the Shipments page.
+ *
+ * It only exists after the row's action menu is used, so without this the
+ * sheet the owner asked for would never be on screen while the audit looks.
+ * The candidate list is stubbed — the audit is about layout — with the shapes
+ * the endpoint returns, including a very long Chinese mark.
+ */
+async function openBatchPicker() {
+    const payload = {
+        batch: { id: 1, reference: 'SEA-0042', shipping_method: 'sea', status: 'open_for_assignment' },
+        packages: [
+            { id: 101, tracking: 'SF1234567890123', mark: 'GT(JOSHUA-TESHIE-005)', customer: 'Naomi Tetteh', customer_code: 'C-0001', cartons: 4, weight: 38.5, received_at: '2026-09-26T09:00:00Z' },
+            { id: 102, tracking: '7390123456789012', mark: 'DCL(AMA-ACCRA-021)', customer: 'Ama Boateng', customer_code: 'C-0042', cartons: 1, weight: null, received_at: '2026-09-26T10:00:00Z' },
+            { id: 103, tracking: 'YT893472501CN', mark: '阿克拉仓库转交客户之前请先核对唛头与单号是否一致', customer: 'Kofi Mensah', customer_code: 'C-0007', cartons: 12, weight: 210.25, received_at: '2026-09-25T08:00:00Z' },
+            { id: 104, tracking: '8141301097411', mark: null, customer: null, customer_code: null, cartons: 1, weight: null, received_at: '2026-09-25T08:00:00Z' },
+        ],
+        total_waiting: 4,
+    };
+
+    window.fetch = async () => ({ ok: true, status: 200, json: async () => payload });
+
+    const actions = document.querySelector('.row-menu-wrap .icon-btn');
+    if (actions) actions.click();
+    await new Promise(resolve => setTimeout(resolve, 80));
+
+    const item = [...document.querySelectorAll('.row-menu button')].find(node => /Add packages/.test(node.textContent || ''));
+    if (item) item.click();
+    await new Promise(resolve => setTimeout(resolve, 200));
+
+    // Tick two rows, so the footer count and the pinned action are both exercised.
+    const boxes = [...document.querySelectorAll('.picker-list input[type="checkbox"]')];
+    boxes.slice(0, 2).forEach(box => box.click());
 }
 
 export const FIXTURES = {
@@ -296,7 +331,7 @@ export const FIXTURES = {
     'Customers/Index.jsx': { props: { customers: paginated([customer]), filters: {} } },
     'Reports/Index.jsx': { props: { summary: { billed: 48200, collected: 31000, outstanding: 17200, packages: 128 }, currenciesExcluded: [], currency: 'GHS', ageing: [{ bucket: '0-30', amount: 12000 }, { bucket: '31-60', amount: 4000 }], topDebtors: [{ name: 'Joshua Binka', outstanding: 1440 }], monthly: [{ month: 'Sep', billed: 12000, collected: 9000 }] } },
     'Settings/Company.jsx': { props: { company: { ...company, contact_name: 'Kofi', contact_email: 'ops@goldfileds.test', contact_phone: '+233 20 000 0000', support_email: 'help@goldfileds.test', support_phone: '+233 20 000 0001', china_warehouse_address: 'Guangzhou Warehouse, Baiyun', ghana_office_address: 'Accra', china_warehouse_contact: '+86 85131364357', warehouse_receiver_prefix: 'GT', usd_rate_per_cbm: '180.00', ghs_per_usd: '12.7500', logo_data: null }, warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou', is_active: true }], staff: [], paystack: { enabled: false, company_connected: false, mode: 'test' }, canManageWarehouses: true } },
-    'Batches/Index.jsx': { props: { batches: paginated([batch]), filters: {} } },
+    'Batches/Index.jsx': { props: { batches: paginated([batch]), filters: {} } , interact: openBatchPicker },
     'Schedules/Index.jsx': { props: { schedules: paginated([{ id: 3, reference: 'SCH-0003', status: 'published', method: 'sea', cargo_cutoff_at: '2026-10-01T00:00:00Z', estimated_arrival_at: '2026-10-12T00:00:00Z', rate_per_cbm: 240, currency: 'GHS', carrier: 'MSC' }]), filters: {} } },
     /* The customs worklist, with the vocabulary the server sends: the stages
        (config/customs.php), the risk colours, the official ICUMS link and the

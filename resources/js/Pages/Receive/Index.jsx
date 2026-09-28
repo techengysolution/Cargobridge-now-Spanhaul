@@ -178,10 +178,15 @@ export default function Index({ tracking, matchedPackage, group = null, searched
         bulkForm.setData('tracking_numbers', 'YT893472501CN\tC-0042\nCN000000000893472502\tC-0007\nYT1234567890123\tDCL(AMA-ACCRA-021)');
     };
 
-    const aiParse = async () => {
-        if (!bulkForm.data.tracking_numbers.trim()) {
+    /* One reader, one call. The rules read the list first and the server asks
+       the model only about the lines the rules could not read; the response
+       says which lines those were, and the desk may ask again for exactly those
+       lines — the fallback is theirs to press as well as the server's to use. */
+    const runAiParse = async (text) => {
+        const payload = text ?? bulkForm.data.tracking_numbers;
+        if (!String(payload).trim()) {
             setAiError(tu("Paste a packing list first"));
-            return;
+            return null;
         }
         setAiLoading(true);
         setAiError(null);
@@ -194,18 +199,45 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                     'Accept': 'application/json',
                 },
                 body: JSON.stringify({
-                    tracking_numbers: bulkForm.data.tracking_numbers,
+                    tracking_numbers: payload,
                     warehouse_id: bulkForm.data.warehouse_id,
                 }),
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.message || 'Parse failed');
             setAiPreview(data);
+            return data;
         } catch (err) {
             setAiError(err.message || tu("AI parse failed"));
+            return null;
         } finally {
             setAiLoading(false);
         }
+    };
+
+    const aiParse = () => runAiParse();
+
+    /* Ask the server read again for the lines nothing could read. The rows
+       already in front of the desk are kept — the answer is merged into them,
+       never swapped for them, so a second attempt cannot make the first one's
+       work disappear from the screen. */
+    const retryUnread = async () => {
+        const lines = aiPreview?.unread_lines || [];
+        if (!lines.length) return;
+        const data = await runAiParse(lines.join("\n"));
+        if (!data) return;
+        setAiPreview(previous => {
+            const rows = [...(previous?.rows || [])];
+            for (const row of data.rows || []) {
+                if (row.tracking && !rows.some(existing => existing.tracking === row.tracking)) rows.push(row);
+            }
+            return {
+                ...data,
+                rows,
+                unread_lines: data.unread_lines || [],
+                summary: { ...data.summary, total: rows.length },
+            };
+        });
     };
 
     const applyAiResults = () => {
@@ -394,6 +426,17 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                                 <div className="ai-more">+ {aiPreview.unread_lines.length - 5} {aiPreview.unread_lines.length - 5 === 1 ? tu("more line") : tu("more lines")}</div>
                                             )}
                                             <small>{tu("Nothing is invented for these lines. If you know the number, add it by hand.")}</small>
+                                            {aiPreview.ai_enabled && (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-secondary btn-sm"
+                                                    onClick={retryUnread}
+                                                    disabled={aiLoading}
+                                                    style={{ marginTop: 10, width: '100%', minHeight: 44 }}
+                                                >
+                                                    {aiLoading ? tu("Parsing…") : tu("Ask the server read again")}
+                                                </button>
+                                            )}
                                         </div>
                                     )}
                                 </div>

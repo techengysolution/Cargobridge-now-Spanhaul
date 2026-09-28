@@ -414,6 +414,9 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/shipments', [ShipmentBatchController::class, 'store'])->name('batches.store');
                 Route::post('/shipments/from-selection', [ShipmentBatchController::class, 'storeFromSelection'])->name('batches.storeFrom');
                 Route::post('/shipments/{shipmentBatch}/attach', [ShipmentBatchController::class, 'attach'])->name('batches.attach');
+                // The picker on the Shipments page asks this as the desk types,
+                // so a package already added elsewhere cannot be offered twice.
+                Route::get('/shipments/{shipmentBatch}/candidates', [ShipmentBatchController::class, 'candidates'])->name('batches.candidates');
                 Route::put('/shipments/{shipmentBatch}', [ShipmentBatchController::class, 'update'])->name('batches.update');
                 Route::delete('/shipments/{shipmentBatch}', [ShipmentBatchController::class, 'destroy'])->name('batches.destroy');
                 Route::delete('/loading-schedules/{loadingSchedule}', [LoadingScheduleController::class, 'destroy'])->name('schedules.destroy');

@@ -3,6 +3,7 @@ import { useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { tu } from '@/Hooks/useI18n';
 import { createLabelReader } from '@/lib/labelDecode';
+import { createPrintedReader } from '@/lib/labelDigits';
 /**
  * Reads the courier tracking number off a carton label.
  *
@@ -27,6 +28,14 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
     const [usingAI, setUsingAI] = useState(false);
     const [scanMethod, setScanMethod] = useState('');
     const [alternates, setAlternates] = useState([]);
+    /* The printed-number reader is offered rather than run the first time on a
+       device: it is a one-time download of a few megabytes, and a warehouse
+       phone on a thin connection deserves to know that before it happens. Once
+       it has been downloaded once, the reader runs by itself when the barcode
+       cannot be read. */
+    const [printedOffered, setPrintedOffered] = useState(false);
+    const [printedBusy, setPrintedBusy] = useState(false);
+    const [printedNote, setPrintedNote] = useState('');
 
     const fileRef = useRef(null);
     const detectorRef = useRef(null);
@@ -55,6 +64,9 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         setUsingAI(false);
         setScanMethod('');
         setAlternates([]);
+        setPrintedOffered(false);
+        setPrintedBusy(false);
+        setPrintedNote('');
         fileRef.current?.click();
     };
 
@@ -67,11 +79,21 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         setUsingAI(false);
         setScanMethod('');
         setAlternates([]);
+        setPrintedOffered(false);
+        setPrintedBusy(false);
+        setPrintedNote('');
     };
 
     /* One reader, built once, shared with the harness that tests it against
        real receiving photographs (preview/carton-reader). The library is still
        fetched only when a photo actually has to be decoded. */
+    /* Whether this device has already paid the one-time download. Kept in the
+       browser, not the app: it is a fact about this phone's cache, not about
+       the person or the company. */
+    const PRINTED_USED = 'spanhaul_printed_reader_used';
+    const printedUsedBefore = () => { try { return localStorage.getItem(PRINTED_USED) === '1'; } catch { return false; } };
+    const rememberPrinted = () => { try { localStorage.setItem(PRINTED_USED, '1'); } catch {} };
+
     const labelReaderRef = useRef(null);
     const labelReader = () => {
         if (!labelReaderRef.current) {
@@ -80,6 +102,58 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
             });
         }
         return labelReaderRef.current;
+    };
+
+    /* The printed-number reader: the same idea, for labels a pen has been drawn
+       across. The library is fetched on first use and cached; the reading itself
+       never leaves the phone. */
+    const printedRef = useRef(null);
+    const printedReader = () => {
+        if (!printedRef.current) printedRef.current = createPrintedReader({
+            loadTesseract: async () => await import('tesseract.js'),
+        });
+        return printedRef.current;
+    };
+
+    /* Read the numbers printed on the label, on this phone.
+       Nothing is sent anywhere: the model and the engine were fetched once, from
+       our own address, and the frame is read on the device. */
+    const readPrintedNumber = async () => {
+        if (!photo) return;
+        setPrintedBusy(true);
+        setPrintedOffered(false);
+        setError(null);
+        setPrintedNote('');
+        try {
+            const img = new Image();
+            img.src = photo;
+            await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+
+            const outcome = await printedReader().read(img);
+            rememberPrinted();
+
+            if (outcome?.confident) {
+                /* Two passes of different sizes agreed on this number, so it is
+                   filled in. The receiver still confirms it with "Use this
+                   number" — and the photo is right there to check against. */
+                setDetected(outcome.confident);
+                setScanMethod('printed-digits');
+                setPrintedNote(tu('Read from the printed number on the label.'));
+                setAlternates(outcome.candidates.filter(c => c.tracking !== outcome.confident).map(c => c.tracking));
+            } else if (outcome?.candidates?.length) {
+                /* Nothing agreed. Every plausible number is offered, and the
+                   receiver decides — a near-miss on a label is worse than a
+                   blank, so nothing is filled in on their behalf. */
+                setAlternates(outcome.candidates.map(c => c.tracking));
+                setPrintedNote(tu('Check this against the label.'));
+            } else {
+                setError(tu('Could not read tracking. Type manually.'));
+            }
+        } catch {
+            setError(tu('Could not read tracking. Type manually.'));
+        } finally {
+            setPrintedBusy(false);
+        }
     };
 
     const handleFile = async (e) => {
@@ -133,9 +207,14 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                     return;
                 }
 
+                /* The barcode is unreadable — which, on a real carton, usually
+                   means somebody has written across it. The numbers printed
+                   under it are read next. */
                 setScanMethod('none');
                 setError(tu('No barcode found.') + ' ' + tu('Move closer, good light, fill screen with barcode.'));
                 setLoading(false);
+                setPrintedOffered(true);
+                if (printedUsedBefore()) await readPrintedNumber();
             } catch {
                 setPhoto(dataUrl);
                 setLoading(false);
@@ -151,7 +230,7 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         setUsingAI(true);
         setLoading(true);
         setError(null);
-        setScanMethod('ai-gemini');
+        setScanMethod('server-read');
         try {
             const response = await fetch(route('receive.tracking-ocr'), {
                 method: 'POST',
@@ -169,7 +248,7 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                 setError(data.error || tu('Could not read tracking. Type manually.'));
             }
         } catch (e) {
-            setError(e.message || tu('AI scan failed'));
+            setError(tu('Server read failed. Type manually.'));
         } finally {
             setLoading(false);
             setUsingAI(false);
@@ -242,7 +321,9 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                             )}
 
                             {loading && <div style={{marginTop:10, fontSize: 15, color:'#55657d'}}>{usingAI ? tu('Reading…') : tu('Scanning…')}</div>}
+                            {printedBusy && <div style={{marginTop:10, fontSize: 15, color:'#55657d'}}>{tu('Reading the printed number on this phone…')}</div>}
                             {detected && <div style={{marginTop:8, fontSize: 15, color:'#0a8f63', fontWeight:600}}>✓ {detected}</div>}
+                            {printedNote && <div style={{marginTop:6, fontSize: 14, color:'#55657d'}}>{printedNote}</div>}
                             {error && <div className="ai-error-clean" style={{marginTop:10, fontSize: 15, whiteSpace:'pre-wrap'}}><AlertTriangle size={14} /> {error}</div>}
 
                             <div className="mark-detected" ref={detectedRef} style={{marginTop:12}}>
@@ -277,10 +358,29 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                                 <button className="btn btn-primary" onClick={apply} disabled={!detected || detected.length < 8} style={{flex:1}}><Check size={14} /> {tu('Use this number')}</button>
                             </div>
 
+                            {/* Two ways forward when the barcode is ruined, and both
+                                say what they cost. The first reads the printed
+                                numbers on this phone and sends nothing; it is
+                                offered rather than performed the first time,
+                                because it is a one-time download of a few
+                                megabytes. The second is the server read, and it
+                                says plainly that the photo goes with it. */}
+                            {!detected && printedOffered && (
+                                <div style={{marginTop:8, padding:'10px 12px', border:'1px solid #E7E1D5', borderRadius:8, background:'#FBF9F5'}}>
+                                    <button type="button" className="btn btn-primary btn-sm" onClick={readPrintedNumber} disabled={printedBusy || loading || !photo} style={{width:'100%', minHeight:44, display:'flex', alignItems:'center', justifyContent:'center', gap:6}}>
+                                        <ScanLine size={13} /> {tu('Read the printed number')}
+                                    </button>
+                                    <small style={{display:'block', marginTop:6, fontSize: 14, color:'#6F767D'}}>{tu('On this phone. First use downloads about 7 MB.')}</small>
+                                </div>
+                            )}
+
                             {!detected && (
-                                <button type="button" className="btn btn-secondary btn-sm" onClick={tryAiOcr} disabled={loading || !photo} style={{width:'100%', marginTop:8, display:'flex', alignItems:'center', justifyContent:'center', gap:6}}>
-                                    <Zap size={12} /> {tu('Try AI scan')}
-                                </button>
+                                <div style={{marginTop:8}}>
+                                    <button type="button" className="btn btn-secondary btn-sm" onClick={tryAiOcr} disabled={loading || printedBusy || !photo} style={{width:'100%', minHeight:44, display:'flex', alignItems:'center', justifyContent:'center', gap:6}}>
+                                        <Zap size={13} /> {tu('Read it on the server')}
+                                    </button>
+                                    <small style={{display:'block', marginTop:6, fontSize: 14, color:'#6F767D', textAlign:'center'}}>{tu('This sends the photo to Spanhaul.')}</small>
+                                </div>
                             )}
 
                             <button type="button" className="btn btn-secondary btn-sm" onClick={close} style={{width:'100%', marginTop:8}}>{tu('Close')}</button>

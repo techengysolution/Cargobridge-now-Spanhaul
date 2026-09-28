@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
+        "build": "vite build && node tools/copy-ocr-assets.mjs",
         "dev": "vite",
         "preview": "vite --config vite.preview.config.js",
         "check": "node deploy/i18n-params-check.mjs && python3 deploy/i18n-ui-coverage.py && node preview/render-check.mjs"
@@ -13,6 +13,7 @@
         "@inertiajs/react": "^2.0.0",
         "@tailwindcss/forms": "^0.5.3",
         "@tailwindcss/vite": "^4.0.0",
+        "@tesseract.js-data/eng": "^1.0.0",
         "@vitejs/plugin-react": "^4.2.0",
         "autoprefixer": "^10.4.12",
         "axios": "^1.11.0",
@@ -27,6 +28,7 @@
     },
     "dependencies": {
         "@zxing/library": "^0.21.3",
-        "lucide-react": "^1.31.0"
+        "lucide-react": "^1.31.0",
+        "tesseract.js": "^7.0.0"
     }
 }

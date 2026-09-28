@@ -3480,5 +3480,13 @@
     "ui.each_tracking_number_remains_valid_and_is_billed_togethe": "每个追踪号依然有效，并与该组合并计费。",
     "ui.note_yunda_numbers_have_15_digits_a_14_digit_entry_is_mi": "提示：韵达单号为 15 位，14 位表示少输了一位。请复制号码，不要凭记忆输入。",
     "ui.mark_as_resolved": "标记为已解决",
-    "ui.share_it_with": "请安全地转交"
+    "ui.share_it_with": "请安全地转交",
+    "ui.read_the_printed_number": "读取印刷单号",
+    "ui.on_this_phone_first_use_downloads_about_7_mb": "在本机读取，首次使用需下载约 7 MB。",
+    "ui.reading_the_printed_number_on_this_phone": "正在本机读取印刷单号…",
+    "ui.read_from_the_printed_number_on_the_label": "已从面单印刷单号读出。",
+    "ui.check_this_against_the_label": "请对照面单核对。",
+    "ui.read_it_on_the_server": "在服务器上读取",
+    "ui.this_sends_the_photo_to_spanhaul": "此操作会把照片发送给 Spanhaul。",
+    "ui.server_read_failed_type_manually": "服务器读取失败，请手动输入。"
 }

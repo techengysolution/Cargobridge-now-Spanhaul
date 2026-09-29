@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Consolidation;
 use App\Models\Package;
+use App\Models\ShipmentBatch;
 use App\Services\ActivityLogger;
+use App\Support\BatchCargo;
 use App\Services\ConsolidationAiService;
 use App\Services\PaystackService;
 use Illuminate\Http\JsonResponse;
@@ -147,6 +149,29 @@ class ConsolidationController extends Controller
             // The owner asked how a group advances. Two journeys share this
             // page, so both are handed to the screen explicitly: the bill's
             // steps, and where the cartons have actually got to.
+            /* Where this group is: on one shipment, on several, or nowhere yet
+               — plus the shipments it could go on whole (the owner's
+               "assign a consolidated goods to a shipment batch", 29 Sep 2026). */
+            'shipment' => [
+                'batches' => $consolidation->packages()
+                    ->whereNotNull('shipment_batch_id')
+                    ->with('batch:id,reference,shipping_method,status')
+                    ->get()
+                    ->pluck('batch')
+                    ->filter()
+                    ->unique('id')
+                    ->map(fn (ShipmentBatch $batch) => [
+                        'id' => $batch->id,
+                        'reference' => $batch->reference,
+                        'shipping_method' => $batch->shipping_method,
+                        'status' => $batch->status,
+                    ])
+                    ->values()
+                    ->all(),
+                'unchosen' => $consolidation->packages()->whereNull('shipment_batch_id')->count(),
+                'choices' => $this->shipmentChoices($consolidation),
+                'can_assign' => in_array($request->user()->role, ['company_admin', 'china_warehouse'], true),
+            ],
             'progress' => $consolidation->billingProgress(),
             'cargo' => $consolidation->cargoProgress(),
             'canManageFinance' => $canManageFinance,
@@ -271,6 +296,95 @@ class ConsolidationController extends Controller
     }
 
     /** Recompute the volume from the members' carton dimensions. */
+    /**
+     * Put a whole consolidated group on a shipment, in one action.
+     *
+     * The owner, 29 September 2026: *"we should be able to assign a consolidated
+     * goods to a shipment batch"* — and, when one carton of the group is not
+     * ready, *"refuse the whole group and name the carton."*
+     *
+     * So this asks BatchCargo::refusalsFor() first and, if anything is wrong,
+     * moves NOTHING and says which carton and why — never a partial move that
+     * leaves two screens disagreeing about where a box is.
+     */
+    public function attachToBatch(Request $request, Consolidation $consolidation): RedirectResponse
+    {
+        abort_unless($consolidation->company_id === $request->user()->company_id, 403);
+
+        $data = $request->validate([
+            'shipment_batch_id' => ['required', 'integer'],
+        ]);
+
+        $batch = ShipmentBatch::where('company_id', $consolidation->company_id)
+            ->find($data['shipment_batch_id']);
+
+        if (! $batch) {
+            return back()->withErrors(['shipment_batch_id' => __('That shipment could not be found.')]);
+        }
+
+        $packages = $consolidation->packages()->get();
+
+        if ($packages->isEmpty()) {
+            return back()->withErrors(['shipment_batch_id' => __('This group has no cartons in it yet.')]);
+        }
+
+        $refusals = BatchCargo::refusalsFor($batch, $packages);
+
+        if ($refusals !== []) {
+            return back()->withErrors([
+                'shipment_batch_id' => __('Nothing was moved. :reasons', ['reasons' => implode(' ', $refusals)]),
+            ]);
+        }
+
+        DB::transaction(function () use ($packages, $batch): void {
+            $packages->each(fn (Package $package) => $package->update(['shipment_batch_id' => $batch->id]));
+        });
+
+        $this->activity->record('consolidation.attached_to_shipment', $consolidation,
+            "Added group {$consolidation->reference} ({$packages->count()} package(s)) to shipment {$batch->reference}.",
+            companyId: $consolidation->company_id);
+
+        return back()->with('success', __(':count package(s) of :group added to :reference.', [
+            'count' => $packages->count(),
+            'group' => $consolidation->reference,
+            'reference' => $batch->reference,
+        ]));
+    }
+
+    /**
+     * The shipments this group could go on whole — for the picker on the group's page.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function shipmentChoices(Consolidation $consolidation): array
+    {
+        $packages = $consolidation->packages;
+
+        return ShipmentBatch::query()
+            ->where('company_id', $consolidation->company_id)
+            ->where('status', '!=', 'closed')
+            ->latest()
+            ->limit(50)
+            ->get()
+            ->map(function (ShipmentBatch $batch) use ($packages): array {
+                $refusals = BatchCargo::refusalsFor($batch, $packages);
+
+                return [
+                    'id' => $batch->id,
+                    'reference' => $batch->reference,
+                    'shipping_method' => $batch->shipping_method,
+                    'status' => $batch->status,
+                    'origin' => $batch->origin,
+                    'destination' => $batch->destination,
+                    // Fit is decided by the same rule that will run on submit.
+                    'can_take_this_group' => $refusals === [],
+                    'why_not' => $refusals,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
     public function recompute(Consolidation $consolidation): RedirectResponse
     {
         $consolidation->update([

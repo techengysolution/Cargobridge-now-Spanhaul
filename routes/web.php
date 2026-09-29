@@ -438,6 +438,13 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/packages/bulk', [PackageController::class, 'bulkAction'])->name('packages.bulk');
                 Route::post('/shipments', [ShipmentBatchController::class, 'store'])->name('batches.store');
                 Route::post('/shipments/from-selection', [ShipmentBatchController::class, 'storeFromSelection'])->name('batches.storeFrom');
+                // A whole consolidated group onto this shipment, or one carton /
+                // one group back off it. Same rule for every door: received and
+                // verified in China, matching air/sea, not already shipped.
+                Route::post('/shipments/{shipmentBatch}/groups/{consolidation}', [ShipmentBatchController::class, 'attachConsolidation'])->name('batches.groups.attach');
+                Route::delete('/shipments/{shipmentBatch}/groups/{consolidation}', [ShipmentBatchController::class, 'detachConsolidation'])->name('batches.groups.detach');
+                Route::delete('/shipments/{shipmentBatch}/packages/{package}', [ShipmentBatchController::class, 'detachPackage'])->name('batches.packages.detach');
+                Route::post('/consolidations/{consolidation}/shipment', [ConsolidationController::class, 'attachToBatch'])->name('consolidations.shipment.attach');
                 Route::post('/shipments/{shipmentBatch}/attach', [ShipmentBatchController::class, 'attach'])->name('batches.attach');
                 // The picker on the Shipments page asks this as the desk types,
                 // so a package already added elsewhere cannot be offered twice.
@@ -453,6 +460,9 @@ Route::domain($staffDomain)->group(function () {
 
             Route::get('/loading-schedules', [LoadingScheduleController::class, 'index'])->name('schedules.index');
             Route::get('/shipments', [ShipmentBatchController::class, 'index'])->name('batches.index');
+            // Opening a shipment: its cargo, importer by importer. Read-only, so
+            // every role that can see the shipments list can open one.
+            Route::get('/shipments/{shipmentBatch}', [ShipmentBatchController::class, 'show'])->name('batches.show');
             Route::get('/shipments/{shipmentBatch}/manifest', [DocumentController::class, 'manifest'])->name('documents.manifest');
             Route::get('/documents/manifest/{shipmentBatch}.pdf', [DocumentController::class, 'manifestPdf'])->name('documents.manifest.pdf');
             Route::post('/shipments/{shipmentBatch}/advance', [ShipmentBatchController::class, 'advance'])->name('batches.advance');

@@ -16,7 +16,7 @@ const money = (amount, currency) =>
  * One consolidation: its member packages, the volume math, and the single
  * charge. The importer pays once for the group.
  */
-export default function Show({ consolidation, packages, computedCbm, computedCharge, settlement, payments = [], canManageFinance = false, progress = [], cargo = { total: 0 }, paystack = {} }) {
+export default function Show({ consolidation, packages, computedCbm, computedCharge, settlement, payments = [], canManageFinance = false, progress = [], cargo = { total: 0 }, paystack = {}, shipment = { batches: [], unchosen: packages?.length || 0, choices: [], can_assign: false } }) {
     const role = usePage().props.auth.user?.role;
     const canManage = role === 'company_admin' || role === 'china_warehouse';
     // Label printing is limited to the roles that pack and load the cartons.
@@ -51,6 +51,17 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                         ? (form.data.fx_rate !== '' ? previewQuoted * Number(form.data.fx_rate) : null)
                         : previewQuoted));
     const nextStep = progress.find(step => step.current) || null;
+
+    /* Putting the whole group on a shipment, in one action — the owner's
+       "we should be able to assign a consolidated goods to a shipment batch"
+       (29 September 2026). If one carton cannot travel the request is refused
+       whole and names that carton; nothing moves half-way. */
+    const shipmentForm = useForm({ shipment_batch_id: '' });
+    const fitting = (shipment.choices || []).filter(choice => choice.can_take_this_group);
+    const submitToShipment = event => {
+        event.preventDefault();
+        shipmentForm.post(route('consolidations.shipment.attach', consolidation.id), { preserveScroll: true });
+    };
 
     const previewPaid = Number(finance.data.amount_paid || 0);
     const previewOutstanding = previewCharge === null ? null : Math.max(0, previewCharge - previewPaid);
@@ -170,6 +181,81 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                     <div className="panel"><WalletCards size={19} /><strong>{settlement.status.replaceAll('_', ' ')}</strong><span>{money(settlement.outstanding, consolidation.currency)} outstanding</span></div>
                 </div>
             </div>
+
+            <section className="panel" data-group-shipment>
+                <div className="panel-head border-head">
+                    <div>
+                        <h2>{tu("Shipment")}</h2>
+                        <p>{tu("A consolidated group travels like a package: it goes on a shipment batch as one unit.")}</p>
+                    </div>
+                </div>
+
+                {shipment.batches.length > 0 && (
+                    <div className="table-wrap">
+                        <table className="data-table">
+                            <thead>
+                                <tr><th>{tu("On shipment")}</th><th>{tu("Mode")}</th><th>{tu("Status")}</th><th /></tr>
+                            </thead>
+                            <tbody>
+                                {shipment.batches.map(batch => (
+                                    <tr key={batch.id}>
+                                        <td><strong>{batch.reference}</strong></td>
+                                        <td>{batch.shipping_method === 'sea' ? tu('Sea') : tu('Air')}</td>
+                                        <td><StatusBadge status={batch.status} /></td>
+                                        <td className="num">
+                                            <Link className="btn btn-secondary btn-sm" href={route('batches.show', batch.id)}>
+                                                <Truck size={14} /> {tu("Open shipment")}
+                                            </Link>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+
+                {shipment.unchosen > 0 && shipment.can_assign ? (
+                    <form onSubmit={submitToShipment} style={{ display: 'grid', gap: 10, marginTop: 12 }} data-add-to-shipment>
+                        <p style={{ margin: 0 }}>
+                            {shipment.unchosen} {tu("carton(s) of this group are not on a shipment yet.")}
+                        </p>
+                        {fitting.length > 0 ? (
+                            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                                <label htmlFor="shipment_batch_id" style={{ fontSize: 13.5 }}>{tu("Add the whole group to")}</label>
+                                <select
+                                    id="shipment_batch_id"
+                                    value={shipmentForm.data.shipment_batch_id}
+                                    onChange={event => shipmentForm.setData('shipment_batch_id', event.target.value)}
+                                    style={{ minHeight: 40, minWidth: 220 }}
+                                >
+                                    <option value="">{tu("Choose a shipment")}</option>
+                                    {fitting.map(choice => (
+                                        <option key={choice.id} value={choice.id}>
+                                            {choice.reference} · {choice.shipping_method === 'sea' ? tu('Sea') : tu('Air')} · {choice.origin} → {choice.destination}
+                                        </option>
+                                    ))}
+                                </select>
+                                <PrimaryButton type="submit" disabled={!shipmentForm.data.shipment_batch_id || shipmentForm.processing}>
+                                    {tu("Add to shipment")}
+                                </PrimaryButton>
+                            </div>
+                        ) : (
+                            <p className="muted-cell" style={{ margin: 0 }}>
+                                {tu("No open shipment can take this group yet. A shipment must match its air/sea mode and every carton must be received and verified in China.")}
+                            </p>
+                        )}
+                        {shipmentForm.errors.shipment_batch_id && (
+                            <p role="alert" style={{ margin: 0, color: '#B42318' }}>{shipmentForm.errors.shipment_batch_id}</p>
+                        )}
+                    </form>
+                ) : (
+                    <p className="muted-cell" style={{ marginTop: 12 }}>
+                        {shipment.unchosen > 0
+                            ? tu("Ask a company administrator or the China warehouse to put this group on a shipment.")
+                            : tu("Every carton in this group is on a shipment.")}
+                    </p>
+                )}
+            </section>
 
             <div className="owner-detail-grid">
                 <section className="panel">

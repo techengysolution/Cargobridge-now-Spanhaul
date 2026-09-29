@@ -1,0 +1,351 @@
+import OperationsLayout from '@/Layouts/OperationsLayout';
+import { Head, router, usePage } from '@inertiajs/react';
+import { AlertTriangle, ArrowLeft, Boxes, FileDown, FileText, Layers, Package, PackageMinus, Plane, Ship, Trash2 } from 'lucide-react';
+import { MethodBadge, PackageStatusBadge, PageHeading, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
+import { Link } from '@inertiajs/react';
+import { t, tu } from '@/Hooks/useI18n';
+import { useState } from 'react';
+
+/**
+ * One shipment, opened.
+ *
+ * The owner, 29 September 2026: *"When I press on a shipment batch it should be
+ * able to open that batch and give me items of that batch."* And, in the same
+ * message, how those items are to be read:
+ *
+ *   *"The consolidate group simply is a group of packages that belongs to one
+ *    owner … both the single item and the consolidated item will be in the same
+ *    shipment batch … A shipment batch may have multiple consolidated carton of
+ *    goods from different importers."*
+ *
+ * So the page reads importer by importer. Inside an importer, a consolidated
+ * group is ONE unit with its own line of figures and its cartons underneath it;
+ * that importer's loose cartons sit beside it as Singles. A carton can be taken
+ * off on its own, and a whole group can be taken off at once — the owner chose
+ * both on 29 September, because "a mistake must be reversible".
+ *
+ * The figures lead with the measure the cargo is charged on — CBM for a sea
+ * shipment, kilograms for an air one (CargoMeasure) — the same rule as the
+ * shipment list and the printed documents.
+ */
+function LoadFigures({ cbm, weight, leadMeasure }) {
+    const volume = { key: 'cbm', text: `${Number(cbm || 0).toFixed(3)} CBM` };
+    const mass = { key: 'weight', text: `${Number(weight || 0).toFixed(2)} kg` };
+    const pair = leadMeasure === 'cbm' ? [volume, mass] : [mass, volume];
+
+    return (
+        <span className="batch-card-figures" style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '4px 14px' }}>
+            <span><b>{pair[0].text}</b></span>
+            <span style={{ color: '#6F767D' }}>{pair[1].text}</span>
+        </span>
+    );
+}
+
+function CartonRow({ pkg, canManage, onRemove, removing }) {
+    return (
+        <tr>
+            <td>
+                <strong>{pkg.internal_id}</strong>
+                <small style={{ display: 'block', color: '#6F767D' }}>{pkg.tracking}</small>
+            </td>
+            <td>{pkg.mark || '—'}</td>
+            <td>{pkg.description || '—'}</td>
+            <td className="num">{pkg.cartons}</td>
+            <td className="num">{pkg.weight !== null ? `${Number(pkg.weight).toFixed(2)} kg` : '—'}</td>
+            <td className="num">{Number(pkg.cbm || 0).toFixed(3)}</td>
+            <td><PackageStatusBadge status={pkg.status} /></td>
+            {canManage && (
+                <td className="num">
+                    <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={`${tu('Take off shipment')}: ${pkg.internal_id}`}
+                        title={tu('Take off shipment')}
+                        disabled={removing}
+                        onClick={() => onRemove(pkg)}
+                    >
+                        <PackageMinus size={16} />
+                    </button>
+                </td>
+            )}
+        </tr>
+    );
+}
+
+function GroupCard({ group, canManage, onRemoveGroup, onRemoveCarton, removing }) {
+    return (
+        <div className="panel" style={{ marginTop: 10 }} data-cargo-group={group.reference}>
+            <div className="panel-head border-head">
+                <div>
+                    <h3 style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <Layers size={16} /> {group.reference || tu('Group')}
+                        {group.status && <StatusBadge status={group.status} />}
+                    </h3>
+                    <p>
+                        {group.packages_count} {tu('packages')} · {group.cartons} {tu('cartons')} ·{' '}
+                        {Number(group.cbm || 0).toFixed(3)} CBM · {Number(group.weight || 0).toFixed(2)} kg
+                    </p>
+                </div>
+                {canManage && (
+                    <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={removing}
+                        onClick={() => onRemoveGroup(group)}
+                    >
+                        <Trash2 size={14} /> {tu('Take group off')}
+                    </button>
+                )}
+            </div>
+            <div className="table-wrap">
+                <table className="data-table" data-cargo-table="group">
+                    <thead>
+                        <tr>
+                            <th>{tu('Carton')}</th>
+                            <th>{tu('Mark')}</th>
+                            <th>{tu('Description')}</th>
+                            <th className="num">{tu('Ctns')}</th>
+                            <th className="num">{tu('Weight')}</th>
+                            <th className="num">{tu('CBM')}</th>
+                            <th>{tu('Status')}</th>
+                            {canManage && <th />}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {group.packages.map(pkg => (
+                            <CartonRow key={pkg.id} pkg={pkg} canManage={canManage} removing={removing} onRemove={onRemoveCarton} />
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+}
+
+export default function BatchShow({ batch, cargo, leadMeasure, canManage, addableGroups = [], documents }) {
+    const { flash } = usePage().props;
+    const [busy, setBusy] = useState(false);
+
+    if (!batch) return null;
+
+    const totals = cargo?.totals || { packages: 0, cartons: 0, weight: 0, cbm: 0 };
+
+    const takeOffCarton = pkg => {
+        if (!window.confirm(`${tu('Take')} ${pkg.internal_id} ${tu('off this shipment? It stays in the warehouse and can be added again.')}`)) return;
+        setBusy(true);
+        router.delete(route('batches.packages.detach', [batch.id, pkg.id]), { preserveScroll: true, onFinish: () => setBusy(false) });
+    };
+
+    const takeOffGroup = group => {
+        if (!window.confirm(`${tu('Take group')} ${group.reference} ${tu('off this shipment? All its cartons stay in the warehouse and can be added again.')}`)) return;
+        setBusy(true);
+        router.delete(route('batches.groups.detach', [batch.id, group.id]), { preserveScroll: true, onFinish: () => setBusy(false) });
+    };
+
+    const addGroup = group => {
+        setBusy(true);
+        router.post(route('batches.groups.attach', [batch.id, group.id]), {}, { preserveScroll: true, onFinish: () => setBusy(false) });
+    };
+
+    return (
+        <OperationsLayout>
+            <Head title={`${tu('Shipment')} ${batch.reference}`} />
+            <PageHeading
+                eyebrow={tu('Shipment operations')}
+                title={batch.reference}
+                description={`${batch.origin} → ${batch.destination}`}
+                actions={
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <SecondaryButton icon={FileText} onClick={() => { window.location.href = documents.manifest; }}>
+                            {tu('Print manifest')}
+                        </SecondaryButton>
+                        <SecondaryButton icon={FileDown} onClick={() => { window.location.href = documents.manifest_pdf; }}>
+                            {tu('Manifest PDF')}
+                        </SecondaryButton>
+                    </div>
+                }
+            />
+
+            {flash?.success && <div className="flash" role="status">{flash.success}</div>}
+            {flash?.error && <div className="flash flash-error" role="alert">{flash.error}</div>}
+
+            <div className="summary-row">
+                <div className="summary-tile">
+                    <span className="batch-mode batch-mode-blue"><MethodBadge method={batch.shipping_method} /></span>
+                    <span><small>{tu('Mode')}</small><strong>{batch.shipping_method === 'sea' ? tu('Sea') : tu('Air')}</strong></span>
+                </div>
+                <div className="summary-tile">
+                    <span className="batch-mode batch-mode-teal"><Package size={19} /></span>
+                    <span><small>{tu('Cartons')}</small><strong>{totals.cartons}</strong></span>
+                </div>
+                <div className="summary-tile">
+                    <span className="batch-mode batch-mode-amber"><Boxes size={19} /></span>
+                    <span>
+                        <small>{leadMeasure === 'cbm' ? tu('Volume (charged on)') : tu('Weight (charged on)')}</small>
+                        <strong>{leadMeasure === 'cbm' ? `${Number(totals.cbm).toFixed(3)} CBM` : `${Number(totals.weight).toFixed(2)} kg`}</strong>
+                        <small style={{ display: 'block' }}>
+                            {leadMeasure === 'cbm' ? `${Number(totals.weight).toFixed(2)} kg` : `${Number(totals.cbm).toFixed(3)} CBM`}
+                        </small>
+                    </span>
+                </div>
+                <div className="summary-tile">
+                    <span className="batch-mode"><StatusBadge status={batch.status} /></span>
+                    <span><small>{tu('Status')}</small><strong>{totals.packages} {tu('packages')}</strong></span>
+                </div>
+            </div>
+
+            <div className="panel">
+                <div className="panel-head border-head">
+                    <div>
+                        <h2>{tu('What is on this shipment')}</h2>
+                        <p>{tu('Read importer by importer. A consolidated group is one unit; loose cartons sit beside it.')}</p>
+                    </div>
+                    <Link className="btn btn-secondary btn-sm" href={route('batches.index')}>
+                        <ArrowLeft size={14} /> {tu('All shipments')}
+                    </Link>
+                </div>
+
+                {totals.packages === 0 && (
+                    <div className="empty-state">
+                        <Plane size={28} />
+                        <h3>{tu('Nothing is on this shipment yet')}</h3>
+                        <p>{tu('Add loose cartons from the picker on the shipments list, or a whole group below.')}</p>
+                    </div>
+                )}
+
+                {cargo?.importers?.map(entry => (
+                    <section key={entry.customer.id} className="cargo-importer" data-cargo-importer={entry.customer.code || entry.customer.name} style={{ marginTop: 14 }}>
+                        <div className="panel-head">
+                            <div>
+                                <h3 style={{ margin: 0 }}>
+                                    {entry.customer.name}
+                                    {entry.customer.code ? ` (${entry.customer.code})` : ''}
+                                </h3>
+                                <p>
+                                    {entry.packages_count} {tu('packages')} · {entry.cartons} {tu('cartons')} ·{' '}
+                                    {Number(entry.cbm || 0).toFixed(3)} CBM · {Number(entry.weight || 0).toFixed(2)} kg
+                                    {entry.customer.phone ? ` · ${entry.customer.phone}` : ''}
+                                </p>
+                            </div>
+                        </div>
+
+                        {entry.groups.map(group => (
+                            <GroupCard
+                                key={group.id}
+                                group={group}
+                                canManage={canManage}
+                                removing={busy}
+                                onRemoveGroup={takeOffGroup}
+                                onRemoveCarton={takeOffCarton}
+                            />
+                        ))}
+
+                        {entry.singles.length > 0 && (
+                            <div className="panel" style={{ marginTop: 10 }} data-cargo-group="singles">
+                                <div className="panel-head border-head">
+                                    <div>
+                                        <h3 style={{ margin: 0 }}>{tu('Singles')}</h3>
+                                        <p>{tu('Cartons of this importer that are not in a group.')}</p>
+                                    </div>
+                                </div>
+                                <div className="table-wrap">
+                                    <table className="data-table" data-cargo-table="singles">
+                                        <thead>
+                                            <tr>
+                                                <th>{tu('Carton')}</th>
+                                                <th>{tu('Mark')}</th>
+                                                <th>{tu('Description')}</th>
+                                                <th className="num">{tu('Ctns')}</th>
+                                                <th className="num">{tu('Weight')}</th>
+                                                <th className="num">{tu('CBM')}</th>
+                                                <th>{tu('Status')}</th>
+                                                {canManage && <th />}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {entry.singles.map(pkg => (
+                                                <CartonRow key={pkg.id} pkg={pkg} canManage={canManage} removing={busy} onRemove={takeOffCarton} />
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        )}
+                    </section>
+                ))}
+
+                {cargo?.unclaimed?.length > 0 && (
+                    <section style={{ marginTop: 14 }} data-cargo-importer="unclaimed">
+                        <div className="panel-head"><div><h3 style={{ margin: 0 }}>{tu('Unclaimed')}</h3><p>{tu('Cartons on this shipment with no importer attached yet.')}</p></div></div>
+                        {cargo.unclaimed.map(entry => (
+                            <div key="unclaimed" className="panel" style={{ marginTop: 10 }}>
+                                <div className="table-wrap">
+                                    <table className="data-table">
+                                        <thead>
+                                            <tr><th>{tu('Carton')}</th><th>{tu('Mark')}</th><th>{tu('Description')}</th><th className="num">{tu('Ctns')}</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            {entry.singles.map(pkg => (
+                                                <tr key={pkg.id}>
+                                                    <td><strong>{pkg.internal_id}</strong><small style={{ display: 'block', color: '#6F767D' }}>{pkg.tracking}</small></td>
+                                                    <td>{pkg.mark || '—'}</td>
+                                                    <td>{pkg.description || '—'}</td>
+                                                    <td className="num">{pkg.cartons}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        ))}
+                    </section>
+                )}
+            </div>
+
+            {canManage && addableGroups.length > 0 && (
+                <div className="panel" data-add-groups>
+                    <div className="panel-head border-head">
+                        <div>
+                            <h2>{tu('Add a whole group to this shipment')}</h2>
+                            <p>{tu('Groups whose every carton is received in China and not yet shipped.')}</p>
+                        </div>
+                    </div>
+                    <div className="table-wrap">
+                        <table className="data-table">
+                            <thead>
+                                <tr>
+                                    <th>{tu('Group')}</th>
+                                    <th>{tu('Importer')}</th>
+                                    <th className="num">{tu('Packages')}</th>
+                                    <th className="num">{tu('Cartons')}</th>
+                                    <th className="num">{tu('CBM')}</th>
+                                    <th className="num">{tu('Weight')}</th>
+                                    <th />
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {addableGroups.map(group => (
+                                    <tr key={group.id}>
+                                        <td><strong>{group.reference}</strong></td>
+                                        <td>{group.customer}{group.customer_code ? ` (${group.customer_code})` : ''}</td>
+                                        <td className="num">{group.packages_count}</td>
+                                        <td className="num">{group.cartons}</td>
+                                        <td className="num">{Number(group.cbm || 0).toFixed(3)}</td>
+                                        <td className="num">{Number(group.weight || 0).toFixed(2)}</td>
+                                        <td className="num">
+                                            <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => addGroup(group)}>
+                                                {tu('Add to shipment')}
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
+
+            {batch.shipping_method === 'sea' ? null : <span style={{ display: 'none' }}><Ship size={0} /></span>}
+        </OperationsLayout>
+    );
+}

@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import FormField from '@/Components/FormField';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { createPortal } from 'react-dom';
 import { Check, FileDown, FileText, History, MoreHorizontal, Package, PackagePlus, Pencil, Plane, Plus, RefreshCw, Ship, Trash2, WalletCards, X } from 'lucide-react';
 import { MethodBadge, PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
@@ -206,7 +206,13 @@ export default function Index({ batches, platformCosts = {} }) {
                         {batches.data.map(batch => (
                             <li key={batch.id} className="batch-card">
                                 <div className="batch-card-top">
-                                    <strong>{batch.reference}</strong>
+                                    <Link
+                                        href={route('batches.show', batch.id)}
+                                        style={{ color: 'inherit', textDecoration: 'none' }}
+                                        aria-label={`${tu('Open shipment')} ${batch.reference}`}
+                                    >
+                                        <strong>{batch.reference}</strong>
+                                    </Link>
                                     <StatusBadge status={batch.status} />
                                 </div>
                                 <div className="batch-card-route">
@@ -282,7 +288,15 @@ export default function Index({ batches, platformCosts = {} }) {
                         <tbody>
                             {batches.data.map(batch => (
                                 <tr key={batch.id} onContextMenu={e => openMenu(e, batch.id)}>
-                                    <td><strong>{batch.reference}</strong></td>
+                                    <td>
+                                        <Link
+                                            href={route('batches.show', batch.id)}
+                                            style={{ color: 'inherit', textDecoration: 'none' }}
+                                            aria-label={`${tu('Open shipment')} ${batch.reference}`}
+                                        >
+                                            <strong>{batch.reference}</strong>
+                                        </Link>
+                                    </td>
                                     <td><MethodBadge method={batch.shipping_method} /></td>
                                     <td>{batch.origin} → {batch.destination}</td>
                                     <td><strong>{batch.packages_count}</strong> <small style={{ display: 'block', color: '#6F767D' }}>{batch.cartons_count || 0} {tu("cartons")}</small></td>
@@ -509,6 +523,7 @@ function BatchRowMenu({ batch, open, onToggle, close, openPicker, openEdit, setT
                     style={placed ? { left: placed.left, top: placed.top } : { visibility: 'hidden', left: 0, top: 0 }}
                     onClick={e => e.stopPropagation()}
                 >
+                    <Link href={route('batches.show', batch.id)} onClick={close}><Package size={15} />{tu("Open shipment")}</Link>
                     <button type="button" onClick={() => { setTrailFor(batch); close(); }}><History size={15} />{tu("View audit trail")}</button>
                     <a href={route('documents.manifest', batch.id)} target="_blank" rel="noopener noreferrer" onClick={close}><FileText size={15} />{tu("Print load manifest")}</a>
                     <a href={route('documents.manifest.pdf', batch.id)} rel="noopener noreferrer" onClick={close}><FileDown size={15} />{tu("Download manifest PDF")}</a>

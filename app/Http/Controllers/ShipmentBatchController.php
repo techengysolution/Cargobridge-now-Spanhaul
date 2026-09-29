@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Consolidation;
 use App\Models\Package;
 use App\Models\ShipmentBatch;
+use App\Support\BatchCargo;
+use App\Support\CargoMeasure;
 use App\Models\StatusHistory;
+use App\Services\ActivityLogger;
 use App\Services\CustomerNotificationService;
 use App\Services\PackageWorkflowService;
 use App\Support\PackageTotals;
@@ -19,6 +23,8 @@ use Inertia\Response;
 
 class ShipmentBatchController extends Controller
 {
+    public function __construct(private readonly ActivityLogger $activity) {}
+
     /**
      * The carton count for a batch, as a correlated sub-select.
      *
@@ -83,6 +89,180 @@ class ShipmentBatchController extends Controller
             'batches' => $batches,
             'platformCosts' => $costs,
         ]);
+    }
+
+    /**
+     * One shipment, opened: its cargo, importer by importer.
+     *
+     * The owner, 29 September 2026: *"When I press on a shipment batch it
+     * should be able to open that batch and give me items of that batch."*
+     *
+     * The rows come from BatchCargo, which is also what the group action and
+     * the tests read, so this screen cannot hold a different story from the
+     * records. Totals lead with the measure the cargo is charged on — CBM for
+     * a sea shipment, kilograms for an air one (CargoMeasure).
+     */
+    public function show(Request $request, ShipmentBatch $shipmentBatch): Response
+    {
+        abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
+
+        $cargo = BatchCargo::of($shipmentBatch);
+
+        return Inertia::render('Batches/Show', [
+            'batch' => $shipmentBatch->load(['histories' => fn ($query) => $query->with('changedBy:id,name')->latest('created_at')]),
+            'cargo' => $cargo,
+            'leadMeasure' => CargoMeasure::primary($shipmentBatch->shipping_method),
+            'canManage' => in_array($request->user()->role, ['company_admin', 'china_warehouse'], true),
+            /* The groups that could still be added whole, so the office can
+               load a container without walking each importer's page first. */
+            'addableGroups' => $this->addableGroups($shipmentBatch),
+            'documents' => [
+                'manifest' => route('documents.manifest', $shipmentBatch),
+                'manifest_pdf' => route('documents.manifest.pdf', $shipmentBatch),
+            ],
+        ]);
+    }
+
+    /**
+     * The consolidations this shipment could take whole.
+     *
+     * A group is offered only when EVERY one of its packages clears the same
+     * rule the picker uses — received and verified in China, no shipment yet,
+     * this shipment's own air/sea method. Offering a group that would then be
+     * refused wastes the desk's time, so the rule is applied here, once.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function addableGroups(ShipmentBatch $shipmentBatch): array
+    {
+        if ($shipmentBatch->status === 'closed') {
+            return [];
+        }
+
+        return Consolidation::query()
+            ->where('company_id', $shipmentBatch->company_id)
+            ->with(['customer:id,name,customer_code', 'packages'])
+            ->whereHas('packages')
+            ->get()
+            ->map(function (Consolidation $consolidation) use ($shipmentBatch): ?array {
+                $packages = $consolidation->packages;
+                if (BatchCargo::refusalsFor($shipmentBatch, $packages) !== []) {
+                    return null;
+                }
+
+                $totals = PackageTotals::of($packages);
+
+                return [
+                    'id' => $consolidation->id,
+                    'reference' => $consolidation->reference,
+                    'customer' => $consolidation->customer?->name,
+                    'customer_code' => $consolidation->customer?->customer_code,
+                    'packages_count' => $packages->count(),
+                    'cartons' => $totals['cartons'],
+                    'weight' => $totals['weight'],
+                    'cbm' => $totals['cbm'],
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Put a whole consolidated group on this shipment, from the shipment's own page.
+     *
+     * The same rule and the same refusal as the group's page (one implementation,
+     * in BatchCargo) — a container is loaded from either end without the two
+     * screens disagreeing about what is allowed.
+     */
+    public function attachConsolidation(Request $request, ShipmentBatch $shipmentBatch, Consolidation $consolidation): RedirectResponse
+    {
+        abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
+        abort_unless($consolidation->company_id === $request->user()->company_id, 403);
+
+        $packages = $consolidation->packages()->get();
+
+        if ($packages->isEmpty()) {
+            return back()->withErrors(['group' => __('This group has no cartons in it yet.')]);
+        }
+
+        $refusals = BatchCargo::refusalsFor($shipmentBatch, $packages);
+
+        if ($refusals !== []) {
+            return back()->withErrors(['group' => __('Nothing was moved. :reasons', ['reasons' => implode(' ', $refusals)])]);
+        }
+
+        DB::transaction(function () use ($packages, $shipmentBatch): void {
+            $packages->each(fn (Package $package) => $package->update(['shipment_batch_id' => $shipmentBatch->id]));
+        });
+
+        $this->activity->record('shipment.group_added', $shipmentBatch,
+            "Added group {$consolidation->reference} ({$packages->count()} package(s)) to {$shipmentBatch->reference}.",
+            companyId: $shipmentBatch->company_id);
+
+        return back()->with('success', __(':count package(s) of :group added to :reference.', [
+            'count' => $packages->count(),
+            'group' => $consolidation->reference,
+            'reference' => $shipmentBatch->reference,
+        ]));
+    }
+
+    /**
+     * Take one carton off a shipment.
+     *
+     * The owner, 29 September 2026, when asked whether cargo may come off an
+     * opened shipment: *"Yes — a carton, and a whole group."* A mistake must be
+     * reversible without deleting the shipment and re-creating it, which would
+     * lose its history.
+     */
+    public function detachPackage(Request $request, ShipmentBatch $shipmentBatch, Package $package): RedirectResponse
+    {
+        abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
+        abort_unless((int) $package->shipment_batch_id === (int) $shipmentBatch->id, 404);
+        abort_if($shipmentBatch->status === 'closed', 422, 'A closed shipment cannot be changed.');
+
+        $package->update(['shipment_batch_id' => null]);
+
+        $this->activity->record('shipment.package_removed', $shipmentBatch,
+            "Removed {$package->internal_package_id} ({$package->courier_tracking_number}) from {$shipmentBatch->reference}.",
+            companyId: $shipmentBatch->company_id);
+
+        return back()->with('success', __(':package taken off :reference.', [
+            'package' => $package->internal_package_id ?: $package->courier_tracking_number,
+            'reference' => $shipmentBatch->reference,
+        ]));
+    }
+
+    /**
+     * Take a whole consolidated group off a shipment, in one action.
+     *
+     * Only the cartons that are actually on THIS shipment move; if two cartons
+     * of the group sit on another container, those are left where they are and
+     * the desk is told how many moved.
+     */
+    public function detachConsolidation(Request $request, ShipmentBatch $shipmentBatch, Consolidation $consolidation): RedirectResponse
+    {
+        abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
+        abort_unless($consolidation->company_id === $request->user()->company_id, 403);
+        abort_if($shipmentBatch->status === 'closed', 422, 'A closed shipment cannot be changed.');
+
+        $onThisShipment = $consolidation->packages()
+            ->where('shipment_batch_id', $shipmentBatch->id)
+            ->get();
+
+        abort_if($onThisShipment->isEmpty(), 404, 'That group has no cartons on this shipment.');
+
+        $onThisShipment->each(fn (Package $package) => $package->update(['shipment_batch_id' => null]));
+
+        $this->activity->record('shipment.group_removed', $shipmentBatch,
+            "Removed group {$consolidation->reference} ({$onThisShipment->count()} package(s)) from {$shipmentBatch->reference}.",
+            companyId: $shipmentBatch->company_id);
+
+        return back()->with('success', __(':count package(s) of :group taken off :reference.', [
+            'count' => $onThisShipment->count(),
+            'group' => $consolidation->reference,
+            'reference' => $shipmentBatch->reference,
+        ]));
     }
 
     public function store(Request $request): RedirectResponse

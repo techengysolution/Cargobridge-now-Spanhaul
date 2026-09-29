@@ -365,6 +365,18 @@ export const FIXTURES = {
         ],
         cargo: { total: 3, counts: { received_verified_china: 3 }, stage: 'received_verified_china', all_at_one_stage: true },
         payments: [], canManageFinance: true, paystack: { enabled: false, company_connected: false, mode: 'test' },
+        /* The group's journey onto a shipment (29 September 2026): the panel
+           shows where the cartons are, or the shipments that can take the whole
+           group — with the sea one present but honest about why it cannot. */
+        shipment: {
+            batches: [],
+            unchosen: 3,
+            can_assign: true,
+            choices: [
+                { id: 7, reference: 'SH-0007', shipping_method: 'sea', status: 'open_for_assignment', origin: 'Shenzhen', destination: 'Tema', can_take_this_group: true, why_not: [] },
+                { id: 8, reference: 'SH-0008', shipping_method: 'air', status: 'loading', origin: 'Guangzhou', destination: 'Kotoka', can_take_this_group: false, why_not: ['CGH-260925-03 is AIR cargo and this shipment is SEA.'] },
+            ],
+        },
     } },
     /* The AI preview only exists after the button is pressed, so this fixture
        also says how to press it — otherwise the block that tells the desk which
@@ -390,6 +402,40 @@ export const FIXTURES = {
             },
         },
     }, interact: openBatchPicker },
+    /* One shipment, opened: two importers on one container, one of them with a
+       consolidated group and a loose carton — exactly the arrangement the owner
+       described on 29 September 2026. */
+    'Batches/Show.jsx': { props: {
+        batch: { id: 7, reference: 'SH-0007', status: 'in_transit', shipping_method: 'sea', origin: 'Shenzhen, China', destination: 'Tema, Ghana', estimated_arrival_at: '2026-10-12T00:00:00Z', notes: null, histories: [] },
+        leadMeasure: 'cbm',
+        canManage: true,
+        documents: { manifest: '#', manifest_pdf: '#' },
+        addableGroups: [
+            { id: 9, reference: 'CONS-00009', customer: 'Naomi Adjei', customer_code: 'C-0001', packages_count: 2, cartons: 4, cbm: 0.44, weight: 61.2 },
+        ],
+        cargo: {
+            totals: { packages: 5, cartons: 11, weight: 214.4, cbm: 1.86 },
+            importers: [
+                {
+                    customer: { ...customer, id: 5 },
+                    packages_count: 4, cartons: 9, cbm: 1.42, weight: 165.4,
+                    groups: [{
+                        id: 2, reference: 'CONS-00002', status: 'confirmed', currency: 'GHS', charge_amount: 144,
+                        packages_count: 3, cartons: 6, weight: 111.2, cbm: 0.96,
+                        packages: PACKAGES.slice(0, 3).map((p, i) => ({ id: p.id, tracking: p.courier_tracking_number, internal_id: p.internal_package_id, mark: p.shipping_mark, description: p.description, cartons: 2, weight: 37.07, cbm: 0.32, status: p.current_status, consolidation_id: 2, customer_id: 5 })),
+                    }],
+                    singles: [{ id: 99, tracking: '9823019410490', internal_id: 'CGH-260925-099', mark: 'GT(JOSHUA-TESHIE-005)', description: 'One loose carton', cartons: 3, weight: 54.2, cbm: 0.46, status: 'received_verified_china', consolidation_id: null, customer_id: 5 }],
+                },
+                {
+                    customer: { id: 6, name: 'Naomi Adjei', customer_code: 'C-0001', phone: '233201112222', location: 'Accra' },
+                    packages_count: 1, cartons: 2, cbm: 0.44, weight: 49.0,
+                    groups: [],
+                    singles: [{ id: 98, tracking: 'YT893472501CN', internal_id: 'CGH-260925-098', mark: 'GT(NAOMI-ACCRA-001)', description: 'Spare parts', cartons: 2, weight: 49.0, cbm: 0.44, status: 'received_verified_china', consolidation_id: null, customer_id: 6 }],
+                },
+            ],
+            unclaimed: [],
+        },
+    } },
     'Schedules/Index.jsx': { props: { schedules: paginated([{ id: 3, reference: 'SCH-0003', status: 'published', method: 'sea', cargo_cutoff_at: '2026-10-01T00:00:00Z', estimated_arrival_at: '2026-10-12T00:00:00Z', rate_per_cbm: 240, currency: 'GHS', carrier: 'MSC' }]), filters: {} } },
     /* The customs worklist, with the vocabulary the server sends: the stages
        (config/customs.php), the risk colours, the official ICUMS link and the

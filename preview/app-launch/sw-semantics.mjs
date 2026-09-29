@@ -23,7 +23,6 @@
 import puppeteer from 'puppeteer';
 import http from 'node:http';
 import fs from 'node:fs';
-import { execFileSync } from 'node:child_process';
 
 const REPO = new URL('../..', import.meta.url).pathname.replace(/\/$/, '');
 
@@ -37,11 +36,17 @@ function extract(php, where) {
 // The working tree, as it stands — that is what we are about to ship…
 const SHIPPED = extract(
     fs.readFileSync(`${REPO}/app/Http/Controllers/PwaController.php`, 'utf8'), 'the working tree');
-// …and the version that was live while the owner was complaining.
-const OLD = extract(
-    execFileSync('git', ['show', '587c51b9:app/Http/Controllers/PwaController.php'],
-        { cwd: REPO, encoding: 'utf8' }),
-    'PwaController at 587c51b9');
+/* …and the version that was live while the owner was complaining.
+
+   PINNED IN THE REPO, not fetched from git history. It used to be read with
+   `git show 587c51b9:…`, which broke the day the workspace was slimmed: the
+   local clone is deliberately shallow now (the pack was 48 MB of history that
+   no build needs), so an old commit is simply not here. A harness that cannot
+   run is worse than one that carries 4 KB of evidence, and this file is
+   evidence — the exact source whose defect the owner reported, kept so the
+   reproduction cannot quietly disappear with a trimmed history. */
+const OLD_SOURCE = `${REPO}/preview/app-launch/old-worker-587c51b9.js.txt`;
+const OLD = extract(fs.readFileSync(OLD_SOURCE, 'utf8'), 'the pinned old revision (587c51b9)');
 
 if (!OLD.includes('c.put(event.request, copy)')) {
     throw new Error("the old revision does not contain the bug this harness is about — check the revision");

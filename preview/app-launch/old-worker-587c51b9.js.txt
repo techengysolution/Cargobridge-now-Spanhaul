@@ -1,0 +1,72 @@
+<<<'JS'
+// Version-safe service worker. The page shell is network-first so a deploy never
+// serves stale HTML; only content-hashed assets are cached. Bump SW_VERSION to
+// force the update and clear the previous caches.
+const SW_VERSION = 'spanhaul-v6';
+const CACHE = SW_VERSION + '-cache';
+const PRECACHE = [ '/', '/offline' ];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => {
+      return Promise.all(PRECACHE.map((u) => cache.add(u).catch(() => {})));
+    }).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    // Delete every versioned cache EXCEPT the one this build uses. Using
+    // `k !== CACHE` (not a "startsWith" test) guarantees the previous build's
+    // cache is purged, so an installed app never keeps serving an old asset
+    // (e.g. a stale app icon) after an update.
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  // The manifest is the app's identity — its name, its icon, the address it
+  // opens. It is never cached: an installed app must be able to learn that the
+  // portal it came from now serves a different app. (spanhaul-v5 cleared the
+  // cache that held the old shared name and icon for every host.)
+  if (url.pathname === '/manifest.webmanifest') return;
+
+  const isPage = event.request.mode === 'navigate' || event.request.destination === 'document';
+
+  if (isPage) {
+    // Network-first so a newly deployed app shell is always served; fall back to
+    // the cached copy, then to the /offline screen, so the installed app opens.
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request).then((hit) => hit || caches.match('/offline')))
+    );
+    return;
+  }
+
+  // Static, content-hashed assets: cache-first with a background refresh.
+  event.respondWith(
+    caches.match(event.request).then((hit) => {
+      const refresh = fetch(event.request).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(event.request, copy));
+        }
+        return res;
+      }).catch(() => hit);
+      return hit || refresh;
+    })
+  );
+});
+JS;

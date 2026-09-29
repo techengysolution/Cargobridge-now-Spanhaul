@@ -117,7 +117,7 @@ function DetailRow({ row }) {
     </tr>;
 }
 
-export default function Details({ company, rows = [], waiting = 0 }) {
+export default function Details({ company, rows = [], waiting = 0, arrived = 0 }) {
     return <OperationsLayout>
         <Head title={tu("Cargo details to record")} />
         <PageHeading eyebrow={tu("Ghana arrival")} title={tu("Cargo details to record")}
@@ -132,7 +132,13 @@ export default function Details({ company, rows = [], waiting = 0 }) {
             </div>
 
             {rows.length === 0
-                ? <p className="empty-note">{tu("Every arrived carton has its details recorded. Nothing is waiting.")}</p>
+                ? <p className="empty-note">{arrived === 0
+                    /* Nothing has landed yet, so "everything is recorded" would
+                       be a sentence about nothing — and the owner read exactly
+                       that on his own account on 29 September 2026, with nine
+                       cartons still in China. Say which quiet this is. */
+                    ? tu("No cartons have arrived in Ghana yet. This list fills itself as cargo arrives.")
+                    : tu("Every arrived carton has its details recorded. Nothing is waiting.")}</p>
                 : <div className="table-wrap">
                     <table className="data-table">
                         <thead>

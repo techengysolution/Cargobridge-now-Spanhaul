@@ -308,7 +308,27 @@ export const FIXTURES = {
         warnings: [],
     } },
     'Packages/Index.jsx': { props: { packages: paginated(PACKAGES), filters: { search: '', status: '', method: '', awaiting_owner: null, from: '', to: '' }, awaitingOwner: 12, customers: [customer], batches: [batch] } },
-    'Packages/Details.jsx': { props: { package: PACKAGES[0], warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }], canManage: true } },
+    /* Cargo details recorded on arrival in Ghana (CargoDetailController::index).
+       The fixture here was still the OLD shape of this route — a single
+       `package`, some `warehouses`, `canManage` — from before the page became
+       the Ghana worklist, so the component threw on `company.name` and the
+       audit recorded it as "not measured" (findings.json, 29 September 2026:
+       "Cannot read properties of undefined (reading 'name')"). The owner opened
+       that exact screen on his phone that day. It now gets what the controller
+       really sends, rows and all, so the ten-column table is measured at 390×844
+       instead of being waved through. */
+    'Packages/Details.jsx': {
+        props: {
+            company: { id: company.id, name: company.name, cargo_detail_stage: 'both' },
+            waiting: 3,
+            arrived: 5,
+            rows: [
+                { id: 11, internal_package_id: 'CGH-260925-011', courier_tracking_number: '9823019410490', shipping_mark: 'GT(JOSHUA-TESHIE-005)', importer: customer.name, customer_code: customer.customer_code, status: 'arrived_ghana', cartons: 2, expected_cartons: 2, actual_weight: null, length_cm: null, width_cm: null, height_cm: null, warehouse_location: null, arrived_days_ago: 3, volume_hint: null, photos: 0 },
+                { id: 12, internal_package_id: 'CGH-260925-012', courier_tracking_number: '131147069470', shipping_mark: 'GT(JOSHUA-TESHIE-005)', importer: customer.name, customer_code: customer.customer_code, status: 'customs_clearance', cartons: 1, expected_cartons: 1, actual_weight: 18.4, length_cm: 70, width_cm: null, height_cm: 40, warehouse_location: 'A-04', arrived_days_ago: 6, volume_hint: 0, photos: 2 },
+                { id: 13, internal_package_id: 'CGH-260925-013', courier_tracking_number: '435322492298732', shipping_mark: 'GT(NAOMI-ACCRA-001)', importer: 'Naomi Tetteh', customer_code: 'C-0001', status: 'ready_for_collection', cartons: 3, expected_cartons: 3, actual_weight: null, length_cm: 55, width_cm: 35, height_cm: 30, warehouse_location: 'B-11', arrived_days_ago: 11, volume_hint: null, photos: 1 },
+            ],
+        },
+    },
     'Packages/Show.jsx': { props: {
         /* histories rides on the package: the page reads pkg.histories (line
            337). It sat at the top level until 28 September 2026, so the page

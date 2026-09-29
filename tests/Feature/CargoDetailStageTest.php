@@ -124,6 +124,49 @@ class CargoDetailStageTest extends TestCase
         $this->assertSame(3, $props['rows'][0]['arrived_days_ago']);
     }
 
+    public function test_the_worklist_tells_an_empty_desk_apart_from_a_finished_one(): void
+    {
+        /* Two different facts produce the same empty list, and the screen used to
+           say the wrong one for the common case. The owner, opening this screen
+           on his own account on 29 September 2026, was told "Every arrived carton
+           has its details recorded. Nothing is waiting" — while in truth nothing
+           of his had arrived in Ghana at all (nine cartons: three in the China
+           warehouse, six loaded for shipment). "Given is done" is a fine
+           sentence when it is true, and a misleading one when the desk has never
+           seen any cargo. The page now receives both counts. */
+        $company = $this->company();
+        $company->update(['cargo_detail_stage' => 'ghana']);
+        $staff = $this->staff($company, 'ghana_operations');
+
+        // The demo company's own cartons are measured and out of the way; this
+        // test is about the two shapes of an EMPTY worklist, so start from none.
+        Package::where('company_id', $company->id)->delete();
+
+        // Everything is still in China: nothing waiting, nothing arrived either.
+        $this->package($company, ['current_status' => 'received_verified_china']);
+        $this->package($company, ['current_status' => 'in_transit']);
+
+        $props = $this->actingAs($staff)->get(route('packages.details'))->assertOk()->viewData('page')['props'];
+        $this->assertSame(0, $props['waiting']);
+        $this->assertSame(0, $props['arrived'], 'no carton has reached Ghana yet');
+
+        // One lands without details: it is this desk's work, and the desk knows cargo is here.
+        $carton = $this->package($company, ['current_status' => 'arrived_ghana', 'received_at' => now()]);
+
+        $props = $this->actingAs($staff)->get(route('packages.details'))->assertOk()->viewData('page')['props'];
+        $this->assertSame(1, $props['waiting']);
+        $this->assertSame(1, $props['arrived']);
+
+        // Measured: waiting is empty again, but a carton has still been here.
+        $this->actingAs($staff)->post(route('packages.details.store', $carton), [
+            'actual_weight' => 9, 'length_cm' => 30, 'width_cm' => 30, 'height_cm' => 30,
+        ])->assertSessionHasNoErrors();
+
+        $props = $this->actingAs($staff)->get(route('packages.details'))->assertOk()->viewData('page')['props'];
+        $this->assertSame(0, $props['waiting']);
+        $this->assertSame(1, $props['arrived'], 'the measured carton is still in Ghana');
+    }
+
     public function test_recording_details_fills_in_the_volume_without_moving_the_cargo(): void
     {
         $company = $this->company();

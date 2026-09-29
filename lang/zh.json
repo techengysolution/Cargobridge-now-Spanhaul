@@ -3608,5 +3608,6 @@
     "portal.nav_group_help": "帮助",
     "portal.ask_office": "联系客服",
   "That account belongs to the platform console, not the staff portal. Sign in here with a staff account.": "该账户属于平台控制台，不属于员工门户。请在此使用员工账户登录。",
-  "That account belongs to a shipping-company portal, not the platform console. Sign in here with your console account.": "该账户属于货运公司门户，不属于平台控制台。请在此使用控制台账户登录。"
+  "That account belongs to a shipping-company portal, not the platform console. Sign in here with your console account.": "该账户属于货运公司门户，不属于平台控制台。请在此使用控制台账户登录。",
+  "ui.no_cartons_have_arrived_in_ghana_yet_this_list_fills_its": "目前还没有货物抵达加纳。货物到达后此列表会自动列出。"
 }

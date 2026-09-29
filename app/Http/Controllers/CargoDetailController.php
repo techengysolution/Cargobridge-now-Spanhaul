@@ -54,6 +54,19 @@ class CargoDetailController extends Controller
             ->limit(self::PAGE_SIZE)
             ->get();
 
+        /* How many cartons are in Ghana AT ALL — measured or not.
+           The empty list has two very different meanings, and sending only the
+           "waiting" count made the screen pick the wrong sentence for the common
+           one. The owner, looking at his own account on 29 September 2026, was
+           shown "Every arrived carton has its details recorded. Nothing is
+           waiting." while in truth nothing had arrived yet: his nine cartons were
+           three in the China warehouse and six loaded for shipment. This count is
+           what tells the two apart. */
+        $arrived = Package::query()
+            ->where('company_id', $company->id)
+            ->whereIn('current_status', $this->waitingStatuses())
+            ->count();
+
         $waiting = Package::query()
             ->where('company_id', $company->id)
             ->whereIn('current_status', $this->waitingStatuses())
@@ -68,6 +81,7 @@ class CargoDetailController extends Controller
         return Inertia::render('Packages/Details', [
             'company' => $company->only(['id', 'name', 'cargo_detail_stage']),
             'waiting' => $waiting,
+            'arrived' => $arrived,
             'rows' => $rows->map(fn (Package $package): array => [
                 'id' => $package->id,
                 'internal_package_id' => $package->internal_package_id,

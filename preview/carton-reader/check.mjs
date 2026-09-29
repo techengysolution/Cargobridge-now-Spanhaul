@@ -232,6 +232,73 @@ if (!(median < 150)) slow.push(`the median look was ${median.toFixed(0)} ms (lim
 
 console.log(`first look to a number: ${JSON.stringify(firstLooks)}`);
 
+/* ── the phone's own path ───────────────────────────────────────────────
+   Everything above runs on THIS machine's Chromium, which has no
+   BarcodeDetector — so it walks the ZXing ladder, and only the ladder. A phone
+   is the other way round: Chrome for Android HAS a detector, and that is the
+   path the owner's warehouse actually uses. Two defects lived there and neither
+   could be seen from a desktop (29 September 2026 — "the scanning box just
+   stays there and nothing happens"):
+
+     · a look was skipped when the frame's `currentTime` had not moved. True on
+       a desktop; on a phone whose <video> is a live MediaStream, `currentTime`
+       often stays at 0, so every look after the first returned null without
+       doing any work — thirty looks, nothing read, camera live, box on screen;
+     · with a detector present the ladder never ran, so a phone could only read
+       what the native detector could read.
+
+   Both are reproduced here: a detector that finds nothing (the worst case) and
+   a frame source whose clock never advances. The gate is a read within a handful
+   of looks, and evidence that BOTH paths took a turn. */
+console.log('\nthe phone\'s own path (BarcodeDetector present, live video clock frozen)\n');
+
+const phoneSource = fs.readFileSync(path.join(sampleDir, 'scanned-05.jpg')).toString('base64');
+const phonePath = await page.evaluate(async (dataUrl) => {
+    /* A detector that is present and finds nothing in any frame. */
+    let detectCalls = 0;
+    window.BarcodeDetector = class {
+        constructor() {}
+        detect() { detectCalls += 1; return Promise.resolve([]); }
+    };
+
+    const img = new Image();
+    img.src = dataUrl;
+    await img.decode();
+
+    /* The frame source a phone gives us: drawable, and with a currentTime that
+       never advances — which is what a live camera reports on Chrome Android. */
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    canvas.getContext('2d').drawImage(img, 0, 0);
+    canvas.currentTime = 0;
+
+    const reader = LabelDecode.createLabelReader({ loadZxing: async () => window.ZXing });
+    let hit = null;
+    let looks = 0;
+    let misses = 0;
+    let worstMissStreak = 0;
+    while (looks < 12 && !hit) {
+        looks += 1;
+        const found = await reader.readLive(canvas);
+        if (found) hit = found;
+        else { misses += 1; worstMissStreak = Math.max(worstMissStreak, misses); }
+        if (found) misses = 0;
+    }
+    return { tracking: hit?.tracking ?? null, looks, detectCalls, worstMissStreak };
+}, `data:image/jpeg;base64,${phoneSource}`);
+
+console.log(`    read ${phonePath.tracking ?? 'nothing'} on look ${phonePath.looks}`
+    + ` · detector asked ${phonePath.detectCalls}×  · longest run of misses ${phonePath.worstMissStreak}`);
+
+if (phonePath.tracking !== EXPECTED['scanned-05.jpg']?.number) {
+    slow.push(`a phone with its own barcode detector read ${phonePath.tracking ?? 'nothing'} (wanted ${EXPECTED['scanned-05.jpg']?.number})`);
+}
+if (phonePath.looks > 4) slow.push(`a phone needed ${phonePath.looks} looks for the everyday carton`);
+if (phonePath.detectCalls === 0) slow.push('the phone\'s own barcode detector was never asked — the ladder has starved it');
+if (phonePath.worstMissStreak > 2) slow.push(`the phone skipped ${phonePath.worstMissStreak} looks in a row without doing any work`);
+
+
 /* ── the same ladder, on a phone's CPU ───────────────────────────────────
    Every number above is a fast desktop's. The owner reads labels on a phone, so
    the promise has to hold there: a fresh page (cold start, as the first scan of

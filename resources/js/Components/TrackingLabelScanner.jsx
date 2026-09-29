@@ -72,6 +72,16 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
        all, and the reader works hardest on exactly those frames. After a few
        seconds of that, the panel says so — and the photo path is right there. */
     const [liveStruggling, setLiveStruggling] = useState(false);
+    /* The decoder download failed and has not succeeded yet — the panel says so
+       rather than showing an endless "looking…". */
+    const [decoderFailed, setDecoderFailed] = useState(false);
+    /* The camera opened but has not produced a frame yet: on a phone this is
+       usually the browser holding playback until a tap, and it is worth telling
+       the person instead of letting them aim at a frozen box. */
+    const [cameraStalled, setCameraStalled] = useState(false);
+    /* Looks taken this session — small, live, and the number that turns "it does
+       nothing" into a report I can act on. */
+    const [looks, setLooks] = useState(0);
 
     const fileRef = useRef(null);
     const videoRef = useRef(null);
@@ -110,6 +120,9 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         setPrintedNote('');
         setLiveNote('');
         setLiveStruggling(false);
+        setDecoderFailed(false);
+        setCameraStalled(false);
+        setLooks(0);
 
         if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
             openPhotoInstead(tu('This phone cannot show a live camera here. Take a photo instead.'));
@@ -216,7 +229,18 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
        parallel with the camera warming up, and the promise is kept in the ref
        the component already had for it. */
     const loadZxing = () => {
-        if (!zxingRef.current) zxingRef.current = import('@zxing/library');
+        if (!zxingRef.current) {
+            zxingRef.current = import('@zxing/library').catch((error) => {
+                /* A rejected memoized promise is a promise for ever: the first
+                   failed download would have meant that phone could never decode
+                   anything for the rest of the session, and the screen would go
+                   on saying "looking…". Clearing it lets the next look try
+                   again, and the panel says what happened. */
+                zxingRef.current = null;
+                setDecoderFailed(true);
+                throw error;
+            });
+        }
         return zxingRef.current;
     };
 
@@ -409,10 +433,26 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         const interval = hasDeviceDetector ? 60 : 0;
         const startedAt = Date.now();
         let stopped = false;
+        let barrenFrames = 0;
+        let lookCount = 0;
 
         const tick = async () => {
             if (stopped) return;
             const el = videoRef.current;
+
+            /* A camera that opened but never produced a frame. `readyState` 2 is
+               "there is a picture"; below it the video is still black, and no
+               amount of aiming will read anything. Chrome on Android sometimes
+               holds playback until something nudges it, so nudge, and if it
+               still says nothing, say so. */
+            if (el && el.readyState < 2) {
+                barrenFrames += 1;
+                if (barrenFrames === 20) { try { el.play?.(); } catch { /* nothing to do */ } }
+                if (barrenFrames > 60) setCameraStalled(true);
+            } else if (el && barrenFrames) {
+                barrenFrames = 0;
+                setCameraStalled(false);
+            }
 
             if (el && el.readyState >= 2 && !liveBusyRef.current) {
                 liveBusyRef.current = true;
@@ -423,6 +463,11 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                 if (Date.now() - startedAt > 4000) setLiveStruggling(true);
                 try {
                     const found = await labelReader().readLive(el);
+                    lookCount += 1;
+                    /* Every fifth look is enough to watch it working, and few
+                       enough that the panel is not re-rendering twenty times a
+                       second on a cheap phone. */
+                    if (lookCount % 5 === 0) setLooks(lookCount);
                     if (found && !stopped) {
                         /* Freeze the frame that worked: it is the package's
                            reference photo, and it is what the receiver checks
@@ -535,13 +580,29 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                                     <div className="scan-live-status">
                                         {liveState === 'starting'
                                             ? <>{tu('Starting camera…')}</>
-                                            : <><span className="scan-live-dot" />{tu('Looking for a barcode — it reads by itself')}</>}
+                                            : cameraStalled
+                                                ? <><span className="scan-live-dot" />{tu('The camera has not started sending a picture yet…')}</>
+                                                : <><span className="scan-live-dot" />{tu('Looking for a barcode — it reads by itself')}{looks > 0 ? ` · ${looks}` : ''}</>}
                                     </div>
                                     <p className="scan-live-hint">
-                                        {liveStruggling
-                                            ? tu('Nothing yet. Hold the barcode inside the frame and keep the phone steady — or take a photo instead.')
-                                            : tu('Hold the barcode inside the frame. Keep the phone steady; no need to press anything.')}
+                                        {decoderFailed
+                                            ? tu('The reader could not be downloaded. Tap Try again, or take a photo instead — the photo reader is already on the phone.')
+                                            : cameraStalled
+                                                ? tu('The camera opened but is not sending a picture. Tap Take a photo instead — that always works.')
+                                                : liveStruggling
+                                                    ? tu('Nothing yet. Hold the barcode inside the frame and keep the phone steady — or take a photo instead.')
+                                                    : tu('Hold the barcode inside the frame. Keep the phone steady; no need to press anything.')}
                                     </p>
+                                    {decoderFailed && (
+                                        <button
+                                            type="button"
+                                            className="btn btn-primary btn-sm"
+                                            onClick={() => { setDecoderFailed(false); loadZxing().catch(() => {}); }}
+                                            style={{width: '100%', minHeight: 44, marginTop: 8}}
+                                        >
+                                            {tu('Try again')}
+                                        </button>
+                                    )}
                                     <button
                                         type="button"
                                         className="btn btn-secondary btn-sm"

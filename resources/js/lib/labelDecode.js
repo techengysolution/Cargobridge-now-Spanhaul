@@ -167,9 +167,6 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } 
     const liveHints = new Map();
     /* The device detector, built once. `undefined` = not looked for yet. */
     let deviceDetector;
-    /* The last frame the device detector saw, so an unchanged frame is not
-       searched twice. */
-    let lastDetectedFrame = null;
     /* One canvas for every live look — see liveFrame(). */
     let liveCanvas = null;
 
@@ -254,17 +251,40 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } 
                     catch { try { deviceDetector = new window.BarcodeDetector(); } catch { deviceDetector = null; } }
                 }
 
-                if (deviceDetector) {
-                    /* The same frame twice is the same answer twice. The camera
-                       gives ~30 frames a second and the detector path has no
-                       ladder to walk, so on a phone — where the detector runs
-                       at native camera resolution — re-detecting a frame that
-                       has not moved is pure battery. */
-                    if (typeof source.currentTime === 'number') {
-                        if (source.currentTime === lastDetectedFrame) return null;
-                        lastDetectedFrame = source.currentTime;
-                    }
+                /* HALF the looks, not all of them, and never two phones alike.
+                   ─────────────────────────────────────────────────────────────
+                   Two defects lived on this path, both found on 29 September
+                   2026 after the owner said, again: "the scanning box just stays
+                   there and nothing happens".
 
+                     1. A look was skipped when `source.currentTime` had not
+                        moved — "the same frame twice is the same answer twice".
+                        On a desktop that is true. On a phone, whose <video> is
+                        fed by a live MediaStream, `currentTime` frequently stays
+                        at 0 for the whole session: the first look set
+                        lastDetectedFrame = 0 and EVERY look after it returned
+                        null before doing any work. The camera was live, the box
+                        was on screen, and the reader was asleep. (Chrome for
+                        Android has BarcodeDetector, so the phone never even
+                        reached the ZXing ladder below — the one path the
+                        harness exercises, which is exactly why the harness was
+                        green while the owner's phone did nothing.)
+
+                     2. With a detector present, the ladder never ran at all: a
+                        detector that finds nothing ended the look. The desk
+                        that reads pen-marked, sideways, low-contrast cartons in
+                        the warehouse photographs is the ladder, and the phone
+                        had no access to it.
+
+                   So the detector now takes every other look — it is the cheap
+                   path and it answers the easy cases instantly — and the ladder
+                   takes the rest, on the same frames. Both paths run on a phone,
+                   and the harness's photographs are read by the path the phone
+                   actually uses. */
+
+                const detectorLook = look % 2 === 0;
+
+                if (deviceDetector && detectorLook) {
                     /* Detect on a reduced frame first. The detector is given a
                        whole bitmap to search, and on a phone that bitmap is the
                        camera's own 1080p frame; the first two looks of a session
@@ -291,13 +311,15 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } 
                         } catch { /* this frame, this rotation: nothing */ }
                     }
 
-                    return null;
+                    /* Nothing on this frame: fall through and let the next
+                       look walk the ladder. Returning here is what kept the
+                       ladder out of reach on a phone. */
                 }
             }
 
-            /* No device detector (iPhone Safari, for one): one pass off the
-               ladder — see LIVE_PASSES for the order and the measured cost of
-               each step. */
+            /* The ladder: every second look on a phone with a detector, and
+               every look everywhere else (iPhone Safari, for one). One pass per
+               look — see LIVE_PASSES for the order and the measured cost. */
             const zxing = await loadZxing();
             const {
                 MultiFormatReader, DecodeHintType, BarcodeFormat,

@@ -222,6 +222,106 @@ console.log('\n── opening the scanner (tap → panel → looking → number)
     await page.close();
 }
 
+/* ══ 1b. the second scan: a camera already warm ═══════════════════════════
+   The cost a receiving desk pays most often is the START of each scan, and the
+   camera is nearly all of it (measured here: 300–800 ms cold). So the camera is
+   kept ready for a short window after a scan — see CAMERA_WARM_MS in the
+   component. This measures what that buys: the second carton must start looking
+   almost at once, and must NOT open a second camera to do it. */
+console.log('\n── the second carton (camera already warm from the last scan)');
+{
+    const page = await openPage({ hitAfter: 4 });
+    /* The window is shortened for the test; production keeps it for 45 s. */
+    await page.evaluate(() => { window.__SPANHAUL_CAMERA_WARM_MS__ = 900; });
+
+    /* Timed IN THE PAGE, from the finger to the number: measured from Node the
+       numbers are mostly this harness's own round trips — the first version of
+       this scenario reported 509 ms for a scan the page itself does in 148 ms. */
+    await page.evaluate(() => {
+        window.__WARM = { tapAt: null, lookAt: null, numberAt: null };
+        const trigger = document.querySelector('#trigger');
+        trigger.addEventListener('pointerdown', () => {
+            window.__WARM = { tapAt: performance.now(), lookAt: null, numberAt: null };
+            const watch = () => {
+                if (!window.__WARM.tapAt || window.__WARM.numberAt) return;
+                if ((document.querySelector('.mark-detected input')?.value || '').length > 0) {
+                    window.__WARM.numberAt = performance.now();
+                    return;
+                }
+                requestAnimationFrame(watch);
+            };
+            requestAnimationFrame(watch);
+        }, { capture: true });
+        /* The detector the component already built: patch the prototype, not the
+           class, or an existing instance sails past. */
+        const proto = window.BarcodeDetector.prototype;
+        const original = proto.detect;
+        proto.detect = function (...args) {
+            if (window.__WARM.tapAt && !window.__WARM.lookAt) window.__WARM.lookAt = performance.now();
+            return original.apply(this, args);
+        };
+    });
+
+    /* First scan: a cold camera, and this fixture starts one instantly while a
+       phone takes 300–800 ms — so the cold scan is given that delay, which the
+       WARM scan never pays because it does not ask for a camera at all. */
+    await page.evaluate(() => { window.__GUM_DELAY_MS = 350; });
+    await page.click('#trigger');
+    await waitForNumber(page, 15000);
+    const cold = await page.evaluate(() => ({ ...window.__WARM }));
+    await useThisNumber(page);
+    await new Promise(r => setTimeout(r, 150));
+    const streamsAfterFirst = await page.evaluate(() => window.__STREAMS.length);
+    const warmLive = await liveStreams(page);
+
+    /* Second scan, moments later: the same camera (the delay stands, to prove
+       the warm path never waits on getUserMedia). */
+    await page.evaluate(() => { window.__DETECT_CALLS = 0; });
+    await page.click('#trigger');
+    await waitForNumber(page, 15000);
+    const warm = await page.evaluate(() => ({ ...window.__WARM }));
+    const streamsAfterSecond = await page.evaluate(() => window.__STREAMS.length);
+
+    const coldMs = Math.round(cold.numberAt - cold.tapAt);
+    const warmMs = Math.round(warm.numberAt - warm.tapAt);
+    const warmFirstLookMs = Math.round((warm.lookAt ?? warm.numberAt) - warm.tapAt);
+
+    console.log(`    cold scan ${coldMs} ms (looking after ${Math.round(cold.lookAt - cold.tapAt)} ms)`
+        + ` · warm scan ${warmMs} ms (looking after ${warmFirstLookMs} ms) — finger to number, timed in the page`);
+    console.log(`    cameras opened: ${streamsAfterFirst} after the first scan, ${streamsAfterSecond} after the second`
+        + ` · camera still live after the first scan: ${warmLive}`);
+
+    check('the camera is kept ready after a scan (that is the point of the window)', warmLive === 1);
+    check('the second scan does not open a second camera', streamsAfterSecond === streamsAfterFirst,
+        `${streamsAfterFirst} → ${streamsAfterSecond}`);
+    check('the second scan is looking almost at once', warmFirstLookMs <= 250, `${warmFirstLookMs} ms`);
+    check('the warm carton is read in a quarter of a second', warmMs <= 400, `${warmMs} ms`);
+    check('and the second carton is read faster than the first', warmMs < coldMs, `${coldMs} ms → ${warmMs} ms`);
+
+    /* ── the camera is let go when it should be ─────────────────────────── */
+    await useThisNumber(page);
+    await new Promise(r => setTimeout(r, 1200));            // the warm window runs out
+    const afterWindow = await liveStreams(page);
+    check('the camera is put away when the warm window runs out', afterWindow === 0, `${afterWindow} still live`);
+
+    /* Hidden tab / locked screen: the camera goes at once. */
+    await page.click('#trigger');
+    await new Promise(r => setTimeout(r, 300));
+    await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await new Promise(r => setTimeout(r, 250));
+    const afterHidden = await liveStreams(page);
+    check('the camera is put away the moment the page is hidden', afterHidden === 0, `${afterHidden} still live`);
+    await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await closePanel(page);
+    await page.close();
+}
+
 /* ══ 2. carton after carton, twenty-five times ══════════════════════════ */
 console.log('\n── twenty-five scans in a row (camera reused, panel opened and closed each time)');
 let failed = 0;
@@ -260,7 +360,9 @@ let failed = 0;
            with it, the camera. */
         await useThisNumber(page);
         await new Promise(r => setTimeout(r, 150));
-        if ((await liveStreams(page)) !== 0) leakedAfterCycle += 1;
+        /* The camera is deliberately kept warm between cartons now; what must
+           never happen is a SECOND one being opened, or one being left behind. */
+        if ((await liveStreams(page)) > 1) leakedAfterCycle += 1;
         cycleTimes.push(Date.now() - started);
         if (cycle === 3) heapEarly = await heap(page);
         if (cycle === 25) heapLate = await heap(page);
@@ -274,14 +376,20 @@ let failed = 0;
     if (failed) console.log(`    what came back instead: ${JSON.stringify(seen)}`);
     console.log(`    every carton: ${failed === 0 ? 'all 25 read' : `${failed} failed to read`}`
         + ` · per scan ${Math.round(firstFive)} ms first, ${Math.round(lastFive)} ms last`);
-    console.log(`    camera streams — most at once ${worstLive}, left live after a closed panel ${leakedAfterCycle}`);
+    const camerasOpened = await page.evaluate(() => window.__STREAMS.length);
+    console.log(`    camera streams — most at once ${worstLive}, cycles with more than one ${leakedAfterCycle},`
+        + ` cameras opened in 25 scans: ${camerasOpened}`);
     console.log(`    JS heap after scan 3 ${(heapEarly / 1048576).toFixed(1)} MB → after scan 25 ${(heapLate / 1048576).toFixed(1)} MB`
         + ` (${growthMb >= 0 ? '+' : ''}${growthMb.toFixed(1)} MB)`);
     console.log(`    page errors: ${errors.length}${errors.length ? ` — ${errors[0]}` : ''}`);
 
     check('all twenty-five cartons read, none dropped', failed === 0, `${failed} failures`);
     check('never more than one camera open at a time', worstLive <= 1, `most at once: ${worstLive}`);
-    check('no camera left running behind a closed panel', leakedAfterCycle === 0, `${leakedAfterCycle} of 25 cycles`);
+    check('no second camera opened mid-soak', leakedAfterCycle === 0, `${leakedAfterCycle} of 25 cycles`);
+    /* Twenty-five cartons through ONE camera: the warm window is what makes
+       carton 25 as quick to start as carton 2. */
+    check('twenty-five scans reused the camera instead of reopening it', camerasOpened <= 3,
+        `${camerasOpened} camera(s) opened for 25 scans`);
     check('no page errors through the soak', errors.length === 0);
     check('the scanner does not slow down as it is used', lastFive < Math.max(firstFive * 3, 1500),
         `${Math.round(firstFive)} ms → ${Math.round(lastFive)} ms`);
@@ -289,15 +397,16 @@ let failed = 0;
 
     /* ── 2. the panel closed while the camera is still warming up ───────── */
     console.log('\n── the panel closed mid-start (the stream arrives with nobody to own it)');
-    await page.evaluate(() => { window.__GUM_DELAY_MS = 900; });
+    await page.evaluate(() => { window.__GUM_DELAY_MS = 900; window.__SPANHAUL_CAMERA_WARM_MS__ = 700; });
     await page.click('#trigger');
     await new Promise(r => setTimeout(r, 150));
     const closed = await closePanel(page);
     check('the panel closed while the camera was still warming up (the case being tested)', closed);
-    await new Promise(r => setTimeout(r, 1600));           // the camera arrives late
+    await new Promise(r => setTimeout(r, 1600));           // the camera arrives late, the window runs out
     const abandoned = await liveStreams(page);
-    console.log(`    camera streams still live 1.6 s after the panel was closed: ${abandoned}`);
-    check('a camera that arrives after the panel closed is put away', abandoned === 0, `${abandoned} left live`);
+    console.log(`    camera streams still live 1.8 s after the panel was closed (window 700 ms): ${abandoned}`);
+    check('a camera that arrives after the panel closed is still let go', abandoned === 0, `${abandoned} left live`);
+    await page.evaluate(() => { window.__SPANHAUL_CAMERA_WARM_MS__ = 900; });
 
     /* and the scanner must still be usable immediately afterwards */
     await page.evaluate(() => { window.__GUM_DELAY_MS = 0; });
@@ -306,8 +415,8 @@ let failed = 0;
     const recovered = await page.evaluate(() => document.querySelector('.mark-detected input')?.value || '');
     check('the very next scan still works', recovered === '79026892298094', recovered);
     await closePanel(page);
-    await new Promise(r => setTimeout(r, 150));
-    check('and its camera is put away too', (await liveStreams(page)) === 0);
+    await new Promise(r => setTimeout(r, 1300));
+    check('and its camera is put away too when the window runs out', (await liveStreams(page)) === 0);
 
     /* ── 3. a detector that never answers ───────────────────────────────── */
     console.log('\n── a device detector that never answers (one promise that never settles)');
@@ -333,6 +442,7 @@ let failed = 0;
 console.log('\n── after all that: a real carton photograph, live, on the ladder alone');
 {
     const page = await openPage({ hitAfter: 1e9, withLabel: true });   // detector answers NOTHING
+    await page.evaluate(() => { window.__SPANHAUL_CAMERA_WARM_MS__ = 900; });
     await page.click('#trigger');
     await waitForNumber(page, 25000);
     const read = await page.evaluate(() => ({
@@ -345,8 +455,8 @@ console.log('\n── after all that: a real carton photograph, live, on the lad
         read.value === '73722750131996', read.value || 'nothing');
     check('and keeps that frame as the package photo', read.hasPhoto);
     await closePanel(page);
-    await new Promise(r => setTimeout(r, 200));
-    check('camera put away when the panel closes', (await liveStreams(page)) === 0);
+    await new Promise(r => setTimeout(r, 1300));
+    check('camera put away when the warm window runs out', (await liveStreams(page)) === 0);
     await page.close();
 }
 

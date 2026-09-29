@@ -157,17 +157,21 @@ console.log('\n── live scan (camera works, detector answers on a later frame
     const scanned = await page.evaluate(() => {
         const input = document.querySelector('.mark-detected input');
         const img = document.querySelector('.mark-camera-result img');
+        const live = document.querySelector('.scan-live');
+        const liveBox = live?.getBoundingClientRect();
         return {
             value: input?.value || '',
             hasPhoto: Boolean(img && img.src.startsWith('data:image/jpeg')),
-            liveStillOpen: Boolean(document.querySelector('.scan-live')),
+            /* Mounted but hidden is the new shape: the element holds the warm
+               camera, and what matters is that it is not on screen. */
+            liveStillOpen: Boolean(liveBox && liveBox.width > 0 && liveBox.height > 0),
             detects: window.__DETECT_CALLS,
         };
     });
 
     check('the number arrives with no tap at all', scanned.value === '79026892298094', scanned.value);
     check('the frame that read is kept as the reference photo', scanned.hasPhoto);
-    check('the live view closes itself once it has the number', scanned.liveStillOpen === false);
+    check('the live view goes off screen once it has the number', scanned.liveStillOpen === false);
 
     const layout = await page.evaluate(() => {
         const button = [...document.querySelectorAll('button')].find(b => /Use this number/.test(b.textContent || ''));
@@ -205,15 +209,24 @@ console.log('\n── no camera (permission refused) — the photo path carries 
     await page.click('#trigger');
     await new Promise(r => setTimeout(r, 400));
 
-    const fallback = await page.evaluate(() => ({
-        photoPath: window.__PHOTO_PATH_OPENED,
-        note: document.querySelector('.scan-live-note')?.textContent || '',
-        live: Boolean(document.querySelector('.scan-live')),
-    }));
+    const fallback = await page.evaluate(() => {
+        const live = document.querySelector('.scan-live');
+        const box = live?.getBoundingClientRect();
+        return {
+            photoPath: window.__PHOTO_PATH_OPENED,
+            note: document.querySelector('.scan-live-note')?.textContent || '',
+            /* The live view is kept MOUNTED now even when it is not in use —
+               unmounting it throws away the <video> that holds the warm camera,
+               which cost ~500 ms on the next scan. What must never happen is an
+               empty black box ON SCREEN, and that is what this asks: is the live
+               view showing? (display:none gives a 0×0 box and no pixels.) */
+            liveVisible: Boolean(box && box.width > 0 && box.height > 0),
+        };
+    });
 
     check('the photo path is opened instead', fallback.photoPath === true);
     check('and the panel says why', /photo instead/i.test(fallback.note), fallback.note.trim());
-    check('no empty live view is left behind', fallback.live === false);
+    check('no empty live view is left on screen', fallback.liveVisible === false);
 
     await page.close();
 }

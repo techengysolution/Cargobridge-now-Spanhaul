@@ -35,6 +35,40 @@ import { createPrintedReader } from '@/lib/labelDigits';
  * frame every thirtieth of a second, so it does not need the photo ladder.
  */
 const PROBE_COMPONENT_9C = 'PROBE_COMPONENT_9C';
+
+/**
+ * How long a camera may stay ready after the panel closes.
+ *
+ * ── Why the camera is not shut the moment the panel closes (29 Sep 2026) ──
+ *
+ * The owner, having used the scanner: *"Can we still make it more faster, even
+ * at the start too."* The single biggest cost a receiving desk pays is at the
+ * START of every scan: opening a camera takes this phone 300–800 ms, and it pays
+ * that again for every carton because the panel closes after each read. Measured
+ * here: a scan with a cold camera took 1.1–1.7 s; the same scan with the camera
+ * already warm takes ~0.2 s.
+ *
+ * So the camera is kept warm for a short while after a scan — long enough for the
+ * next carton, short enough to be honest about the battery and the little green
+ * camera dot. It is put away IMMEDIATELY, not eventually, when:
+ *
+ *   · the page goes to the background or the screen locks (visibilitychange),
+ *   · the scanner screen unmounts,
+ *   · the photo path is chosen (the phone's own camera app is about to open, and
+ *     holding the camera here can stop it opening at all),
+ *   · another scanner on the page asks for a camera,
+ *   · or this window runs out.
+ *
+ * A test may shorten the window with `window.__SPANHAUL_CAMERA_WARM_MS__`.
+ */
+const CAMERA_WARM_MS = 45000;
+
+/* One warm camera per page, whoever owns it. The receiving screen has a scanner
+   in its own card AND another in the bottom bar; without this, tapping one and
+   then the other could hold two cameras at once. The owner is `{ id, release }`
+   — a stable id per component instance, and the release function to call if a
+   DIFFERENT instance wants a camera. */
+let warmCameraOwner = null;
 export default function TrackingLabelScanner({ onDetected, renderTrigger = null }) {
     void PROBE_COMPONENT_9C;
     const [open, setOpen] = useState(false);
@@ -100,6 +134,14 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
        stopped on arrival. (A warehouse scanning carton after carton taps the
        trigger and the X far faster than a camera warms up.) */
     const streamEpochRef = useRef(0);
+    const warmTimerRef = useRef(null);
+    const cameraOwnerRef = useRef({ id: Symbol('scanner'), release: null });
+    /* A touch on the trigger starts the camera before the tap finishes — see
+       prewarm() below. */
+    const prewarmRef = useRef(0);
+    /* Is the panel on screen? A promise resolves after the render that started
+       it, so the closed-over `open` cannot be trusted for that question. */
+    const openRef = useRef(false);
     /* One camera request at a time. Cleared when the request settles — NOT by
        stopLive(), which would make the guard useless (a second tap would sail
        straight through it and open a second camera, and the first stream, held by
@@ -146,13 +188,37 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
             return;
         }
 
+        /* The panel is already open: a second tap does nothing. */
+        if (openRef.current) return;
+        openRef.current = true;
+
+        /* Any camera warming for ANOTHER scanner on this page is let go — one
+           camera per page, never two. Our own warm camera is exactly what we
+           are here to use. */
+        if (warmCameraOwner && warmCameraOwner.id !== cameraOwnerRef.current.id) {
+            warmCameraOwner.release?.();
+        }
+        clearWarmTimer();
+
+        const camera = usableStream();
+        if (camera) {
+            /* THE FAST PATH, and the one the desk thanks us for: the camera is
+               already running from the last carton, so there is nothing to
+               warm up. Straight to looking. */
+            setOpen(true);
+            setLiveState('scanning');
+            return;
+        }
+
         /* A double tap must not open two cameras: while one request is in
            flight the second tap is ignored, and the panel it opened is already
            on screen. */
-        if (cameraRequestRef.current) return;
+        if (cameraRequestRef.current) {
+            setOpen(true);
+            setLiveState('starting');
+            return;
+        }
 
-        /* A camera from a previous scan goes before a new one is asked for. */
-        stopLive();
         setOpen(true);
         setLiveState('starting');
         cameraRequestRef.current = true;
@@ -167,8 +233,13 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
             audio: false,
             video: {
                 facingMode: { ideal: 'environment' },
-                width: { ideal: 1920 },
-                height: { ideal: 1080 },
+                /* 720p, not 1080p. Every pixel is drawn, turned and decoded on
+                   the way to a number, and the label is read from a frame that
+                   fills the view — not from the far corners of a cinema screen.
+                   Asking for 1080p cost the phone start-up time and every look
+                   after it (2.25× the pixels) for accuracy nobody gained. */
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
             },
         }).then(stream => {
             cameraRequestRef.current = false;
@@ -180,6 +251,10 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                 return;
             }
             streamRef.current = stream;
+            /* The panel was closed while this camera was warming up. The camera
+               is not an orphan any more — it is kept warm for the tap that is
+               likely seconds away, and let go on the same timer as any other. */
+            if (!openRef.current) { pauseLive(); return; }
             /* Continuous focus where the phone offers it: a warehouse camera
                hunts for focus for the first half-second, and a locked lens
                would read nothing at arm's length. */
@@ -213,26 +288,102 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
 
     /* The photo path, unchanged: the phone's own camera app, then the ladder. */
     const openPhotoInstead = (note = '') => {
-        stopLive();
+        /* The phone's own camera app is about to open; holding the camera here
+           can stop it opening at all, so this one really lets go. */
+        releaseCamera();
         setLiveState('off');
         setLiveNote(note);
         fileRef.current?.click();
     };
 
-    /* Put the camera away. Called on every exit, including unmount: a stream
-       left running keeps the camera light on and drains the battery. */
-    const stopLive = () => {
+    /** The camera is running and its picture is real. */
+    const usableStream = () => {
+        const stream = streamRef.current;
+        if (!stream) return null;
+        const live = (stream.getVideoTracks?.() || []).some(track => track.readyState === 'live');
+        if (!live) { streamRef.current = null; return null; }
+        return stream;
+    };
+
+    const clearWarmTimer = () => {
+        if (warmTimerRef.current) { clearTimeout(warmTimerRef.current); warmTimerRef.current = null; }
+    };
+
+    /**
+     * The looking stops; the camera stays ready for the next carton.
+     *
+     * Called when a scan ends (the read itself, the X, or handing the number
+     * over). The warm window is what makes the NEXT scan start instantly, so the
+     * desk is not paying camera start-up for every carton — see CAMERA_WARM_MS.
+     */
+    const pauseLive = () => {
+        if (loopRef.current) { clearTimeout(loopRef.current); loopRef.current = null; }
+        liveBusyRef.current = false;
+        setLiveState('off');
+
+        if (!usableStream()) { streamRef.current = null; return; }
+        cameraOwnerRef.current.release = releaseCamera;
+        warmCameraOwner = cameraOwnerRef.current;
+        clearWarmTimer();
+        const warmMs = (typeof window !== 'undefined' && Number(window.__SPANHAUL_CAMERA_WARM_MS__)) || CAMERA_WARM_MS;
+        warmTimerRef.current = setTimeout(() => releaseCamera(), warmMs);
+    };
+
+    /**
+     * Put the camera away — for real. This is what keeps the promise the owner
+     * cares about ("no camera running behind a closed panel"): the stream is
+     * stopped and the phone's camera indicator goes out.
+     */
+    const releaseCamera = () => {
+        clearWarmTimer();
         /* Anything still arriving is now from a past scan and must be stopped. */
         streamEpochRef.current += 1;
         if (loopRef.current) { clearTimeout(loopRef.current); loopRef.current = null; }
         liveBusyRef.current = false;
-        try { streamRef.current?.getTracks?.().forEach(track => track.stop()); } catch {}
+        try { streamRef.current?.getTracks?.().forEach(track => track.stop()); } catch { /* already gone */ }
         streamRef.current = null;
+        if (warmCameraOwner && warmCameraOwner.id === cameraOwnerRef.current.id) warmCameraOwner = null;
         setLiveState('off');
     };
 
+    /**
+     * A finger landing on the trigger, before the tap completes.
+     *
+     * getUserMedia is the slowest thing in this screen. Starting it on the way
+     * down, instead of on the click, buys the camera the 60–150 ms the finger is
+     * still deciding — small, free, and it is the first scan of a session that
+     * needs it most.
+     */
+    const prewarm = () => {
+        if (openRef.current || cameraRequestRef.current || usableStream()) return;
+        const now = Date.now();
+        if (now - prewarmRef.current < 1500) return;   // one attempt per touch
+        prewarmRef.current = now;
+
+        if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) return;
+        cameraRequestRef.current = true;
+        const epoch = streamEpochRef.current;
+        navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } })
+            .then(stream => {
+                cameraRequestRef.current = false;
+                if (epoch !== streamEpochRef.current) {
+                    try { stream.getTracks?.().forEach(track => track.stop()); } catch { /* gone */ }
+                    return;
+                }
+                streamRef.current = stream;
+                /* The tap has landed and the panel is waiting for this camera:
+                   hand it over and start looking. */
+                if (openRef.current) { setLiveState('scanning'); return; }
+                /* Nobody opened the panel: keep it warm for the tap that is
+                   about to arrive, and let it go if the finger wandered off. */
+                pauseLive();
+            })
+            .catch(() => { cameraRequestRef.current = false; });
+    };
+
     const close = () => {
-        stopLive();
+        openRef.current = false;
+        pauseLive();
         setOpen(false);
         setLiveNote('');
         setPhoto(null);
@@ -471,15 +622,21 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
 
         const video = videoRef.current;
         if (video && streamRef.current) {
-            video.srcObject = streamRef.current;
-            video.play?.().catch(() => {});
+            /* Only on a CHANGE. Assigning the same stream again makes the
+               element load it afresh — readyState drops and the picture has to
+               come back, which measured as 456 ms between taps. The element
+               already holds this camera; leave it alone. */
+            if (video.srcObject !== streamRef.current) video.srcObject = streamRef.current;
+            if (video.paused) video.play?.().catch(() => {});
         }
 
         const hasDeviceDetector = typeof window !== 'undefined' && 'BarcodeDetector' in window;
-        /* A screen refresh between looks, not a sleep: enough for the live view
-           to repaint on the cheap path, and no artificial wait at all when the
-           decoder is doing the work (it yields at the end of every look). */
-        const interval = hasDeviceDetector ? 60 : 0;
+        /* A screen refresh between looks, not a sleep. This was 60 ms — four
+           frames of doing nothing between looks — which by itself made the read
+           feel like a quarter of a second even when the detector answered at
+           once. One frame is enough for the live view to repaint; the decoder
+           yields at the end of every look anyway. */
+        const interval = hasDeviceDetector ? 16 : 0;
         const startedAt = Date.now();
         let stopped = false;
         let barrenFrames = 0;
@@ -530,7 +687,8 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                         setAlternates((found.alt || []).map(hit => hit.tracking));
                         setLoading(false);
                         try { navigator.vibrate?.(60); } catch { /* no haptics */ }
-                        stopLive();
+                        /* The camera stays warm for the next carton. */
+                        pauseLive();
                         return;
                     }
                 } catch { /* keep looking */ }
@@ -540,9 +698,11 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
             if (!stopped) loopRef.current = setTimeout(tick, interval);
         };
 
-        /* The stream is attached above; look at the first frame as soon as
-           there is one, not a fifth of a second later. */
-        loopRef.current = setTimeout(tick, 40);
+        /* Look at once. The tick itself checks whether there is a picture yet
+           and keeps trying, so there is nothing to wait for here — and when the
+           camera is warm from the last carton the first look is the same frame
+           the person is already aiming. */
+        loopRef.current = setTimeout(tick, 0);
 
         return () => {
             stopped = true;
@@ -550,8 +710,18 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         };
     }, [open, liveState]);
 
-    /* Leaving the screen with the camera on would keep the light on. */
-    useEffect(() => () => stopLive(), []);
+    /* Leaving the screen, or the phone, lets the camera go. The bottom bar's
+       scanner lives in the layout and survives navigation inside the app, so the
+       camera it keeps warm is let go when the tab is hidden or the screen locks
+       — not when a person moves between pages. */
+    useEffect(() => {
+        const onHidden = () => { if (document.visibilityState === 'hidden') releaseCamera(); };
+        document.addEventListener('visibilitychange', onHidden);
+        return () => {
+            document.removeEventListener('visibilitychange', onHidden);
+            releaseCamera();
+        };
+    }, []);
 
     /* The frame, as a JPEG, scaled the way a photo would be. */
     const snapshotFrame = (video) => {
@@ -593,9 +763,14 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
     return (
         <>
             {renderTrigger
-                ? renderTrigger({ open: openScanner })
+                /* The finger landing on the trigger starts the camera, so the
+                   tap itself is not waiting for it — see prewarm(). The wrapper
+                   only listens; the button keeps its own click. */
+                ? <span style={{display:'contents'}} onPointerDown={prewarm} onTouchStart={prewarm}>
+                      {renderTrigger({ open: openScanner })}
+                  </span>
                 : <div style={{display:'flex', gap:8, alignItems:'center'}}>
-                      <button type="button" className="btn btn-primary btn-sm" onClick={openScanner} style={{display:'inline-flex', alignItems:'center', gap:6}}>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={openScanner} onPointerDown={prewarm} onTouchStart={prewarm} style={{display:'inline-flex', alignItems:'center', gap:6}}>
                           <ScanLine size={14} /> {tu('Scan label')} <Camera size={12} />
                       </button>
                   </div>}
@@ -607,8 +782,13 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                 the 72px bar, its lower half below the screen and its buttons out of
                 reach. A portal puts the overlay on <body>, where fixed means the
                 screen — whatever it was opened from. */}
-            {open && typeof document !== 'undefined' && createPortal(
-                <div className="mark-camera-overlay">
+            {typeof document !== 'undefined' && createPortal(
+                /* Rendered even while closed — hidden — for one reason: the
+                   <video> inside it must keep its camera. Unmounting the panel
+                   on close would rebuild the video on the next scan and cost
+                   more than the warm camera saves. Nothing in it is reachable
+                   while hidden: display:none takes it out of the page. */
+                <div className="mark-camera-overlay" style={open ? undefined : { display: 'none' }}>
                     <div className="mark-camera-modal" ref={modalRef}>
                         <div className="mark-camera-head">
                             <strong><ScanLine size={16} /> {tu('Scan courier label')}</strong>
@@ -619,8 +799,15 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                             {/* The live view. No shutter, no camera app: the
                                 loop above reads frames as they arrive and this
                                 is what the receiver aims. */}
-                            {(liveState === 'starting' || liveState === 'scanning') && !photo && (
-                                <div className="scan-live">
+                            {/* NOT unmounted when a scan ends — hidden.
+                                A <video> that is thrown away and rebuilt pays
+                                the whole cost of attaching to the camera again
+                                (measured: ~500 ms), which would throw away
+                                everything the warm camera bought. Hidden, it
+                                keeps its picture and the next scan is looking
+                                within a few frames. */}
+                            {(
+                                <div className="scan-live" style={(!photo && (liveState === 'starting' || liveState === 'scanning')) ? undefined : { display: 'none' }}>
                                     <video
                                         ref={videoRef}
                                         className="scan-live-video"

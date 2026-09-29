@@ -184,6 +184,23 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null, o
        rests this long instead of spinning: the camera keeps running, and the
        next look is a moment away. */
     const IDLE_LOOK_MS = 30;
+    /**
+     * How many looks the phone's own detector gets on its own before the ZXing
+     * ladder starts taking turns.
+     *
+     * Fixed alternation sounded fair and measured badly: on a phone the detector
+     * answers in milliseconds while a ladder look costs tens to hundreds, so
+     * giving the ladder half the looks HALVED the speed of the common case — and
+     * the owner noticed within the hour ("it doesn't respond fast when you open
+     * the scanner"). Measured here: a warm scan that needed four detector looks
+     * took 266 ms detector-first and 705 ms alternating.
+     *
+     * So the instant path gets the opening — about a fifth of a second of looks —
+     * and the ladder takes over after that for the labels the detector cannot
+     * read (pen-marked, sideways, small, low-contrast), which are exactly the
+     * ones that take a person a second or two to hold still anyway.
+     */
+    const DETECTOR_FIRST_LOOKS = 10;
     const DETECT_WAIT_MS = 1500;
     /* A detector that has timed out repeatedly is not coming back this session.
        Stop asking it, and let the ladder have every look: a phone with a broken
@@ -302,6 +319,20 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null, o
      * download still starts at the same moment and is still caught when it
      * arrives; it just never stands in the way of a frame.
      */
+    /**
+     * The phone's own detector, built once.
+     *
+     * It used to be built inside the first look, which spent that look's whole
+     * budget on construction. `warmUp()` builds it while the camera is still
+     * opening instead.
+     */
+    function ensureDetector() {
+        if (deviceDetector !== undefined) return deviceDetector;
+        try { deviceDetector = new window.BarcodeDetector({ formats: LIVE_TIER_ALL }); }
+        catch { try { deviceDetector = new window.BarcodeDetector(); } catch { deviceDetector = null; } }
+        return deviceDetector;
+    }
+
     /** Start the download if nobody has. Returns the in-flight promise, or null. */
     function startDecoder() {
         if (zxingModule) {
@@ -415,10 +446,7 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null, o
                detector is built once per reader: constructing one per look was
                pure overhead. */
             if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
-                if (deviceDetector === undefined) {
-                    try { deviceDetector = new window.BarcodeDetector({ formats: LIVE_TIER_ALL }); }
-                    catch { try { deviceDetector = new window.BarcodeDetector(); } catch { deviceDetector = null; } }
-                }
+                ensureDetector();
 
                 /* HALF the looks, not all of them, and never two phones alike.
                    ─────────────────────────────────────────────────────────────
@@ -456,7 +484,7 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null, o
                    that reads in tens of milliseconds. Once the ladder exists the
                    two share the frames, which is what keeps a phone able to read
                    the pen-marked and sideways cartons the detector misses. */
-                const detectorLook = !zxing || look % 2 === 0;
+                const detectorLook = !zxing || look < DETECTOR_FIRST_LOOKS || look % 2 === 0;
 
                 if (deviceDetector && detectorLook) {
                     /* Detect on a reduced frame first. The detector is given a
@@ -464,7 +492,13 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null, o
                        camera's own 1080p frame; the first two looks of a session
                        use a smaller one, which is plenty for a label filling
                        the view, and only then the full frame. */
-                    const detectEdge = look < 2 ? Math.min(LIVE_DETECT_EDGE, maxEdge) : maxEdge;
+                    /* A fixed, cheaper frame for the detector on every look.
+                       It only has to find a label that fills the view, and the
+                       ZXing ladder — which gets its own looks — is what reads the
+                       small, sideways and pen-marked ones at full size. Asking
+                       the detector for a 1080p-class bitmap on every look was
+                       most of a slow first second. */
+                    const detectEdge = Math.min(LIVE_DETECT_EDGE, maxEdge);
 
                     for (const rotation of [0, 90]) {
                         try {
@@ -567,6 +601,10 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null, o
          */
         warmUp() {
             startDecoder();
+            /* The detector, too: constructing one costs the first look tens of
+               milliseconds on a phone, and the scanner calls this while the
+               camera is still warming up. */
+            ensureDetector();
         },
 
         /**

@@ -962,4 +962,97 @@ class PackingListReceiveTest extends TestCase
         $this->assertTrue($expected->contains('TAB-1'));
         $this->assertFalse($expected->contains('TAB-2'));
     }
+
+    /* ── A list written name-first (29 September 2026) ──────────────────────
+
+       The owner's own list, pasted at the receiving desk: the importer first,
+       the waybill second, because that is how the China warehouse writes a list
+       down. Read first-token-first, every line filed a person's name as the
+       tracking number and the real waybill as its mark — and the batch died
+       halfway through on the duplicate, with the earlier rows already filed.
+
+       These four tests are that day: the reading, the assignment, the two ways
+       the same number can arrive twice, and one row the records refuse. */
+
+    public function test_a_list_written_name_first_files_the_waybill_not_the_name(): void
+    {
+        $this->pasteList($this->china, ["Adams\tJT0017898832423", "joshua\tJT0017898738989"])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('bulk_result', fn ($r) => count($r['unmatched']) === 2);
+
+        $companyId = $this->admin->company_id;
+
+        $this->assertDatabaseHas('packages', [
+            'company_id' => $companyId,
+            'courier_tracking_number' => 'JT0017898832423',
+            'shipping_mark' => 'Adams',
+        ]);
+        $this->assertDatabaseHas('packages', [
+            'company_id' => $companyId,
+            'courier_tracking_number' => 'JT0017898738989',
+            'shipping_mark' => 'joshua',
+        ]);
+        $this->assertDatabaseMissing('packages', ['company_id' => $companyId, 'courier_tracking_number' => 'Adams']);
+        $this->assertDatabaseMissing('packages', ['company_id' => $companyId, 'courier_tracking_number' => 'joshua']);
+    }
+
+    public function test_the_name_beside_the_waybill_still_assigns_the_package_to_that_importer(): void
+    {
+        $customer = Customer::firstOrFail();
+
+        $this->pasteList($this->china, [$customer->name."\tJT0017899999999"]);
+
+        $package = Package::where('courier_tracking_number', 'JT0017899999999')->firstOrFail();
+        $this->assertSame($customer->id, $package->customer_id,
+            'reordering the line must not cost the desk the assignment it was written to make');
+        $this->assertSame($customer->name, $package->shipping_mark);
+    }
+
+    public function test_a_line_with_no_courier_number_is_still_read_first_token_first(): void
+    {
+        // The desk's own house numbers carry no courier shape and must keep
+        // working exactly as they did before the reordering.
+        $customer = Customer::firstOrFail();
+        $this->expectPackage($customer, 'PL-0001');
+
+        $this->pasteList($this->china, ['PL-0001', 'PL-NO-DETAILS'])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('bulk_result', fn ($r) => $r['received'] === 1);
+
+        $this->assertSame('received_verified_china',
+            Package::where('courier_tracking_number', 'PL-0001')->firstOrFail()->current_status);
+        $this->assertDatabaseHas('packages', [
+            'company_id' => $this->admin->company_id,
+            'courier_tracking_number' => 'PL-NO-DETAILS',
+        ]);
+    }
+
+    public function test_the_same_number_twice_in_different_spellings_is_one_row_not_a_server_error(): void
+    {
+        /* The database's unique index is not case-sensitive; the paste's own
+           dedupe was. So "joshua" and "Joshua" both survived the reading, and
+           the second insert came back as a 500 — taking the rest of the batch
+           with it. The reading now dedupes the way the database does. */
+        $response = $this->pasteList($this->china, ['JT0017891111111', 'jt0017891111111']);
+
+        $response->assertSessionHasNoErrors()
+            ->assertSessionHas('bulk_result', fn ($r) => array_key_exists('duplicates', $r) && count($r['unmatched']) === 1);
+
+        $this->assertSame(1, Package::whereRaw('UPPER(courier_tracking_number) = ?', ['JT0017891111111'])->count(),
+            'one waybill number, however it is spelled, is one package');
+    }
+
+    public function test_a_number_already_on_file_in_another_spelling_is_already_received(): void
+    {
+        $customer = Customer::firstOrFail();
+        $package = $this->expectPackage($customer, 'JT0017892222222');
+
+        $this->pasteList($this->china, ['jt0017892222222'])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('bulk_result', fn ($r) => $r['received'] === 1);
+
+        $this->assertSame('received_verified_china', $package->fresh()->current_status);
+        $this->assertSame(1, Package::whereRaw('UPPER(courier_tracking_number) = ?', ['JT0017892222222'])->count());
+    }
 }
+

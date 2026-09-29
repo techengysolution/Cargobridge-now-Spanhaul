@@ -356,6 +356,24 @@ class PackingListParser
         ];
     }
 
+    /**
+     * A courier number in this text, if there is one — for callers outside this
+     * class that need the same judgement.
+     *
+     * The receiving desk's bulk door reads its own, plainer way (the desk pastes
+     * numbers IT recorded), and on 29 September 2026 that plainness cost the
+     * owner a batch: a list pasted as "Adams<TAB>JT0017898832423" — the importer
+     * first, the waybill second, which is how a warehouse writes a list — was
+     * read first-token-first, so the package was filed under "Adams" with the
+     * waybill as its mark, and the batch died on the duplicate. The bulk door
+     * now asks THIS method before trusting a word as a number, so the two doors
+     * cannot disagree about what a courier number looks like.
+     */
+    public static function courierNumberIn(string $text): ?string
+    {
+        return (new self())->courierInCell($text)['tracking'] ?? null;
+    }
+
     /** A courier number in this cell, if the cell is exactly one. */
     private function courierInCell(string $cell): ?array
     {

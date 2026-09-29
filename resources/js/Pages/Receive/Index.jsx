@@ -310,6 +310,16 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                 <div className="bulk-chips">{bulkResult.unmatched.map(n => <span key={n}>{n}</span>)}</div>
                             </div>
                         )}
+                        {bulkResult.duplicates?.length > 0 && (
+                            <div className="bulk-result-block danger">
+                                {/* A row the records refused. It is named here rather
+                                    than dropped: "the list was taken, except these two"
+                                    is something a desk can act on. */}
+                                <h3><AlertTriangle size={14} /> {tu("Refused by the records")} ({bulkResult.duplicates.length})</h3>
+                                <div className="bulk-chips">{bulkResult.duplicates.map(item => <span key={item.tracking}>{item.tracking}{item.mark ? ` · ${item.mark}` : ''}</span>)}</div>
+                                <small>{tu("These numbers are already on file under a different spelling, or in a form the records will not accept twice. Nothing was filed for them.")}</small>
+                            </div>
+                        )}
                         {bulkResult.already_received?.length > 0 && (
                             <div className="bulk-result-block neutral">
                                 <h3><Check size={14} /> {tu("Already received")} ({bulkResult.already_received.length})</h3>
@@ -442,6 +452,23 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                 </div>
                             )}
 
+                            {aiPreview?.rows?.length > 0 && (
+                                <div className="bulk-apply-warning">
+                                    {/* The owner, 29 September 2026, after a failed batch:
+                                        "After using the AI parser, I didn't apply before
+                                        receiving all." The reading is not the only thing
+                                        Apply does — it is what turns the AI's rows into the
+                                        list — so a desk that skips it must be told, not
+                                        guessed at. Receiving still works (the door reads the
+                                        paste by itself), but the desk should know which list
+                                        it is about to receive. */}
+                                    <AlertTriangle size={14} />
+                                    <span>{tu("You have not applied the AI result. Receive all will read the list exactly as you pasted it.")}</span>
+                                    <button type="button" className="btn btn-secondary btn-sm" onClick={applyAiResults}>
+                                        {tu("Apply it first")}
+                                    </button>
+                                </div>
+                            )}
                             <div className="bulk-clean-footer">
                                 <span className="bulk-count-clean">
                                     <strong>{pasted.length}</strong> {pasted.length === 1 ? tu("package ready") : tu("packages ready")}

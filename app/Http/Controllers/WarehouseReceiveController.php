@@ -396,24 +396,47 @@ class WarehouseReceiveController extends Controller
 
         $warehouse = Warehouse::where('company_id', $companyId)->findOrFail((int) $data['warehouse_id']);
 
+        /* Which packages are already on file is asked the way the RECORDS will
+           answer it, in every environment.
+
+           Production is MySQL, which compares strings without regard to case, so
+           "joshua" and "Joshua" are the same package. The test bed is SQLite,
+           which compares them with regard to it. Written as a plain whereIn(),
+           this lookup therefore found the package in production and MISSED it in
+           the tests — the same code behaving two ways, which is exactly how the
+           batch that died on 29 September got past every check. The comparison
+           is now explicit, so the answer is the same wherever this runs. */
+        $wantedKeys = $rows->pluck('tracking')
+            ->map(fn ($tracking) => mb_strtoupper((string) $tracking))
+            ->unique()
+            ->values()
+            ->all();
+
         $existing = Package::where('company_id', $companyId)
-            ->whereIn('courier_tracking_number', $rows->pluck('tracking'))
+            ->whereIn(\Illuminate\Support\Facades\DB::raw('UPPER(courier_tracking_number)'), $wantedKeys)
             ->with('customer')
             ->get()
-            ->keyBy('courier_tracking_number');
+            /* Keyed the same way — see the note on the dedupe above — so a row
+               that differs only in case is recognised as an existing package
+               instead of arriving as a duplicate insert. */
+            ->keyBy(fn (Package $package) => mb_strtoupper((string) $package->courier_tracking_number));
 
         $received = collect();
         $alreadyReceived = collect();
         $autoAssigned = collect();
         $marksUpdated = collect();
         $unassigned = collect();
+        /* Rows the database refused — reported to the desk, never a 500. */
+        $duplicates = collect();
 
         foreach ($rows as $row) {
             $tracking = $row['tracking'];
             $mark = $row['mark'];
+            /* The same key the database uses. */
+            $key = mb_strtoupper($tracking);
 
-            if ($existing->has($tracking)) {
-                $package = $existing->get($tracking);
+            if ($existing->has($key)) {
+                $package = $existing->get($key);
 
                 if ($package->current_status === 'package_expected') {
                     $received->push($package);
@@ -445,25 +468,37 @@ class WarehouseReceiveController extends Controller
             // Not registered. Try to match by shipping mark to an importer.
             $match = $mark ? $this->matchCustomer($customers, $mark, $company) : null;
 
-            if ($match) {
-                $package = $workflow->createReceivedUnassigned([
-                    'company_id' => $companyId,
-                    'courier_tracking_number' => $tracking,
-                    'shipping_mark' => $mark,
-                    'warehouse_id' => $warehouse->id,
-                    'description' => 'Received from packing list',
-                ]);
-                $workflow->assignToCustomer($package, $match);
-                $autoAssigned->push(['tracking' => $tracking, 'customer' => $match->name]);
-            } else {
-                $package = $workflow->createReceivedUnassigned([
-                    'company_id' => $companyId,
-                    'courier_tracking_number' => $tracking,
-                    'shipping_mark' => $mark,
-                    'warehouse_id' => $warehouse->id,
-                    'description' => 'Unregistered cargo',
-                ]);
-                $unassigned->push(['tracking' => $tracking, 'id' => $package->id, 'mark' => $mark]);
+            /* The insert itself, guarded.
+               ─────────────────────────────────────────────────────────────────
+               The owner's 500, 29 September 2026: this loop was halfway through
+               a day's list when MySQL refused one row, and the exception took
+               the whole request with it — the desk saw "Server error", the rows
+               already filed stayed filed, and nobody could say which. A row the
+               database will not take is a row the desk must SEE, so it is caught,
+               named, and reported; everything else in the batch still lands. */
+            try {
+                if ($match) {
+                    $package = $workflow->createReceivedUnassigned([
+                        'company_id' => $companyId,
+                        'courier_tracking_number' => $tracking,
+                        'shipping_mark' => $mark,
+                        'warehouse_id' => $warehouse->id,
+                        'description' => 'Received from packing list',
+                    ]);
+                    $workflow->assignToCustomer($package, $match);
+                    $autoAssigned->push(['tracking' => $tracking, 'customer' => $match->name]);
+                } else {
+                    $package = $workflow->createReceivedUnassigned([
+                        'company_id' => $companyId,
+                        'courier_tracking_number' => $tracking,
+                        'shipping_mark' => $mark,
+                        'warehouse_id' => $warehouse->id,
+                        'description' => 'Unregistered cargo',
+                    ]);
+                    $unassigned->push(['tracking' => $tracking, 'id' => $package->id, 'mark' => $mark]);
+                }
+            } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+                $duplicates->push(['tracking' => $tracking, 'mark' => $mark]);
             }
         }
 
@@ -482,6 +517,7 @@ class WarehouseReceiveController extends Controller
             $unassigned->count() ? $unassigned->count().' received, awaiting match' : null,
             $messageCount ? $messageCount.' message(s) queued' : null,
             $alreadyReceived->count() ? $alreadyReceived->count().' already received' : null,
+            $duplicates->count() ? $duplicates->count().' refused by the records (see below)' : null,
         ])->filter()->implode(' · ') ?: 'Nothing to receive.';
 
         return redirect()->route('receive.index')
@@ -493,6 +529,7 @@ class WarehouseReceiveController extends Controller
                 'marks_updated' => $marksUpdated->all(),
                 'unmatched' => $unassigned->all(),
                 'already_received' => $alreadyReceived->all(),
+                'duplicates' => $duplicates->all(),
             ]);
     }
 
@@ -523,15 +560,57 @@ class WarehouseReceiveController extends Controller
             ->filter(fn ($line) => $line !== '')
             ->flatMap(function ($line) {
                 $parts = preg_split('/[\s,;]+/', $line, 2);
-                $tracking = trim((string) ($parts[0] ?? ''));
-                if ($tracking === '') {
+                $first = trim((string) ($parts[0] ?? ''));
+                if ($first === '') {
                     return [];
                 }
-                $mark = trim((string) ($parts[1] ?? ''));
+                $rest = trim((string) ($parts[1] ?? ''));
 
-                return [['tracking' => $tracking, 'mark' => $mark !== '' ? $mark : null]];
+                /* THE LIST IS WRITTEN NAME-FIRST MORE OFTEN THAN WE ASSUMED.
+                   ───────────────────────────────────────────────────────────────
+                   A China warehouse writes its lists the way it talks: the
+                   importer first, then the waybill — "Adams  JT0017898832423".
+                   Read first-token-first, "Adams" becomes the package's number
+                   and the real waybill becomes its mark. That is not a cosmetic
+                   error: two importers sharing a first name are then the SAME
+                   tracking number to the database, and the second row of the
+                   list dies on the unique index — the owner's 500, 29 September
+                   2026, halfway through a day's cargo with the earlier rows
+                   already filed.
+
+                   So before trusting a word as a number, ask whether the line
+                   carries a courier number anywhere. If it does, THAT is the
+                   tracking number and the words around it are the mark — the
+                   same judgement the AI preview makes, from the same code, so
+                   the two doors can no longer disagree.
+
+                   What is deliberately unchanged: a line whose first token is
+                   the desk's own house number (PL-0001, PL-NO-DETAILS,
+                   CLEAN-SEA-1) is read exactly as before, because there is no
+                   courier number later on the line to prefer. That behaviour is
+                   pinned by regression tests from the day this door was built.
+                */
+                $courier = \App\Support\PackingListParser::courierNumberIn($line);
+                if ($courier !== null && strtoupper($first) !== strtoupper($courier)) {
+                    /* Everything else on the line is the mark — with the waybill
+                       itself taken out of it, or the mark becomes "Adams
+                       JT0017898832423" and matches no importer at all. */
+                    $leftover = preg_replace('/\s+/u', ' ', str_ireplace($courier, ' ', $line)) ?? '';
+
+                    return [[
+                        'tracking' => $courier,
+                        'mark' => trim($leftover) !== '' ? trim($leftover) : null,
+                        'reordered' => true,
+                    ]];
+                }
+
+                return [['tracking' => $first, 'mark' => $rest !== '' ? $rest : null]];
             })
-            ->unique('tracking')
+            /* One package per number, compared the way the DATABASE compares
+               them: `unique('tracking')` is byte-for-byte, while MySQL's unique
+               index is not case-sensitive — so "joshua" and "Joshua" both
+               survived this line and the insert died on the second one. */
+            ->unique(fn ($row) => mb_strtoupper($row['tracking']))
             ->values();
     }
 

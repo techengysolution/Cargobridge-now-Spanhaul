@@ -3049,3 +3049,15 @@ tr.row-selected { background: var(--blue-soft); }
     .customer-welcome-actions { width: 100%; flex-direction: column; }
     .customer-welcome-actions .btn, .customer-welcome-actions button { width: 100%; min-height: 44px; }
 }
+
+/* A batch about to be received while an AI reading sits unapplied. Amber, not
+   red: nothing is wrong, the desk just has not said which list to read. */
+.bulk-apply-warning {
+    display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap;
+    margin: 12px 0 0; padding: 10px 12px;
+    background: #FFF8E7; border: 1px solid #E8D9AE; border-radius: 10px;
+    color: #6B5312; font-size: 13.5px; line-height: 1.45;
+}
+.bulk-apply-warning svg { flex: 0 0 auto; margin-top: 2px; }
+.bulk-apply-warning > span { flex: 1 1 220px; min-width: 0; }
+.bulk-apply-warning button { flex: 0 0 auto; }

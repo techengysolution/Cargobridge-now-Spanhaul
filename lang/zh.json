@@ -3613,5 +3613,9 @@
   "ui.the_camera_has_not_started_sending_a_picture_yet": "相机尚未开始传输画面……",
   "ui.the_camera_opened_but_is_not_sending_a_picture_tap_take_": "相机已打开但没有画面。请改用“拍照”，该方式始终可用。",
   "ui.the_reader_could_not_be_downloaded_tap_try_again_or_take": "读取程序下载失败。请点“重试”，或改用拍照——拍照识别已内置在手机中。",
-  "ui.try_again": "重试"
+  "ui.try_again": "重试",
+  "ui.refused_by_the_records": "记录未接受",
+  "ui.these_numbers_are_already_on_file_under_a_different_spel": "这些号码已以不同写法登记，或无法重复登记。它们没有被录入。",
+  "ui.you_have_not_applied_the_ai_result_receive_all_will_read": "你尚未应用 AI 结果。“全部接收”将按你粘贴的原文读取清单。",
+  "ui.apply_it_first": "先应用结果"
 }

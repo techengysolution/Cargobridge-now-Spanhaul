@@ -119,6 +119,11 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         setOpen(true);
         setLiveState('starting');
 
+        /* Fetch the decoder while the camera is still warming up. Failure is
+           silent: the reader asks for it again, and the photo path does not
+           need it at all until a photo has to be decoded. */
+        loadZxing().catch(() => {});
+
         navigator.mediaDevices.getUserMedia({
             audio: false,
             video: {
@@ -202,11 +207,22 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
     const rememberPrinted = () => { try { localStorage.setItem(PRINTED_USED, '1'); } catch {} };
 
     const labelReaderRef = useRef(null);
+
+    /* The decoder is a separate download (about 110 kB compressed) and it used
+       to start arriving at the moment of the FIRST LOOK — so on a phone the
+       first scan of a session waited on the network before it could decode
+       anything. The owner, chasing exactly this: *"Barcode reading by itself
+       doesn't read faster."* The download now starts when the scanner opens, in
+       parallel with the camera warming up, and the promise is kept in the ref
+       the component already had for it. */
+    const loadZxing = () => {
+        if (!zxingRef.current) zxingRef.current = import('@zxing/library');
+        return zxingRef.current;
+    };
+
     const labelReader = () => {
         if (!labelReaderRef.current) {
-            labelReaderRef.current = createLabelReader({
-                loadZxing: async () => await import('@zxing/library'),
-            });
+            labelReaderRef.current = createLabelReader({ loadZxing });
         }
         return labelReaderRef.current;
     };
@@ -427,7 +443,9 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
             if (!stopped) loopRef.current = setTimeout(tick, interval);
         };
 
-        loopRef.current = setTimeout(tick, 120);
+        /* The stream is attached above; look at the first frame as soon as
+           there is one, not a fifth of a second later. */
+        loopRef.current = setTimeout(tick, 40);
 
         return () => {
             stopped = true;

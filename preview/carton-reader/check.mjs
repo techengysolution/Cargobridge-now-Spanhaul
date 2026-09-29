@@ -211,7 +211,6 @@ console.log('  A look is one pass, and the ladder climbs: Code 128 alone at firs
             '  cheap lists run first. The two pen-marked labels walk the whole ladder and still give nothing: that is\n' +
             '  the printed-digit reader\'s job, and no amount of speed changes it.\n');
 
-await browser.close();
 /* The gate, in the terms the owner asked in — "does it scan without me taking a
    picture?" — and then in his second question: "Barcode reading by itself
    doesn't read faster."
@@ -222,8 +221,8 @@ await browser.close();
      · aiming to a number stays under 0.7 s, a look under 0.6 s, and the median
        look under 0.15 s, so the loop is looking many times a second rather
        than twice. */
-const slow = [];
 const firstLooks = Object.fromEntries(Object.entries(looksToRead).map(([k, v]) => [k, v]));
+const slow = [];
 if (!(passed >= 2 && liveRead >= 2)) slow.push('the reader must still read every readable label');
 if (!(firstLooks['scanned-05.jpg'] === 1)) slow.push(`the everyday carton took ${firstLooks['scanned-05.jpg'] ?? '—'} look(s), not 1`);
 if (!(firstLooks['scanned-01.jpg'] <= 4)) slow.push(`the sideways waybill took ${firstLooks['scanned-01.jpg'] ?? '—'} look(s) (limit 4)`);
@@ -232,5 +231,69 @@ if (!(worstLook < 600)) slow.push(`the slowest single look was ${worstLook.toFix
 if (!(median < 150)) slow.push(`the median look was ${median.toFixed(0)} ms (limit 150)`);
 
 console.log(`first look to a number: ${JSON.stringify(firstLooks)}`);
+
+/* ── the same ladder, on a phone's CPU ───────────────────────────────────
+   Every number above is a fast desktop's. The owner reads labels on a phone, so
+   the promise has to hold there: a fresh page (cold start, as the first scan of
+   a session is) with the CPU throttled 4×, which is roughly a mid-range Android
+   against this machine. The gate is deliberately loose enough to survive a busy
+   CI box and tight enough to fail if the ladder ever regresses to the shape the
+   owner complained about — a quarter-second look, or the long lists first. */
+console.log('\nthe same ladder on a phone-class CPU (fresh page, CPU throttled 4×)\n');
+
+const phonePage = await browser.newPage();
+await phonePage.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+await phonePage.setContent('<!doctype html><html><body></body></html>');
+await phonePage.addScriptTag({ path: ZXING });
+await phonePage.addScriptTag({ content: bundle });
+const cdp = await phonePage.target().createCDPSession();
+await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+
+const phoneLooks = {};
+const phoneTimes = {};
+
+for (const name of photos) {
+    const want = EXPECTED[name];
+    if (!want) continue;
+
+    const run = await phonePage.evaluate(async (dataUrl) => {
+        const img = new Image();
+        img.src = dataUrl;
+        await img.decode();
+        const reader = LabelDecode.createLabelReader({ loadZxing: async () => window.ZXing });
+        let hit = null;
+        let total = 0;
+        let looks = 0;
+        const per = [];
+        for (let i = 1; i <= 6 && !hit; i += 1) {
+            const started = performance.now();
+            const found = await reader.readLive(img);
+            const ms = performance.now() - started;
+            total += ms;
+            looks = i;
+            per.push(`${i}:${ms.toFixed(0)}ms`);
+            if (found) hit = found;
+        }
+        return { tracking: hit?.tracking ?? null, looks, total, per };
+    }, `data:image/jpeg;base64,${fs.readFileSync(path.join(sampleDir, name)).toString('base64')}`);
+
+    if (run.tracking === want.number) {
+        phoneLooks[name] = run.looks;
+        phoneTimes[name] = run.total;
+        console.log(`${name.padEnd(22)} read on look ${run.looks}, ${run.total.toFixed(0)} ms of looking   (${run.per.join('  ')})`);
+    } else {
+        phoneLooks[name] = null;
+        console.log(`${name.padEnd(22)} ✗ ${run.tracking ? `wrong number ${run.tracking}` : 'nothing in 6 looks'}   (${run.per.join('  ')})`);
+    }
+}
+
+if (!(phoneLooks['scanned-05.jpg'] === 1)) slow.push(`on a phone-class CPU the everyday carton took ${phoneLooks['scanned-05.jpg'] ?? '—'} look(s), not 1`);
+if (!(phoneLooks['scanned-01.jpg'] !== null && phoneLooks['scanned-01.jpg'] <= 3)) slow.push(`on a phone-class CPU the sideways waybill took ${phoneLooks['scanned-01.jpg'] ?? '—'} look(s) (limit 3)`);
+if (!(phoneTimes['scanned-05.jpg'] < 600)) slow.push(`on a phone-class CPU the everyday carton took ${(phoneTimes['scanned-05.jpg'] ?? 0).toFixed(0)} ms (limit 600)`);
+if (!(phoneTimes['scanned-01.jpg'] < 1500)) slow.push(`on a phone-class CPU the sideways waybill took ${(phoneTimes['scanned-01.jpg'] ?? 0).toFixed(0)} ms (limit 1500)`);
+
 if (slow.length) console.log(`\n✗ not fast enough yet:\n   · ${slow.join('\n   · ')}\n`);
+await phonePage.close();
+await browser.close();
+
 process.exit(slow.length === 0 ? 0 : 1);

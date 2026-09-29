@@ -71,6 +71,11 @@
 /** The sweep sizes: a phone frame downscaled, and the frame as it came. */
 export const LIVE_SMALL_EDGE = 640;
 
+/** What the phone's own detector is given to look at on the first looks. The
+ *  camera frame is 1080p; the detector does not need 1080p to find a label that
+ *  fills the view, and on a phone the smaller bitmap is most of the saving. */
+export const LIVE_DETECT_EDGE = 1000;
+
 /** Code 128, and nothing else. A courier waybill is nearly always this. */
 export const LIVE_TIER_128 = ['code_128'];
 
@@ -86,8 +91,13 @@ export const LIVE_TIER_ALL = [
 const FRAMES = [
     { rotation: 0, edge: LIVE_SMALL_EDGE },
     { rotation: 90, edge: LIVE_SMALL_EDGE },
-    { rotation: 0, edge: null },
+    /* The full frame starts SIDEWAYS, because that is what the samples from the
+       China warehouse show: a waybill is printed across the carton, so the
+       number runs the other way far more often than not. Measured, this is the
+       difference between the sideways label being read on look three and on
+       look four — a third of a second on a phone. */
     { rotation: 90, edge: null },
+    { rotation: 0, edge: null },
 ];
 
 /**
@@ -157,23 +167,47 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } 
     const liveHints = new Map();
     /* The device detector, built once. `undefined` = not looked for yet. */
     let deviceDetector;
+    /* The last frame the device detector saw, so an unchanged frame is not
+       searched twice. */
+    let lastDetectedFrame = null;
+    /* One canvas for every live look — see liveFrame(). */
+    let liveCanvas = null;
 
     /** Draw the frame to a canvas: optionally turned, optionally scaled. */
-    function frame(source, rotation, scale, cap = maxEdge) {
+    function frame(source, rotation, scale, cap = maxEdge, into = null) {
         const sw = source.naturalWidth || source.width;
         const sh = source.naturalHeight || source.height;
         const turned = rotation % 180 !== 0;
         const fit = Math.min(1, cap / Math.max(sw, sh));
         const scaleBoth = fit * scale;
-        const canvas = document.createElement('canvas');
+        const canvas = into || document.createElement('canvas');
         canvas.width = Math.round((turned ? sh : sw) * scaleBoth);
         canvas.height = Math.round((turned ? sw : sh) * scaleBoth);
         const ctx = canvas.getContext('2d');
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.imageSmoothingEnabled = true;
         ctx.translate(canvas.width / 2, canvas.height / 2);
         ctx.rotate((rotation * Math.PI) / 180);
         ctx.drawImage(source, -(sw * scaleBoth) / 2, -(sh * scaleBoth) / 2, sw * scaleBoth, sh * scaleBoth);
         return canvas;
+    }
+
+    /**
+     * The canvas the live loop draws into, made once and reused.
+     *
+     * A fresh canvas per look is a fresh GPU allocation and a fresh readback of
+     * its pixels: cheap on a desktop, not free on a phone, and the live loop
+     * does it twenty times a second. `willReadFrequently` tells the browser this
+     * canvas is going to be read back (which is exactly what a decoder does), so
+     * it keeps it on the CPU side instead of the graphics chip.
+     */
+    function liveFrame(source, rotation, edge) {
+        if (!liveCanvas) {
+            liveCanvas = document.createElement('canvas');
+            liveCanvas.getContext('2d', { willReadFrequently: true });
+        }
+        return frame(source, rotation, 1, edge, liveCanvas);
     }
 
     return {
@@ -221,9 +255,32 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } 
                 }
 
                 if (deviceDetector) {
+                    /* The same frame twice is the same answer twice. The camera
+                       gives ~30 frames a second and the detector path has no
+                       ladder to walk, so on a phone — where the detector runs
+                       at native camera resolution — re-detecting a frame that
+                       has not moved is pure battery. */
+                    if (typeof source.currentTime === 'number') {
+                        if (source.currentTime === lastDetectedFrame) return null;
+                        lastDetectedFrame = source.currentTime;
+                    }
+
+                    /* Detect on a reduced frame first. The detector is given a
+                       whole bitmap to search, and on a phone that bitmap is the
+                       camera's own 1080p frame; the first two looks of a session
+                       use a smaller one, which is plenty for a label filling
+                       the view, and only then the full frame. */
+                    const detectEdge = look < 2 ? Math.min(LIVE_DETECT_EDGE, maxEdge) : maxEdge;
+
                     for (const rotation of [0, 90]) {
                         try {
-                            const canvas = frame(source, rotation, 1);
+                            /* A canvas of its own per rotation, deliberately: a
+                               detector may take its snapshot off the promise it
+                               returns, and drawing the next rotation into the
+                               same canvas could change the pixels under it. The
+                               saving would be a couple of milliseconds; the
+                               risk would be a wrong read. */
+                            const canvas = frame(source, rotation, 1, detectEdge);
                             const codes = await deviceDetector.detect(canvas);
                             for (const code of codes) {
                                 const tracking = cleanTracking(code.rawValue);
@@ -272,7 +329,7 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } 
             }
 
             try {
-                const canvas = frame(source, pass.rotation, 1, pass.edge === null ? maxEdge : Math.min(pass.edge, maxEdge));
+                const canvas = liveFrame(source, pass.rotation, pass.edge === null ? maxEdge : Math.min(pass.edge, maxEdge));
                 const luminance = new HTMLCanvasElementLuminanceSource(canvas);
                 const binarizer = pass.binarizer === 'histogram'
                     ? new GlobalHistogramBinarizer(luminance)

@@ -226,15 +226,20 @@ for (const device of [
 
     /* ── Which figure leads: CBM for sea, weight for air ───────────────── */
 
+    /* The two figures are read off the row exactly as the documents print them. */
+
     for (const row of [
-        { reference: 'SH-0007', method: 'sea', leads: 'volume (CBM)', first: /CBM$/, second: /kg$/ },
-        { reference: 'SH-0008', method: 'air', leads: 'weight (kg)', first: /kg$/, second: /CBM$/ },
+        { reference: 'SH-0007', method: 'sea', leads: 'volume (CBM)', first: /^1\.860 CBM$/, second: /^214\.40 kg$/ },
+        { reference: 'SH-0008', method: 'air', leads: 'weight (kg)', first: /^88\.50 kg$/, second: /^0\.420 CBM$/ },
     ]) {
         const figures = await loadFigures(page, row.reference);
         check(`the ${row.method} row (${row.reference}) prints both figures`,
             figures.found && !!figures.second,
             figures.found ? `${figures.first} · then ${figures.second}` : 'row not found');
-        check(`the ${row.method} row leads with ${row.leads}`,
+        /* The figures read exactly as the paperwork prints them (3 decimals of
+           CBM, 2 of weight), so card and manifest cannot look like different
+           numbers for one cargo. */
+        check(`the ${row.method} row leads with ${row.leads}, to the paper's precision`,
             figures.found && row.first.test(figures.first) && row.second.test(figures.second),
             figures.found ? `${figures.first} first, ${figures.second} second` : '');
         check(`the leading figure is the one set in the heavier type`,

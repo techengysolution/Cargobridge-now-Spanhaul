@@ -412,8 +412,12 @@ export default function Index({ batches, platformCosts = {} }) {
 function loadFigures(batch) {
     const cbm = Number(batch.packages_sum_cbm || 0);
     const weight = Number(batch.packages_sum_actual_weight || 0);
-    const volume = { key: 'cbm', text: `${cbm > 0 && cbm < 1 ? cbm.toFixed(3) : cbm.toFixed(2)} CBM` };
-    const mass = { key: 'weight', text: `${weight.toFixed(1)} kg` };
+    /* Three decimals for volume and two for weight, the same as the manifest,
+       the waybill and the bill print them — the owner reads the card against
+       the paper, and a card that rounded 1.137 to "1.14" would look like a
+       different number from the manifest's own. */
+    const volume = { key: 'cbm', text: `${cbm.toFixed(3)} CBM` };
+    const mass = { key: 'weight', text: `${weight.toFixed(2)} kg` };
     return String(batch.shipping_method).toLowerCase() === 'sea'
         ? { first: volume, second: mass }
         : { first: mass, second: volume };

@@ -25,7 +25,7 @@ const statusTone = status => (status === 'open' ? 'open' : status === 'answered'
 /** The state of a report in one word — the words the office uses too. */
 const statusWord = status => ({ open: 'Waiting on the office', answered: 'The office answered', closed: 'Closed' })[status] || status;
 
-export default function Problems({ companies = [], reports = [], notification_preferences = null }) {
+export default function Problems({ companies = [], reports = [], packages = [], notification_preferences = null }) {
     // Closed to begin with: the list stays short on a phone, and the thread a tap away.
     const [openReport, setOpenReport] = useState(null);
     const [preferences, setPreferences] = useState(() => {
@@ -38,6 +38,22 @@ export default function Problems({ companies = [], reports = [], notification_pr
     });
 
     const preferencesForm = useForm({ preferences: {} });
+
+    /* The single door the menu now points at: "Ask the office". Raising a report
+       used to be possible only from the dashboard's quick action, so this page
+       — the one that holds the threads — had no way to start one. A report
+       without a related package is still routed to the importer's own shipping
+       company, because the controller resolves the customer itself. */
+    const reportForm = useForm({ package_id: '', subject: '', message: '' });
+    const [composing, setComposing] = useState(false);
+
+    const sendReport = event => {
+        event.preventDefault();
+        reportForm.post(route('customer.problems.store'), {
+            preserveScroll: true,
+            onSuccess: () => { reportForm.reset(); setComposing(false); },
+        });
+    };
 
     const toggle = (group, channel) => {
         setPreferences(current => {
@@ -57,22 +73,54 @@ export default function Problems({ companies = [], reports = [], notification_pr
 
     return (
         <CustomerLayout>
-            <Head title={tu("Help & replies")} />
+            <Head title={tu("Ask the office")} />
 
             <div className="customer-page-head">
                 <div>
                     <Link className="customer-back" href={route('customer.dashboard')}>{tu("Back to my shipments")}</Link>
-                    <h1>{tu("Help & replies")}</h1>
+                    <h1>{tu("Ask the office")}</h1>
                     <p>{tu("Everything you have reported to your shipping company, with their answer in the same place. Reply here — it stays with the report.")}</p>
                 </div>
             </div>
+
+            <section className="customer-statement-card customer-report-new">
+                <div className="customer-section-head">
+                    <div>
+                        <h2><MessageCircle size={16} style={{ display: 'inline', marginRight: 6 }} />{tu("Ask the office")}</h2>
+                        <p>{tu("A wrong carton, a bill you do not recognise, a delivery you are waiting for — send it here and the answer comes back in this page.")}</p>
+                    </div>
+                    {!composing && (
+                        <button type="button" className="btn btn-primary btn-tiny" onClick={() => setComposing(true)}>{tu("Start a report")}</button>
+                    )}
+                </div>
+                {composing && (
+                    <form className="customer-report-form" onSubmit={sendReport}>
+                        <FormField label={tu("What is it about?")} required error={reportForm.errors.subject}>
+                            <input value={reportForm.data.subject} onChange={event => reportForm.setData('subject', event.target.value)} maxLength={191} />
+                        </FormField>
+                        <FormField label={tu("Related package")} hint={tu("Optional — leave it as a general enquiry if it is about a bill or a delivery.")}>
+                            <select value={reportForm.data.package_id} onChange={event => reportForm.setData('package_id', event.target.value)}>
+                                <option value="">{tu("General enquiry")}</option>
+                                {packages.map(pkg => <option value={pkg.id} key={pkg.id}>{pkg.internal_package_id} · {pkg.description}</option>)}
+                            </select>
+                        </FormField>
+                        <FormField label={tu("Tell us what happened")} required error={reportForm.errors.message}>
+                            <textarea rows={4} value={reportForm.data.message} onChange={event => reportForm.setData('message', event.target.value)} maxLength={3000} />
+                        </FormField>
+                        <div className="customer-report-form-actions">
+                            <button type="submit" className="btn btn-primary" disabled={reportForm.processing}><Send size={15} />{tu("Send to my shipping company")}</button>
+                            <button type="button" className="btn btn-secondary" onClick={() => setComposing(false)}>{tu("Cancel")}</button>
+                        </div>
+                    </form>
+                )}
+            </section>
 
             {reports.length === 0 ? (
                 <div className="customer-empty">
                     <CircleHelp size={32} />
                     <h3>{tu("Nothing reported yet")}</h3>
                     <p>{tu("When something is wrong with a carton, a bill or a delivery, report it and the office answers here.")}</p>
-                    <Link className="btn btn-primary" href={route('customer.dashboard')}>{tu("Go to my shipments")}</Link>
+                    <button type="button" className="btn btn-primary" onClick={() => setComposing(true)}>{tu("Start a report")}</button>
                 </div>
             ) : (
                 <div className="customer-report-threads">

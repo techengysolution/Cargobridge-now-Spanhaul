@@ -26,7 +26,7 @@ const money = (amount, currency) => `${currency} ${Number(amount || 0).toLocaleS
 const day = value => (value ? new Date(value).toLocaleDateString() : '—');
 const iso = date => date.toISOString().slice(0, 10);
 
-export default function Documents({ companies = [], selected = null, statement = null, receipts = [], filters = {} }) {
+export default function Documents({ companies = [], selected = null, statement = null, receipts = [], shipments = [], filters = {} }) {
     const active = companies.find(company => String(company.customer_id) === String(selected)) || companies[0] || null;
     const [from, setFrom] = useState(filters.from || '');
     const [to, setTo] = useState(filters.to || '');
@@ -132,6 +132,53 @@ export default function Documents({ companies = [], selected = null, statement =
                     </a>
                 </div>
             </section>
+
+            {/* ── the shipment papers ──────────────────────────────────────
+                 The proof of delivery, the delivery note and the waybill are
+                 printed by the office every time a shipment is released. They
+                 were never linked from here, so an importer had to ask for a
+                 copy. One card per shipment, the three papers as rows a thumb
+                 can hit, the print view and the PDF side by side. */}
+            {shipments.length > 0 && (
+                <section className="customer-statement-card">
+                    <div className="customer-section-head">
+                        <div>
+                            <h2><Printer size={16} style={{ display: 'inline', marginRight: 6 }} />{tu("Shipment papers")}</h2>
+                            <p>{tu("Proof of delivery, delivery note and waybill for each shipment released to you. Print view opens in a new tab; the PDF is the file to keep.")}</p>
+                        </div>
+                    </div>
+                    <div className="customer-shipment-docs">
+                        {shipments.map(shipment => (
+                            <article key={shipment.id} className="customer-shipment-doc-card">
+                                <div className="customer-shipment-doc-head">
+                                    <strong>{shipment.reference}</strong>
+                                    {shipment.confirmed_at && <small>{tu("Shipment closed")} {day(shipment.confirmed_at)}</small>}
+                                </div>
+                                <div className="customer-download-list">
+                                    <a className="customer-doc-link customer-download" href={shipment.pod_url} target="_blank" rel="noreferrer noopener">
+                                        <FileText size={16} /><span>{tu("Proof of delivery")}<small>{tu("Who collected the goods, and when.")}</small></span>
+                                    </a>
+                                    <a className="customer-doc-link customer-download" href={shipment.pod_pdf_url}>
+                                        <Download size={16} /><span>{tu("Proof of delivery (PDF)")}<small>{tu("The same page as a file.")}</small></span>
+                                    </a>
+                                    <a className="customer-doc-link customer-download" href={shipment.delivery_note_url} target="_blank" rel="noreferrer noopener">
+                                        <FileText size={16} /><span>{tu("Delivery note")}<small>{tu("What was handed over, package by package.")}</small></span>
+                                    </a>
+                                    <a className="customer-doc-link customer-download" href={shipment.delivery_note_pdf_url}>
+                                        <Download size={16} /><span>{tu("Delivery note (PDF)")}<small>{tu("The same page as a file.")}</small></span>
+                                    </a>
+                                    <a className="customer-doc-link customer-download" href={shipment.waybill_url} target="_blank" rel="noreferrer noopener">
+                                        <FileText size={16} /><span>{tu("Waybill")}<small>{tu("The carrier's paper for this shipment.")}</small></span>
+                                    </a>
+                                    <a className="customer-doc-link customer-download" href={shipment.waybill_pdf_url}>
+                                        <Download size={16} /><span>{tu("Waybill (PDF)")}<small>{tu("The same page as a file.")}</small></span>
+                                    </a>
+                                </div>
+                            </article>
+                        ))}
+                    </div>
+                </section>
+            )}
 
             {/* ── the statement on screen ──────────────────────────────── */}
             <section className="customer-statement-card">

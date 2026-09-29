@@ -11,6 +11,7 @@ use App\Models\CustomerProblemReply;
 use App\Models\CustomerProblemReport;
 use App\Models\ImporterPayment;
 use App\Models\Notification;
+use App\Models\Package;
 use App\Models\User;
 use App\Services\CustomerNotificationService;
 use App\Services\ImporterLedgerService;
@@ -233,6 +234,84 @@ class ImporterLedgerAndRepliesTest extends TestCase
             ->where('receipts.0.reference', $payment->reference)
             ->where('statement.customer.customer_code', 'C-9001')
             ->has('companies', 1));
+    }
+
+    /**
+     * The shipment papers — proof of delivery, delivery note, waybill — are
+     * printed by the office and were reachable only by typing the address. The
+     * owner's reorganisation (28 September 2026) put them on the documents page,
+     * per shipment. This asserts the links AND the boundary: the other
+     * importer's shipment is never named here, however the phone signed in.
+     */
+    public function test_the_documents_page_links_the_shipment_papers_of_this_phone_only(): void
+    {
+        $mine = $this->bill($this->customer, 700.0);
+        $theirs = $this->bill($this->otherImporter(), 5000.0);
+
+        $this->asImporter()->get(route('customer.documents.index'))->assertInertia(fn (Assert $page) => $page
+            ->component('Customer/Documents')
+            ->has('shipments', 1)
+            ->where('shipments.0.reference', (string) $mine->reference)
+            ->where('shipments.0.pod_url', route('customer.documents.pod', $mine->id, false))
+            ->where('shipments.0.delivery_note_url', route('customer.documents.delivery-note', $mine->id, false))
+            ->where('shipments.0.waybill_url', route('customer.documents.waybill', $mine->id, false)));
+
+        $this->assertNotSame((string) $mine->reference, (string) $theirs->reference);
+    }
+
+    /**
+     * Those links have to work, not merely exist: the importer opens the
+     * proof of delivery for their own shipment and sees it, and the same URL
+     * with somebody else's shipment id is a 404.
+     */
+    public function test_the_linked_shipment_papers_open_for_the_importer_and_nobody_else(): void
+    {
+        $mine = $this->bill($this->customer, 700.0);
+        $theirs = $this->bill($this->otherImporter(), 5000.0);
+
+        foreach (['pod', 'delivery-note', 'waybill'] as $paper) {
+            $this->asImporter()->get(route('customer.documents.'.$paper, $mine->id))->assertOk();
+            $this->asImporter()->get(route('customer.documents.'.$paper, $theirs->id))->assertNotFound();
+        }
+    }
+
+    /**
+     * "Ask the office" is one door now. The report form lives on the page the
+     * menu points at, so the package picker travels with it — and it may only
+     * ever offer the packages of the phone that is signed in.
+     */
+    public function test_the_office_page_offers_only_this_importers_own_packages(): void
+    {
+        $stranger = $this->otherImporter();
+
+        $mine = Package::withoutGlobalScopes()->create([
+            'company_id' => $this->company->id,
+            'customer_id' => $this->customer->id,
+            'secure_token' => Str::uuid()->toString(),
+            'internal_package_id' => 'CGH-260928-901',
+            'courier_tracking_number' => '43522492999011',
+            'shipping_mark' => 'LI(9001)',
+            'description' => 'My carton',
+            'current_status' => 'received_verified_china',
+        ]);
+
+        $notMine = Package::withoutGlobalScopes()->create([
+            'company_id' => $this->company->id,
+            'customer_id' => $stranger->id,
+            'secure_token' => Str::uuid()->toString(),
+            'internal_package_id' => 'CGH-260928-902',
+            'courier_tracking_number' => '43522492999012',
+            'shipping_mark' => 'SE(9002)',
+            'description' => 'Someone else\'s carton',
+            'current_status' => 'received_verified_china',
+        ]);
+
+        $this->asImporter()->get(route('customer.problems.index'))->assertInertia(fn (Assert $page) => $page
+            ->component('Customer/Problems')
+            ->has('packages', 1)
+            ->where('packages.0.internal_package_id', 'CGH-260928-901'));
+
+        $this->assertNotSame($mine->id, $notMine->id);
     }
 
     public function test_another_importers_account_cannot_be_named_in_the_url(): void

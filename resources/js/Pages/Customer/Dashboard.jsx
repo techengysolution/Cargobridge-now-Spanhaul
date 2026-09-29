@@ -18,7 +18,6 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
     const brandColor = activeCompany?.brand_color || '#16324F';
     const [registerOpen, setRegisterOpen] = useState(false);
     const [copied, setCopied] = useState(null);
-    const [problemOpen, setProblemOpen] = useState(false);
     const [editingPackage, setEditingPackage] = useState(null);
 
     const initialCustomerId = companies[0]?.customer_id || activeCompany?.customer_id || '';
@@ -29,7 +28,6 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
         description: '',
         expected_quantity: 1,
     });
-    const problem = useForm({ package_id: '', subject: '', message: '' });
     const payment = useForm({ email: customer.email || '' });
     const editForm = useForm({
         courier_tracking_number: '',
@@ -72,13 +70,6 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
             },
         });
     };
-    const submitProblem = e => {
-        e.preventDefault();
-        problem.post(route('customer.problems.store'), {
-            preserveScroll: true,
-            onSuccess: () => { setProblemOpen(false); problem.reset(); },
-        });
-    };
     const submitEdit = e => {
         e.preventDefault();
         if (!editingPackage) return;
@@ -116,7 +107,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
     };
 
     return (
-        <CustomerLayout onRegister={() => setRegisterOpen(true)} onProblem={() => setProblemOpen(true)}>
+        <CustomerLayout onRegister={() => setRegisterOpen(true)}>
             <Head title={tu("My shipments")} />
             <section className="customer-welcome">
                 <div>
@@ -130,7 +121,13 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                         </div>
                     )}
                 </div>
-                <button onClick={() => setRegisterOpen(true)}><Plus size={17} />{tu("Register expected package")}</button>
+                <div className="customer-welcome-actions">
+                    <button onClick={() => setRegisterOpen(true)}><Plus size={17} />{tu("Register expected package")}</button>
+                    {/* The report form now lives on the one page the menu points
+                        at ("Ask the office"); this trip there replaces the dead
+                        quick action that only ever worked on this screen. */}
+                    <Link className="btn btn-secondary" href={route('customer.problems.index')}><MessageCircle size={17} />{tu("Ask the office")}</Link>
+                </div>
             </section>
 
             <section className="customer-rollout-banner">
@@ -597,21 +594,6 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                 </section>
             )}
 
-            {problemOpen && (
-                <div className="modal-layer">
-                    <div className="modal-scrim" onClick={() => setProblemOpen(false)} />
-                    <form className="modal" role="dialog" aria-modal="true" aria-label={tu("Report a problem")} onSubmit={submitProblem}>
-                        <div className="modal-head"><div><span className="eyebrow">{tu("CUSTOMER SUPPORT")}</span><h2>{tu("Report a problem")}</h2><p>{tu("Your shipping company will receive this report.")}</p></div><button type="button" className="icon-btn" aria-label={tu("Close problem report dialog")} onClick={() => setProblemOpen(false)}><X size={20} /></button></div>
-                        <div className="modal-body">
-                            <div className="form-grid">
-                                <FormField label={tu("Related package")} className="span-2"><select value={problem.data.package_id} onChange={e => problem.setData('package_id', e.target.value)}><option value="">{tu("General enquiry")}</option>{packages.map(p => <option value={p.id} key={p.id}>{p.internal_package_id} · {p.description}</option>)}</select></FormField>
-                                <FormField label={tu("Subject")} required error={problem.errors.subject} className="span-2"><input value={problem.data.subject} onChange={e => problem.setData('subject', e.target.value)} /></FormField>
-                                <FormField label={tu("What happened?")} required error={problem.errors.message} className="span-2"><textarea value={problem.data.message} onChange={e => problem.setData('message', e.target.value)} /></FormField>
-                            </div>
-                        </div>
-                        <div className="modal-footer"><SecondaryButton type="button" onClick={() => setProblemOpen(false)}>{tu("Cancel")}</SecondaryButton><PrimaryButton type="submit" icon={CircleHelp}>{tu("Send report")}</PrimaryButton></div>
-                    </form>
-                </div>
             )}
 
             <CustomerAiChatbot packages={packages} metrics={metrics} customer={customer} companies={companies} />

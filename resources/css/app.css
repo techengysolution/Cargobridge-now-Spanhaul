@@ -3000,3 +3000,52 @@ tr.row-selected { background: var(--blue-soft); }
 .batch-card-menu { margin-left: auto; }
 .batch-card-eta { color: #6F767D; font-size: 13px; }
 @media (min-width: 701px) { .batch-cards { display: none; } }
+
+/* ── grouped menus, so a person can relate to where things live ───────
+   Owner, 28 September 2026: "Let make the system more organized and simple to
+   relate, use and navigate." Five groups, the same five in every portal, named
+   after the job. The staff and owner sidebars already style `.nav-group` /
+   `.nav-label`; the customer header is a horizontal bar, so there the labels
+   are hidden on a wide screen (the items flow as before, separated by a hair
+   line) and shown on a phone, where the bar becomes the dropdown. */
+.customer-header nav .nav-group { display: flex; align-items: stretch; gap: 3px; }
+.customer-header nav .nav-label { display: none; }
+.customer-header nav .nav-group + .nav-group { border-left: 1px solid var(--line); margin-left: 8px; padding-left: 8px; }
+
+/* The shipment papers on the importer's documents page: one card per shipment,
+   each paper a full-width row. Nothing here is narrower than a thumb. */
+.customer-shipment-docs { display: grid; gap: 10px; padding: 0 18px 14px; }
+.customer-shipment-doc-card { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.customer-shipment-doc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: #FAF7F1; border-bottom: 1px solid var(--line); }
+.customer-shipment-doc-head strong { font-size: 14px; }
+.customer-shipment-doc-head small { color: var(--muted); font-size: 11.5px; }
+.customer-shipment-doc-card .customer-download-list { padding: 0 14px 12px; }
+
+@media (max-width: 760px) {
+    .customer-header nav .nav-group { flex-direction: column; align-items: stretch; }
+    .customer-header nav .nav-label { display: block; padding: 8px 10px 3px; font-size: 10.5px; font-weight: 800; letter-spacing: .09em; color: #8b93a0; }
+    .customer-header nav .nav-group + .nav-group { border-left: 0; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid var(--line); }
+    .customer-shipment-docs { padding: 0 12px 12px; }
+    .customer-shipment-doc-card .customer-download-list { padding: 0 12px 10px; }
+}
+
+/* The compose form behind "Ask the office": one column, full-width fields and
+   buttons, because this is written on a phone after something went wrong. */
+.customer-report-new .customer-section-head { align-items: flex-start; gap: 10px; }
+.customer-report-form { display: grid; gap: 12px; padding: 0 18px 16px; }
+.customer-report-form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 760px) {
+    .customer-report-new .customer-section-head { flex-direction: column; }
+    .customer-report-form { padding: 0 12px 14px; }
+    .customer-report-form-actions { flex-direction: column; }
+    .customer-report-form-actions .btn { width: 100%; min-height: 44px; }
+}
+
+/* The two welcome actions on the importer's dashboard: side by side when there
+   is room, stacked on a phone, both big enough for a thumb. */
+.customer-welcome-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.customer-welcome-actions a { text-decoration: none; }
+@media (max-width: 760px) {
+    .customer-welcome-actions { width: 100%; flex-direction: column; }
+    .customer-welcome-actions .btn, .customer-welcome-actions button { width: 100%; min-height: 44px; }
+}

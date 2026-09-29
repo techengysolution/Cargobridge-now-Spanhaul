@@ -7,17 +7,54 @@ import useModalAccessibility from '@/Hooks/useModalAccessibility';
 import LanguageToggle from '@/Components/LanguageToggle';
 import { tu } from '@/Hooks/useI18n';
 
-const items = [
-    { route: 'owner.dashboard', label: tu("Platform overview"), icon: LayoutDashboard },
-    { route: 'owner.companies.index', label: tu("Shipping companies"), icon: Building2 },
-    { route: 'owner.sales-enquiries.index', label: tu("Sales enquiries"), icon: Inbox },
-    { route: 'owner.staff.index', label: tu("All staff"), icon: Users },
-    { route: 'owner.shipments.index', label: tu("All shipments"), icon: PackageSearch },
-    { route: 'owner.notifications.index', label: tu("All notifications"), icon: Bell },
-    { route: 'owner.reports.index', label: tu('Reports'), icon: BarChart3 },
-    { route: 'owner.activity.index', label: tu("Activity log"), icon: History },
-    { route: 'owner.monitoring.index', label: tu('Monitoring'), icon: Activity },
-    { route: 'owner.integrations.whatsapp', label: tu("WhatsApp connection"), icon: MessageCircle },
+/*
+ * The same five groups as the other two portals (owner, 28 September 2026:
+ * "Let make the system more organized and simple to relate, use and navigate").
+ * The control panel was nine flat items, where "Monitoring" and "Activity log"
+ * read as two names for one question and the WhatsApp connection sat in the
+ * middle of the reports. Named after the job, in the same order everywhere, so
+ * moving between the three portals stops being a re-learning exercise.
+ *
+ * "All notifications" becomes "Messages sent" for the same reason it did in the
+ * staff portal: the log of what we sent is not the list of things needing
+ * attention, and the two names were almost identical.
+ */
+const groups = [
+    {
+        label: tu("PLATFORM"),
+        items: [
+            { route: 'owner.dashboard', label: tu("Platform overview"), icon: LayoutDashboard },
+            { route: 'owner.monitoring.index', label: tu('Monitoring'), icon: Activity },
+        ],
+    },
+    {
+        label: tu("COMPANIES"),
+        items: [
+            { route: 'owner.companies.index', label: tu("Shipping companies"), icon: Building2 },
+            { route: 'owner.sales-enquiries.index', label: tu("Sales enquiries"), icon: Inbox },
+            { route: 'owner.staff.index', label: tu("All staff"), icon: Users },
+        ],
+    },
+    {
+        label: tu("CARGO"),
+        items: [
+            { route: 'owner.shipments.index', label: tu("All shipments"), icon: PackageSearch },
+        ],
+    },
+    {
+        label: tu("RECORDS"),
+        items: [
+            { route: 'owner.notifications.index', label: tu("Messages sent"), icon: Bell },
+            { route: 'owner.activity.index', label: tu("Activity log"), icon: History },
+            { route: 'owner.reports.index', label: tu('Reports'), icon: BarChart3 },
+        ],
+    },
+    {
+        label: tu("SETUP"),
+        items: [
+            { route: 'owner.integrations.whatsapp', label: tu("WhatsApp connection"), icon: MessageCircle },
+        ],
+    },
 ];
 
 export default function OwnerLayout({ children }) {
@@ -75,17 +112,19 @@ export default function OwnerLayout({ children }) {
                     <div><strong>{tu("Platform owner")}</strong><small>{tu("All-company control")}</small></div>
                 </div>
                 <nav className="sidebar-nav">
-                    <div className="nav-group">
-                        <div className="nav-label">{tu("SPANHAUL CONTROL")}</div>
-                        {items.map((item) => {
-                            const Icon = item.icon;
-                            return (
-                                <Link key={item.route} href={route(item.route)} className={`nav-item ${isActive(item.route) ? 'active' : ''}`}>
-                                    <Icon size={19} /><span>{item.label}</span>
-                                </Link>
-                            );
-                        })}
-                    </div>
+                    {groups.map((group) => (
+                        <div className="nav-group" key={group.label}>
+                            <div className="nav-label">{group.label}</div>
+                            {group.items.map((item) => {
+                                const Icon = item.icon;
+                                return (
+                                    <Link key={item.route} href={route(item.route)} className={`nav-item ${isActive(item.route) ? 'active' : ''}`}>
+                                        <Icon size={19} /><span>{item.label}</span>
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    ))}
                 </nav>
                 <div className="sidebar-bottom">
                     <InstallAppButton />

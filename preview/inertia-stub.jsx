@@ -87,6 +87,13 @@ export function useForm(initial = {}) {
    user. It stays null for the public pages, exactly as in production. */
 export const pageAuth = { current: null };
 
+/* The company the signed-in user belongs to. It is null in every existing
+   check (the pages that need one pass it as a prop); the menu harness sets it,
+   because two staff menu items depend on the company's own settings — a
+   company that does not weigh cargo on arrival must not be shown the desk that
+   does. */
+export const pageCompany = { current: null };
+
 /**
  * Mirrors the `i18n` prop HandleInertiaRequests shares in the real app, so the
  * language checks below exercise the same lookup path components use
@@ -97,7 +104,7 @@ export const pageI18n = { locale: 'en', available: [], translations: {} };
 export function usePage() {
     return {
         props: {
-            auth: { user: pageAuth.current, company: null },
+            auth: { user: pageAuth.current, company: pageCompany.current },
             customer_portal: null,
             support_preview: null,
             flash: { success: null, error: null },

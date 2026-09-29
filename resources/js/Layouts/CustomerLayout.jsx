@@ -52,30 +52,44 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
                 >
                     {open ? <X size={20} /> : <Menu size={20} />}
                 </button>
+                {/* Five groups in every portal, named after the job (owner, 28 Sep
+                    2026). The customer's three are shorter words for the same
+                    three ideas. Nothing here is a new page: these are the same
+                    doors, grouped — and "Report a problem" is finally the same
+                    door as "Help & replies" instead of a second one that only
+                    worked while the dashboard was on screen. */}
                 <nav className={open ? 'open' : ''} aria-label={t('portal.nav', null, 'Customer portal')}>
-                    <Link className={route().current('customer.dashboard') ? 'active' : ''} href={route('customer.dashboard')}>
-                        <LayoutDashboard size={16} />{t('portal.shipments', null, 'My shipments')}
-                    </Link>
-                    <Link className={route().current('customer.packages.index') ? 'active' : ''} href={route('customer.packages.index')}>
-                        <Package size={16} />{t('portal.all_packages', null, 'All packages')}
-                    </Link>
-                    <button type="button" onClick={onRegister}>
-                        <PackagePlus size={16} />{t('portal.register', null, 'Register package')}
-                    </button>
-                    <Link className={route().current('customer.problems.index') ? 'active' : ''} href={route('customer.problems.index')}>
-                        <CircleHelp size={16} />{t('portal.help_replies', null, 'Help & replies')}
-                    </Link>
-                    <Link className={route().current('customer.documents.index') ? 'active' : ''} href={route('customer.documents.index')}>
-                        <Receipt size={16} />{t('portal.documents', null, 'Documents & receipts')}
-                    </Link>
-                    <Link className={route().current('customer.estimates.index') ? 'active' : ''} href={route('customer.estimates.index')}>
-                        <Calculator size={16} />{t('portal.estimates', null, 'What it will cost')}
-                    </Link>
-                    {/* The quick "tell us about a problem" action stays: it opens
-                        the same form as before, and now lands on the thread. */}
-                    <button type="button" onClick={onProblem}>
-                        <CircleHelp size={16} />{t('portal.report_problem', null, 'Report a problem')}
-                    </button>
+                    <div className="nav-group">
+                        <div className="nav-label">{t('portal.nav_group_my_cargo', null, 'MY CARGO')}</div>
+                        <Link className={route().current('customer.dashboard') ? 'active' : ''} href={route('customer.dashboard')}>
+                            <LayoutDashboard size={16} />{t('portal.shipments', null, 'My shipments')}
+                        </Link>
+                        <Link className={route().current('customer.packages.index') ? 'active' : ''} href={route('customer.packages.index')}>
+                            <Package size={16} />{t('portal.all_packages', null, 'All packages')}
+                        </Link>
+                        {/* Registration is a form that lives on the dashboard, so on
+                            any other page this has to send them there rather than do
+                            nothing — the old button was wired only on the dashboard
+                            and was quietly dead everywhere else. */}
+                        <button type="button" onClick={() => (onRegister ? onRegister() : router.visit(route('customer.dashboard')))}>
+                            <PackagePlus size={16} />{t('portal.register', null, 'Register package')}
+                        </button>
+                    </div>
+                    <div className="nav-group">
+                        <div className="nav-label">{t('portal.nav_group_paperwork', null, 'PAPERWORK')}</div>
+                        <Link className={route().current('customer.documents.index') ? 'active' : ''} href={route('customer.documents.index')}>
+                            <Receipt size={16} />{t('portal.documents', null, 'Documents & receipts')}
+                        </Link>
+                    </div>
+                    <div className="nav-group">
+                        <div className="nav-label">{t('portal.nav_group_help', null, 'HELP')}</div>
+                        <Link className={route().current('customer.problems.index') ? 'active' : ''} href={route('customer.problems.index')}>
+                            <CircleHelp size={16} />{t('portal.ask_office', null, 'Ask the office')}
+                        </Link>
+                        <Link className={route().current('customer.estimates.index') ? 'active' : ''} href={route('customer.estimates.index')}>
+                            <Calculator size={16} />{t('portal.estimates', null, 'What it will cost')}
+                        </Link>
+                    </div>
                 </nav>
                 {/* The importer's language is remembered on their own record, so
                     switching here follows them to any other device. */}

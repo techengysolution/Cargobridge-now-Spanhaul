@@ -308,6 +308,31 @@ class ImporterDocumentController extends Controller
                 'refunded' => (float) $payment->refunded_amount,
                 'receipt_url' => route('customer.documents.receipt', $payment->id, false),
             ])->values(),
+            // The shipment papers the office already prints — POD, delivery
+            // note, waybill — were reachable only by typing the address. The
+            // documents page is where an importer looks for paper, so the three
+            // are listed there per shipment (owner's reorganisation, 28 Sep
+            // 2026: "the POD, delivery note and waybill get linked here at
+            // last"). Ownership is enforced by ownCustomer() on each route, so
+            // this list can only ever name this importer's own shipments.
+            'shipments' => Consolidation::withoutGlobalScopes()
+                ->where('customer_id', $selected->id)
+                ->where('status', 'confirmed')
+                ->orderByDesc('confirmed_at')
+                ->orderByDesc('id')
+                ->limit(12)
+                ->get(['id', 'reference', 'confirmed_at'])
+                ->map(fn (Consolidation $consolidation) => [
+                    'id' => $consolidation->id,
+                    'reference' => (string) $consolidation->reference,
+                    'confirmed_at' => $consolidation->confirmed_at?->toDateString(),
+                    'pod_url' => route('customer.documents.pod', $consolidation->id, false),
+                    'pod_pdf_url' => route('customer.documents.pod.pdf', $consolidation->id, false),
+                    'delivery_note_url' => route('customer.documents.delivery-note', $consolidation->id, false),
+                    'delivery_note_pdf_url' => route('customer.documents.delivery-note.pdf', $consolidation->id, false),
+                    'waybill_url' => route('customer.documents.waybill', $consolidation->id, false),
+                    'waybill_pdf_url' => route('customer.documents.waybill.pdf', $consolidation->id, false),
+                ])->values(),
             'filters' => [
                 'from' => $from?->toDateString(),
                 'to' => $to?->toDateString(),

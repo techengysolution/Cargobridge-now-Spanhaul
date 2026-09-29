@@ -30,27 +30,92 @@ export default function OperationsLayout({ children }) {
         if (message) { setToast(message); setToastTone(flash?.error ? 'error' : 'success'); const timer = setTimeout(() => setToast(''), 4600); return () => clearTimeout(timer); }
     }, [flash?.success, flash?.error]);
 
+    /*
+     * ── The five groups (owner, 28 September 2026) ──────────────────────────
+     *
+     * "Let make the system more organized and simple to relate, use and
+     * navigate… maybe reorganize." He chose the full reorganisation: five
+     * groups, in the same order everywhere, named after the JOB rather than the
+     * table, everywhere in the platform.
+     *
+     *   TODAY      what is waiting on somebody right now
+     *   CARGO      a carton's life, from the door to collection
+     *   SHIPMENTS  the journey the cargo travels on
+     *   MONEY      what we bill, what we pay, what it earned
+     *   COMPANY    the people and the settings behind all of it
+     *
+     * Two names had to change because they were actively misleading: "Alerts"
+     * and "Notifications" were two different things with almost the same name
+     * (packages needing attention vs the log of texts we sent), and "Fast
+     * receive" told nobody what it was for. A group a role has nothing in is
+     * FOLDED AWAY rather than shown empty — a warehouse phone should not have to
+     * read "Money" to find nothing inside it.
+     *
+     * Nothing moved routes: every item is the same page as before.
+     */
     const navGroups = useMemo(() => {
-        const workspace = isAgent ? [
+        const overview = { route: 'dashboard', label: role === 'ghana_operations' ? t('staff.nav.ghana_overview', null, 'Ghana overview') : role === 'china_warehouse' ? t('staff.nav.warehouse_overview', null, 'Warehouse overview') : t('staff.nav.company_overview', null, 'Company overview'), icon: LayoutDashboard };
+
+        const today = isAgent ? [
             { route: 'clearance.index', label: t('staff.nav.clearance', null, 'Customs clearance'), icon: Landmark },
         ] : [
-            { route: 'dashboard', label: role === 'ghana_operations' ? t('staff.nav.ghana_overview', null, 'Ghana overview') : role === 'china_warehouse' ? t('staff.nav.warehouse_overview', null, 'Warehouse overview') : t('staff.nav.company_overview', null, 'Company overview'), icon: LayoutDashboard },
-            ...(isAdmin || isChina ? [{ route: 'receive.index', label: t('staff.nav.fast_receive', null, 'Fast receive'), icon: ScanLine }] : []),
-            ...(recordsDetailsInGhana && (isAdmin || isGhana) ? [{ route: 'packages.details', label: t('staff.nav.cargo_details', null, 'Cargo details'), icon: Ruler }] : []),
-            { route: 'packages.index', label: t('staff.nav.packages', null, 'Packages'), icon: Package },
-            { route: 'schedules.index', label: t('staff.nav.loading_dates', null, 'Loading dates'), icon: CalendarDays },
-            { route: 'batches.index', label: t('staff.nav.shipments', null, 'Shipments'), icon: Plane },
-            { route: 'consolidations.index', label: t('staff.nav.bills', null, 'Bills & consolidations'), icon: Boxes },
-            // Customs clearing is the Ghana team's day, but every role can
-            // look: whoever answers the phone when an importer asks where
-            // their container is needs to be able to answer.
-            { route: 'clearance.index', label: t('staff.nav.clearance', null, 'Customs clearance'), icon: Landmark },
-            { route: 'staff.alerts.index', label: t('staff.nav.alerts', null, 'Alerts'), icon: Bell },
+            overview,
+            { route: 'staff.alerts.index', label: t('staff.nav.alerts', null, 'What needs attention'), icon: Bell },
             { route: 'staff.problems.index', label: t('staff.nav.problems', null, 'Importer questions'), icon: CircleHelp },
         ];
-        const manage = isAdmin && !isAgent ? [{ route: 'customers.index', label: t('staff.nav.customers', null, 'Customers'), icon: Users }, { route: 'team.index', label: t('staff.nav.team', null, 'Team & staff'), icon: UsersRound }, { route: 'notifications.index', label: t('staff.nav.notifications', null, 'Notifications'), icon: Bell }, { route: 'usage.index', label: t('staff.nav.usage', null, 'Usage & billing'), icon: WalletCards }, { route: 'reports.index', label: t('staff.nav.reports', null, 'Reports'), icon: BarChart3 }, { route: 'company.settings.edit', label: t('staff.nav.settings', null, 'Company settings'), icon: Building2 }] : [];
-        const help = isAgent ? [] : [{ route: 'staff.guide', label: t('staff.nav.guide', null, 'Guide'), icon: BookOpen }];
-        return [{ label: t('staff.workspace', null, 'WORKSPACE'), items: workspace }, ...(manage.length ? [{ label: t('staff.manage', null, 'MANAGE'), items: manage }] : []), { label: t('staff.help', null, 'HELP'), items: help }];
+
+        const cargo = isAgent ? [] : [
+            ...(isAdmin || isChina ? [{ route: 'receive.index', label: t('staff.nav.fast_receive', null, 'Receive cargo'), icon: ScanLine }] : []),
+            ...(recordsDetailsInGhana && (isAdmin || isGhana) ? [{ route: 'packages.details', label: t('staff.nav.cargo_details', null, 'Weigh & measure'), icon: Ruler }] : []),
+            { route: 'packages.index', label: t('staff.nav.packages', null, 'Packages'), icon: Package },
+        ];
+
+        const shipments = isAgent ? [] : [
+            { route: 'schedules.index', label: t('staff.nav.loading_dates', null, 'Loading schedule'), icon: CalendarDays },
+            { route: 'batches.index', label: t('staff.nav.shipments', null, 'Shipments'), icon: Plane },
+            // Customs clearing is the Ghana team's day, but every role can look:
+            // whoever answers the phone when an importer asks where their
+            // container is needs to be able to answer.
+            { route: 'clearance.index', label: t('staff.nav.clearance', null, 'Customs clearance'), icon: Landmark },
+        ];
+
+        // Bills is every role's business — the warehouse clerk who answers the
+        // phone needs to look up a bill. Usage and reports are the company
+        // admin's own.
+        const money = isAgent ? [] : [
+            { route: 'consolidations.index', label: t('staff.nav.bills', null, 'Bills'), icon: Boxes },
+            ...(isAdmin ? [
+                { route: 'usage.index', label: t('staff.nav.usage', null, 'Usage & billing'), icon: WalletCards },
+                { route: 'reports.index', label: t('staff.nav.reports', null, 'Reports'), icon: BarChart3 },
+            ] : []),
+        ];
+
+        // The people and the settings behind the work are the admin's; the Guide
+        // is everyone's, and it stays reachable for every role (it used to sit
+        // in its own HELP group, which the reorganisation folds away when it
+        // would be the only thing in it).
+        const company = isAgent ? [] : [
+            ...(isAdmin ? [
+                { route: 'customers.index', label: t('staff.nav.customers', null, 'Customers'), icon: Users },
+                { route: 'team.index', label: t('staff.nav.team', null, 'Team & staff'), icon: UsersRound },
+                // The log of what we sent. It used to be called "Notifications",
+                // which nobody could tell apart from "Alerts".
+                { route: 'notifications.index', label: t('staff.nav.notifications', null, 'Messages sent'), icon: Bell },
+                { route: 'company.settings.edit', label: t('staff.nav.settings', null, 'Company settings'), icon: Building2 },
+            ] : []),
+            { route: 'staff.guide', label: t('staff.nav.guide', null, 'Guide'), icon: BookOpen },
+        ];
+
+        const groups = [
+            { label: t('staff.nav.group_today', null, 'TODAY'), items: today },
+            { label: t('staff.nav.group_cargo', null, 'CARGO'), items: cargo },
+            { label: t('staff.nav.group_shipments', null, 'SHIPMENTS'), items: shipments },
+            { label: t('staff.nav.group_money', null, 'MONEY'), items: money },
+            { label: t('staff.nav.group_company', null, 'COMPANY'), items: company },
+        ];
+
+        // Fold away what this role has nothing in — an empty heading is noise.
+        return groups.filter(group => group.items.length > 0);
     }, [role, isAgent]);
 
     const active = name => route().current(name) || route().current(name.replace('.index', '.*'));
@@ -62,10 +127,10 @@ export default function OperationsLayout({ children }) {
     const deskItem = isAgent
         ? { route: 'clearance.index', label: t('staff.nav.clearance', null, 'Customs'), icon: Landmark }
         : isAdmin || isChina
-        ? { route: 'receive.index', label: t('staff.nav.fast_receive', null, 'Receive'), icon: ScanLine }
+        ? { route: 'receive.index', label: t('staff.nav.receive_short', null, 'Receive'), icon: ScanLine }
         : (recordsDetailsInGhana && isGhana
-            ? { route: 'packages.details', label: t('staff.nav.cargo_details', null, 'Cargo details'), icon: Ruler }
-            : { route: 'batches.index', label: t('staff.nav.shipments', null, 'Shipments'), icon: Plane });
+            ? { route: 'packages.details', label: t('staff.nav.weigh_short', null, 'Measure'), icon: Ruler }
+            : { route: 'batches.index', label: t('staff.nav.shipments_short', null, 'Shipments'), icon: Plane });
 
     const bottomNav = isAgent ? [
         { route: 'clearance.index', label: t('staff.nav.clearance', null, 'Customs'), icon: Landmark },

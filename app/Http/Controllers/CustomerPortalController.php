@@ -1332,6 +1332,19 @@ class CustomerPortalController extends Controller
                 'customer_code' => $customer->customer_code,
             ])->values(),
             'reports' => $reports->map(fn (CustomerProblemReport $report) => $report->toPortalArray())->values(),
+            // The report form lives on this page, and a report is usually about
+            // one carton — so the picker travels with the form. Scoped to this
+            // phone's own customers, like everything else in the portal.
+            'packages' => Package::withoutGlobalScopes()
+                ->whereIn('customer_id', $customers->pluck('id'))
+                ->orderByDesc('id')
+                ->limit(60)
+                ->get(['id', 'internal_package_id', 'description', 'customer_id'])
+                ->map(fn (Package $package) => [
+                    'id' => $package->id,
+                    'internal_package_id' => (string) $package->internal_package_id,
+                    'description' => (string) $package->description,
+                ])->values(),
             'new_report' => $request->session()->get('new_report'),
             // F · how we reach them, per kind of event. The groups come from the
             // notification service so the screen and the sending code cannot

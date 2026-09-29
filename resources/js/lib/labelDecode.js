@@ -158,15 +158,50 @@ export function cleanTracking(raw) {
 const PROBE_LADDER_9C = 'PROBE_LADDER_9C';
 void PROBE_LADDER_9C;
 
-export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } = {}) {
+export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null, onDecoderProblem = null } = {}) {
+
+    /**
+     * Not the whole screen can be held hostage by one promise.
+     *
+     * Two things this reader waits on are not ours: the decoder download
+     * (somebody's network) and, on Android, the device's own barcode detector —
+     * and a detector that never answers is a real thing on real phones. The look
+     * loop is single-flight, so ONE promise that never settles freezes the
+     * scanner permanently: the camera stays live, the frame stays on screen, and
+     * nothing ever reads — the owner's exact report, arriving by another road.
+     * So each of those waits has a deadline, and a deadline is not an error: the
+     * look simply ends and the next one begins.
+     *
+     * Measured against the warehouse photographs: a look costs tens to a few
+     * hundred milliseconds, and a detector answers in single-digit milliseconds
+     * when it answers at all. These limits are far above the honest cost of
+     * either and far below a person's patience.
+     */
+    const DECODER_WAIT_MS = 10000;
+    const DETECT_WAIT_MS = 1500;
+    /* A detector that has timed out repeatedly is not coming back this session.
+       Stop asking it, and let the ladder have every look: a phone with a broken
+       detector must still read labels, just without the shortcut. */
+    const DETECTOR_GIVE_UP_AFTER = 3;
+    const TIMED_OUT = { timedOut: true };
+    const withDeadline = (promise, ms) => Promise.race([
+        promise,
+        new Promise(resolve => setTimeout(() => resolve(TIMED_OUT), ms)),
+    ]);
     /* Which live pass comes next. One reader, one camera: this is per look, not
        per reader, so it is deliberately not reset between scans. */
     let liveTurn = 0;
     /* Hint maps, built once per format list: the walk covers three lists and
        building the map on every look was pure overhead. */
     const liveHints = new Map();
-    /* The device detector, built once. `undefined` = not looked for yet. */
+    /* The device detector, built once. `undefined` = not looked for yet, `null` =
+       absent or given up on. */
     let deviceDetector;
+    let detectorTimeouts = 0;
+    /* The decoder module, cached here rather than trusted to the caller's memo:
+       a caller whose promise hung and was cleared must not slow every look. */
+    let zxingModule = null;
+    let decoderProblemAt = 0;
     /* One canvas for every live look — see liveFrame(). */
     let liveCanvas = null;
 
@@ -228,6 +263,27 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } 
             liveCanvas.getContext('2d', { willReadFrequently: true });
         }
         return frame(source, rotation, 1, edge, liveCanvas);
+    }
+
+    /**
+     * The decoder, with a deadline — see DECODER_WAIT_MS.
+     *
+     * Returns the module, or null when the download is still in flight and this
+     * look is over. The arrival is still caught (`loadZxing()` is asked again so
+     * its promise can be attached to), so a slow network costs some looks and no
+     * more; the screen says what happened and the photo path stays available.
+     */
+    async function ensureZxing() {
+        if (zxingModule) return zxingModule;
+        const raced = await withDeadline(loadZxing(), DECODER_WAIT_MS);
+        if (raced === TIMED_OUT) {
+            if (Date.now() - decoderProblemAt > DECODER_WAIT_MS) onDecoderProblem?.();
+            decoderProblemAt = Date.now();
+            try { loadZxing().then(mod => { if (mod) zxingModule = mod; }).catch(() => {}); } catch { /* nothing to attach to */ }
+            return null;
+        }
+        zxingModule = raced;
+        return zxingModule;
     }
 
     return {
@@ -324,11 +380,16 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } 
                                saving would be a couple of milliseconds; the
                                risk would be a wrong read. */
                             const canvas = frame(source, rotation, 1, detectEdge);
-                            const codes = await deviceDetector.detect(canvas);
-                            for (const code of codes) {
-                                const tracking = cleanTracking(code.rawValue);
-                                if (looksLikeTracking(tracking)) {
-                                    return { tracking, method: `device-${code.format || 'barcode'}`, rotation, scale: 1, binarizer: 'device', alt: [] };
+                            const codes = await withDeadline(deviceDetector.detect(canvas), DETECT_WAIT_MS);
+                            if (codes === TIMED_OUT) {
+                                detectorTimeouts += 1;
+                                if (detectorTimeouts >= DETECTOR_GIVE_UP_AFTER) deviceDetector = null;
+                            } else {
+                                for (const code of codes) {
+                                    const tracking = cleanTracking(code.rawValue);
+                                    if (looksLikeTracking(tracking)) {
+                                        return { tracking, method: `device-${code.format || 'barcode'}`, rotation, scale: 1, binarizer: 'device', alt: [] };
+                                    }
                                 }
                             }
                         } catch { /* this frame, this rotation: nothing */ }
@@ -343,7 +404,8 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } 
             /* The ladder: every second look on a phone with a detector, and
                every look everywhere else (iPhone Safari, for one). One pass per
                look — see LIVE_PASSES for the order and the measured cost. */
-            const zxing = await loadZxing();
+            const zxing = await ensureZxing();
+            if (!zxing) return null;
             const {
                 MultiFormatReader, DecodeHintType, BarcodeFormat,
                 BinaryBitmap, HybridBinarizer, GlobalHistogramBinarizer,
@@ -427,7 +489,8 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } 
             }
 
             // ── Stage 2: the library, on a ladder of rotations and thresholds.
-            const zxing = await loadZxing();
+            const zxing = await ensureZxing();
+            if (!zxing) throw new Error('The barcode reader could not be loaded.');
             const {
                 MultiFormatReader, DecodeHintType, BarcodeFormat,
                 BinaryBitmap, HybridBinarizer, GlobalHistogramBinarizer,

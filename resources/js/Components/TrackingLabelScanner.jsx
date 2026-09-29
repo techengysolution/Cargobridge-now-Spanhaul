@@ -88,6 +88,23 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
     const streamRef = useRef(null);
     const loopRef = useRef(null);
     const liveBusyRef = useRef(false);
+    /* Every camera belongs to one scan and one scan only.
+       ─────────────────────────────────────────────────────────────────────────
+       The panel can be closed — or another scan started — while the camera is
+       still warming up. The stream arrives afterwards, and a stream that arrives
+       late belongs to nobody: the loop that would have used it never starts, so
+       nothing stops it, and the camera stays live with the screen shut. On a
+       phone that is a hot camera, a flat battery, and eventually a refused
+       `getUserMedia` — the next scan would not open at all. So each request
+       carries the epoch it was made in, and a late stream from a past epoch is
+       stopped on arrival. (A warehouse scanning carton after carton taps the
+       trigger and the X far faster than a camera warms up.) */
+    const streamEpochRef = useRef(0);
+    /* One camera request at a time. Cleared when the request settles — NOT by
+       stopLive(), which would make the guard useless (a second tap would sail
+       straight through it and open a second camera, and the first stream, held by
+       nobody, would stay live). */
+    const cameraRequestRef = useRef(false);
     const detectorRef = useRef(null);
     const zxingRef = useRef(null);
 
@@ -129,8 +146,17 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
             return;
         }
 
+        /* A double tap must not open two cameras: while one request is in
+           flight the second tap is ignored, and the panel it opened is already
+           on screen. */
+        if (cameraRequestRef.current) return;
+
+        /* A camera from a previous scan goes before a new one is asked for. */
+        stopLive();
         setOpen(true);
         setLiveState('starting');
+        cameraRequestRef.current = true;
+        const epoch = streamEpochRef.current;
 
         /* Fetch the decoder while the camera is still warming up. Failure is
            silent: the reader asks for it again, and the photo path does not
@@ -145,6 +171,14 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                 height: { ideal: 1080 },
             },
         }).then(stream => {
+            cameraRequestRef.current = false;
+            /* Late arrival: the panel was closed, or another scan began, while
+               this camera was warming up. It is nobody's now — put it away
+               rather than leaving it live behind a closed panel. */
+            if (epoch !== streamEpochRef.current) {
+                try { stream.getTracks?.().forEach(track => track.stop()); } catch { /* already gone */ }
+                return;
+            }
             streamRef.current = stream;
             /* Continuous focus where the phone offers it: a warehouse camera
                hunts for focus for the first half-second, and a locked lens
@@ -158,6 +192,8 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
             } catch { /* not offered on this phone */ }
             setLiveState('scanning');
         }).catch((error) => {
+            cameraRequestRef.current = false;
+            if (epoch !== streamEpochRef.current) return;   // the panel is long gone
             /* Say WHICH door closed. A blocked camera and a phone without one
                look identical to the person holding it, and only one of them is
                something they can fix themselves — the live scanner was dead for
@@ -186,6 +222,8 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
     /* Put the camera away. Called on every exit, including unmount: a stream
        left running keeps the camera light on and drains the battery. */
     const stopLive = () => {
+        /* Anything still arriving is now from a past scan and must be stopped. */
+        streamEpochRef.current += 1;
         if (loopRef.current) { clearTimeout(loopRef.current); loopRef.current = null; }
         liveBusyRef.current = false;
         try { streamRef.current?.getTracks?.().forEach(track => track.stop()); } catch {}
@@ -230,7 +268,12 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
        the component already had for it. */
     const loadZxing = () => {
         if (!zxingRef.current) {
-            zxingRef.current = import('@zxing/library').catch((error) => {
+            zxingRef.current = import('@zxing/library').then((mod) => {
+                /* If an earlier look had reported a problem, the arrival settles
+                   it: the panel stops saying the reader could not be downloaded. */
+                setDecoderFailed(false);
+                return mod;
+            }).catch((error) => {
                 /* A rejected memoized promise is a promise for ever: the first
                    failed download would have meant that phone could never decode
                    anything for the rest of the session, and the screen would go
@@ -246,7 +289,13 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
 
     const labelReader = () => {
         if (!labelReaderRef.current) {
-            labelReaderRef.current = createLabelReader({ loadZxing });
+            labelReaderRef.current = createLabelReader({
+                loadZxing,
+                /* A download that has not arrived in ten seconds is reported as
+                   the failure it is, rather than left as a silent pause in the
+                   looking: the panel then says so and offers the photo path. */
+                onDecoderProblem: () => setDecoderFailed(true),
+            });
         }
         return labelReaderRef.current;
     };

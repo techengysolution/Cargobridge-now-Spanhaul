@@ -3,7 +3,7 @@
 **How work gets done on this platform, written so another developer can take over without re-learning
 it the hard way.**
 
-Status: current as of 2026-09-28 · live HEAD `e629063b` · supersedes the earlier version of this file
+Status: current as of 2026-09-29 · live HEAD `35c8c1a7` · supersedes the earlier version of this file
 (which described a local PHP toolchain and a poller-only deploy that no longer match reality: there is
 no PHP in the sandbox, and deploys now follow a push).
 
@@ -504,6 +504,27 @@ complained about.
 **Next in hand:** item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his Google
 Cloud project), item 8 (read-only API v1 via Sanctum). One question is outstanding with the owner: are
 sign-in codes billed (as today) or free — his last message said both; see the end of the nav note.
+
+**One address, one portal — and no portal hands you to another** (`35c8c1a7`). Owner, 29 September
+2026: *"It should open the freight portal. That alone."* Three rules now hold that, and each one is a
+regression that actually happened:
+
+1. `UsePortalIdentity` serves an account on a host only when that account belongs to it — an owner is
+   not staff, a company member is not the owner. A mismatch is "this host does not know you": its own
+   sign-in page. (Before this, the owner's console credentials typed into the FREIGHT sign-in left the
+   browser authenticated as the owner on the staff host, and the staff dashboard sent it to
+   `control.…/dashboard` — on every later opening of the app. Reproduced on the bed first; the
+   reproduction is now `PortalStaysOnItsHostTest`.)
+2. `UsePortalIdentity::stepAside()` replaces every `redirect()->route('owner.dashboard')` that used to
+   live on staff screens, and it returns a **relative** `/login`: a relative path cannot leave the host
+   it was asked on. It logs this browser out of this portal first (slot and remember-me), or the guest
+   middleware bounces the dashboard back for ever.
+3. `LoginRequest` refuses an account that belongs to the other portal, on the form, with a sentence in
+   en/zh. Nothing is signed in, so nothing can be carried across.
+
+The console is unaffected, and the owner's deliberately-started staff preview (SupportAccessController)
+is the one crossing that is meant to happen — it stands the identity layer down on purpose via its
+session keys, and `PortalStaysOnItsHostTest` pins it.
 
 **Billing reads a fact, not a state** (`56b67fee`): `Notification::scopeReached()` — `sent_at` plus a
 provider reference — is the one test for "the company paid for this message", and every meter reads it

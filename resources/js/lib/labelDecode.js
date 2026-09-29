@@ -27,39 +27,95 @@
  */
 
 /**
- * What one look at a live frame tries, in order.
+ * What one look at a live frame does.
  *
- * Written down as a list because the loop rotates through it: look one tries
- * the upright frame, look two the frame turned a quarter turn, look three the
- * upright frame at double size (a barcode small inside a wide phone frame is
- * the ordinary case in a warehouse), and so on. Six looks cover everything the
- * photo ladder covers, at roughly a tenth of the cost per look.
+ * The owner, 29 September 2026: *"Barcode reading by itself doesn't read
+ * faster."* He was right. The first live reader took one pass per frame and
+ * walked the full photo ladder across frames, which meant every look carried
+ * the whole cost of a thorough search — and a thorough search is slow.
+ *
+ * Measuring the parts (`preview/carton-reader/speed-probe.mjs`; one decode of
+ * one real warehouse photograph, draw included, in the harness's own browser)
+ * shows what actually costs the time. It is not the frame, and it is not the
+ * size:
+ *
+ *   CODE 128 only, 640 px, upright      29 ms   reads the two-label frame
+ *   CODE 128 only, full, turned         54 ms   reads the sideways label
+ *   ...plus Code 39                     92 ms   the same pass, one more format
+ *   ...plus ITF and EAN-13             153 ms
+ *   ...plus QR, Data Matrix             159 ms
+ *   all eleven formats that can appear 323 ms   — of which full-resolution,
+ *                                               failing, is 258–389 ms
+ *
+ * The format list is the cost. Every format a decoder is asked to look for is
+ * another reader running a full pass over the bitmap, and the 2D ones are the
+ * most expensive of all. Drawn into a canvas at 640 px, a whole pass is a few
+ * milliseconds; decoding it as "any of eleven symbologies, try hard" is a
+ * quarter of a second.
+ *
+ * So the ladder below is ordered the way the warehouse actually works: the
+ * common case first — a courier waybill is Code 128, and the desk holds it
+ * upright and fills the frame — and each step down adds exactly one thing, so
+ * the time is only spent when the cheap answer failed. One pass per look, no
+ * pause between looks: a look is now tens of milliseconds, not a quarter of a
+ * second, so the label is read before a hand has finished moving.
+ *
+ * The frames are two sizes and both ways up. Two ways up covers all four: a 1D
+ * decoder reads the bars in either direction, and a 2D code is found whatever
+ * way it faces. Two sizes matter because the size that reads is not always the
+ * biggest — the two-label frame in the sample set reads at 640 px and *not* at
+ * 800–1200 px, where downscaling has smoothed the bars into something the
+ * decoder can chew.
  */
-/** The ceiling for a doubled live pass — see the note in readLive(). */
-export const LIVE_MAX_EDGE_DOUBLED = 1800;
 
-export const LIVE_PASSES = [
-    // The cheap sweep: every way up, both thresholds, full frame.
-    { rotation: 0, scale: 1, binarizer: 'hybrid' },
-    { rotation: 90, scale: 1, binarizer: 'hybrid' },
-    { rotation: 270, scale: 1, binarizer: 'hybrid' },
-    { rotation: 180, scale: 1, binarizer: 'hybrid' },
-    { rotation: 0, scale: 1, binarizer: 'histogram' },
-    { rotation: 90, scale: 1, binarizer: 'histogram' },
-    { rotation: 270, scale: 1, binarizer: 'histogram' },
-    { rotation: 180, scale: 1, binarizer: 'histogram' },
-    // Then the rescues, for a barcode too small in the frame to read at full
-    // size. Doubling is the expensive attempt, so it goes last: by then the
-    // receiver has either moved the phone closer (and the sweep has read it) or
-    // is standing on a label that genuinely needs it.
-    { rotation: 0, scale: 2, binarizer: 'hybrid' },
-    { rotation: 90, scale: 2, binarizer: 'hybrid' },
+/** The sweep sizes: a phone frame downscaled, and the frame as it came. */
+export const LIVE_SMALL_EDGE = 640;
+
+/** Code 128, and nothing else. A courier waybill is nearly always this. */
+export const LIVE_TIER_128 = ['code_128'];
+
+/** The other 1D symbologies a carrier or our own label can print. */
+export const LIVE_TIER_1D = ['code_128', 'code_39', 'code_93', 'itf', 'ean_13', 'upc_a'];
+
+/** Everything a carton can carry, 2D included — the last resort. */
+export const LIVE_TIER_ALL = [
+    'code_128', 'code_39', 'code_93', 'itf', 'ean_13', 'ean_8',
+    'upc_a', 'upc_e', 'codabar', 'data_matrix', 'qr_code',
 ];
 
-/** Formats a courier waybill or our own carton label can carry. */
-export const LABEL_FORMATS = [
-    'code_128', 'code_39', 'code_93', 'itf', 'ean_13', 'ean_8',
-    'upc_a', 'upc_e', 'codabar', 'data_matrix', 'qr_code', 'pdf417', 'aztec',
+const FRAMES = [
+    { rotation: 0, edge: LIVE_SMALL_EDGE },
+    { rotation: 90, edge: LIVE_SMALL_EDGE },
+    { rotation: 0, edge: null },
+    { rotation: 90, edge: null },
+];
+
+/**
+ * The live ladder, in order, one pass per look.
+ *
+ * Read it as a table of what the receiver's phone will have spent by the time
+ * the number appears (measured, desktop harness — a phone is a small multiple
+ * of these):
+ *
+ *   look 1   Code 128, upright, small      29 ms   ← the everyday carton
+ *   look 2   Code 128, sideways, small     40 ms
+ *   look 3   Code 128, upright, full       64 ms
+ *   look 4   Code 128, sideways, full      54 ms   ← the sideways waybill
+ *   looks 5–8   the same four frames, + Code 39, Code 93, ITF, EAN, UPC
+ *   looks 9–12  the same four frames, everything including 2D
+ *   looks 13–14 the two full frames again, with the histogram binarizer
+ *
+ * Fourteen passes is a cycle of roughly two seconds on a desktop and a few
+ * seconds on a phone — and a person who has not read a label by then is looking
+ * at a carton whose barcode is covered, which is the printed-digit reader's
+ * job, not this one's.
+ */
+export const LIVE_PASSES = [
+    ...FRAMES.map(framePass => ({ ...framePass, formats: LIVE_TIER_128 })),
+    ...FRAMES.map(framePass => ({ ...framePass, formats: LIVE_TIER_1D })),
+    ...FRAMES.map(framePass => ({ ...framePass, formats: LIVE_TIER_ALL })),
+    { rotation: 0, edge: null, formats: LIVE_TIER_ALL, binarizer: 'histogram' },
+    { rotation: 90, edge: null, formats: LIVE_TIER_ALL, binarizer: 'histogram' },
 ];
 
 /** A number a person would accept as a tracking number: 8+ characters, at least
@@ -96,6 +152,11 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } 
     /* Which live pass comes next. One reader, one camera: this is per look, not
        per reader, so it is deliberately not reset between scans. */
     let liveTurn = 0;
+    /* Hint maps, built once per format list: the walk covers three lists and
+       building the map on every look was pure overhead. */
+    const liveHints = new Map();
+    /* The device detector, built once. `undefined` = not looked for yet. */
+    let deviceDetector;
 
     /** Draw the frame to a canvas: optionally turned, optionally scaled. */
     function frame(source, rotation, scale, cap = maxEdge) {
@@ -126,59 +187,60 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } 
          *          so the screen can offer them when the first read is wrong.
          */
         /**
-         * One cheap look at a frame from a live camera.
+         * One look at a frame from a live camera: ONE pass, taken from the
+         * ladder in LIVE_PASSES, cheapest and most likely first.
          *
-         * This is the difference between "scan" and "scan instantly". The photo
-         * ladder below is built to squeeze a number out of one good picture: it
-         * turns the frame four ways, doubles it, and tries two binarizers. That
-         * is right when a person has just taken a deliberate photograph, and it
-         * is far too slow to run thirty times a second.
+         * Measured against the warehouse's own photographs
+         * (`preview/carton-reader`): the everyday carton — a Code 128 waybill,
+         * upright, filling the frame — is read on the first look in ~30 ms, the
+         * sideways waybill on the fourth in ~190 ms of looking, and a look that
+         * finds nothing costs tens of milliseconds rather than the quarter of a
+         * second the first version spent on every frame.
          *
-         * A live loop can afford to be lazy, because the next frame is a
-         * thirtieth of a second away — so each look does ONE pass and the pass
-         * changes look by look, walking the same ground the photo ladder covers
-         * (upright, sideways, doubled, the other way up) across successive
-         * frames of a scene that is barely moving.
-         *
-         * Measured against the warehouse's own photographs (preview/carton-reader):
-         * a look costs ~60 ms, and the labels a barcode reader can read at all
-         * land within a handful of looks — under a second, with no shutter.
+         * The loop calls this back to back with no pause, so a look is not a
+         * unit of waiting: it is one more attempt on a fresher frame.
          *
          * @param {HTMLVideoElement|HTMLCanvasElement|HTMLImageElement} source
          * @returns {Promise<null|{tracking: string, method: string, rotation: number,
          *           scale: number, binarizer: string, alt: Array}>}
          */
         async readLive(source) {
-            /* The phone's own detector first: it is the cheap path and the one
-               that makes scanning feel instant on Android. Three rotations,
-               because a carton label is often sideways while the phone is
-               upright — and it is fast enough that all three can happen in the
-               time one library pass takes. */
-            if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
-                let detector = null;
-                try { detector = new window.BarcodeDetector({ formats: LABEL_FORMATS }); }
-                catch { try { detector = new window.BarcodeDetector(); } catch { detector = null; } }
+            const look = liveTurn++;
 
-                if (detector) {
-                    for (const rotation of [0, 90, 270]) {
+            /* The phone's own detector first: it is the cheap path and the one
+               that makes scanning feel instant on Android. Both ways up,
+               because a carton label is often sideways while the phone is
+               upright — a 1D decoder reads the bars in either direction, so two
+               rotations cover all four ways the label can be facing. The
+               detector is built once per reader: constructing one per look was
+               pure overhead. */
+            if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
+                if (deviceDetector === undefined) {
+                    try { deviceDetector = new window.BarcodeDetector({ formats: LIVE_TIER_ALL }); }
+                    catch { try { deviceDetector = new window.BarcodeDetector(); } catch { deviceDetector = null; } }
+                }
+
+                if (deviceDetector) {
+                    for (const rotation of [0, 90]) {
                         try {
                             const canvas = frame(source, rotation, 1);
-                            const codes = await detector.detect(canvas);
+                            const codes = await deviceDetector.detect(canvas);
                             for (const code of codes) {
                                 const tracking = cleanTracking(code.rawValue);
                                 if (looksLikeTracking(tracking)) {
                                     return { tracking, method: `device-${code.format || 'barcode'}`, rotation, scale: 1, binarizer: 'device', alt: [] };
                                 }
                             }
-                        } catch { /* this rotation found nothing */ }
+                        } catch { /* this frame, this rotation: nothing */ }
                     }
 
                     return null;
                 }
             }
 
-            /* No device detector (iPhone Safari, for one): one library pass.
-               Which pass is this look's business — see LIVE_PASSES. */
+            /* No device detector (iPhone Safari, for one): one pass off the
+               ladder — see LIVE_PASSES for the order and the measured cost of
+               each step. */
             const zxing = await loadZxing();
             const {
                 MultiFormatReader, DecodeHintType, BarcodeFormat,
@@ -186,29 +248,31 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } 
                 HTMLCanvasElementLuminanceSource,
             } = zxing;
 
-            const pass = LIVE_PASSES[liveTurn++ % LIVE_PASSES.length];
+            const pass = LIVE_PASSES[look % LIVE_PASSES.length];
 
-            const hints = new Map();
-            hints.set(DecodeHintType.POSSIBLE_FORMATS, [
-                BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.CODE_93,
-                BarcodeFormat.ITF, BarcodeFormat.EAN_13, BarcodeFormat.EAN_8,
-                BarcodeFormat.UPC_A, BarcodeFormat.UPC_E, BarcodeFormat.CODABAR,
-                BarcodeFormat.DATA_MATRIX, BarcodeFormat.QR_CODE, BarcodeFormat.PDF_417,
-                BarcodeFormat.AZOTEC,
-            ]);
-            /* The same demand the photo ladder makes. Measured on the warehouse's
-               own photographs: without it a live look finds nothing on the
-               labels that are actually hard to read, which is precisely the
-               case a warehouse hits. */
-            hints.set(DecodeHintType.TRY_HARDER, true);
+            let hints = liveHints.get(pass.formats);
+            if (!hints) {
+                hints = new Map();
+                hints.set(DecodeHintType.POSSIBLE_FORMATS, pass.formats.map(name => ({
+                    code_128: BarcodeFormat.CODE_128, code_39: BarcodeFormat.CODE_39,
+                    code_93: BarcodeFormat.CODE_93, itf: BarcodeFormat.ITF,
+                    ean_13: BarcodeFormat.EAN_13, ean_8: BarcodeFormat.EAN_8,
+                    upc_a: BarcodeFormat.UPC_A, upc_e: BarcodeFormat.UPC_E,
+                    codabar: BarcodeFormat.CODABAR, data_matrix: BarcodeFormat.DATA_MATRIX,
+                    qr_code: BarcodeFormat.QR_CODE,
+                }[name])));
+                /* The same demand the photo ladder makes. Measured on the
+                   warehouse's own photographs: without it the 1D reads here stop
+                   working altogether — a Code 128 on a carton needs the hard
+                   search. It is affordable now because it only runs when a pass
+                   is actually attempted, and the cheap lists are attempted
+                   first. */
+                hints.set(DecodeHintType.TRY_HARDER, true);
+                liveHints.set(pass.formats, hints);
+            }
 
             try {
-                /* A doubled pass is the expensive one, so it gets a stricter
-                   ceiling: measured on the warehouse photographs, an uncapped
-                   3200px doubled frame cost ~700ms a look, which is a visible
-                   stall in a live view. Capped, it still reads the small
-                   barcodes it exists for, at a fraction of that. */
-                const canvas = frame(source, pass.rotation, pass.scale, pass.scale > 1 ? LIVE_MAX_EDGE_DOUBLED : maxEdge);
+                const canvas = frame(source, pass.rotation, 1, pass.edge === null ? maxEdge : Math.min(pass.edge, maxEdge));
                 const luminance = new HTMLCanvasElementLuminanceSource(canvas);
                 const binarizer = pass.binarizer === 'histogram'
                     ? new GlobalHistogramBinarizer(luminance)
@@ -217,9 +281,9 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } 
                 const tracking = cleanTracking(result?.getText?.());
                 if (looksLikeTracking(tracking)) {
                     const format = BarcodeFormat[result.getBarcodeFormat()] || String(result.getBarcodeFormat());
-                    return { tracking, method: `zxing-live-${format}`, format, rotation: pass.rotation, scale: pass.scale, binarizer: pass.binarizer, alt: [] };
+                    return { tracking, method: `zxing-live-${format}`, format, rotation: pass.rotation, scale: 1, binarizer: pass.binarizer || 'hybrid', alt: [] };
                 }
-            } catch { /* not in this frame — the next one is close behind */ }
+            } catch { /* not in this frame — the next one is right behind it */ }
 
             return null;
         },

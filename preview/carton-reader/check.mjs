@@ -141,12 +141,13 @@ for (const name of photos) {
 console.log(`${passed}/${expected} photographs whose number is legible to a barcode reader were read correctly\n`);
 
 /* ── the same photographs through the LIVE reader ────────────────────────
-   The instant scan does not run the photo ladder on one frame: it takes one
-   cheap look per frame and walks the ladder across successive frames. So the
-   honest measurement is not "did it read the first frame" but **how many looks
-   it took**, and what one look costs — because a look that takes two seconds is
-   not an instant scan, whatever it reads. */
-console.log('the live reader (one pass per look, walking the ladder across frames)\n');
+   The instant scan does not run the photo ladder on one frame: it takes ONE
+   pass per look off a ladder ordered cheapest-and-most-likely first (see
+   LIVE_PASSES), and looks run back to back with no pause. So the honest
+   measurement is not "did it read the first frame" but **how many looks it took,
+   and what a look costs**. The owner, on the first version: "Barcode reading by
+   itself doesn't read faster." That is what these numbers answer. */
+console.log('the live reader (one pass per look, cheapest and most likely first)\n');
 
 let liveRead = 0;
 let worstLook = 0;
@@ -198,22 +199,38 @@ for (const name of photos) {
 
 console.log(`\n${liveRead}/${expected} readable labels read by the live loop`);
 
-const totalLooks = Object.values(looksToRead).reduce((a, b) => a + b, 0);
 const sorted = [...allLookTimes].sort((a, b) => a - b);
 const median = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
-const cheapLooks = allLookTimes.filter(ms => ms < 250);
+const cheapLooks = allLookTimes.filter(ms => ms < 150);
 const slowestRead = Math.max(0, ...Object.values(readTimes));
 console.log(`aim to number: ${JSON.stringify(Object.fromEntries(Object.entries(readTimes).map(([k, v]) => [k, `${v.toFixed(0)} ms`])))}`);
-console.log(`looks taken: ${allLookTimes.length}, ${cheapLooks.length} under 250 ms, median ${median.toFixed(0)} ms, slowest look ${worstLook.toFixed(0)} ms`);
-console.log(`every look on the whole set: ${allLookTimes.filter(ms => ms < 250).length} cheap, the rest are the reader`);
-console.log('  working hardest on the two labels nobody can read — the pen across the barcode. A look that\n' +
-            '  reads an ordinary carton costs tens of milliseconds, so the number arrives before a hand moves.\n');
+console.log(`looks taken: ${allLookTimes.length}, ${cheapLooks.length} under 150 ms, median ${median.toFixed(0)} ms, slowest look ${worstLook.toFixed(0)} ms`);
+console.log('  A look is one pass, and the ladder climbs: Code 128 alone at first (a courier waybill is nearly\n' +
+            '  always Code 128), then the other 1D symbologies, then everything including 2D. The cost is the format\n' +
+            '  list — every symbology the decoder is asked for is another reader over the bitmap — which is why the\n' +
+            '  cheap lists run first. The two pen-marked labels walk the whole ladder and still give nothing: that is\n' +
+            '  the printed-digit reader\'s job, and no amount of speed changes it.\n');
 
 await browser.close();
 /* The gate, in the terms the owner asked in — "does it scan without me taking a
-   picture?" — plus the two things that make that usable in a warehouse:
+   picture?" — and then in his second question: "Barcode reading by itself
+   doesn't read faster."
      · every label a barcode reader can read is read by the live loop;
-     · aiming to a number takes well under two seconds;
-     · no single look stalls the view for longer than about one second, so the
-       picture on screen keeps moving even while the reader is having a hard time. */
-process.exit(passed >= 2 && liveRead >= 2 && slowestRead < 1500 && worstLook < 1200 ? 0 : 1);
+     · the everyday carton — an upright Code 128 waybill, which is what a
+       receiving desk holds all day — is read on the FIRST look;
+     · the sideways waybill is read within four looks (it needs the full frame);
+     · aiming to a number stays under 0.7 s, a look under 0.6 s, and the median
+       look under 0.15 s, so the loop is looking many times a second rather
+       than twice. */
+const slow = [];
+const firstLooks = Object.fromEntries(Object.entries(looksToRead).map(([k, v]) => [k, v]));
+if (!(passed >= 2 && liveRead >= 2)) slow.push('the reader must still read every readable label');
+if (!(firstLooks['scanned-05.jpg'] === 1)) slow.push(`the everyday carton took ${firstLooks['scanned-05.jpg'] ?? '—'} look(s), not 1`);
+if (!(firstLooks['scanned-01.jpg'] <= 4)) slow.push(`the sideways waybill took ${firstLooks['scanned-01.jpg'] ?? '—'} look(s) (limit 4)`);
+if (!(slowestRead < 700)) slow.push(`aim to number was ${slowestRead.toFixed(0)} ms (limit 700)`);
+if (!(worstLook < 600)) slow.push(`the slowest single look was ${worstLook.toFixed(0)} ms (limit 600)`);
+if (!(median < 150)) slow.push(`the median look was ${median.toFixed(0)} ms (limit 150)`);
+
+console.log(`first look to a number: ${JSON.stringify(firstLooks)}`);
+if (slow.length) console.log(`\n✗ not fast enough yet:\n   · ${slow.join('\n   · ')}\n`);
+process.exit(slow.length === 0 ? 0 : 1);

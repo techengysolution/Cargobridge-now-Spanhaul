@@ -367,10 +367,16 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
     };
 
     /* ── the live loop ─────────────────────────────────────────────────────
-       One frame at a time, cheapest reader first. How often it looks depends on
-       which reader this device has: the phone's own detector answers in a few
-       milliseconds (read ~6×/second), the library needs a bigger slice
-       (read ~2×/second). Either way the receiver is not waiting on a shutter. */
+       One pass per look, cheapest and most likely first, and NO pause between
+       looks: the moment a look finishes the next one starts on the current
+       frame. The old loop slept 500 ms after every look on a phone without the
+       native detector, and every look carried the whole cost of the photo
+       ladder — which is why it did not feel instant. The owner said so:
+       *"Barcode reading by itself doesn't read faster."*
+
+       Now a look is tens of milliseconds (see LIVE_PASSES in labelDecode.js for
+       the measurements and the order), so the loop only has to keep the frames
+       coming and stop the moment a number lands. */
     useEffect(() => {
         if (!open || liveState !== 'scanning') return undefined;
 
@@ -381,9 +387,12 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
         }
 
         const hasDeviceDetector = typeof window !== 'undefined' && 'BarcodeDetector' in window;
-        const interval = hasDeviceDetector ? 160 : 500;
+        /* A screen refresh between looks, not a sleep: enough for the live view
+           to repaint on the cheap path, and no artificial wait at all when the
+           decoder is doing the work (it yields at the end of every look). */
+        const interval = hasDeviceDetector ? 60 : 0;
+        const startedAt = Date.now();
         let stopped = false;
-        let looks = 0;
 
         const tick = async () => {
             if (stopped) return;
@@ -391,8 +400,11 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
 
             if (el && el.readyState >= 2 && !liveBusyRef.current) {
                 liveBusyRef.current = true;
-                looks += 1;
-                if (looks === 14) setLiveStruggling(true);   // ~2.5s of looking
+                /* The hint is about TIME, not about how many looks went by: with
+                   the fast loop there are twenty looks a second, so counting
+                   looks would shout "no barcode" long before a person has had a
+                   chance to aim. Four seconds of genuinely trying. */
+                if (Date.now() - startedAt > 4000) setLiveStruggling(true);
                 try {
                     const found = await labelReader().readLive(el);
                     if (found && !stopped) {

@@ -91,6 +91,29 @@ class Consolidation extends Model
         return $this->hasMany(Package::class);
     }
 
+    /**
+     * Is this consignment sea or air cargo?
+     *
+     * A consolidation is a group of packages, and each package is sea or air
+     * (or carries the method of the shipment it is on). The documents need one
+     * answer, because the leading figure on the paper depends on it: sea cargo
+     * is read by volume, air cargo by weight (CargoMeasure).
+     *
+     * Returns the method when the whole consignment agrees on one, and null when
+     * it is mixed or unrecorded — in which case the documents keep a neutral
+     * order rather than picking a side for the customer.
+     */
+    public function cargoMethod(): ?string
+    {
+        $methods = $this->packages
+            ->map(fn (Package $package) => strtolower((string) ($package->batch?->shipping_method ?: $package->shipping_method)))
+            ->filter(fn ($method) => in_array($method, ['sea', 'air'], true))
+            ->unique()
+            ->values();
+
+        return $methods->count() === 1 ? $methods->first() : null;
+    }
+
     public function billSender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'bill_sent_by');

@@ -132,6 +132,68 @@ class BatchGroupStatusTest extends TestCase
     }
 
     /**
+     * The owner, 29 September 2026, looking at a SEA shipment's card that showed
+     * only "10.00 kg": *"prioritize cbm if the package is sea."*
+     *
+     * The list could not obey him, because it never asked for the volume. Now it
+     * does — and the number it shows is the same volume the package records
+     * carry and the paperwork prints, so a card cannot advertise one figure
+     * while the manifest totals another.
+     */
+    public function test_the_batch_list_carries_the_volume_a_sea_row_leads_with(): void
+    {
+        $this->withoutSeededBatches();
+
+        $batch = ShipmentBatch::create([
+            'company_id' => $this->customer->company_id,
+            'reference' => 'SEA-VOL-1',
+            'shipping_method' => 'sea',
+            'origin' => 'Guangzhou',
+            'destination' => 'Tema',
+            'status' => 'received_verified_china',
+            'created_by' => $this->admin->id,
+        ]);
+
+        // 4 cartons of 100×80×50 cm = 1.600 CBM, and 2 of 50×40×30 = 0.120 CBM.
+        foreach ([['4', 100, 80, 50, 900.0], ['2', 50, 40, 30, 120.0]] as [$cartons, $l, $w, $h, $weight]) {
+            Package::create([
+                'company_id' => $this->customer->company_id,
+                'customer_id' => $this->customer->id,
+                'shipment_batch_id' => $batch->id,
+                'secure_token' => (string) Str::uuid(),
+                'internal_package_id' => 'CGH-'.Str::upper(Str::random(6)),
+                'courier_tracking_number' => '77'.random_int(100000000, 999999999),
+                'description' => 'Test goods',
+                'shipping_method' => 'sea',
+                'received_quantity' => (int) $cartons,
+                'actual_weight' => $weight,
+                'length_cm' => $l, 'width_cm' => $w, 'height_cm' => $h,
+                'current_status' => 'received_verified_china',
+            ]);
+        }
+
+        $this->actingAs($this->admin)->get(route('batches.index'))->assertInertia(fn (Assert $page) => $page
+            ->component('Batches/Index')
+            ->where('batches.data.0.reference', 'SEA-VOL-1')
+            ->where('batches.data.0.shipping_method', 'sea')
+            ->where('batches.data.0.cartons_count', 6)
+            ->where('batches.data.0.packages_sum_actual_weight', fn ($value) => abs((float) $value - 1020.0) < 0.01)
+            ->where('batches.data.0.packages_sum_cbm', fn ($value) => abs((float) $value - 1.72) < 0.001));
+
+        // The screen's volume and the records' own volumes are one number.
+        $records = round((float) $batch->packages()->get()->sum(fn (Package $package) => $package->cbm), 3);
+        /* Aliased away from `cbm`: Package has a `cbm` accessor, and a model
+           hydrated with only that column would recompute it from dimensions the
+           query never selected — reading zero off a correct sum. */
+        $sql = round((float) $batch->packages()
+            ->selectRaw('COALESCE(SUM('.Package::volumeExpression('packages').'), 0) as package_volume')
+            ->value('package_volume'), 3);
+
+        $this->assertSame(1.72, $records, 'the package records say 1.600 + 0.120 CBM');
+        $this->assertSame($records, $sql, 'the list must sum the same volume expression the records use');
+    }
+
+    /**
      * The number has to move the moment cargo is added — that is the whole
      * point of "show the real number of items added to it".
      */

@@ -71,7 +71,11 @@
             <div class="row"><span class="k">Consolidation</span><span class="v mono">{{ $consolidation->reference }}</span></div>
             <div class="row"><span class="k">Packages</span><span class="v">{{ $totals['packages'] }}</span></div>
             <div class="row"><span class="k">Cartons</span><span class="v">{{ $totals['cartons'] }}</span></div>
-            <div class="row"><span class="k">Total volume</span><span class="v">{{ number_format((float) $consolidation->total_cbm, 3) }} CBM</span></div>
+            @php $chargedOn = \App\Support\CargoMeasure::primary($cargoMethod ?? null); @endphp
+            <div class="row"><span class="k">Total volume{{ $chargedOn === 'cbm' ? ' (charged on)' : '' }}</span><span class="v" @if ($chargedOn === 'cbm') style="font-weight:700" @endif>{{ number_format((float) $consolidation->total_cbm, 3) }} CBM</span></div>
+            @if ($chargedOn !== 'cbm')
+                <div class="row"><span class="k">Total weight</span><span class="v">{{ number_format($totals['weight'], 2) }} kg</span></div>
+            @endif
             <div class="row"><span class="k">Shipment</span><span class="v mono">{{ $batches->pluck('reference')->join(', ') ?: '—' }}</span></div>
             <div class="row"><span class="k">Rate per CBM</span><span class="v">{{ $consolidation->quotedInDollars() ? 'USD' : $currency }} {{ $money($consolidation->rate_per_cbm) }}</span></div>
             @if ($consolidation->quotedInDollars() && $consolidation->fx_rate)

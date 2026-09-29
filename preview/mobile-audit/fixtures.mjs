@@ -12,7 +12,10 @@
  */
 
 const customer = { id: 5, name: 'Joshua Binka', customer_code: 'C-0005', phone: '233549253380', location: 'Teshie', shipping_mark: 'GT(JOSHUA-TESHIE-005)' };
-const batch = { id: 7, reference: 'SH-0007', status: 'in_transit', shipping_method: 'sea', origin: 'Shenzhen, China', destination: 'Tema, Ghana', packages_count: 3, cartons_count: 11, packages_sum_actual_weight: 214.4, estimated_arrival_at: '2026-10-12T00:00:00Z', carrier: 'Goldfileds' };
+/* One sea and one air shipment: the list must lead a sea row with volume and an
+   air row with weight (the owner, 29 September 2026). */
+const airBatch = { id: 8, reference: 'SH-0008', status: 'in_transit', shipping_method: 'air', origin: 'Guangzhou, China', destination: 'Kotoka, Accra', packages_count: 2, cartons_count: 4, packages_sum_actual_weight: 88.5, packages_sum_cbm: 0.42, estimated_arrival_at: '2026-10-04T00:00:00Z', carrier: 'Goldfileds' };
+const batch = { id: 7, reference: 'SH-0007', status: 'in_transit', shipping_method: 'sea', origin: 'Shenzhen, China', destination: 'Tema, Ghana', packages_count: 3, cartons_count: 11, packages_sum_actual_weight: 214.4, packages_sum_cbm: 1.86, estimated_arrival_at: '2026-10-12T00:00:00Z', carrier: 'Goldfileds' };
 const company = { id: 4, name: 'Goldfileds Translog', slug: 'goldfileds', brand_color: '#16324F', cargo_detail_stage: 'china', billing_style: 'cedis' };
 
 const pack = (id, tracking, status, extra = {}) => ({
@@ -375,7 +378,7 @@ export const FIXTURES = {
        numbers are a real shape — 25% off the unit, three packages, messages on
        top — so the audit measures the layout the product actually draws. */
     'Batches/Index.jsx': { props: {
-        batches: paginated([batch]),
+        batches: paginated([batch, airBatch]),
         filters: {},
         platformCosts: {
             [batch.id]: {

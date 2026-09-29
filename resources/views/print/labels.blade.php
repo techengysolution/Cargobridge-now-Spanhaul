@@ -117,8 +117,16 @@
                             <div class="v">{{ $label['cartons'] }}</div>
                         </div>
                         <div>
-                            <div class="k">Weight</div>
-                            <div class="v">{{ $label['weight'] !== null ? number_format((float) $label['weight'], 2).' kg' : '—' }}</div>
+                            {{-- The measure the shipment is read by: CBM for sea
+                                 cargo, weight for air cargo. --}}
+                            <div class="k">{{ $label['measureKey'] === 'cbm' ? 'Volume' : 'Weight' }}</div>
+                            <div class="v">
+                                @if ($label['measureKey'] === 'cbm')
+                                    {{ $label['cbm'] > 0 ? number_format((float) $label['cbm'], 3).' CBM' : '—' }}
+                                @else
+                                    {{ $label['weight'] !== null ? number_format((float) $label['weight'], 2).' kg' : '—' }}
+                                @endif
+                            </div>
                         </div>
                         <div>
                             <div class="k">Destination</div>

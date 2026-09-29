@@ -35,10 +35,29 @@ class ShipmentBatchController extends Controller
             ->whereColumn('packages.shipment_batch_id', 'shipment_batches.id')];
     }
 
+    /**
+     * The volume on each shipment, beside the weight the list already sums.
+     *
+     * The owner, 29 September 2026, looking at a SEA shipment's card that showed
+     * only "10.00 kg": *"prioritize cbm if the package is sea, and prioritize
+     * weight of the package is air."* The list could not obey him without this
+     * number — it was never queried. Same expression the package records use for
+     * volume (Package::volumeExpression), so the list and the records agree.
+     *
+     * @return array<string, \Illuminate\Database\Query\Expression>
+     */
+    public static function cbmSumSelect(): array
+    {
+        return ['packages_sum_cbm' => Package::query()
+            ->selectRaw('COALESCE(SUM('.Package::volumeExpression('packages').'), 0)')
+            ->whereColumn('packages.shipment_batch_id', 'shipment_batches.id')];
+    }
+
     public function index(Request $request): Response
     {
         $batches = ShipmentBatch::withCount('packages')
             ->addSelect(self::cartonCountSelect())
+            ->addSelect(self::cbmSumSelect())
             ->withSum('packages', 'actual_weight')
             ->with([
                 'histories' => fn ($query) => $query->with('changedBy:id,name')->latest('created_at'),

@@ -551,4 +551,104 @@ class PrintableDocumentsTest extends TestCase
         $this->assertSame('One hundred and five Ghana Cedis and five pesewas', \App\Support\AmountInWords::cedi(105.05));
         $this->assertSame('Zero Ghana Cedis', \App\Support\AmountInWords::cedi(0));
     }
+
+    /* ── Which figure leads (the owner, 29 September 2026) ──────────────────
+
+       "prioritize cbm if the package is sea, and prioritize weight of the
+       package is air, also in the documents."
+
+       Sea freight is bought by volume and air freight by weight, so the figure
+       that matters is printed first, marked as the one the freight is charged
+       on, and the other follows. The rule is written once
+       (App\Support\CargoMeasure) and read by every document, so a sea manifest
+       and a sea bill cannot disagree about which number counts. */
+
+    public function test_a_sea_manifest_leads_with_volume_and_says_so(): void
+    {
+        $company = Company::firstOrFail();
+        [, , $package] = $this->billedImporter($company);
+        $batch = $this->batchWith($company, $package);   // sea
+
+        $html = $this->actingAs($this->staff('china_warehouse', $company))
+            ->get(route('documents.manifest', $batch))
+            ->assertOk()
+            ->getContent();
+
+        /* The charged measure comes first, marked, and the arithmetic is the
+           package's own: 3 cartons of 60x40x35 cm = 0.252 CBM. */
+        $volume = strpos($html, 'Volume (charged on)');
+        $weight = strpos($html, 'Weight');
+        $this->assertNotFalse($volume, 'a sea manifest must mark volume as the charged measure');
+        $this->assertTrue($volume < $weight, 'volume must be printed before weight on a sea manifest');
+        $this->assertStringContainsString('0.252 CBM', $html);
+        $this->assertStringContainsString('Freight on this movement is charged by volume', $html);
+        /* The weight is still there — prioritised, not censored. */
+        $this->assertStringContainsString('42.50', $html);
+    }
+
+    public function test_an_air_manifest_leads_with_weight_and_says_so(): void
+    {
+        $company = Company::firstOrFail();
+        [, , $package] = $this->billedImporter($company);
+        $batch = $this->batchWith($company, $package);
+        $batch->update(['shipping_method' => 'air']);
+        $package->update(['shipping_method' => 'air']);
+
+        $html = $this->actingAs($this->staff('china_warehouse', $company))
+            ->get(route('documents.manifest', $batch->fresh()))
+            ->assertOk()
+            ->getContent();
+
+        $weight = strpos($html, 'Weight (charged on)');
+        $volume = strpos($html, 'Volume');
+        $this->assertNotFalse($weight, 'an air manifest must mark weight as the charged measure');
+        $this->assertTrue($weight < $volume, 'weight must be printed before volume on an air manifest');
+        $this->assertStringContainsString('Freight on this movement is charged by weight', $html);
+        /* And the volume is still printed. */
+        $this->assertStringContainsString('0.252 CBM', $html);
+    }
+
+    public function test_the_importer_downloads_the_same_ordering_the_office_prints(): void
+    {
+        $company = Company::firstOrFail();
+        [$customer, $consolidation, $package] = $this->billedImporter($company);
+        $batch = $this->batchWith($company, $package);
+
+        /* The waybill is office paperwork: a company admin prints it (the
+           warehouse role is not offered this document — see the route group). */
+        $office = $this->actingAs($this->staff('company_admin', $company))
+            ->get(route('documents.waybill', $consolidation))->assertOk()->getContent();
+
+        $importer = $this->withSession(['customer_phone_digits' => '233240009001'])
+            ->get(route('customer.documents.waybill', $consolidation))->assertOk()->getContent();
+
+        foreach ([['office', $office], ['importer', $importer]] as [$who, $html]) {
+            $volume = strpos($html, 'Volume');
+            $weight = strpos($html, 'Weight');
+            $this->assertNotFalse($volume, "the {$who} waybill must print the volume");
+            $this->assertNotFalse($weight, "the {$who} waybill must print the weight");
+            $this->assertTrue($volume < $weight, "the {$who} waybill must lead with volume: the cargo is sea");
+        }
+    }
+
+    public function test_a_carton_label_carries_the_measure_its_shipment_is_read_by(): void
+    {
+        $company = Company::firstOrFail();
+        [, $consolidation, $package] = $this->billedImporter($company);
+        $batch = $this->batchWith($company, $package);   // sea
+
+        $sea = $this->actingAs($this->staff('china_warehouse', $company))
+            ->get(route('documents.labels', $consolidation))->assertOk()->getContent();
+        $this->assertStringContainsString('0.252 CBM', $sea, 'a sea carton is labelled by volume');
+        $this->assertStringNotContainsString('42.50 kg', $sea, 'the label is not led by weight when the cargo is sea');
+
+        $batch->update(['shipping_method' => 'air']);
+        $package->update(['shipping_method' => 'air']);
+
+        $air = $this->actingAs($this->staff('china_warehouse', $company))
+            ->get(route('documents.labels', $consolidation))->assertOk()->getContent();
+        $this->assertStringContainsString('42.50 kg', $air, 'an air carton is labelled by weight');
+        $this->assertStringNotContainsString('0.252 CBM', $air, 'the label is not led by volume when the cargo is air');
+    }
 }
+

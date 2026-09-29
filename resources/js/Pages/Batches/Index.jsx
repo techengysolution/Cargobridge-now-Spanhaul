@@ -1,10 +1,11 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import FormField from '@/Components/FormField';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { createPortal } from 'react-dom';
 import { Check, FileDown, FileText, History, MoreHorizontal, Package, PackagePlus, Pencil, Plane, Plus, RefreshCw, Ship, Trash2, WalletCards, X } from 'lucide-react';
 import { MethodBadge, PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { t, tu } from '@/Hooks/useI18n';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 /**
  * "Is this a phone?" — asked defensively.
@@ -53,7 +54,6 @@ export default function Index({ batches, platformCosts = {} }) {
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState(null);
     const [menuId, setMenuId] = useState(null);
-    const [menuPos, setMenuPos] = useState({ x: 0, y: 0 });
     const [statusFor, setStatusFor] = useState(null);
     const [targetStatus, setTargetStatus] = useState('loaded');
     const [correctionReason, setCorrectionReason] = useState('');
@@ -216,7 +216,15 @@ export default function Index({ batches, platformCosts = {} }) {
                                 <div className="batch-card-figures">
                                     <span><b>{batch.packages_count}</b> {batch.packages_count === 1 ? tu("package") : tu("packages")}</span>
                                     <span><b>{batch.cartons_count || 0}</b> {tu("cartons")}</span>
-                                    <span><b>{batch.packages_sum_actual_weight || 0}</b> kg</span>
+                                    {(() => {
+                                        const { first, second } = loadFigures(batch);
+                                        return (
+                                            <>
+                                                <span><b data-load-first>{first.text}</b></span>
+                                                <span data-load-second style={{ color: '#6F767D' }}>{second.text}</span>
+                                            </>
+                                        );
+                                    })()}
                                 </div>
                                 {platformCosts[batch.id] && (
                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'baseline', fontSize: 12.5, color: '#4d5b70' }}>
@@ -270,7 +278,7 @@ export default function Index({ batches, platformCosts = {} }) {
                 {!isPhone && (
                 <div className="table-wrap">
                     <table className="data-table">
-                        <thead><tr><th>{tu("Batch")}</th><th>{tu("Method")}</th><th>{tu("Route")}</th><th>{tu("Packages")}</th><th>{tu("Weight")}</th><th>{tu("Platform cost")}</th><th>{tu("Estimated arrival")}</th><th>{tu("Status")}</th><th /></tr></thead>
+                        <thead><tr><th>{tu("Batch")}</th><th>{tu("Method")}</th><th>{tu("Route")}</th><th>{tu("Packages")}</th><th>{tu("Load")}</th><th>{tu("Platform cost")}</th><th>{tu("Estimated arrival")}</th><th>{tu("Status")}</th><th /></tr></thead>
                         <tbody>
                             {batches.data.map(batch => (
                                 <tr key={batch.id} onContextMenu={e => openMenu(e, batch.id)}>
@@ -278,7 +286,12 @@ export default function Index({ batches, platformCosts = {} }) {
                                     <td><MethodBadge method={batch.shipping_method} /></td>
                                     <td>{batch.origin} → {batch.destination}</td>
                                     <td><strong>{batch.packages_count}</strong> <small style={{ display: 'block', color: '#6F767D' }}>{batch.cartons_count || 0} {tu("cartons")}</small></td>
-                                    <td>{batch.packages_sum_actual_weight || 0} kg</td>
+                                    <td>
+                                        {(() => {
+                                            const { first, second } = loadFigures(batch);
+                                            return <><strong data-load-first>{first.text}</strong><small data-load-second style={{ display: 'block', color: '#6F767D' }}>{second.text}</small></>;
+                                        })()}
+                                    </td>
                                     <td>
                                         {platformCosts[batch.id]
                                             ? <><strong>{ghs(platformCosts[batch.id].total)}</strong><small style={{ display: 'block', color: '#6F767D' }}>{tu("units")} {ghs(platformCosts[batch.id].unit_amount)}{platformCosts[batch.id].saved_by_rebate > 0 ? ` · ${tu("rebate")} −${ghs(platformCosts[batch.id].saved_by_rebate)}` : ''}{platformCosts[batch.id].saved_by_shipment > 0 ? ` · ${tu("shipped together")} −${ghs(platformCosts[batch.id].saved_by_shipment)}` : ''}</small></>
@@ -387,12 +400,111 @@ export default function Index({ batches, platformCosts = {} }) {
  * two can never drift apart — the owner asked for more options behind the
  * "…" button, and there must be exactly one answer to what those are.
  */
+/**
+ * The measure this shipment is read by.
+ *
+ * The owner, 29 September 2026, looking at a sea shipment's card that showed
+ * "10.00 kg": *"prioritize cbm if the package is sea, and prioritize weight of
+ * the package is air, also in the documents."* Sea freight is bought by volume
+ * and air freight by weight, so the figure that matters is shown first and
+ * plainly; the other follows, because it is still true and sometimes asked for.
+ */
+function loadFigures(batch) {
+    const cbm = Number(batch.packages_sum_cbm || 0);
+    const weight = Number(batch.packages_sum_actual_weight || 0);
+    const volume = { key: 'cbm', text: `${cbm > 0 && cbm < 1 ? cbm.toFixed(3) : cbm.toFixed(2)} CBM` };
+    const mass = { key: 'weight', text: `${weight.toFixed(1)} kg` };
+    return String(batch.shipping_method).toLowerCase() === 'sea'
+        ? { first: volume, second: mass }
+        : { first: mass, second: volume };
+}
+
 function BatchRowMenu({ batch, open, onToggle, close, openPicker, openEdit, setTrailFor, setStatusFor, setTargetStatus, setCorrectionReason, remove, canManage, canChangeBatchStatus, canAdvanceBatch, className = '' }) {
+    const buttonRef = useRef(null);
+    const menuRef = useRef(null);
+    const [placed, setPlaced] = useState(null);
+
+    /**
+     * Where the menu goes.
+     * ────────────────────────────────────────────────────────────────────────
+     * The owner photographed this menu twice on 29 September 2026: on a desktop
+     * it "hides itself completely until you zoom in", and on a phone the "…"
+     * "doesn't do anything at all".
+     *
+     * Both were the same defect. The menu is `position: fixed` and nobody ever
+     * gave it coordinates — there was even an unused `menuPos` state left where
+     * somebody had started. A fixed element with no coordinates sits at its
+     * STATIC position, which is inside the row's cell: on the batches table the
+     * actions cell is at the far right of a table wider than the window, so the
+     * menu landed beyond the visible edge (zoom changed the layout enough to
+     * bring it back — exactly what he saw); on a phone the row is near the bottom
+     * of a 390px screen, so a 200px menu opening from the right edge falls off
+     * it. A menu that opens off-screen is a menu that "does nothing".
+     *
+     * So it is now placed deliberately, from the button's own rectangle, and
+     * clamped inside the window — flipped above the button when there is no room
+     * below. It is rendered into <body> through a portal, so no table wrapper,
+     * card or scrolled container can move it, and the coordinates are the ones
+     * the person's screen actually uses.
+     */
+    useLayoutEffect(() => {
+        if (!open) { setPlaced(null); return; }
+        const button = buttonRef.current;
+        const menu = menuRef.current;
+        if (!button || !menu) return;
+
+        const place = () => {
+            const b = button.getBoundingClientRect();
+            const m = menu.getBoundingClientRect();
+            const gap = 6;
+            const edge = 8;
+            const width = m.width || 220;
+            const height = m.height || 240;
+
+            const left = Math.round(Math.min(
+                Math.max(edge, b.right - width),
+                Math.max(edge, window.innerWidth - width - edge),
+            ));
+            let top = Math.round(b.bottom + gap);
+            if (top + height > window.innerHeight - edge) {
+                const above = Math.round(b.top - height - gap);
+                top = above >= edge ? above : Math.round(Math.max(edge, window.innerHeight - height - edge));
+            }
+            setPlaced({ left, top });
+        };
+
+        place();
+        /* Rotating the phone, or the address bar collapsing, moves the button
+           under the menu; the menu follows rather than floating somewhere else. */
+        window.addEventListener('resize', place);
+        window.addEventListener('scroll', close, true);
+        return () => {
+            window.removeEventListener('resize', place);
+            window.removeEventListener('scroll', close, true);
+        };
+    }, [open]);
+
     return (
         <div className={`row-menu-wrap ${className}`.trim()}>
-            <button type="button" className="icon-btn" aria-label={`${tu("Actions")}: ${batch.reference}`} onClick={onToggle}><MoreHorizontal size={17} /></button>
-            {open && (
-                <div className="row-menu" onClick={e => e.stopPropagation()}>
+            <button
+                ref={buttonRef}
+                type="button"
+                className="icon-btn"
+                aria-label={`${tu("Actions")}: ${batch.reference}`}
+                aria-haspopup="menu"
+                aria-expanded={open}
+                onClick={onToggle}
+            ><MoreHorizontal size={17} /></button>
+            {open && createPortal((
+                <div
+                    ref={menuRef}
+                    className="row-menu"
+                    role="menu"
+                    /* Hidden until it has been measured and placed: it must never
+                       flash at the wrong edge of the screen. */
+                    style={placed ? { left: placed.left, top: placed.top } : { visibility: 'hidden', left: 0, top: 0 }}
+                    onClick={e => e.stopPropagation()}
+                >
                     <button type="button" onClick={() => { setTrailFor(batch); close(); }}><History size={15} />{tu("View audit trail")}</button>
                     <a href={route('documents.manifest', batch.id)} target="_blank" rel="noopener noreferrer" onClick={close}><FileText size={15} />{tu("Print load manifest")}</a>
                     <a href={route('documents.manifest.pdf', batch.id)} rel="noopener noreferrer" onClick={close}><FileDown size={15} />{tu("Download manifest PDF")}</a>
@@ -402,7 +514,7 @@ function BatchRowMenu({ batch, open, onToggle, close, openPicker, openEdit, setT
                     {canAdvanceBatch(batch) && <button type="button" onClick={() => { router.post(route('batches.advance', batch.id)); close(); }}><RefreshCw size={15} />{tu("Advance stage")}</button>}
                     {canManage && <button type="button" className="danger-ghost" disabled={batch.packages_count > 0} onClick={() => remove(batch)}><Trash2 size={15} />{tu("Delete")}</button>}
                 </div>
-            )}
+            ), document.body)}
         </div>
     );
 }

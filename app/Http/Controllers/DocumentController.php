@@ -160,7 +160,7 @@ class DocumentController extends Controller
         $company = $request->user()->company;
         $this->authoriseCompany($company->id, $package->company_id);
 
-        $package->load(['customer:id,company_id,name,customer_code,location,shipping_mark']);
+        $package->load(['customer:id,company_id,name,customer_code,location,shipping_mark', 'batch:id,shipping_method']);
 
         return $this->pdf('pdf.labels', [
             'company' => $company,
@@ -177,7 +177,7 @@ class DocumentController extends Controller
         $company = $request->user()->company;
         $this->authoriseCompany($company->id, $package->company_id);
 
-        $package->load(['customer:id,company_id,name,customer_code,location,shipping_mark']);
+        $package->load(['customer:id,company_id,name,customer_code,location,shipping_mark', 'batch:id,shipping_method']);
 
         return $this->printable('print.labels', [
             'company' => $company,
@@ -196,6 +196,7 @@ class DocumentController extends Controller
         $consolidation->load([
             'customer:id,company_id,name,customer_code,location,shipping_mark',
             'packages' => fn ($query) => $query->orderBy('internal_package_id'),
+            'packages.batch:id,shipping_method',
         ]);
 
         return $this->printable('print.labels', [
@@ -264,6 +265,13 @@ class DocumentController extends Controller
             'destination' => $package->customer?->location,
             'customerCode' => $package->customer?->customer_code,
             'weight' => $package->actual_weight,
+            'cbm' => $package->cbm,
+            /* Which of the two a person should read first: a sea carton is
+               counted in volume, an air carton in weight (CargoMeasure). The
+               label has room for one figure beside the cartons, so it prints the
+               one that matters, and 'measureLabel' says which it is. */
+            'measureKey' => \App\Support\CargoMeasure::primary($package->batch?->shipping_method ?: $package->shipping_method),
+            'measureLabel' => \App\Support\CargoMeasure::primaryLabel($package->batch?->shipping_method ?: $package->shipping_method),
             'groupReference' => $consolidation?->reference,
             // 30 units tall instead of the default 46: the label is a fixed
             // 88mm box with four to a sheet, and at 46 the address line printed

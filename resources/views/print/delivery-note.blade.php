@@ -57,7 +57,13 @@
             <h2>Load</h2>
             <div class="big">{{ $totals['packages'] }} package(s)</div>
             <div class="row"><span class="k">Cartons</span><span class="v">{{ $totals['cartons'] }}</span></div>
-            <div class="row"><span class="k">Weight</span><span class="v">{{ number_format($totals['weight'], 2) }} kg</span></div>
+            @php $figures = \App\Support\CargoMeasure::ordered($cargoMethod ?? null, (float) $totals['weight'], (float) $totals['cbm']); @endphp
+            @foreach ($figures as $figure)
+                <div class="row">
+                    <span class="k">{{ $figure['label'] }}{{ $figure['primary'] ? ' (charged on)' : '' }}</span>
+                    <span class="v" @if ($figure['primary']) style="font-weight:700" @endif>{{ number_format($figure['value'], $figure['key'] === 'cbm' ? 3 : 2) }} {{ $figure['unit'] }}</span>
+                </div>
+            @endforeach
         </div>
     </div>
 

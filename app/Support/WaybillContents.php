@@ -64,6 +64,11 @@ class WaybillContents
             'consolidation' => $consolidation,
             'customer' => $customer,
             'packages' => $packages,
+            /* Which measure leads on this document: sea cargo is read by volume,
+               air cargo by weight (CargoMeasure; the owner's rule of 29 September
+               2026). Derived here, in the contents the office and the importer
+               both print, so no door can present the same consignment differently. */
+            'cargoMethod' => $consolidation->cargoMethod(),
             'totals' => PackageTotals::of($packages),
             'batches' => $batches,
             'documentNumber' => 'WB-'.$consolidation->reference,

@@ -48,6 +48,10 @@ class BillContents
             'customer' => $customer,
             'packages' => $consolidation->packages,
             'totals' => PackageTotals::of($consolidation->packages),
+            /* Sea cargo is read by volume, air cargo by weight — and the bill is
+               where that matters most, because it is the document the customer
+               checks the charge against. One rule, from one place. */
+            'cargoMethod' => $consolidation->cargoMethod(),
             /* The shipment this cargo is on: an importer holding a bill and a
                waybill should be able to see they describe the same thing. */
             'batches' => $consolidation->packages

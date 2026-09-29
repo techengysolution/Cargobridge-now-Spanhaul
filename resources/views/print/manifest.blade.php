@@ -74,12 +74,24 @@
             <div class="row"><span class="k">Arrival</span><span class="v">{{ $fmt($batch->actual_arrival_at ?: $batch->estimated_arrival_at) }}{{ $batch->actual_arrival_at ? '' : ' (est.)' }}</span></div>
             <div class="row"><span class="k">Manifest issued</span><span class="v">{{ $documentDate->format('d M Y') }}</span></div>
         </div>
+        @php
+            /* The measure this cargo is read by leads: volume for sea, weight for
+               air (the owner, 29 September 2026). Both are always printed —
+               prioritised, not censored — and the leading one is marked, so the
+               figure a person needs is the one they see first. */
+            $figures = \App\Support\CargoMeasure::ordered($batch->shipping_method, (float) $totals['weight'], (float) $totals['cbm']);
+            $basis = \App\Support\CargoMeasure::chargeBasis($batch->shipping_method);
+        @endphp
         <div class="panel">
             <h2>Loaded</h2>
             <div class="big">{{ $totals['packages'] }} package(s)</div>
             <div class="row"><span class="k">Cartons</span><span class="v">{{ $totals['cartons'] }}</span></div>
-            <div class="row"><span class="k">Total weight</span><span class="v">{{ number_format($totals['weight'], 2) }} kg</span></div>
-            <div class="row"><span class="k">Total volume</span><span class="v">{{ number_format($totals['cbm'], 3) }} CBM</span></div>
+            @foreach ($figures as $figure)
+                <div class="row">
+                    <span class="k">{{ $figure['label'] }}{{ $figure['primary'] ? ' (charged on)' : '' }}</span>
+                    <span class="v" @if ($figure['primary']) style="font-weight:700" @endif>{{ number_format($figure['value'], $figure['key'] === 'cbm' ? 3 : 2) }} {{ $figure['unit'] }}</span>
+                </div>
+            @endforeach
         </div>
     </div>
 
@@ -91,8 +103,13 @@
                 <th style="width:18%">Package ID</th>
                 <th style="width:22%">Importer</th>
                 <th class="num" style="width:6%">Ctns</th>
-                <th class="num" style="width:10%">Weight</th>
-                <th class="num" style="width:9%">CBM</th>
+                @if ($figures[0]['key'] === 'cbm')
+                    <th class="num" style="width:9%">CBM (charged on)</th>
+                    <th class="num" style="width:10%">Weight (kg)</th>
+                @else
+                    <th class="num" style="width:10%">Weight (kg, charged on)</th>
+                    <th class="num" style="width:9%">CBM</th>
+                @endif
             </tr>
         </thead>
         <tbody>
@@ -104,8 +121,13 @@
                     <td class="mono">{{ $package->internal_package_id }}</td>
                     <td>{{ $package->customer?->name ?: 'Unclaimed' }}@if ($package->customer?->customer_code) <span style="color:var(--muted);white-space:nowrap">({{ $package->customer->customer_code }})</span>@endif</td>
                     <td class="num">{{ $cartons }}</td>
-                    <td class="num">{{ $package->actual_weight !== null ? number_format((float) $package->actual_weight, 2) : '—' }}</td>
-                    <td class="num">{{ number_format((float) $package->cbm, 3) }}</td>
+                    @if ($figures[0]['key'] === 'cbm')
+                        <td class="num"><b>{{ number_format((float) $package->cbm, 3) }}</b></td>
+                        <td class="num">{{ $package->actual_weight !== null ? number_format((float) $package->actual_weight, 2) : '—' }}</td>
+                    @else
+                        <td class="num"><b>{{ $package->actual_weight !== null ? number_format((float) $package->actual_weight, 2) : '—' }}</b></td>
+                        <td class="num">{{ number_format((float) $package->cbm, 3) }}</td>
+                    @endif
                 </tr>
             @empty
                 <tr><td colspan="7" style="color:var(--muted)">No packages are attached to this movement yet.</td></tr>
@@ -115,11 +137,20 @@
             <tr>
                 <td colspan="4">Total</td>
                 <td class="num">{{ $totals['cartons'] }}</td>
-                <td class="num">{{ number_format($totals['weight'], 2) }}</td>
-                <td class="num">{{ number_format($totals['cbm'], 3) }}</td>
+                @if ($figures[0]['key'] === 'cbm')
+                    <td class="num"><b>{{ number_format($totals['cbm'], 3) }}</b></td>
+                    <td class="num">{{ number_format($totals['weight'], 2) }}</td>
+                @else
+                    <td class="num"><b>{{ number_format($totals['weight'], 2) }}</b></td>
+                    <td class="num">{{ number_format($totals['cbm'], 3) }}</td>
+                @endif
             </tr>
         </tfoot>
     </table>
+
+    @if ($basis)
+        <div class="note">{{ $basis }}</div>
+    @endif
 
     @if ($batch->notes)
         <div class="note"><b>Notes.</b> {{ $batch->notes }}</div>

@@ -3,7 +3,7 @@
 **How work gets done on this platform, written so another developer can take over without re-learning
 it the hard way.**
 
-Status: current as of 2026-09-29 · live HEAD `c246610a` · supersedes the earlier version of this file
+Status: current as of 2026-09-29 · live HEAD `2e9abd61` · supersedes the earlier version of this file
 (which described a local PHP toolchain and a poller-only deploy that no longer match reality: there is
 no PHP in the sandbox, and deploys now follow a push).
 
@@ -504,6 +504,28 @@ complained about.
 **Next in hand:** item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his Google
 Cloud project), item 8 (read-only API v1 via Sanctum). One question is outstanding with the owner: are
 sign-in codes billed (as today) or free — his last message said both; see the end of the nav note.
+
+**One rule for which measure leads: volume for sea, weight for air** (`2e9abd61`, `9cb0fb5c`). The
+owner's words, looking at a sea shipment's card that showed only "10.00 kg": *"prioritize cbm if the
+package is sea, and prioritize weight of the package is air, also in the documents."* The rule is
+written ONCE in `app/Support/CargoMeasure.php` (`primary()`, `primaryLabel()`, `ordered()`,
+`chargeBasis()`) and read by the shipment card and table, the load manifest, the waybill, the delivery
+note, the proof of delivery, the bill and the carton labels, so paper and screen cannot disagree.
+`ShipmentBatchController::cbmSumSelect()` is the volume the list never asked for (it uses
+`Package::volumeExpression()`, the same SQL the records use). Both figures always print — prioritised,
+not censored — the leading one marked "(charged on)" in heavier type, and the manifest adds a sentence
+saying what the freight is charged on. Screens print CBM to 3 decimals and weight to 2, the same as the
+paper, because the owner reads the card against the manifest. Nothing about the arithmetic changed:
+this only orders figures that were already computed. Gate: `preview/row-menu` (also checks both rows'
+figures at 390×844 and 1280×800); tests in `BatchGroupStatusTest` and `PrintableDocumentsTest`.
+
+**The row action menu is placed from its trigger** (`9cb0fb5c`). `.row-menu` is `position: fixed`; with
+no coordinates it sat at its STATIC position — past the right edge of the batches table on a desktop
+("hides itself completely until you zoom in") and off the bottom of a 390px phone screen ("the three
+dots don't do anything at all"). It now renders in a `createPortal` on `document.body` and is placed in
+a `useLayoutEffect` from the button's rect, clamped (6 px gap, 8 px edge) and flipped above when there
+is no room, closing when the page scrolls under it and re-placing on resize. Any future fixed layer:
+give it coordinates from the element it belongs to, never trust `position: fixed` alone.
 
 **The scanner opens already looking** (`c246610a`). The start of a scan is a camera (300–800 ms on a
 phone) and the desk paid it for every carton, so the camera is now kept warm for a short window after a

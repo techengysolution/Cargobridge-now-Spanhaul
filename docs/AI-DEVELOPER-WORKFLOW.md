@@ -485,8 +485,18 @@ empty group, ≤6 items, nothing lost against the routes as they were, route nam
 
 **Scanner:** the "flashes, then the phone's shutter opens" defect was the **`Permissions-Policy:
 camera=()` header** (`app/Http/Middleware/AddSecurityHeaders.php`) refusing `getUserMedia` before any
-prompt — the header now says `camera=(self)` and a test pins it. The live reader is `readLive()` in
-`resources/js/lib/labelDecode.js` (one pass per frame over `LIVE_PASSES`; `TRY_HARDER` is required).
+prompt — the header now says `camera=(self)` and a test pins it.
+
+The live reader is `readLive()` in `resources/js/lib/labelDecode.js`: **one pass per look** off
+`LIVE_PASSES`, a 14-step ladder ordered cheapest-and-most-likely first (Code 128 alone across four
+frames → other 1D symbologies → everything → two histogram rescues), with the loop looking back to
+back and no sleep between looks. `TRY_HARDER` is required (without it the carton Code 128s do not read
+at all), and the cost is the **format list**, not the frame: `preview/carton-reader/speed-probe.mjs`
+prices a pass at 1–3 ms of canvas work against 29 ms (Code 128 only) to 323 ms (all eleven formats) of
+decode — measured on the owner's photographs. The gate in `preview/carton-reader/check.mjs` is about
+speed: first look for the everyday carton, ≤4 for the sideways waybill, aim-to-number < 0.7 s, median
+look < 0.15 s. Do not "simplify" the format lists back into one list — that is the second the owner
+complained about.
 
 **Metering:** `Notification::scopeReached()` (`sent_at` + `provider_reference`) is the single test for
 "the gateway took it" — every meter uses it. Never go back to `delivery_status IN ('sent','delivered')`.

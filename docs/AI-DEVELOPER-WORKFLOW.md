@@ -509,7 +509,12 @@ sign-in codes billed (as today) or free — his last message said both; see the 
 provider reference — is the one test for "the company paid for this message", and every meter reads it
 (statement, per-package split, importer bill, free allowance). Do not go back to filtering on
 `delivery_status`: a `read` row WAS sent, and a queued row that an old bug marked read was not.
-`preview/scan-live/` holds the live scanner's twelve checks; `carton-reader` gates on aim-to-number time. Group 3–5 behind those: offline receiving
+`preview/scan-live/` holds the live scanner's twelve checks; `carton-reader` gates on aim-to-number time
+and now runs the whole decode ladder a second time with the CPU throttled 4× (a phone-class clock), because
+the owner reads labels on a phone. Two rules for the live path, learned the hard way and not to be undone:
+the format list IS the cost of a look (Code 128 first, one pass per look — see the `labelDecode.js`
+docblock for the measured table), and the decoder download must start when the scanner opens, not at the
+first look (`loadZxing` has to stay the memoized promise in `TrackingLabelScanner.jsx`). Group 3–5 behind those: offline receiving
 queue, second warehouse, per-company switches, guided onboarding, sales pipeline, 2FA, tenant export and
 erasure. **Deferred by the owner, not cancelled:** the WhatsApp callback repair and the SMS delivery
 status webhook — revisit before the WhatsApp switch-on.

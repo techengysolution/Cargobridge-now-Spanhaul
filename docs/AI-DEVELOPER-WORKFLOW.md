@@ -3,7 +3,7 @@
 **How work gets done on this platform, written so another developer can take over without re-learning
 it the hard way.**
 
-Status: current as of 2026-09-29 · live HEAD `42647970` · supersedes the earlier version of this file
+Status: current as of 2026-09-29 · live HEAD `0fc9991f` · supersedes the earlier version of this file
 (which described a local PHP toolchain and a poller-only deploy that no longer match reality: there is
 no PHP in the sandbox, and deploys now follow a push).
 
@@ -504,6 +504,15 @@ complained about.
 **Next in hand:** item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his Google
 Cloud project), item 8 (read-only API v1 via Sanctum). One question is outstanding with the owner: are
 sign-in codes billed (as today) or free — his last message said both; see the end of the nav note.
+
+**A camera belongs to one scan; a look must be allowed to end** (`0fc9991f`). Two ways the scanner
+could break under constant use, both found by `preview/scan-soak` (25 scans back to back): closing
+the panel while the camera warmed up left the late stream live behind a closed panel (and the
+double-tap guard was dead code — `stopLive()` cleared the flag it tested); and one promise that never
+settled — the decoder download, the device detector — froze the single-flight loop for ever. Each
+camera request now carries its scan (a late stream is stopped on arrival, one request in flight), and
+every wait the reader does not own has a deadline (decoder 10 s, detector 1.5 s, give up after three).
+Check-all is 17 harnesses now. Audit §CB.
 
 **A video element is not an image** (`42647970`). The live scanner read nothing, ever, because the
 reader sized each frame with `naturalWidth || width` and the live frame is a `<video>`: no

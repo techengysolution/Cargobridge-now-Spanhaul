@@ -3,7 +3,7 @@
 **How work gets done on this platform, written so another developer can take over without re-learning
 it the hard way.**
 
-Status: current as of 2026-09-29 · live HEAD `35c8c1a7` · supersedes the earlier version of this file
+Status: current as of 2026-09-29 · live HEAD `42647970` · supersedes the earlier version of this file
 (which described a local PHP toolchain and a poller-only deploy that no longer match reality: there is
 no PHP in the sandbox, and deploys now follow a push).
 
@@ -504,6 +504,13 @@ complained about.
 **Next in hand:** item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his Google
 Cloud project), item 8 (read-only API v1 via Sanctum). One question is outstanding with the owner: are
 sign-in codes billed (as today) or free — his last message said both; see the end of the nav note.
+
+**A video element is not an image** (`42647970`). The live scanner read nothing, ever, because the
+reader sized each frame with `naturalWidth || width` and the live frame is a `<video>`: no
+`naturalWidth`, and `width` is an HTML attribute that is 0 under CSS. Every frame was drawn 0×0.
+No harness saw it — photographs answer `naturalWidth`, canvases answer `width`, and the harnesses
+fed it only those. `preview/carton-reader` now streams a canvas into a real `<video>` and requires a
+read from it. If you test a reader, test the frame source the app actually hands it. Audit §CA.
 
 **One address, one portal — and no portal hands you to another** (`35c8c1a7`). Owner, 29 September
 2026: *"It should open the freight portal. That alone."* Three rules now hold that, and each one is a

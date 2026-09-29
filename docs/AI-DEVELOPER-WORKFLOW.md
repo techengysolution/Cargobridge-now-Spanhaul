@@ -3,7 +3,7 @@
 **How work gets done on this platform, written so another developer can take over without re-learning
 it the hard way.**
 
-Status: current as of 2026-09-29 · live HEAD `77d74f06` · supersedes the earlier version of this file
+Status: current as of 2026-09-29 · live HEAD `3d4c5d9c` · supersedes the earlier version of this file
 (which described a local PHP toolchain and a poller-only deploy that no longer match reality: there is
 no PHP in the sandbox, and deploys now follow a push).
 
@@ -504,6 +504,14 @@ complained about.
 **Next in hand:** item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his Google
 Cloud project), item 8 (read-only API v1 via Sanctum). One question is outstanding with the owner: are
 sign-in codes billed (as today) or free — his last message said both; see the end of the nav note.
+
+**A look must never wait for a download** (`3d4c5d9c`). The scanner is a single-flight look loop; when
+round 3 gave the ladder half the looks, the first look of a session parked on the decoder download and
+the phone's own detector — the instant path — got no turn. `ensureZxing()` is now synchronous (module
+present → ladder; absent → the look ends at once, and the detector takes every look until it lands),
+`awaitZxing()` is the waiting variant for the PHOTO reader only, and `warmUp()` is what the scanner
+calls at open. A look that waits is a scanner that feels broken. Gate: carton-reader §"the opener"
+(1532 ms → 7 ms) + scan-soak's opener measurement. Audit §CD.
 
 **The bulk receiving door reads the list, not just the first word** (`77d74f06`). Owner's 500:
 a list pasted importer-first ("Adams\tJT0017898832423") was filed with the NAME as the tracking number

@@ -122,16 +122,24 @@ class ProfileTest extends TestCase
 
     public function test_platform_owner_cannot_delete_their_account(): void
     {
+        /* Asked on the console's own address, because that is where the owner's
+           profile screens are: since 29 September 2026 the freight address does
+           not serve an owner at all — it answers with its own sign-in page
+           (owner: *"It should open the freight portal. That alone."*; the rule is
+           PortalStaysOnItsHostTest). Relative paths in this file resolve to the
+           staff host, so this one names its host. */
+        $console = 'http://'.config('portals.owner_domain');
+
         $owner = User::factory()->create([
             'company_id' => null,
             'role' => 'system_admin',
             'is_active' => true,
         ]);
 
-        $this->actingAs($owner)->get('/profile')->assertOk()
+        $this->actingAs($owner)->get($console.'/profile')->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('canDeleteAccount', false));
 
-        $this->actingAs($owner)->delete('/profile', [
+        $this->actingAs($owner)->delete($console.'/profile', [
             'password' => 'password',
         ])->assertForbidden();
 

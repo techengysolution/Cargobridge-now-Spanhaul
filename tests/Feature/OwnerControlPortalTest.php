@@ -207,11 +207,19 @@ class OwnerControlPortalTest extends TestCase
 
     public function test_company_staff_cannot_open_the_new_platform_pages(): void
     {
+        /* Not served to them, and not handed anywhere either: the console answers
+           on its own address with its own sign-in page. See
+           PortalStaysOnItsHostTest — the same rule that keeps the freight app on
+           freight. */
         $admin = User::where('role', 'company_admin')->firstOrFail();
 
         foreach (['owner.staff.index', 'owner.shipments.index', 'owner.reports.index', 'owner.search', 'owner.activity.index'] as $route) {
-            $this->actingAs($admin)->get(route($route))->assertForbidden();
+            $this->actingAs($admin)
+                ->get(route($route))
+                ->assertRedirect('https://'.config('portals.owner_domain').'/login');
         }
+
+        $this->assertGuest();
     }
 
     // ---------------------------------------------------------------------

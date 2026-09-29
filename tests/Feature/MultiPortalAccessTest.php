@@ -21,18 +21,52 @@ class MultiPortalAccessTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
-    public function test_platform_owner_is_sent_to_the_all_company_portal(): void
+    public function test_an_owner_account_on_a_staff_route_is_answered_by_the_staff_address(): void
     {
+        /* This assertion used to be its opposite: an owner who reached a staff
+           route was redirected to route('owner.dashboard'), and that one line —
+           repeated in EnsureCompanyStaff — is what made the freight address a
+           door to the control panel. Owner, 29 September 2026: *"When ever a new
+           update happens and I try opening the freight portal, now, it rather
+           open the control portal … It should open the freight portal. That
+           alone."* The staff address now answers on itself: its own sign-in.
+           The whole rule, with the measurements that found it, is in
+           PortalStaysOnItsHostTest. */
         $owner = User::where('role', 'system_admin')->firstOrFail();
-        $this->actingAs($owner)->get(route('dashboard'))->assertRedirect(route('owner.dashboard'));
+
+        $this->actingAs($owner)
+            ->get(route('dashboard'))
+            ->assertRedirect('https://'.config('portals.staff_domain').'/login');
+
+        // …and the console is untouched: it serves him from its own address.
         $this->actingAs($owner)->get(route('owner.dashboard'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('Owner/Dashboard')->where('metrics.companies', 1));
     }
 
     public function test_company_staff_cannot_open_platform_owner_routes(): void
     {
+        /* A company user who reaches the console's address is refused there —
+         * signed out on that address, not handed to another one. The permission
+         * is guarded twice: the identity layer never serves a company user on the
+         * owner host (UsePortalIdentity), and `platform.owner` still refuses one
+         * that arrives by any other route — asserted below through the preview
+         * state, which is the one thing that makes the identity layer stand down
+         * on purpose. Owner, 29 September 2026: *"It shouldn't open either … the
+         * control … Fix this once and for all."* */
         $admin = User::where('role', 'company_admin')->firstOrFail();
-        $this->actingAs($admin)->get(route('owner.dashboard'))->assertForbidden();
+
+        $this->actingAs($admin)
+            ->get(route('owner.dashboard'))
+            ->assertRedirect('https://'.config('portals.owner_domain').'/login');
+
+        $this->assertGuest();
+
+        // One request, signed in for it, with a preview in progress: the
+        // permission middleware is what refuses here.
+        $this->actingAs($admin)
+            ->withSession(['support_owner_id' => $admin->id])
+            ->get(route('owner.dashboard'))
+            ->assertForbidden();
     }
 
     public function test_owner_can_create_a_shipping_company_and_first_administrator(): void

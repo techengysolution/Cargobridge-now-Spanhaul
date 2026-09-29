@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use Closure;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
@@ -96,21 +97,47 @@ class UsePortalIdentity
         // 1. Whoever the guard is serving now — their own sign-in on this host,
         //    the newest of the two — unless the slot is the other portal's
         //    person, who must not be served here.
+        //
+        //    …AND unless that account does not belong to this portal at all.
+        //    Owner, 29 September 2026: *"When ever a new update happens and I try
+        //    opening the freight portal, now, it rather open the control portal.
+        //    … It should open the freight portal. That alone."* This is where that
+        //    came from. The owner's own console account can be typed into the
+        //    freight sign-in form — it is the same email and password he uses
+        //    everywhere — and once the one shared session slot held him, every
+        //    request to the staff address served him as an authenticated owner:
+        //    the staff screens saw an owner in the staff portal and sent him to
+        //    his console, so the freight app opened the control portal, and went
+        //    on opening it every time (measured, not reasoned about: see
+        //    PortalStaysOnItsHostTest). An account is now served on a host only
+        //    when it belongs there; anything else falls through to 2 and 3, which
+        //    is "this host does not know you" — its own sign-in page.
         $current = $guard->user();
 
-        if ($current && $current->is_active !== false && ! $slotIsAnotherPortals) {
-            if (self::fits($current, $portal)) {
-                // The session's slot records the person signed in on the portal
-                // used last; point it at this host's person. The guard then loads
-                // them lazily, exactly as it does on any ordinary request — no
-                // login(), so no session id churn and no second "Authenticated"
-                // event.
-                if ((int) $slotId !== (int) $current->getAuthIdentifier()) {
-                    $session->put($slot, $current->getAuthIdentifier());
-                }
+        //    "Does not belong here" means THE OTHER PORTAL'S ACCOUNT, not
+        //    "an account that is not a company member": an owner is not staff
+        //    and a company member is not the owner, and those two crossings are
+        //    what this rule is about. Anything else the guard may be holding is
+        //    left exactly as it was, so the screens that already answer for it
+        //    (the permission middleware, with its 403) keep answering for it.
+        $belongsToAnotherPortal = $current && (
+            ($portal === 'owner' && ! $current->isPlatformOwner())
+            || ($portal === 'staff' && $current->isPlatformOwner())
+        );
 
-                self::record($request);
+        $servesHere = $current && $current->is_active !== false && ! $belongsToAnotherPortal;
+
+        if ($servesHere && ! $slotIsAnotherPortals) {
+            // The session's slot records the person signed in on the portal
+            // used last; point it at this host's person. The guard then loads
+            // them lazily, exactly as it does on any ordinary request — no
+            // login(), so no session id churn and no second "Authenticated"
+            // event.
+            if ((int) $slotId !== (int) $current->getAuthIdentifier()) {
+                $session->put($slot, $current->getAuthIdentifier());
             }
+
+            self::record($request);
 
             return $next($request);
         }
@@ -183,6 +210,31 @@ class UsePortalIdentity
             $identities[$portal] = $user->id;
             $request->session()->put(self::SESSION_KEY, $identities);
         }
+    }
+
+    /**
+     * Hand somebody back to THIS host's own front door.
+     *
+     * The last thing a portal screen does with an account that belongs to
+     * another portal. It used to be `redirect()->route('owner.dashboard')` in
+     * the staff dashboard and in EnsureCompanyStaff — a correct-looking line
+     * that made the staff address a door to the control panel, which is what the
+     * owner met on 29 September 2026 (*"it rather open the control portal … Fix
+     * this once and for all"*).
+     *
+     * A relative '/login' cannot leave the host it was asked on, so this class
+     * and its call sites now have no way to cross an address between them. The
+     * guard is logged out first — on this browser, for this portal only —
+     * because the sign-in page is behind the `guest` middleware and an
+     * authenticated browser would be turned straight back round to the dashboard
+     * and bounce for ever. The other portals keep their own slots, so the console
+     * is still signed in when this happens on the staff address.
+     */
+    public static function stepAside(string $message): RedirectResponse
+    {
+        Auth::guard('web')->logout();
+
+        return redirect('/login')->with('status', $message);
     }
 
     /** Which portal a host serves, or null for everything else. */

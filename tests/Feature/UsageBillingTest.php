@@ -178,10 +178,26 @@ class UsageBillingTest extends TestCase
             ->assertSessionHas('success');
         $this->assertSame(1, $company->usageStatements()->count());
 
-        // A company admin must not be able to issue statements.
+        /* A company admin must not be able to issue statements. The browser in
+           this test has just been the owner's, and one session cookie carries
+           every portal, so the session is cleared first: what is being asserted
+           is the clean case — a company account on the console's address is
+           refused THERE, on the console's own sign-in page, and writes nothing
+           (owner, 29 September 2026: *"It shouldn't open either … the control"*;
+           the rule is PortalStaysOnItsHostTest). */
+        $this->flushSession();
+
+        $statementsBefore = $company->usageStatements()->count();
+
         $this->actingAs($this->admin)
             ->post(route('owner.billing.close', $company), ['period_start' => now()->startOfMonth()->toDateString()])
-            ->assertForbidden();
+            ->assertRedirect('https://'.config('portals.owner_domain').'/login');
+
+        $this->assertSame(
+            $statementsBefore,
+            $company->usageStatements()->count(),
+            'a company admin issued a statement on the console'
+        );
     }
 
     public function test_annual_prepay_earns_the_bonus_but_a_one_off_does_not(): void

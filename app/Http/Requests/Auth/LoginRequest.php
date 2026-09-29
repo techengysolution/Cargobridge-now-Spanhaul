@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Http\Middleware\UsePortalIdentity;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -51,6 +52,36 @@ class LoginRequest extends FormRequest
         }
 
         $user = Auth::user();
+
+        /* …and the account has to belong to the portal whose form this is.
+           Owner, 29 September 2026: *"When ever a new update happens and I try
+           opening the freight portal, now, it rather open the control portal. …
+           It should open the freight portal. That alone."*
+
+           The door he walked through: his console email and password accepted by
+           the FREIGHT sign-in form. They authenticated him — and then the staff
+           portal could do nothing with an owner but send him to his console, on
+           this request and on every later opening of the freight app, because
+           the browser stayed signed in as the wrong person on the wrong address.
+
+           So the form refuses, on the address it was asked on, and says where
+           the account belongs. Nothing is signed in, so nothing can be carried
+           across. The tracking portal has its own sign-in (importers arrive by
+           phone and PIN) and is untouched: portalFor() is null there. */
+        $portal = UsePortalIdentity::portalFor($this->getHost());
+        $wrongPortal = ($portal === 'staff' && $user->isPlatformOwner())
+            || ($portal === 'owner' && ! $user->isPlatformOwner());
+
+        if ($wrongPortal) {
+            Auth::guard('web')->logout();
+
+            throw ValidationException::withMessages([
+                'email' => $portal === 'staff'
+                    ? __('That account belongs to the platform console, not the staff portal. Sign in here with a staff account.')
+                    : __('That account belongs to a shipping-company portal, not the platform console. Sign in here with your console account.'),
+            ]);
+        }
+
         if (! $user->is_active || (! $user->isPlatformOwner() && $user->company?->status !== 'active')) {
             Auth::logout();
             throw ValidationException::withMessages([

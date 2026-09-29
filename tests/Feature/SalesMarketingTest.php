@@ -223,9 +223,12 @@ class SalesMarketingTest extends TestCase
             'is_active' => true,
         ]);
 
+        // Refused by the console, on the console's own address: the identity
+        // layer does not serve a company account there, and never hands the
+        // browser to another portal (PortalStaysOnItsHostTest).
         $this->actingAs($staff)
             ->get(route('owner.sales-enquiries.index'))
-            ->assertForbidden();
+            ->assertRedirect('https://'.config('portals.owner_domain').'/login');
     }
 
     public function test_sales_enquiries_are_prunable_after_two_inactive_years(): void

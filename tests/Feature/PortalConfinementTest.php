@@ -127,14 +127,22 @@ class PortalConfinementTest extends TestCase
     {
         $staff = User::where('role', 'company_admin')->firstOrFail();
 
-        $this->actingAs($staff)->get($this->host('owner_domain').'/dashboard')->assertForbidden();
+        // Refused — and on the console's own address, with the console's own
+        // sign-in page: the identity layer does not serve a company account on
+        // the owner host, and no host is allowed to hand a browser to another one
+        // (owner, 29 September 2026; PortalStaysOnItsHostTest).
+        $this->actingAs($staff)
+            ->get($this->host('owner_domain').'/dashboard')
+            ->assertRedirect('https://'.config('portals.owner_domain').'/login');
     }
 
     public function test_company_admin_cannot_open_owner_company_management(): void
     {
         $staff = User::where('role', 'company_admin')->firstOrFail();
 
-        $this->actingAs($staff)->get($this->host('owner_domain').'/companies')->assertForbidden();
+        $this->actingAs($staff)
+            ->get($this->host('owner_domain').'/companies')
+            ->assertRedirect('https://'.config('portals.owner_domain').'/login');
     }
 
     public function test_owner_host_does_not_serve_staff_operations(): void

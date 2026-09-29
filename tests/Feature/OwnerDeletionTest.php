@@ -115,12 +115,15 @@ class OwnerDeletionTest extends TestCase
             'email_verified_at' => now(),
         ]);
 
-        // A company administrator is not the platform owner. The route sits
-        // behind the owner host and the platform.owner middleware, so this is
-        // refused twice over.
+        /* A company administrator is not the platform owner. The route sits
+           behind the owner host, the identity layer and the platform.owner
+           middleware, so this is refused — and refused on the console's own
+           address, with the console's own sign-in page rather than a hand-off to
+           another portal (owner, 29 September 2026: "It shouldn't open either …
+           the control"; the rule is PortalStaysOnItsHostTest). */
         $this->actingAs($staff)
             ->post($this->ownerHost('/packages/'.$package->id.'/delete'), ['confirm' => $package->internal_package_id])
-            ->assertForbidden();
+            ->assertRedirect('https://'.config('portals.owner_domain').'/login');
 
         $this->assertSame(1, DB::table('packages')->where('id', $package->id)->count());
     }

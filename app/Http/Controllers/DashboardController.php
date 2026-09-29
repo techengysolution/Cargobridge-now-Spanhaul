@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Notification;
 use App\Models\Package;
 use App\Models\ShipmentBatch;
+use App\Http\Middleware\UsePortalIdentity;
 use App\Services\EtaPredictionService;
 use App\Services\MoneySafetyService;
 use Illuminate\Http\RedirectResponse;
@@ -57,8 +58,15 @@ class DashboardController extends Controller
     public function __invoke(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
+
+        /* An account that belongs to the control panel is not the staff portal's
+           to sign in — and, decisively, not its to send anywhere either. This
+           line used to be `redirect()->route('owner.dashboard')`, which is how
+           the freight address became a door to control (owner, 29 September
+           2026: *"it rather open the control portal … Fix this once and for
+           all"*). It now hands back THIS address's own sign-in page. */
         if ($user->isPlatformOwner()) {
-            return redirect()->route('owner.dashboard');
+            return UsePortalIdentity::stepAside(__('That account belongs to the platform console, not the staff portal. Sign in here with a staff account.'));
         }
 
         $companyId = $user->company_id;

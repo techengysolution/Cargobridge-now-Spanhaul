@@ -299,6 +299,90 @@ if (phonePath.detectCalls === 0) slow.push('the phone\'s own barcode detector wa
 if (phonePath.worstMissStreak > 2) slow.push(`the phone skipped ${phonePath.worstMissStreak} looks in a row without doing any work`);
 
 
+/* ── the frame the phone actually hands us ───────────────────────────────
+   THE test that was missing, and the reason the live scanner never read
+   anything at all (29 September 2026, third report from the owner: "the
+   scanning box just stays there and nothing happens").
+
+   Every section above feeds the reader a source with proper dimensions — a
+   photograph has `naturalWidth`, a canvas has `width`. The app feeds it a
+   `<video>` element, and a video has NEITHER in the form the reader was looking
+   for: `naturalWidth` is undefined and `width` is the HTML attribute, which is
+   0 whenever CSS sizes the element. A 0×0 canvas decodes to nothing, silently,
+   for ever.
+
+   So this section builds what the phone builds: a canvas painting the label,
+   streamed as live video, played in a real `<video>`. The gate is a read, and
+   the assertion that the element is a live picture (readyState 2+, nonzero
+   videoWidth) so the section can never pass by measuring a broken scene. */
+console.log('\nthe frame the phone actually hands us (a real <video>, live MediaStream)\n');
+
+const videoPath = await page.evaluate(async (dataUrl) => {
+    const img = new Image();
+    img.src = dataUrl;
+    await img.decode();
+
+    /* A camera: the label FILLING the view, at the size a phone streams. The
+       scene is the photograph's own shape, so the frame the reader gets holds
+       the same barcode at the same size as the warehouse photographs above —
+       anything else would be measuring a smaller label, not a video element. */
+    const scene = document.createElement('canvas');
+    scene.width = img.naturalWidth; scene.height = img.naturalHeight;
+    scene.getContext('2d').drawImage(img, 0, 0);
+
+    const video = document.createElement('video');
+    video.playsInline = true; video.muted = true;
+    /* Sized the way the app sizes it: by CSS, never by the width attribute. */
+    video.style.width = '100%';
+    document.body.appendChild(video);
+    video.srcObject = scene.captureStream(30);
+    await video.play();
+    await new Promise((res) => {
+        const t = setInterval(() => { if (video.readyState >= 2) { clearInterval(t); res(); } }, 50);
+        setTimeout(() => { clearInterval(t); res(); }, 3000);
+    });
+
+    /* What the reader makes of this source, and what the rule it used to use
+       (naturalWidth || width) would have made of it. A video has no
+       `naturalWidth`, and its `width` is an HTML attribute — 0 under CSS
+       layout — so the old rule sized this frame 0×0 and read nothing, for
+       ever. The read below is the gate; these two numbers are the explanation. */
+    const legacy = video.naturalWidth || video.width || 0;
+    const legacyH = video.naturalHeight || video.height || 0;
+
+    const reader = LabelDecode.createLabelReader({ loadZxing: async () => window.ZXing });
+    let hit = null, looks = 0;
+    while (looks < 12 && !hit) { looks += 1; const f = await reader.readLive(video); if (f) hit = f; }
+
+    return {
+        videoWidth: video.videoWidth, videoHeight: video.videoHeight,
+        attrWidth: video.width, readyState: video.readyState,
+        legacy, legacyH, tracking: hit?.tracking ?? null, looks, method: hit?.method ?? null,
+    };
+}, `data:image/jpeg;base64,${fs.readFileSync(path.join(sampleDir, 'scanned-05.jpg')).toString('base64')}`);
+
+console.log(`    live picture: ${videoPath.videoWidth}×${videoPath.videoHeight}, readyState ${videoPath.readyState}`
+    + `, width attribute ${videoPath.attrWidth} (the app sizes it by CSS — this attribute is 0)`);
+console.log(`    the rule this fix replaced — naturalWidth || width — sizes it ${videoPath.legacy}×${videoPath.legacyH}`
+    + ', and an 0×0 frame decodes to nothing, silently, for ever');
+console.log(`    read ${videoPath.tracking ?? 'nothing'} on look ${videoPath.looks}`
+    + (videoPath.method ? `  · via ${videoPath.method}` : ''));
+
+if (videoPath.videoWidth < 1 || videoPath.readyState < 2) {
+    slow.push('the live-video fixture never produced a picture — this section proved nothing');
+}
+if (!(videoPath.legacy === 0)) {
+    slow.push(`this fixture no longer reproduces the trap: naturalWidth||width gave ${videoPath.legacy}`
+        + ', so the section has stopped testing the thing that broke the live scanner');
+}
+if (videoPath.tracking !== EXPECTED['scanned-05.jpg']?.number) {
+    slow.push(`a real live <video> element read ${videoPath.tracking ?? 'nothing'} (wanted ${EXPECTED['scanned-05.jpg']?.number})`
+        + ' — this is the frame source the app actually hands the reader; nothing else matters more');
+} else if (videoPath.looks > 4) {
+    slow.push(`a real live <video> element needed ${videoPath.looks} looks for the everyday carton`);
+}
+
+
 /* ── the same ladder, on a phone's CPU ───────────────────────────────────
    Every number above is a fast desktop's. The owner reads labels on a phone, so
    the promise has to hold there: a fresh page (cold start, as the first scan of

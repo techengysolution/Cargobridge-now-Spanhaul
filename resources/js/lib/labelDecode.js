@@ -170,10 +170,33 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null } 
     /* One canvas for every live look — see liveFrame(). */
     let liveCanvas = null;
 
+    /**
+     * How big the thing being read actually is.
+     *
+     * This one line is why the live scanner never read anything until
+     * 29 September 2026. The live loop hands this function a `<video>` element
+     * — the live camera view — and asks it how wide that is. A video has NO
+     * `naturalWidth` (it is undefined) and its `width` is the HTML ATTRIBUTE,
+     * which is 0 whenever the element is sized by CSS, as it always is in this
+     * app. So the arithmetic below produced an 0×0 canvas: every look drew
+     * nothing, decoded nothing, and reported nothing, for ever. On the owner's
+     * phone that is precisely what he described: *"the scanning box just stays
+     * there and nothing happens."*
+     *
+     * The harnesses could not see it because a photograph and a canvas both DO
+     * answer `naturalWidth`/`width` — so they measured a reader that was handed
+     * a source it understood, while the phone handed it the one source it did
+     * not. `preview/carton-reader` now feeds it a real MediaStream-backed
+     * `<video>` for exactly this reason: the device's own dimensions are
+     * `videoWidth`/`videoHeight`, and they only exist once there is a picture.
+     */
+    const sourceWidth = (s) => s.naturalWidth || s.videoWidth || s.width || 0;
+    const sourceHeight = (s) => s.naturalHeight || s.videoHeight || s.height || 0;
+
     /** Draw the frame to a canvas: optionally turned, optionally scaled. */
     function frame(source, rotation, scale, cap = maxEdge, into = null) {
-        const sw = source.naturalWidth || source.width;
-        const sh = source.naturalHeight || source.height;
+        const sw = sourceWidth(source);
+        const sh = sourceHeight(source);
         const turned = rotation % 180 !== 0;
         const fit = Math.min(1, cap / Math.max(sw, sh));
         const scaleBoth = fit * scale;

@@ -3,7 +3,7 @@
 **How work gets done on this platform, written so another developer can take over without re-learning
 it the hard way.**
 
-Status: current as of 2026-09-29 · live HEAD `0fc9991f` · supersedes the earlier version of this file
+Status: current as of 2026-09-29 · live HEAD `77d74f06` · supersedes the earlier version of this file
 (which described a local PHP toolchain and a poller-only deploy that no longer match reality: there is
 no PHP in the sandbox, and deploys now follow a push).
 
@@ -504,6 +504,16 @@ complained about.
 **Next in hand:** item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his Google
 Cloud project), item 8 (read-only API v1 via Sanctum). One question is outstanding with the owner: are
 sign-in codes billed (as today) or free — his last message said both; see the end of the nav note.
+
+**The bulk receiving door reads the list, not just the first word** (`77d74f06`). Owner's 500:
+a list pasted importer-first ("Adams\tJT0017898832423") was filed with the NAME as the tracking number
+and the waybill as its mark; the batch then died on `Duplicate entry '4-Joshua'` because the paste's
+dedupe was case-sensitive while MySQL's unique index is not. The door now asks
+`PackingListParser::courierNumberIn()` before trusting a word as a number (the same code the AI preview
+uses), dedupes and looks up on file by uppercase, and guards each insert so a refused row is NAMED on
+screen instead of killing the batch. House-number lines (PL-0001) are unchanged and pinned by tests.
+Watch the collation trap: a plain whereIn() is case-insensitive on MySQL and case-sensitive on the
+SQLite bed — say what you mean with UPPER(). Audit §CC.
 
 **A camera belongs to one scan; a look must be allowed to end** (`0fc9991f`). Two ways the scanner
 could break under constant use, both found by `preview/scan-soak` (25 scans back to back): closing

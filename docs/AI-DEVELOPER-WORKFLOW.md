@@ -3,7 +3,7 @@
 **How work gets done on this platform, written so another developer can take over without re-learning
 it the hard way.**
 
-Status: current as of 2026-09-29 · live HEAD `2e9abd61` · supersedes the earlier version of this file
+Status: current as of 2026-09-29 · live HEAD `56a3b19` · supersedes the earlier version of this file
 (which described a local PHP toolchain and a poller-only deploy that no longer match reality: there is
 no PHP in the sandbox, and deploys now follow a push).
 
@@ -504,6 +504,18 @@ complained about.
 **Next in hand:** item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his Google
 Cloud project), item 8 (read-only API v1 via Sanctum). One question is outstanding with the owner: are
 sign-in codes billed (as today) or free — his last message said both; see the end of the nav note.
+
+**A consolidation is a GROUP, a shipment is a CONTAINER — and the same carton is in both** (`56a3b19`).
+The owner's model (29 Sep 2026): a consolidation is one importer's grouped cartons; that importer may also
+have loose cartons; both the group and the loose cartons travel on the SAME shipment; a shipment carries
+several importers' groups. The data already said this (a carton has `consolidation_id` AND
+`shipment_batch_id`) — do not add join tables for it. What was added: `Batches/Show.jsx` (opening a
+shipment, grouped by importer, group-as-one-unit with singles beside it), the whole-group actions
+(`consolidations.shipment.attach`, `batches.groups.attach|detach`, `batches.packages.detach`), and
+`App\Support\BatchCargo` — ONE rule (`refusalsFor()`) and ONE grouping (`of()`) for the page, the actions
+and the tests. Behaviour the owner chose explicitly: one carton not ready ⇒ NOTHING moves and the sentence
+names that carton; and cargo may come off again (a carton, or a whole group). Cross-company records are
+404, not 403 (`BelongsToCompany` scopes them away). Gate: `preview/batch-cargo` (19th harness).
 
 **One rule for which measure leads: volume for sea, weight for air** (`2e9abd61`, `9cb0fb5c`). The
 owner's words, looking at a sea shipment's card that showed only "10.00 kg": *"prioritize cbm if the

@@ -449,7 +449,7 @@ He is non-technical, runs a real business, and reads on a phone. What has worked
 **Live:** `e629063b` (package picker on the Shipments page + the AI fallbacks) on top of `7631ceb8` (the
 packing list read by rule), `793ec004`/`5eb0eb68` (the on-device carton readers), `72d348d9`, `be351574`.
 Deploy webroots synced 5; health 200; the owner's queue is being worked one item at a time and each
-delivery has a note in `notes/` and a section in `SPANHAUL-TAKEOVER-AUDIT.md` (through §BT).
+delivery has a note in `notes/` and a section in `SPANHAUL-TAKEOVER-AUDIT.md` (through §BU).
 
 **Shipped since 25 September:** house voice across all portals; per-portal PWAs that install correctly;
 staff-first shared sign-in; the on-device carton reader (barcode ladder, then the printed number under a
@@ -472,12 +472,28 @@ to the phone's own fonts, a PDF cannot. Collection now records **who took the go
 on the package page and from the packages list, and that is what the POD prints.
 `PrintableDocumentsTest` (23 tests) and `CollectionRecordTest` (7) hold it.
 
-**Next in hand:** a **navigation reorganisation proposal** the owner asked for on 28 September ("make the
-system more organized and simple to relate") — written up at `notes/navigation-reorganisation-20260928.txt`
-and **waiting on his choice**; nothing is built until he answers. Then item 6 (importer photo/evidence UI),
-item 7 (Google Drive mirror — waits on his Google Cloud project), item 8 (read-only API v1 via Sanctum).
-Small open follow-up from part 2: the importer's own documents page does not link the new
-POD/delivery-note/waybill yet (their customer routes exist).
+**Built since (the owner approved Option A on 28 September):** the **navigation reorganisation** —
+five job-named groups in every portal (staff TODAY/CARGO/SHIPMENTS/MONEY/COMPANY, control
+PLATFORM/COMPANIES/CARGO/RECORDS/SETUP, importer MY CARGO/PAPERWORK/HELP), the renames that end the
+Alerts/Notifications collision (`What needs attention` / `Messages sent`, and in Chinese 待处理事项 /
+已发送消息 — they used to be the same word, 通知), and empty groups folded away per role. No route
+moved. The importer's documents page now links the POD, delivery note and waybill per shipment, and
+"Ask the office" is one door that can start a report. `notes/navigation-reorganisation-20260928.txt`
+is the spec; **`preview/nav/check.mjs` is the harness** (46 checks: five groups in order per role, no
+empty group, ≤6 items, nothing lost against the routes as they were, route names re-checked against
+`routes/web.php`). It is discovered by `preview/check-all.mjs` (16 harnesses now).
+
+**Scanner:** the "flashes, then the phone's shutter opens" defect was the **`Permissions-Policy:
+camera=()` header** (`app/Http/Middleware/AddSecurityHeaders.php`) refusing `getUserMedia` before any
+prompt — the header now says `camera=(self)` and a test pins it. The live reader is `readLive()` in
+`resources/js/lib/labelDecode.js` (one pass per frame over `LIVE_PASSES`; `TRY_HARDER` is required).
+
+**Metering:** `Notification::scopeReached()` (`sent_at` + `provider_reference`) is the single test for
+"the gateway took it" — every meter uses it. Never go back to `delivery_status IN ('sent','delivered')`.
+
+**Next in hand:** item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his Google
+Cloud project), item 8 (read-only API v1 via Sanctum). One question is outstanding with the owner: are
+sign-in codes billed (as today) or free — his last message said both; see the end of the nav note.
 
 **Billing reads a fact, not a state** (`56b67fee`): `Notification::scopeReached()` — `sent_at` plus a
 provider reference — is the one test for "the company paid for this message", and every meter reads it

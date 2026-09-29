@@ -3,7 +3,7 @@
 **How work gets done on this platform, written so another developer can take over without re-learning
 it the hard way.**
 
-Status: current as of 2026-09-29 · live HEAD `3d4c5d9c` · supersedes the earlier version of this file
+Status: current as of 2026-09-29 · live HEAD `c246610a` · supersedes the earlier version of this file
 (which described a local PHP toolchain and a poller-only deploy that no longer match reality: there is
 no PHP in the sandbox, and deploys now follow a push).
 
@@ -504,6 +504,15 @@ complained about.
 **Next in hand:** item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his Google
 Cloud project), item 8 (read-only API v1 via Sanctum). One question is outstanding with the owner: are
 sign-in codes billed (as today) or free — his last message said both; see the end of the nav note.
+
+**The scanner opens already looking** (`c246610a`). The start of a scan is a camera (300–800 ms on a
+phone) and the desk paid it for every carton, so the camera is now kept warm for a short window after a
+scan and released at once on hidden/unmount/photo-path/window-expiry; the `<video>` element and the
+panel are never unmounted (rebuilding them re-attaches to the camera, ~500 ms); the phone's own
+detector takes every look for the first ten before the ladder shares them (fair alternation halved the
+common case: 266 ms vs 705 ms measured); 720p instead of 1080p; `prewarm()` on pointerdown; one frame
+(16 ms) between looks instead of 60. Measured finger-to-number, in the page: cold 483 ms → warm 166 ms.
+Audit §CE. Do not "fix" the warm camera away: it is owned, timed, and released on every real signal.
 
 **A look must never wait for a download** (`3d4c5d9c`). The scanner is a single-flight look loop; when
 round 3 gave the ladder half the looks, the first look of a session parked on the decoder download and

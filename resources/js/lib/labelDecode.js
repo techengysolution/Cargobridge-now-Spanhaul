@@ -178,16 +178,30 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null, o
      * either and far below a person's patience.
      */
     const DECODER_WAIT_MS = 10000;
+    /* After a failed download, wait this long before asking again. */
+    const DECODER_RETRY_MS = 3000;
+    /* A look with nothing to read with (no detector, decoder still arriving)
+       rests this long instead of spinning: the camera keeps running, and the
+       next look is a moment away. */
+    const IDLE_LOOK_MS = 30;
     const DETECT_WAIT_MS = 1500;
     /* A detector that has timed out repeatedly is not coming back this session.
        Stop asking it, and let the ladder have every look: a phone with a broken
        detector must still read labels, just without the shortcut. */
     const DETECTOR_GIVE_UP_AFTER = 3;
     const TIMED_OUT = { timedOut: true };
-    const withDeadline = (promise, ms) => Promise.race([
-        promise,
-        new Promise(resolve => setTimeout(() => resolve(TIMED_OUT), ms)),
-    ]);
+    /* The timeout is cleared when the work answers, so a loop that runs twenty
+       times a second does not leave a trail of pending timers behind it. */
+    const withDeadline = (promise, ms) => {
+        let timer = null;
+        const limit = new Promise(resolve => {
+            timer = setTimeout(() => resolve(TIMED_OUT), ms);
+        });
+        return Promise.race([
+            Promise.resolve(promise).finally(() => { if (timer) clearTimeout(timer); }),
+            limit,
+        ]);
+    };
     /* Which live pass comes next. One reader, one camera: this is per look, not
        per reader, so it is deliberately not reset between scans. */
     let liveTurn = 0;
@@ -201,6 +215,9 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null, o
     /* The decoder module, cached here rather than trusted to the caller's memo:
        a caller whose promise hung and was cleared must not slow every look. */
     let zxingModule = null;
+    let decoderAttempt = null;
+    let decoderStartedAt = 0;
+    let decoderFailedAt = 0;
     let decoderProblemAt = 0;
     /* One canvas for every live look — see liveFrame(). */
     let liveCanvas = null;
@@ -266,24 +283,92 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null, o
     }
 
     /**
-     * The decoder, with a deadline — see DECODER_WAIT_MS.
+     * The decoder: ask for it if nobody has, and NEVER wait for it here.
+     * ─────────────────────────────────────────────────────────────────────────
+     * The owner, 29 September 2026, on the round-3 scanner: *"it doesn't respond
+     * fast when you open the scanner. It is slow. It has to be instant when you
+     * open the scanner and scan fast."*
      *
-     * Returns the module, or null when the download is still in flight and this
-     * look is over. The arrival is still caught (`loadZxing()` is asked again so
-     * its promise can be attached to), so a slow network costs some looks and no
-     * more; the screen says what happened and the photo path stays available.
+     * He was describing this function. The look loop is SINGLE-FLIGHT — one look
+     * at a time — and round 3 sent half the looks down the ladder, which used to
+     * begin by awaiting the decoder download. So the first look of a session
+     * parked on the network (measured: 1532 ms on a slowed download), and while it
+     * parked, the phone's own detector — the instant path, the one that needs no
+     * download at all — got no turn. Camera up, box on screen, nothing read.
+     *
+     * Now a look asks a synchronous question: is the decoder here? If it is, the
+     * ladder runs. If it is not, the look ends immediately and the loop takes
+     * another one — on the detector, which is what the phone is fastest at. The
+     * download still starts at the same moment and is still caught when it
+     * arrives; it just never stands in the way of a frame.
      */
-    async function ensureZxing() {
-        if (zxingModule) return zxingModule;
-        const raced = await withDeadline(loadZxing(), DECODER_WAIT_MS);
-        if (raced === TIMED_OUT) {
-            if (Date.now() - decoderProblemAt > DECODER_WAIT_MS) onDecoderProblem?.();
-            decoderProblemAt = Date.now();
-            try { loadZxing().then(mod => { if (mod) zxingModule = mod; }).catch(() => {}); } catch { /* nothing to attach to */ }
+    /** Start the download if nobody has. Returns the in-flight promise, or null. */
+    function startDecoder() {
+        if (zxingModule) {
             return null;
         }
-        zxingModule = raced;
+        /* A cooldown after a failure, so a broken network is not hammered. */
+        if (!decoderAttempt && !(decoderFailedAt && Date.now() - decoderFailedAt < DECODER_RETRY_MS)) {
+            decoderStartedAt = Date.now();
+            decoderAttempt = Promise.resolve()
+                .then(() => loadZxing())
+                .then((module) => { zxingModule = module || null; return zxingModule; })
+                .catch(() => { decoderFailedAt = Date.now(); return null; })
+                .finally(() => { decoderAttempt = null; });
+        }
+
+        return decoderAttempt;
+    }
+
+    /** Tell the screen once per deadline — not once per look — when a download
+     *  is taking too long to be called "still arriving". */
+    function reportSlowDecoder() {
+        if (Date.now() - decoderStartedAt > DECODER_WAIT_MS
+            && Date.now() - decoderProblemAt > DECODER_WAIT_MS) {
+            decoderProblemAt = Date.now();
+            onDecoderProblem?.();
+        }
+    }
+
+    /**
+     * What the LIVE loop asks: the module if it is here, otherwise null, at once.
+     * The download is kicked off on the way past and caught when it lands.
+     */
+    function ensureZxing() {
+        const attempt = startDecoder();
+
+        if (!zxingModule && attempt) {
+            reportSlowDecoder();
+        }
+
         return zxingModule;
+    }
+
+    /**
+     * What the PHOTO reader asks: the module, waiting for it if it has to.
+     *
+     * A photograph is a one-shot question — there is no next frame to take while
+     * the download finishes — so this politely waits, with the same deadline. The
+     * live loop above must never use this: waiting there is what made the scanner
+     * feel slow to open.
+     */
+    async function awaitZxing() {
+        if (zxingModule) {
+            return zxingModule;
+        }
+
+        const attempt = startDecoder() || decoderAttempt;
+        if (!attempt) {
+            return null;                 // failed a moment ago and cooling down
+        }
+
+        const raced = await withDeadline(attempt, DECODER_WAIT_MS);
+        if (raced === TIMED_OUT) {
+            reportSlowDecoder();
+            return null;
+        }
+
+        return raced || null;
     }
 
     return {
@@ -316,6 +401,11 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null, o
          */
         async readLive(source) {
             const look = liveTurn++;
+
+            /* ASK, NEVER WAIT. The decoder is fetched in the background and this
+               look goes ahead without it — see ensureZxing() for the day that
+               lesson was learned. `zxing` here is a plain value, not a promise. */
+            const zxing = ensureZxing();
 
             /* The phone's own detector first: it is the cheap path and the one
                that makes scanning feel instant on Android. Both ways up,
@@ -355,13 +445,18 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null, o
                         the warehouse photographs is the ladder, and the phone
                         had no access to it.
 
-                   So the detector now takes every other look — it is the cheap
-                   path and it answers the easy cases instantly — and the ladder
-                   takes the rest, on the same frames. Both paths run on a phone,
-                   and the harness's photographs are read by the path the phone
-                   actually uses. */
+                   So both paths run on every phone: the detector takes every
+                   other look, the ladder takes the rest, and both see the same
+                   frames. While the decoder is still arriving the detector takes
+                   every look on its own (see below) — the ladder is what is
+                   missing, not the appetite for frames. */
 
-                const detectorLook = look % 2 === 0;
+                /* While the decoder is still arriving, the detector takes EVERY
+                   look — it needs no download, and on a phone it is the path
+                   that reads in tens of milliseconds. Once the ladder exists the
+                   two share the frames, which is what keeps a phone able to read
+                   the pen-marked and sideways cartons the detector misses. */
+                const detectorLook = !zxing || look % 2 === 0;
 
                 if (deviceDetector && detectorLook) {
                     /* Detect on a reduced frame first. The detector is given a
@@ -404,8 +499,16 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null, o
             /* The ladder: every second look on a phone with a detector, and
                every look everywhere else (iPhone Safari, for one). One pass per
                look — see LIVE_PASSES for the order and the measured cost. */
-            const zxing = await ensureZxing();
-            if (!zxing) return null;
+            if (!zxing) {
+                /* Nothing to read with yet: no ladder (still arriving) and, on
+                   this look, no detector either. A short rest keeps the loop from
+                   spinning while the download finishes — the next look is 30 ms
+                   away and costs nothing. */
+                if (typeof window === 'undefined' || !('BarcodeDetector' in window)) {
+                    await new Promise(resolve => setTimeout(resolve, IDLE_LOOK_MS));
+                }
+                return null;
+            }
             const {
                 MultiFormatReader, DecodeHintType, BarcodeFormat,
                 BinaryBitmap, HybridBinarizer, GlobalHistogramBinarizer,
@@ -453,6 +556,20 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null, o
         },
 
         /**
+         * Ask for the decoder now, without waiting for it.
+         *
+         * This is what the app does the moment the scanner opens: the download
+         * is started while the camera is still warming up, so that by the time a
+         * person has aimed the phone the ladder is there — and the first look at
+         * a real label can be the one that reads it. The harness calls it too,
+         * for the same reason: a test that reads on the first look must start
+         * from the state the phone is actually in when somebody aims.
+         */
+        warmUp() {
+            startDecoder();
+        },
+
+        /**
          * How many looks the live reader has taken. One reader serves one
          * camera, and the loop asks this to decide when a label is beaten and
          * the panel should say so rather than pulse forever.
@@ -489,7 +606,7 @@ export function createLabelReader({ loadZxing, maxEdge = 1600, onStage = null, o
             }
 
             // ── Stage 2: the library, on a ladder of rotations and thresholds.
-            const zxing = await ensureZxing();
+            const zxing = await awaitZxing();
             if (!zxing) throw new Error('The barcode reader could not be loaded.');
             const {
                 MultiFormatReader, DecodeHintType, BarcodeFormat,

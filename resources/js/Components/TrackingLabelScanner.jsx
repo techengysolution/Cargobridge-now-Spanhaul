@@ -513,10 +513,13 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                 try {
                     const found = await labelReader().readLive(el);
                     lookCount += 1;
-                    /* Every fifth look is enough to watch it working, and few
-                       enough that the panel is not re-rendering twenty times a
-                       second on a cheap phone. */
-                    if (lookCount % 5 === 0) setLooks(lookCount);
+                    /* The FIRST look is shown at once — a counter that is still
+                       at zero while somebody aims is the "it does nothing" the
+                       owner reported — and after that every fourth look, which
+                       is often enough to watch it working and rare enough that
+                       the panel is not re-rendering twenty times a second on a
+                       cheap phone. */
+                    if (lookCount === 1 || lookCount % 4 === 0) setLooks(lookCount);
                     if (found && !stopped) {
                         /* Freeze the frame that worked: it is the package's
                            reference photo, and it is what the receiver checks

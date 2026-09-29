@@ -180,7 +180,49 @@ const closePanel = (page) => page.evaluate(() => {
     return true;
 });
 
-/* ══ 1. carton after carton, twenty-five times ══════════════════════════ */
+/* ══ 1. opening the scanner ════════════════════════════════════════════
+   The owner, 29 September 2026, on the round-3 scanner: "it doesn't respond
+   fast when you open the scanner. It is slow. It has to be instant when you
+   open the scanner and scan fast."
+
+   So this measures the opener, in order: the tap, the camera panel, the first
+   look the reader takes, the status counter starting to move, and the number
+   arriving. The detector is the slow one a person creates by aiming — it needs
+   eight calls before it sees the label — but NO look may be spent waiting on
+   anything else. */
+console.log('\n── opening the scanner (tap → panel → looking → number)');
+{
+    const page = await openPage({ hitAfter: 8 });
+    const started = Date.now();
+
+    await page.click('#trigger');
+
+    await page.waitForSelector('.scan-live', { timeout: 5000 });
+    const panelMs = Date.now() - started;
+
+    await page.waitForFunction(() => window.__DETECT_CALLS > 0, { timeout: 5000 });
+    const firstLookMs = Date.now() - started;
+
+    await page.waitForFunction(
+        () => /\d/.test(document.querySelector('.scan-live-status')?.textContent || ''),
+        { timeout: 8000 },
+    );
+    const counterMs = Date.now() - started;
+
+    await waitForNumber(page, 15000);
+    const numberMs = Date.now() - started;
+
+    console.log(`    panel ${panelMs} ms · first look ${firstLookMs} ms · counter moving ${counterMs} ms · number ${numberMs} ms`);
+    check('the camera panel is up at once', panelMs <= 400, `${panelMs} ms`);
+    check('the reader takes its first look within half a second', firstLookMs <= 500, `${firstLookMs} ms`);
+    check('the counter moves while the person is still aiming', counterMs <= 1500, `${counterMs} ms`);
+    check('a number lands in about a second', numberMs <= 2500, `${numberMs} ms`);
+
+    await closePanel(page);
+    await page.close();
+}
+
+/* ══ 2. carton after carton, twenty-five times ══════════════════════════ */
 console.log('\n── twenty-five scans in a row (camera reused, panel opened and closed each time)');
 let failed = 0;
 {

@@ -166,6 +166,8 @@ for (const name of photos) {
         await img.decode();
 
         const reader = LabelDecode.createLabelReader({ loadZxing: async () => window.ZXing });
+        reader.warmUp();
+        await new Promise(r => setTimeout(r, 0));
         const looks = [];
         let hit = null;
 
@@ -274,6 +276,8 @@ const phonePath = await page.evaluate(async (dataUrl) => {
     canvas.currentTime = 0;
 
     const reader = LabelDecode.createLabelReader({ loadZxing: async () => window.ZXing });
+    reader.warmUp();
+    await new Promise(r => setTimeout(r, 0));
     let hit = null;
     let looks = 0;
     let misses = 0;
@@ -351,6 +355,8 @@ const videoPath = await page.evaluate(async (dataUrl) => {
     const legacyH = video.naturalHeight || video.height || 0;
 
     const reader = LabelDecode.createLabelReader({ loadZxing: async () => window.ZXing });
+    reader.warmUp();
+    await new Promise(r => setTimeout(r, 0));
     let hit = null, looks = 0;
     while (looks < 12 && !hit) { looks += 1; const f = await reader.readLive(video); if (f) hit = f; }
 
@@ -383,6 +389,76 @@ if (videoPath.tracking !== EXPECTED['scanned-05.jpg']?.number) {
 }
 
 
+/* ── a decoder that is still arriving ────────────────────────────────────
+   The owner, 29 September 2026, on the round-3 scanner: "it doesn't respond
+   fast when you open the scanner. It is slow. It has to be instant when you
+   open the scanner and scan fast."
+
+   He was describing this: the look loop is SINGLE-FLIGHT — one look at a time —
+   and round 3 sent half the looks down the ladder, which starts by WAITING for
+   the decoder download. So on a phone the loop spent its first moments parked
+   on a download while the phone's own detector — the fast path, the one that
+   makes scanning feel instant — got no turn at all. The camera was up, the box
+   was on screen, and nothing was being read.
+
+   The gate: the decoder takes 1.5 s to arrive (a phone on a warehouse network),
+   the detector answers on its third call. A read must land well BEFORE the
+   decoder does, and no single look may park on the download. */
+console.log('\nthe opener: a decoder that is still arriving must not hold up a look\n');
+
+const opener = await page.evaluate(async (dataUrl) => {
+    let detects = 0;
+    window.BarcodeDetector = class {
+        constructor() {}
+        detect() {
+            detects += 1;
+            /* A person aiming: nothing, nothing, then the label. */
+            return Promise.resolve(detects >= 3 ? [{ rawValue: '73722750131996', format: 'code_128' }] : []);
+        }
+    };
+
+    const img = new Image();
+    img.src = dataUrl;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    canvas.getContext('2d').drawImage(img, 0, 0);
+
+    const reader = LabelDecode.createLabelReader({
+        /* 1.5 s of network before the ladder exists. */
+        loadZxing: () => new Promise((resolve) => setTimeout(() => resolve(window.ZXing), 1500)),
+    });
+
+    const started = performance.now();
+    let hit = null, looks = 0, slowestLook = 0, firstReadMs = null;
+    while (looks < 30 && !hit) {
+        looks += 1;
+        const at = performance.now();
+        const found = await reader.readLive(canvas);
+        const took = performance.now() - at;
+        slowestLook = Math.max(slowestLook, took);
+        if (found) { hit = found; firstReadMs = performance.now() - started; }
+    }
+    return { tracking: hit?.tracking ?? null, looks, firstReadMs, slowestLook, detects };
+}, `data:image/jpeg;base64,${fs.readFileSync(path.join(sampleDir, 'scanned-05.jpg')).toString('base64')}`);
+
+console.log(`    read ${opener.tracking ?? 'nothing'} ${opener.firstReadMs === null ? '' : `after ${Math.round(opener.firstReadMs)} ms`}`
+    + ` · ${opener.looks} look(s) · slowest single look ${Math.round(opener.slowestLook)} ms`
+    + ` · detector asked ${opener.detects}×`);
+
+if (opener.tracking !== EXPECTED['scanned-05.jpg']?.number) {
+    slow.push(`with the decoder still arriving, the phone read ${opener.tracking ?? 'nothing'}`
+        + ' — the fast path must work before the ladder exists');
+} else if (opener.firstReadMs > 900) {
+    slow.push(`the first read waited ${Math.round(opener.firstReadMs)} ms for a decoder that was still downloading`
+        + ' (limit 900 ms — the phone\'s own detector needs no download)');
+}
+if (opener.slowestLook > 400) {
+    slow.push(`a single look parked for ${Math.round(opener.slowestLook)} ms waiting on the decoder`);
+}
+
+
 /* ── the same ladder, on a phone's CPU ───────────────────────────────────
    Every number above is a fast desktop's. The owner reads labels on a phone, so
    the promise has to hold there: a fresh page (cold start, as the first scan of
@@ -412,6 +488,8 @@ for (const name of photos) {
         img.src = dataUrl;
         await img.decode();
         const reader = LabelDecode.createLabelReader({ loadZxing: async () => window.ZXing });
+        reader.warmUp();
+        await new Promise(r => setTimeout(r, 0));
         let hit = null;
         let total = 0;
         let looks = 0;

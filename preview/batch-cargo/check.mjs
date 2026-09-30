@@ -20,8 +20,9 @@
      · loose cartons of the same importer sit beside it as Singles
      · the figures lead with the measure the cargo is charged on (sea → CBM)
      · a carton can be taken off, and a whole group can be taken off
-     · on the group's own page: only shipments that can take the group are
-       offered to "Add to shipment", and the one that cannot says why
+     · on the group's own page: every open shipment that can take the group is
+       offered to "Add to shipment", the importer's own method first — and one
+       stated otherwise is marked, in words, before the desk insists
      · nothing runs off the side of a phone
 
    A page that cannot be read on a phone is not done. Measured, not assumed.
@@ -118,6 +119,11 @@ for (const device of [
             removeGroupHeight: removeGroup ? Math.round(removeGroup.getBoundingClientRect().height) : 0,
             hasRemoveCarton: !!removeCarton,
             addGroups: !!document.querySelector('[data-add-groups]') && seen(document.querySelector('[data-add-groups]')),
+            groupRows: [...document.querySelectorAll('[data-group-agrees]')].filter(seen).map(row => ({
+                agrees: row.getAttribute('data-group-agrees'),
+                text: row.textContent.replace(/\s+/g, ' ').trim(),
+                marked: !!row.querySelector('[data-stated-other]'),
+            })),
             /* The load tile must lead with CBM on this sea shipment. */
             cbmFirst: (() => {
                 const tile = [...document.querySelectorAll('.summary-tile')]
@@ -151,6 +157,17 @@ for (const device of [
         view.removeGroupHeight >= 36, `${view.removeGroupHeight}px tall`);
     check('a single carton can be taken off too', view.hasRemoveCarton);
     check('groups that can still be added whole are offered', view.addGroups);
+    check('the importer\'s own method leads, and a group stated otherwise is marked in words',
+        view.groupRows.length === 2
+        && view.groupRows[0].agrees === 'yes'
+        && view.groupRows[1].agrees === 'no'
+        && view.groupRows[1].marked
+        && /Importer says AIR/.test(view.groupRows[1].text),
+        view.groupRows.map(r => `${r.agrees}:${r.marked}`).join(' · '));
+    check('the marked group says "Load anyway" — the desk is offered the decision, not blocked',
+        /Load anyway/.test(view.groupRows[1]?.text || '')
+        && /Add to shipment/.test(view.groupRows[0]?.text || ''),
+        (view.groupRows[1]?.text || '').slice(0, 80));
     check('the page does not run off the side of the screen', view.overflow <= 1, `${view.overflow}px of overflow`);
 
     /* ── the group's page: putting the whole group on a shipment ───────── */
@@ -167,14 +184,22 @@ for (const device of [
             hasForm: !!form && seen(form),
             options: select ? [...select.options].map(o => o.textContent.trim()).filter(t => !/choose a shipment/i.test(t)) : [],
             submit: form ? [...form.querySelectorAll('button')].some(b => /add to shipment/i.test(b.textContent) && seen(b)) : false,
-            mentionsWhyNot: panel ? /must match its air\/sea mode|no open shipment/i.test(panel.textContent) : false,
+            marked: (() => {
+                const flag = panel ? panel.querySelector('[data-stated-other]') : null;
+                return flag ? flag.textContent.replace(/\s+/g, ' ').trim() : null;
+            })(),
+            chosen: select ? (select.options[select.selectedIndex] || {}).textContent : null,
             overflow: panel ? Math.round(panel.getBoundingClientRect().right - window.innerWidth) : 0,
         };
     });
 
     check('the group\'s page shows where it travels', groupPage.panelVisible);
-    check('it offers the shipments that can take the whole group', groupPage.options.length === 1,
+    check('it offers every open shipment that can take the whole group', groupPage.options.length === 2,
         groupPage.options.join(' · '));
+    check('the option whose method the importer stated leads the list',
+        /^SH-0007/.test(groupPage.options[0] || ''), groupPage.options[0] || 'none');
+    check('the one stated otherwise is labelled with the importer\'s own method',
+        /Importer says AIR/.test(groupPage.options[1] || ''), groupPage.options[1] || 'none');
     check('and a button to add it in one action', groupPage.submit);
     check('the panel does not run off the side of the screen', groupPage.overflow <= 1, `${groupPage.overflow}px past the edge`);
 

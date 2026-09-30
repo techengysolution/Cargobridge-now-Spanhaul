@@ -87,7 +87,18 @@ class BatchPackagePickerTest extends TestCase
 
     /* ── who is offered ─────────────────────────────────────────────── */
 
-    public function test_the_picker_offers_only_received_unshipped_packages_of_this_shipments_method(): void
+    /**
+     * The list is a priority order, not a filter.
+     *
+     * Until 30 September 2026 this test asserted that a sea package was not
+     * offered on an air shipment at all. The owner changed the rule that day: the
+     * importer's stated method is the priority, so the carton that agrees leads
+     * the list, and one stated otherwise is still offered — marked, last, and
+     * loadable only when the desk insists (ShipmentMethodPriorityTest holds the
+     * insisting itself). What has not changed is that cargo already loaded, cargo
+     * nobody received and another company's cargo are not offered at all.
+     */
+    public function test_the_picker_offers_received_unshipped_packages_with_the_importers_method_first(): void
     {
         $waiting = $this->received('PICK-001');
         $this->received('PICK-SEA-1', 'sea');
@@ -104,19 +115,45 @@ class BatchPackagePickerTest extends TestCase
 
         $response = $this->actingAs($this->admin)->getJson(route('batches.candidates', $batch))->assertOk();
 
-        $trackings = array_column($response->json('packages'), 'tracking');
+        $rows = $response->json('packages');
+        $trackings = array_column($rows, 'tracking');
+
         $this->assertContains('PICK-001', $trackings);
-        $this->assertNotContains('PICK-SEA-1', $trackings, 'a sea package cannot go on an air shipment');
+        $this->assertContains('PICK-SEA-1', $trackings, 'it is offered and marked, not hidden — the desk decides');
         $this->assertNotContains('PICK-ON-A-BATCH', $trackings, 'cargo already loaded on a shipment is not free');
         $this->assertNotContains('PICK-NOT-YET', $trackings, 'cargo nobody has received cannot be loaded');
 
-        // The seed itself ships a few received air packages with no shipment,
-        // so the count is asserted against the list rather than a fixed number:
+        $agrees = array_column(array_filter($rows, fn (array $row) => $row['agrees']), 'tracking');
+        $differs = array_column(array_filter($rows, fn (array $row) => ! $row['agrees']), 'tracking');
+
+        $this->assertContains('PICK-001', $agrees);
+        $this->assertContains('PICK-SEA-1', $differs, 'the row says which method the importer stated');
+        $this->assertNotContains('PICK-001', $differs);
+
+        // The importer's own method comes first: no disagreeing row may sit above
+        // an agreeing one. This is the priority the owner asked for, in order.
+        $lastAgreeing = max(array_keys(array_map(fn (array $row) => $row['agrees'], $rows)));
+        $this->assertFalse($rows[$lastAgreeing]['agrees']);
+        $firstAgreeing = array_search(true, array_map(fn (array $row) => $row['agrees'], $rows), true);
+        if (array_search(false, array_map(fn (array $row) => $row['agrees'], $rows), true) !== false) {
+            $firstDisagreeing = array_search(false, array_map(fn (array $row) => $row['agrees'], $rows), true);
+            $this->assertLessThan($firstDisagreeing, $firstAgreeing, 'an agreeing row leads every disagreeing one');
+        }
+
+        // The seed itself ships a few received air packages with no shipment, so
+        // the counts are asserted against the list rather than a fixed number:
         // what matters is the rule, and that every offered row really is free.
-        $this->assertSame(count($trackings), $response->json('total_waiting'));
+        $this->assertSame(count($trackings), $response->json('total_waiting') + $response->json('total_other_method'));
+        $this->assertSame(count($agrees), $response->json('total_waiting'));
+        $this->assertSame(count($differs), $response->json('total_other_method'));
         $this->assertNotEmpty($trackings);
-        foreach ($response->json('packages') as $row) {
+        foreach ($rows as $row) {
             $this->assertGreaterThanOrEqual(1, $row['cartons'], 'every row states how many cartons it is');
+            $this->assertSame(
+                $row['agrees'],
+                $row['declared_method'] === 'air',
+                "a row agrees exactly when the importer stated this shipment's own method"
+            );
         }
         $this->assertSame($batch->reference, $response->json('batch.reference'));
         $this->assertSame('air', $response->json('batch.shipping_method'));

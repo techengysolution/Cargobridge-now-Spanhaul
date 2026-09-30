@@ -174,10 +174,18 @@ assert('both weights are served 200', cjkStatuses.length >= 1 && cjkStatuses.eve
    browser's own verdict is the assertion below it — a font it could not parse
    never becomes usable. */
 {
-    const written = fs.readdirSync(assets).filter(f => f.endsWith('.woff2') && f.includes('SpanhaulCJK'));
+    /* The promise is about the pair the stylesheet actually points at — one face
+       per weight — and that those files are real WOFF2, not a TTF someone
+       renamed. Which pair that is comes from the browser above, not from a count
+       over the folder: this repository keeps the previous generation of build
+       assets on purpose (guardrail 06 — staging a public/build deletion is how a
+       browser holding an older page loses its assets), so the folder legitimately
+       holds more than one generation the moment a face is rebuilt, and a
+       `readdirSync().length === 2` would fail on a perfectly good build. */
+    const live = [...fetched];
     assert('the built faces are WOFF2 on disk, not renamed TTFs',
-        written.length === 2 && written.every(f => fs.readFileSync(path.join(assets, f)).subarray(0, 4).toString() === 'wOF2'),
-        written.map(f => `${f}: ${fs.readFileSync(path.join(assets, f)).subarray(0, 4).toString()}`).join(' · '));
+        live.length === 2 && live.every(f => fs.readFileSync(path.join(assets, f)).subarray(0, 4).toString() === 'wOF2'),
+        live.map(f => `${f}: ${fs.readFileSync(path.join(assets, f)).subarray(0, 4).toString()}`).join(' · '));
     assert('the browser parsed them and they are the family the stylesheet names',
         await page.evaluate(() => document.fonts.check("400 17px PlexCJK", '货')
             && [...document.fonts].some(face => face.family.replace(/['"]/g, '') === 'PlexCJK' && face.status === 'loaded')),

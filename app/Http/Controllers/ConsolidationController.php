@@ -328,7 +328,17 @@ class ConsolidationController extends Controller
             return back()->withErrors(['shipment_batch_id' => __('This group has no cartons in it yet.')]);
         }
 
-        $refusals = BatchCargo::refusalsFor($batch, $packages);
+        /* The same rule from the group's own end (see ShipmentBatchController):
+           the importer's stated method leads, the warehouse may insist after
+           being warned, and if it does, the cartons' records follow the
+           shipment. */
+        $insisting = $request->boolean('insist');
+        $mismatches = BatchCargo::methodMismatches($batch, $packages);
+
+        /* What does not bend is named FIRST. A carton that is not ready, or one
+           that is already on another shipment, is a different answer from the
+           method question — and the method prompt must never hide it. */
+        $refusals = BatchCargo::refusalsFor($batch, $packages, true);
 
         if ($refusals !== []) {
             return back()->withErrors([
@@ -336,12 +346,32 @@ class ConsolidationController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($packages, $batch): void {
+        if ($mismatches->isNotEmpty() && ! $insisting) {
+            return back()->withErrors([
+                'shipment_batch_id' => __('Nothing was moved. :reason Load the group anyway if the warehouse decides it travels with this shipment — its cartons will follow it.', [
+                    'reason' => BatchCargo::groupMethodSentence($batch, $consolidation, $mismatches),
+                ]),
+            ]);
+        }
+
+        $changed = [];
+
+        DB::transaction(function () use ($packages, $batch, $mismatches, &$changed): void {
             $packages->each(fn (Package $package) => $package->update(['shipment_batch_id' => $batch->id]));
+
+            /* Asked what the records should say after an override, the owner
+               chose: the carton follows the shipment. The carton really is
+               travelling this way now; a record that says otherwise lies to the
+               documents, so it changes and the change is written down. */
+            foreach ($mismatches as $package) {
+                $changed[] = $package->internal_package_id ?: $package->courier_tracking_number;
+                $package->update(['shipping_method' => $batch->shipping_method]);
+            }
         });
 
         $this->activity->record('consolidation.attached_to_shipment', $consolidation,
-            "Added group {$consolidation->reference} ({$packages->count()} package(s)) to shipment {$batch->reference}.",
+            "Added group {$consolidation->reference} ({$packages->count()} package(s)) to shipment {$batch->reference}."
+                .($changed === [] ? '' : ' Method changed to '.strtoupper((string) $batch->shipping_method).' on '.count($changed).' carton(s) the importer had stated differently: '.implode(', ', $changed).'.'),
             companyId: $consolidation->company_id);
 
         return back()->with('success', __(':count package(s) of :group added to :reference.', [
@@ -366,8 +396,15 @@ class ConsolidationController extends Controller
             ->latest()
             ->limit(50)
             ->get()
-            ->map(function (ShipmentBatch $batch) use ($packages): array {
-                $refusals = BatchCargo::refusalsFor($batch, $packages);
+            ->map(function (ShipmentBatch $batch) use ($packages, $consolidation): array {
+                /* Two questions, and the owner's 30 September 2026 rule keeps
+                   them apart: does this shipment fit the group in every way that
+                   does not bend (received, free, open)? — and does the method
+                   agree? A method that does not agree is no longer a "no": it is
+                   a warning the desk may override, so the shipment is still
+                   offered, marked, and sorted behind the ones that agree. */
+                $refusals = BatchCargo::refusalsFor($batch, $packages, true);
+                $mismatches = BatchCargo::methodMismatches($batch, $packages);
 
                 return [
                     'id' => $batch->id,
@@ -379,8 +416,17 @@ class ConsolidationController extends Controller
                     // Fit is decided by the same rule that will run on submit.
                     'can_take_this_group' => $refusals === [],
                     'why_not' => $refusals,
+                    'agrees' => $mismatches->isEmpty(),
+                    'against_method' => $mismatches->count(),
+                    'against_sentence' => $mismatches->isEmpty()
+                        ? null
+                        : BatchCargo::groupMethodSentence($batch, $consolidation, $mismatches),
                 ];
             })
+            ->values()
+            /* The importer's word first: shipments that agree come before the
+               ones the desk would have to overrule. */
+            ->sortBy(fn (array $choice) => [$choice['can_take_this_group'] ? 0 : 1, $choice['agrees'] ? 0 : 1])
             ->values()
             ->all();
     }

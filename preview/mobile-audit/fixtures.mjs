@@ -123,13 +123,17 @@ async function openReceiveAiPreview() {
 async function openBatchPicker() {
     const payload = {
         batch: { id: 1, reference: 'SEA-0042', shipping_method: 'sea', status: 'open_for_assignment' },
+        /* The importer's own method first, then the cartons stated otherwise,
+           marked — the owner's priority order of 30 September 2026, with the
+           shapes the endpoint returns. */
         packages: [
-            { id: 101, tracking: 'SF1234567890123', mark: 'GT(JOSHUA-TESHIE-005)', customer: 'Naomi Tetteh', customer_code: 'C-0001', cartons: 4, weight: 38.5, received_at: '2026-09-26T09:00:00Z' },
-            { id: 102, tracking: '7390123456789012', mark: 'DCL(AMA-ACCRA-021)', customer: 'Ama Boateng', customer_code: 'C-0042', cartons: 1, weight: null, received_at: '2026-09-26T10:00:00Z' },
-            { id: 103, tracking: 'YT893472501CN', mark: '阿克拉仓库转交客户之前请先核对唛头与单号是否一致', customer: 'Kofi Mensah', customer_code: 'C-0007', cartons: 12, weight: 210.25, received_at: '2026-09-25T08:00:00Z' },
-            { id: 104, tracking: '8141301097411', mark: null, customer: null, customer_code: null, cartons: 1, weight: null, received_at: '2026-09-25T08:00:00Z' },
+            { id: 101, tracking: 'SF1234567890123', mark: 'GT(JOSHUA-TESHIE-005)', customer: 'Naomi Tetteh', customer_code: 'C-0001', cartons: 4, weight: 38.5, received_at: '2026-09-26T09:00:00Z', declared_method: 'sea', agrees: true },
+            { id: 102, tracking: '7390123456789012', mark: 'DCL(AMA-ACCRA-021)', customer: 'Ama Boateng', customer_code: 'C-0042', cartons: 1, weight: null, received_at: '2026-09-26T10:00:00Z', declared_method: 'sea', agrees: true },
+            { id: 103, tracking: 'YT893472501CN', mark: '阿克拉仓库转交客户之前请先核对唛头与单号是否一致', customer: 'Kofi Mensah', customer_code: 'C-0007', cartons: 12, weight: 210.25, received_at: '2026-09-25T08:00:00Z', declared_method: 'air', agrees: false },
+            { id: 104, tracking: '8141301097411', mark: null, customer: null, customer_code: null, cartons: 1, weight: null, received_at: '2026-09-25T08:00:00Z', declared_method: 'air', agrees: false },
         ],
-        total_waiting: 4,
+        total_waiting: 2,
+        total_other_method: 2,
     };
 
     window.fetch = async () => ({ ok: true, status: 200, json: async () => payload });
@@ -368,16 +372,17 @@ export const FIXTURES = {
         ],
         cargo: { total: 3, counts: { received_verified_china: 3 }, stage: 'received_verified_china', all_at_one_stage: true },
         payments: [], canManageFinance: true, paystack: { enabled: false, company_connected: false, mode: 'test' },
-        /* The group's journey onto a shipment (29 September 2026): the panel
-           shows where the cartons are, or the shipments that can take the whole
-           group — with the sea one present but honest about why it cannot. */
+        /* The group's journey onto a shipment (29 September 2026), under the
+           priority rule of 30 September: the panel shows where the cartons are,
+           or every open shipment that can take the whole group — the one whose
+           method the importer stated first, and one stated otherwise marked. */
         shipment: {
             batches: [],
             unchosen: 3,
             can_assign: true,
             choices: [
-                { id: 7, reference: 'SH-0007', shipping_method: 'sea', status: 'open_for_assignment', origin: 'Shenzhen', destination: 'Tema', can_take_this_group: true, why_not: [] },
-                { id: 8, reference: 'SH-0008', shipping_method: 'air', status: 'loading', origin: 'Guangzhou', destination: 'Kotoka', can_take_this_group: false, why_not: ['CGH-260925-03 is AIR cargo and this shipment is SEA.'] },
+                { id: 7, reference: 'SH-0007', shipping_method: 'sea', status: 'open_for_assignment', origin: 'Shenzhen', destination: 'Tema', can_take_this_group: true, why_not: [], agrees: true, against_method: 0, against_sentence: null, declared_method: 'sea' },
+                { id: 8, reference: 'SH-0008', shipping_method: 'sea', status: 'loading', origin: 'Guangzhou', destination: 'Kotoka', can_take_this_group: true, why_not: [], agrees: false, against_method: 1, against_sentence: 'CONS-00002 has 1 carton the importer says travels AIR and this shipment is SEA.', declared_method: 'air' },
             ],
         },
     } },
@@ -414,7 +419,8 @@ export const FIXTURES = {
         canManage: true,
         documents: { manifest: '#', manifest_pdf: '#' },
         addableGroups: [
-            { id: 9, reference: 'CONS-00009', customer: 'Naomi Adjei', customer_code: 'C-0001', packages_count: 2, cartons: 4, cbm: 0.44, weight: 61.2 },
+            { id: 9, reference: 'CONS-00009', customer: 'Naomi Adjei', customer_code: 'C-0001', packages_count: 2, cartons: 4, cbm: 0.44, weight: 61.2, declared_method: 'sea', agrees: true, against_method: 0, against_sentence: null },
+            { id: 11, reference: 'CONS-00011', customer: 'Kofi Mensah', customer_code: 'C-0007', packages_count: 3, cartons: 5, cbm: 0.72, weight: 96.4, declared_method: 'air', agrees: false, against_method: 3, against_sentence: 'CONS-00011 has 3 cartons the importer says travel AIR and this shipment is SEA.' },
         ],
         cargo: {
             totals: { packages: 5, cartons: 11, weight: 214.4, cbm: 1.86 },

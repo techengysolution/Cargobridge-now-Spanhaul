@@ -126,10 +126,13 @@ class ShipmentBatchController extends Controller
     /**
      * The consolidations this shipment could take whole.
      *
-     * A group is offered only when EVERY one of its packages clears the same
-     * rule the picker uses — received and verified in China, no shipment yet,
-     * this shipment's own air/sea method. Offering a group that would then be
-     * refused wastes the desk's time, so the rule is applied here, once.
+     * A group is offered when every one of its packages clears the rule that
+     * does not bend — received and verified in China, no shipment yet. The
+     * METHOD is no longer part of that test: the owner, 30 September 2026, put
+     * the importer's stated method first and the warehouse's decision above it,
+     * so a group whose cartons say otherwise is still offered, MARKED, behind
+     * the ones that agree. The desk is warned and may insist — the group page
+     * and the shipment page do it the same way, from the same rule.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -146,11 +149,13 @@ class ShipmentBatchController extends Controller
             ->get()
             ->map(function (Consolidation $consolidation) use ($shipmentBatch): ?array {
                 $packages = $consolidation->packages;
-                if (BatchCargo::refusalsFor($shipmentBatch, $packages) !== []) {
+
+                if (BatchCargo::refusalsFor($shipmentBatch, $packages, true) !== []) {
                     return null;
                 }
 
                 $totals = PackageTotals::of($packages);
+                $mismatches = BatchCargo::methodMismatches($shipmentBatch, $packages);
 
                 return [
                     'id' => $consolidation->id,
@@ -161,9 +166,19 @@ class ShipmentBatchController extends Controller
                     'cartons' => $totals['cartons'],
                     'weight' => $totals['weight'],
                     'cbm' => $totals['cbm'],
+                    /* What the importer said, and whether this shipment agrees. */
+                    'declared_method' => strtolower((string) $packages->first()->shipping_method),
+                    'agrees' => $mismatches->isEmpty(),
+                    'against_method' => $mismatches->count(),
+                    'against_sentence' => $mismatches->isEmpty()
+                        ? null
+                        : BatchCargo::groupMethodSentence($shipmentBatch, $consolidation, $mismatches),
                 ];
             })
             ->filter()
+            ->values()
+            /* The importer's word is the priority: groups that agree come first. */
+            ->sortBy(fn (array $group) => $group['agrees'] ? 0 : 1)
             ->values()
             ->all();
     }
@@ -186,18 +201,36 @@ class ShipmentBatchController extends Controller
             return back()->withErrors(['group' => __('This group has no cartons in it yet.')]);
         }
 
-        $refusals = BatchCargo::refusalsFor($shipmentBatch, $packages);
+        /* The owner, 30 September 2026, asked whether the same prompt-and-allow
+           covers a whole consolidated group: "Yes." The group still moves as ONE
+           unit — the desk is told how many of its cartons the importer says
+           travel differently, and if it insists, all of them move and their
+           records follow the shipment together. */
+        $insisting = $request->boolean('insist');
+        $mismatches = BatchCargo::methodMismatches($shipmentBatch, $packages);
+
+        /* What does not bend is named FIRST — a group whose carton is not ready
+           must hear about the carton, not about the method. */
+        $refusals = BatchCargo::refusalsFor($shipmentBatch, $packages, true);
 
         if ($refusals !== []) {
             return back()->withErrors(['group' => __('Nothing was moved. :reasons', ['reasons' => implode(' ', $refusals)])]);
         }
 
-        DB::transaction(function () use ($packages, $shipmentBatch): void {
+        if ($mismatches->isNotEmpty() && ! $insisting) {
+            return back()->withErrors(['group' => __('Nothing was moved. :reason Load the group anyway if the warehouse decides it travels with this shipment — its cartons will follow it.', [
+                'reason' => BatchCargo::groupMethodSentence($shipmentBatch, $consolidation, $mismatches),
+            ])]);
+        }
+
+        DB::transaction(function () use ($packages, $mismatches, $shipmentBatch): void {
             $packages->each(fn (Package $package) => $package->update(['shipment_batch_id' => $shipmentBatch->id]));
+            $this->followTheShipment($shipmentBatch, $mismatches);
         });
 
         $this->activity->record('shipment.group_added', $shipmentBatch,
-            "Added group {$consolidation->reference} ({$packages->count()} package(s)) to {$shipmentBatch->reference}.",
+            "Added group {$consolidation->reference} ({$packages->count()} package(s)) to {$shipmentBatch->reference}."
+                .($mismatches->isEmpty() ? '' : ' Method changed to '.strtoupper((string) $shipmentBatch->shipping_method).' on '.$mismatches->count().' carton(s) the importer had said differently (warehouse decision).'),
             companyId: $shipmentBatch->company_id);
 
         return back()->with('success', __(':count package(s) of :group added to :reference.', [
@@ -205,6 +238,39 @@ class ShipmentBatchController extends Controller
             'group' => $consolidation->reference,
             'reference' => $shipmentBatch->reference,
         ]));
+    }
+
+    /**
+     * When the desk insists, the carton's record follows the shipment.
+     *
+     * The owner was asked exactly this on 30 September 2026 — after insisting and
+     * loading an air-declared carton onto a sea shipment, what should the records
+     * say? — and chose "Change the carton to the shipment's method" over keeping
+     * the importer's word with a marker on the side. He is right about the fact:
+     * the carton IS travelling by sea now, and a record that says otherwise is a
+     * record that lies to the documents. So the method changes, and the change is
+     * written into the shipment's own history with the reason, because the next
+     * person to read it should know an importer was overruled and by whom.
+     *
+     * @param  Collection<int, Package>  $mismatches
+     */
+    private function followTheShipment(ShipmentBatch $shipmentBatch, $mismatches): void
+    {
+        if ($mismatches->isEmpty()) {
+            return;
+        }
+
+        $names = [];
+
+        foreach ($mismatches as $package) {
+            $names[] = $package->internal_package_id ?: $package->courier_tracking_number;
+            $package->update(['shipping_method' => $shipmentBatch->shipping_method]);
+        }
+
+        $this->activity->record('shipment.method_overridden', $shipmentBatch,
+            'Method changed to '.strtoupper((string) $shipmentBatch->shipping_method).' on '
+                .$mismatches->count().' carton(s) the importer had stated differently: '.implode(', ', $names).'.',
+            companyId: $shipmentBatch->company_id);
     }
 
     /**
@@ -289,10 +355,12 @@ class ShipmentBatchController extends Controller
     /**
      * Attach the day's received cargo to a batch in one action.
      *
-     * Staff group everything the warehouse has physically received (for the
-     * batch's air/sea method) onto the shipment, exactly like folding the
-     * day's packing list into one consignment. Only packages that are
-     * received, verified and not already on another shipment are picked up.
+     * Staff group everything the warehouse has physically received onto the
+     * shipment, exactly like folding the day's packing list into one
+     * consignment. Only packages that are received, verified and not already on
+     * another shipment are picked up — and, on the no-list path, only the
+     * batch's own air/sea method. A hand-picked list may cross the method, with
+     * a warning and an insistence (see BatchCargo and the owner's rule above).
      */
     public function attach(Request $request, ShipmentBatch $shipmentBatch): RedirectResponse
     {
@@ -302,38 +370,88 @@ class ShipmentBatchController extends Controller
         $data = $request->validate([
             'ids' => ['sometimes', 'array', 'min:1', 'max:500'],
             'ids.*' => ['integer'],
+            /* The desk may insist on a carton the importer said travels
+               differently. It is a flag with a name, not a default: nothing
+               arrives here insisting by accident. */
+            'insist' => ['sometimes', 'boolean'],
         ]);
+
+        $insisting = $request->boolean('insist');
 
         $waiting = Package::where('company_id', $shipmentBatch->company_id)
             ->whereNull('shipment_batch_id')
-            ->where('shipping_method', $shipmentBatch->shipping_method)
             ->where('current_status', 'received_verified_china');
 
-        /* Two doors into the same rule. With no list, the desk is asking for
-           everything the warehouse is holding — the day's received cargo, as
-           before. With a list, the desk has picked the cartons itself, which is
-           what the Shipments page offers: tick the packages, add them, no
-           detour through another screen. Either way only received packages with
-           no shipment, of this shipment's own air/sea method, move. */
+        /* Two doors into the same rule, and they differ in exactly one way.
+           With no list, the desk is asking for everything the warehouse is
+           holding — the day's received cargo, as before — and nobody has been
+           asked anything, so it takes only what agrees. With a list, the desk
+           has picked the cartons itself, which is what the Shipments page
+           offers: tick the packages, add them, no detour through another
+           screen. There the owner's rule of 30 September 2026 applies: a carton
+           the importer said travels differently is OFFERED, marked, and loads
+           once the desk insists, so it must reach the warning below rather than
+           being refused as ineligible. The query therefore carries no method
+           filter. */
         if (! empty($data['ids'])) {
             $ids = array_values(array_unique(array_map('intval', $data['ids'])));
-            $eligible = (clone $waiting)->whereIn('id', $ids)->get();
 
-            /* If one of the ticked packages cannot go on this shipment, the
-               whole request is refused: attaching three of four and saying
-               nothing is how cargo goes missing between two screens. */
-            if ($eligible->count() !== count($ids)) {
+            /* Everything ticked, whatever state it is in — not only the rows
+               that are ready. If one of them cannot go on this shipment, the
+               whole request is refused (attaching three of four and saying
+               nothing is how cargo goes missing between two screens) and the
+               refusal NAMES each offender and its reason, so the desk can fix
+               the one wrong tick instead of guessing among twenty. */
+            $ticked = Package::where('company_id', $shipmentBatch->company_id)->whereIn('id', $ids)->get();
+
+            $refusals = BatchCargo::refusalsFor($shipmentBatch, $ticked, true);
+
+            if ($refusals !== []) {
+                return back()->withErrors(['ids' => __('Nothing was moved. :reasons', ['reasons' => implode(' ', $refusals)])]);
+            }
+
+            if ($ticked->count() !== count($ids)) {
                 return back()->withErrors([
-                    'ids' => __('One or more of those packages cannot go on this shipment. Only received '.strtoupper($shipmentBatch->shipping_method).' packages with no shipment can be added.'),
+                    'ids' => __('Nothing was moved. One or more of those packages could not be found on this company\'s own records.'),
                 ]);
             }
 
-            $eligible->each(fn (Package $package) => $package->update(['shipment_batch_id' => $shipmentBatch->id]));
+            $eligible = $ticked;
 
-            return back()->with('success', $eligible->count().' package(s) added to '.$shipmentBatch->reference.'.');
+            /* The cartons the importer says travel differently. Without the
+               desk insisting, this is where the answer stops and the screen
+               asks — the refusal NAMES them, so the prompt can be exact. */
+            $mismatches = BatchCargo::methodMismatches($shipmentBatch, $eligible);
+
+            if ($mismatches->isNotEmpty() && ! $insisting) {
+                return back()->withErrors([
+                    'ids' => __('Nothing was moved. :reasons Load them anyway if the warehouse decides they travel with this shipment — their records will follow.', [
+                        'reasons' => $mismatches->map(fn (Package $package) => BatchCargo::methodSentence($shipmentBatch, $package))->implode(' '),
+                    ]),
+                ]);
+            }
+
+            DB::transaction(function () use ($eligible, $mismatches, $shipmentBatch): void {
+                $eligible->each(fn (Package $package) => $package->update(['shipment_batch_id' => $shipmentBatch->id]));
+
+                /* Asked what the records should say afterwards, the owner chose:
+                   "Change the carton to the shipment's method." The carton is
+                   really travelling by sea now, so its own record says sea —
+                   and the change is written down with who decided it. */
+                $this->followTheShipment($shipmentBatch, $mismatches);
+            });
+
+            return back()->with('success', $mismatches->isEmpty()
+                ? __(':count package(s) added to :reference.', ['count' => $eligible->count(), 'reference' => $shipmentBatch->reference])
+                : __(':count package(s) added to :reference, :insisted of them against the method the importer stated.', [
+                    'count' => $eligible->count(),
+                    'reference' => $shipmentBatch->reference,
+                    'insisted' => $mismatches->count(),
+                ]));
         }
 
-        $eligible = $waiting->get();
+        /* Nobody was asked anything on this path: it takes what agrees. */
+        $eligible = $waiting->where('shipping_method', $shipmentBatch->shipping_method)->get();
 
         abort_if($eligible->isEmpty(), 422, 'There are no received '.strtoupper($shipmentBatch->shipping_method).' packages waiting to be loaded. Receive them on the receiving desk first.');
 
@@ -346,11 +464,19 @@ class ShipmentBatchController extends Controller
      * The packages this shipment could still take, for the picker on the
      * Shipments page.
      *
-     * Same rule as attach(): received, verified, no shipment yet, this
-     * shipment's own method, this company only. Returned as JSON because the
-     * picker searches as the desk types and must never hold a stale list —
-     * two operators working the same afternoon would otherwise both attach the
-     * same carton, because both screens said it was free.
+     * The owner, 30 September 2026: "when an item is being added to a batch and
+     * this batch is sea, sea items should appear first … What the importers say
+     * the shipment method should be should always stay a priority when loading
+     * to a batch unless the warehouse still wants to do something else."
+     *
+     * So the list is no longer filtered to the shipment's own method. The
+     * cartons that agree come FIRST — the importer's word is the priority — and
+     * the ones that disagree follow, marked, so the desk can insist on any of
+     * them after being warned. Everything else is the rule it always was:
+     * received and verified in China, no shipment yet, this company only. Served
+     * as JSON because the picker searches as the desk types and must never hold
+     * a stale list — two operators working the same afternoon would otherwise
+     * both attach the same carton, because both screens said it was free.
      */
     public function candidates(Request $request, ShipmentBatch $shipmentBatch): JsonResponse
     {
@@ -361,7 +487,6 @@ class ShipmentBatchController extends Controller
         $query = Package::with('customer:id,name,customer_code')
             ->where('company_id', $shipmentBatch->company_id)
             ->whereNull('shipment_batch_id')
-            ->where('shipping_method', $shipmentBatch->shipping_method)
             ->where('current_status', 'received_verified_china');
 
         if ($search !== '') {
@@ -374,7 +499,19 @@ class ShipmentBatchController extends Controller
             });
         }
 
-        $packages = $query->orderByDesc('received_at')->orderByDesc('id')->limit(200)->get();
+        $packages = (clone $query)
+            /* The ordered list runs a few hundred rows, never a report: ordering
+               by the method the desk is loading for, then by what arrived last,
+               is the same list the picker used to show — with the cartons the
+               importer agreed on brought to the top where they belong. */
+            ->orderByRaw(
+                'CASE WHEN LOWER(shipping_method) = ? THEN 0 ELSE 1 END',
+                [strtolower((string) $shipmentBatch->shipping_method)]
+            )
+            ->orderByDesc('received_at')
+            ->orderByDesc('id')
+            ->limit(200)
+            ->get();
 
         return response()->json([
             'batch' => [
@@ -392,8 +529,13 @@ class ShipmentBatchController extends Controller
                 'cartons' => PackageTotals::cartonsOf($package),
                 'weight' => $package->actual_weight,
                 'received_at' => $package->received_at,
+                /* What the importer said, and whether it agrees with this
+                   shipment. The screen needs both to mark the row honestly. */
+                'declared_method' => strtolower((string) $package->shipping_method),
+                'agrees' => BatchCargo::methodAgrees($shipmentBatch, $package),
             ])->values(),
-            'total_waiting' => (int) (clone $query)->count(),
+            'total_waiting' => (int) (clone $query)->where('shipping_method', $shipmentBatch->shipping_method)->count(),
+            'total_other_method' => (int) (clone $query)->where('shipping_method', '!=', $shipmentBatch->shipping_method)->count(),
         ]);
     }
 

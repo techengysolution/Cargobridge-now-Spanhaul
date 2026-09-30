@@ -3042,6 +3042,13 @@ tr.row-selected { background: var(--blue-soft); }
 .picker-row-top code { font-family: var(--font-mono, monospace); font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
 .picker-row-top b { color: #8A6116; font-size: 12.5px; white-space: nowrap; }
 .picker-row-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; color: #6F767D; font-size: 13.5px; }
+/* The importer's stated method leads the list; a carton stated otherwise is
+   listed behind the ones that agree, marked, and loads only when the desk
+   insists. Amber on the left edge so a marked row is findable at a glance on a
+   phone without relying on colour alone — the marker says the words too. */
+.picker-list li.stated-other { box-shadow: inset 3px 0 0 #C08A22; }
+.picker-flag { display: inline-block; max-width: 100%; margin-top: 6px; padding: 3px 8px; border-radius: 999px; background: #FBF3E2; color: #8A6116; font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }
+.picker-note { margin: 0; padding: 10px 16px; background: #FBF3E2; color: #7A5A18; font-size: 13px; border-bottom: 1px solid #EFE3C8; }
 .picker-footer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .picker-count { font-size: 13.5px; color: #6F767D; font-weight: 650; }
 .picker-actions { margin-left: auto; display: flex; gap: 8px; }

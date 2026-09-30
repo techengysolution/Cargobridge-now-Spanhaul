@@ -335,11 +335,21 @@ class BatchConsolidationTest extends TestCase
         $this->assertSame($batch->id, $group->packages()->first()->shipment_batch_id);
     }
 
-    public function test_the_group_page_offers_only_shipments_that_can_take_it(): void
+    /**
+     * Every open shipment is offered, the importer's own method first.
+     *
+     * This test used to assert the opposite of the method rule the owner set on
+     * 30 September 2026: that a shipment of the other method was listed as unable
+     * to take the group. It no longer is — the desk is warned and may insist (see
+     * ShipmentMethodPriorityTest for the insisting itself). What still stands is
+     * that a CLOSED shipment is not offered, and that the one whose method the
+     * importer stated leads the list.
+     */
+    public function test_the_group_page_offers_every_open_shipment_with_the_importers_method_first(): void
     {
         $group = $this->consolidation($this->package(['shipping_method' => 'air']));
-        $fits = $this->batch('air');
         $wrongMethod = $this->batch('sea');
+        $fits = $this->batch('air');
         $closed = $this->batch('air', 'closed');
 
         $this->actingAs($this->admin)
@@ -351,13 +361,28 @@ class BatchConsolidationTest extends TestCase
                     $fit = $choices->firstWhere('id', $fits->id);
                     $wrong = $choices->firstWhere('id', $wrongMethod->id);
 
-                    // The one that can take the group is offered; the sea shipment
-                    // is offered but SAYS WHY NOT (so the desk understands the rule);
-                    // a closed shipment is not offered at all — it can take nothing.
-                    return $fit && $fit['can_take_this_group'] === true
-                        && $wrong && $wrong['can_take_this_group'] === false
-                        && $wrong['why_not'] !== []
-                        && $choices->firstWhere('id', $closed->id) === null;
+                    $this->assertNotNull($fit);
+                    $this->assertNotNull($wrong, 'The other method is offered too — a warning, not a wall.');
+
+                    /* Sorted, not filtered: every open shipment of this company is
+                       offered, and the one whose method the importer stated comes
+                       before the one the desk would have to overrule. */
+                    $this->assertLessThan(
+                        $choices->search(fn (array $c) => $c['id'] === $wrongMethod->id),
+                        $choices->search(fn (array $c) => $c['id'] === $fits->id),
+                        'The importer\'s own method leads the list.'
+                    );
+
+                    $this->assertTrue($fit['agrees']);
+                    $this->assertSame(0, $fit['against_method']);
+
+                    $this->assertFalse($wrong['agrees']);
+                    $this->assertSame(1, $wrong['against_method']);
+                    $this->assertStringContainsString('this shipment is SEA', (string) $wrong['against_sentence']);
+
+                    $this->assertNull($choices->firstWhere('id', $closed->id), 'A closed shipment can take nothing, so it is not offered.');
+
+                    return true;
                 })
                 ->where('shipment.unchosen', 1)
                 ->where('shipment.can_assign', true));

@@ -2338,8 +2338,6 @@
     "ui.online_payment_onboarding_is_coming_soon": "在线支付接入即将开放",
     "ui.only_consolidations_in": "。合箱在",
     "ui.only_expected_packages_can_be_edited_this_corrects_the_n": "只能编辑预报包裹。此处修正的是仓库将要扫描的单号。原始面单：",
-    "ui.only_received_method_packages_with_no_shipment_can_be_ad": "仅可添加已收货、未加入批次的 :method 包裹。",
-    "ui.only_received_packages_with_no_shipment_can_be_added": "仅可添加已收货、未加入批次的包裹。",
     "ui.only_your_phone_your_pin_can_open_your_account": "只有您的手机号与您的 PIN 才能打开账户。",
     "ui.only_your_shipments_with": "只有您的货件，属于",
     "ui.open": "打开",
@@ -3678,5 +3676,14 @@
     "ui.what_is_in_it": "装的是什么",
     "ui.your_estimate_the_warehouse_weighs_it_when_it_lands": "您的估计重量——货物到达后由仓库过磅。",
     "ui.yours_to_correct_until_the_warehouse_receives_the_carton": "在仓库收到该纸箱之前，您都可以修改——单号、内装物品、数量、重量和运输方式。",
-    "ui.e_g_shoes_2_pairs": "例如：鞋子 2 双"
+    "ui.e_g_shoes_2_pairs": "例如：鞋子 2 双",
+    "ui.count_of_these_were_stated_as_the_other_method_and_are_l": "其中有 :count 件登记为另一种方式，已排在最后。",
+    "ui.importer_says_method": "进口商登记为 :method",
+    "ui.load_them_anyway_count_carton_s_are_stated_as_own_cargo_": "仍要装船吗？其中 :count 件登记为 :own 货物，而本批次是 :ship。它们的记录将改为 :ship。",
+    "ui.received_packages_with_no_shipment_can_be_added_the_impo": "仅可加入已收货且未配批次的包裹。进口商所选 :method 的货物排在最前；登记为其他方式的会标记出来，需要您确认坚持才能加入。",
+    "ui.load_anyway": "仍要加入",
+    "ui.load_this_whole_group_anyway_every_carton_in_it_will_be_": "仍要整组加入吗？组内每件都会记录为 :ship 货物。",
+    "ui.stated_method": "登记方式",
+    "ui.load_the_group_anyway_its_cartons_will_be_recorded_as_sh": "仍要加入该组吗？其纸箱将记录为 :ship 货物。",
+    "ui.loading_it_here_records_the_cartons_as_ship_cargo": "在此加入会把纸箱记录为 :ship 货物。"
 }

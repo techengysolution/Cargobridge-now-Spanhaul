@@ -142,9 +142,18 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
         router.delete(route('batches.groups.detach', [batch.id, group.id]), { preserveScroll: true, onFinish: () => setBusy(false) });
     };
 
+    /* A whole group whose cartons the importer said travel differently. The
+       owner, 30 September 2026, asked whether the same prompt-and-allow covers a
+       group and answered "Yes": the desk is warned, names it, and if it insists
+       the group loads and its cartons' records follow the shipment. */
     const addGroup = group => {
+        const insist = group.agrees === false;
+        if (insist) {
+            const question = `${group.against_sentence || ''} ${tu('Load this whole group anyway? Every carton in it will be recorded as :ship cargo.', { ship: String(batch.shipping_method || '').toUpperCase() })}`;
+            if (!window.confirm(question.trim())) return;
+        }
         setBusy(true);
-        router.post(route('batches.groups.attach', [batch.id, group.id]), {}, { preserveScroll: true, onFinish: () => setBusy(false) });
+        router.post(route('batches.groups.attach', [batch.id, group.id]), insist ? { insist: true } : {}, { preserveScroll: true, onFinish: () => setBusy(false) });
     };
 
     return (
@@ -307,7 +316,7 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                     <div className="panel-head border-head">
                         <div>
                             <h2>{tu('Add a whole group to this shipment')}</h2>
-                            <p>{tu('Groups whose every carton is received in China and not yet shipped.')}</p>
+                            <p>{tu('Groups whose every carton is received in China and not yet shipped. The importer\'s own method is listed first; a group stated otherwise is marked and loads only when you insist.')}</p>
                         </div>
                     </div>
                     <div className="table-wrap">
@@ -320,21 +329,27 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                                     <th className="num">{tu('Cartons')}</th>
                                     <th className="num">{tu('CBM')}</th>
                                     <th className="num">{tu('Weight')}</th>
+                                    <th>{tu('Stated method')}</th>
                                     <th />
                                 </tr>
                             </thead>
                             <tbody>
                                 {addableGroups.map(group => (
-                                    <tr key={group.id}>
+                                    <tr key={group.id} data-group-agrees={group.agrees === false ? 'no' : 'yes'}>
                                         <td><strong>{group.reference}</strong></td>
                                         <td>{group.customer}{group.customer_code ? ` (${group.customer_code})` : ''}</td>
                                         <td className="num">{group.packages_count}</td>
                                         <td className="num">{group.cartons}</td>
                                         <td className="num">{Number(group.cbm || 0).toFixed(3)}</td>
                                         <td className="num">{Number(group.weight || 0).toFixed(2)}</td>
+                                        <td>
+                                            {group.agrees === false
+                                                ? <span className="picker-flag" data-stated-other>{tu('Importer says :method', { method: String(group.declared_method || '').toUpperCase() })}</span>
+                                                : <span className="muted-cell">{String(group.declared_method || '').toUpperCase()}</span>}
+                                        </td>
                                         <td className="num">
                                             <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => addGroup(group)}>
-                                                {tu('Add to shipment')}
+                                                {group.agrees === false ? tu('Load anyway') : tu('Add to shipment')}
                                             </button>
                                         </td>
                                     </tr>

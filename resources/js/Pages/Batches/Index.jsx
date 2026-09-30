@@ -72,6 +72,7 @@ export default function Index({ batches, platformCosts = {} }) {
 
     const [pickerFor, setPickerFor] = useState(null);
     const [pickerRows, setPickerRows] = useState([]);
+    const [pickerOther, setPickerOther] = useState(0);
     const [pickerTotal, setPickerTotal] = useState(0);
     const [pickerQuery, setPickerQuery] = useState('');
     const [pickerSelected, setPickerSelected] = useState([]);
@@ -115,6 +116,7 @@ export default function Index({ batches, platformCosts = {} }) {
             .then(data => {
                 setPickerRows(data.packages || []);
                 setPickerTotal(data.total_waiting || 0);
+                setPickerOther(data.total_other_method || 0);
                 // Anything that has since been taken off the list drops out of the selection.
                 setPickerSelected(current => current.filter(id => (data.packages || []).some(row => row.id === id)));
             })
@@ -139,9 +141,30 @@ export default function Index({ batches, platformCosts = {} }) {
     const togglePicked = id => setPickerSelected(current => current.includes(id) ? current.filter(one => one !== id) : [...current, id]);
     const allPicked = pickerRows.length > 0 && pickerSelected.length === pickerRows.length;
 
+    /* Which of the ticks the importer said travel differently. The list marks
+       them and the server refuses them without the insistence, so the prompt is
+       the same decision on both sides — the desk is never surprised. */
+    const pickedAgainst = pickerRows.filter(row => pickerSelected.includes(row.id) && row.agrees === false);
+
     const submitPicker = () => {
         if (!pickerSelected.length) return;
-        router.post(route('batches.attach', pickerFor.id), { ids: pickerSelected }, {
+
+        /* The owner, 30 September 2026: prompt first, and allow it when the
+           warehouse insists. The prompt names the cartons and says what the
+           records will say afterwards — the carton follows the shipment — so the
+           insistence is informed, not a shrug. */
+        const insist = pickedAgainst.length > 0;
+        if (insist) {
+            const names = pickedAgainst.map(row => row.tracking).join(', ');
+            const own = String(pickedAgainst[0].declared_method || '').toUpperCase();
+            const ship = String(pickerFor.shipping_method || '').toUpperCase();
+            const question = tu("Load them anyway? :count carton(s) are stated as :own cargo and this shipment is :ship. Their records will change to :ship.", {
+                count: pickedAgainst.length, own, ship,
+            });
+            if (!window.confirm(`${question}\n\n${names}`)) return;
+        }
+
+        router.post(route('batches.attach', pickerFor.id), insist ? { ids: pickerSelected, insist: true } : { ids: pickerSelected }, {
             preserveScroll: true,
             onSuccess: () => { setPickerFor(null); setPickerSelected([]); },
         });
@@ -369,6 +392,7 @@ export default function Index({ batches, platformCosts = {} }) {
                     batch={pickerFor}
                     rows={pickerRows}
                     total={pickerTotal}
+                    other={pickerOther}
                     query={pickerQuery}
                     setQuery={setPickerQuery}
                     loading={pickerLoading}
@@ -547,7 +571,7 @@ function BatchRowMenu({ batch, open, onToggle, close, openPicker, openEdit, setT
  * needs to recognise a carton in front of them — and the count of what is
  * ticked stays pinned at the bottom where the thumb is.
  */
-function BatchPicker({ batch, rows, total, query, setQuery, loading, error, selected, toggle, allPicked, selectAll, onSubmit, onClose, submitError }) {
+function BatchPicker({ batch, rows, total, other = 0, query, setQuery, loading, error, selected, toggle, allPicked, selectAll, onSubmit, onClose, submitError }) {
     return (
         <div className="modal-layer">
             <div className="modal-scrim" onClick={onClose} />
@@ -556,9 +580,9 @@ function BatchPicker({ batch, rows, total, query, setQuery, loading, error, sele
                     <div>
                         <span className="eyebrow">{batch.reference}</span>
                         <h2>{tu("Add packages")}</h2>
-                        <p>{batch.shipping_method
-                            ? tu("Only received :method packages with no shipment can be added.", { method: String(batch.shipping_method).toUpperCase() })
-                            : tu("Only received packages with no shipment can be added.")}</p>
+                        <p>{tu("Received packages with no shipment can be added. The importer's own :method cargo is listed first; anything stated otherwise is marked and needs your insist.", {
+                            method: String(batch.shipping_method || '').toUpperCase(),
+                        })}</p>
                     </div>
                     <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={onClose}><X size={20} /></button>
                 </div>
@@ -577,6 +601,11 @@ function BatchPicker({ batch, rows, total, query, setQuery, loading, error, sele
                 </div>
 
                 <div className="modal-body picker-body">
+                    {!loading && !error && other > 0 && (
+                        <p className="picker-note" data-picker-note>
+                            {tu(":count of these were stated as the other method and are listed last.", { count: other })}
+                        </p>
+                    )}
                     {loading && <div className="picker-status">{tu("Loading packages…")}</div>}
                     {!loading && error && <div className="picker-status error" role="alert">{error}</div>}
                     {!loading && !error && !rows.length && (
@@ -589,7 +618,7 @@ function BatchPicker({ batch, rows, total, query, setQuery, loading, error, sele
                     {!loading && !error && rows.length > 0 && (
                         <ul className="picker-list">
                             {rows.map(row => (
-                                <li key={row.id} className={selected.includes(row.id) ? 'picked' : ''}>
+                                <li key={row.id} className={`${selected.includes(row.id) ? 'picked' : ''} ${row.agrees === false ? 'stated-other' : ''}`} data-agrees={row.agrees === false ? 'no' : 'yes'}>
                                     <label>
                                         <input
                                             type="checkbox"
@@ -606,6 +635,11 @@ function BatchPicker({ batch, rows, total, query, setQuery, loading, error, sele
                                                 <span>{row.customer || tu("No importer yet")}</span>
                                                 {row.weight ? <span>{row.weight} kg</span> : null}
                                             </span>
+                                            {row.agrees === false && (
+                                                <span className="picker-flag" data-stated-other>
+                                                    {tu("Importer says :method", { method: String(row.declared_method || '').toUpperCase() })}
+                                                </span>
+                                            )}
                                         </span>
                                     </label>
                                 </li>

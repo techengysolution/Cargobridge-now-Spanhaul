@@ -57,10 +57,30 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
        (29 September 2026). If one carton cannot travel the request is refused
        whole and names that carton; nothing moves half-way. */
     const shipmentForm = useForm({ shipment_batch_id: '' });
+    /* Every open shipment is offered now: the importer's own method leads the
+       list, and one stated otherwise is marked and loads only when the desk
+       insists (owner's rule, 30 September 2026). A shipment that cannot take the
+       group for a reason that does not bend is still kept out, with its reason. */
     const fitting = (shipment.choices || []).filter(choice => choice.can_take_this_group);
+    const chosenShipment = fitting.find(choice => String(choice.id) === String(shipmentForm.data.shipment_batch_id));
+
     const submitToShipment = event => {
         event.preventDefault();
-        shipmentForm.post(route('consolidations.shipment.attach', consolidation.id), { preserveScroll: true });
+
+        const insist = Boolean(chosenShipment && chosenShipment.agrees === false);
+
+        if (insist) {
+            const ship = String(chosenShipment.shipping_method || '').toUpperCase();
+            const question = `${chosenShipment.against_sentence || ''} ${tu('Load the group anyway? Its cartons will be recorded as :ship cargo.', { ship })}`;
+            if (!window.confirm(question.trim())) return;
+        }
+
+        shipmentForm
+            .transform(data => (insist ? { ...data, insist: true } : data))
+            .post(route('consolidations.shipment.attach', consolidation.id), {
+                preserveScroll: true,
+                onFinish: () => shipmentForm.transform({}),
+            });
     };
 
     const previewPaid = Number(finance.data.amount_paid || 0);
@@ -232,6 +252,7 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                                     {fitting.map(choice => (
                                         <option key={choice.id} value={choice.id}>
                                             {choice.reference} · {choice.shipping_method === 'sea' ? tu('Sea') : tu('Air')} · {choice.origin} → {choice.destination}
+                                            {choice.agrees === false ? ` · ${tu('Importer says :method', { method: String(choice.declared_method || '').toUpperCase() })}` : ''}
                                         </option>
                                     ))}
                                 </select>
@@ -242,6 +263,13 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                         ) : (
                             <p className="muted-cell" style={{ margin: 0 }}>
                                 {tu("No open shipment can take this group yet. A shipment must match its air/sea mode and every carton must be received and verified in China.")}
+                            </p>
+                        )}
+                        {chosenShipment && chosenShipment.agrees === false && (
+                            <p className="picker-flag" data-stated-other style={{ margin: 0 }}>
+                                {tu('Importer says :method', { method: String(chosenShipment.declared_method || '').toUpperCase() })}
+                                {' · '}
+                                {tu('Loading it here records the cartons as :ship cargo.', { ship: String(chosenShipment.shipping_method || '').toUpperCase() })}
                             </p>
                         )}
                         {shipmentForm.errors.shipment_batch_id && (

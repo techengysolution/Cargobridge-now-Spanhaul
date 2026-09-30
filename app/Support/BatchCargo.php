@@ -150,6 +150,51 @@ final class BatchCargo
         ];
     }
 
+    /** Does the carton's declared method agree with the shipment's? */
+    public static function methodAgrees(ShipmentBatch $batch, Package $package): bool
+    {
+        return strtolower((string) $package->shipping_method) === strtolower((string) $batch->shipping_method);
+    }
+
+    /**
+     * The cartons the importer says travel differently from this shipment —
+     * the ones the desk must be warned about, and the ones whose record follows
+     * the shipment when the desk insists.
+     *
+     * @param  Collection<int, Package>  $packages
+     * @return Collection<int, Package>
+     */
+    public static function methodMismatches(ShipmentBatch $batch, Collection $packages): Collection
+    {
+        return $packages
+            ->filter(fn (Package $package) => ! self::methodAgrees($batch, $package))
+            ->values();
+    }
+
+    /** One plain sentence naming the carton and the difference. */
+    public static function methodSentence(ShipmentBatch $batch, Package $package, ?string $label = null): string
+    {
+        $label ??= $package->internal_package_id ?: $package->courier_tracking_number;
+
+        return $label.' is '.strtoupper((string) $package->shipping_method)
+            .' cargo and this shipment is '.strtoupper((string) $batch->shipping_method).'.';
+    }
+
+    /**
+     * The same sentence for a whole group: how many of its cartons differ, and
+     * in which direction.
+     *
+     * @param  Collection<int, Package>  $mismatches
+     */
+    public static function groupMethodSentence(ShipmentBatch $batch, Consolidation $group, Collection $mismatches): string
+    {
+        $count = $mismatches->count();
+
+        return $group->reference.' has '.$count.' '.($count === 1 ? 'carton' : 'cartons').' the importer says '
+            .($count === 1 ? 'travels' : 'travel').' '.strtoupper((string) $mismatches->first()->shipping_method)
+            .' and this shipment is '.strtoupper((string) $batch->shipping_method).'.';
+    }
+
     /**
      * Every reason a group of packages cannot go on this shipment — named.
      *
@@ -159,10 +204,27 @@ final class BatchCargo
      * goes missing between two screens, which is the same reason the existing
      * attach() refuses a partially-eligible selection.
      *
+     * The method rule changed on 30 September 2026. The owner:
+     *
+     *   "because they get to select which shipment method, when an item is being
+     *    added to a batch and this batch is sea, sea items should appear first,
+     *    but if the warehouse decides to still take air to sea prompt first but
+     *    allow it they insist. What the importers say the shipment method should
+     *    be should always stay a priority when loading to a batch unless the
+     *    warehouse still wants to do something else."
+     *
+     * So a carton whose importer said AIR is no longer forbidden on a SEA
+     * shipment: the desk is warned first, and if it insists the carton moves and
+     * its record follows the shipment (asked which, he chose "change the carton
+     * to the shipment's method" — the carton really is travelling by sea now).
+     * `$insisting` is how a caller says "the desk was told, and said yes". It is
+     * never inferred, and every other refusal stands whatever the caller says.
+     *
      * @param  Collection<int, Package>  $packages
+     * @param  bool  $insisting  the desk has been warned about the method and insists
      * @return array<int, string> one plain sentence per offender
      */
-    public static function refusalsFor(ShipmentBatch $batch, Collection $packages): array
+    public static function refusalsFor(ShipmentBatch $batch, Collection $packages, bool $insisting = false): array
     {
         $refusals = [];
 
@@ -194,8 +256,8 @@ final class BatchCargo
                 continue;
             }
 
-            if (strtolower((string) $package->shipping_method) !== strtolower((string) $batch->shipping_method)) {
-                $refusals[] = $label.' is '.strtoupper((string) $package->shipping_method).' cargo and this shipment is '.strtoupper((string) $batch->shipping_method).'.';
+            if (! self::methodAgrees($batch, $package) && ! $insisting) {
+                $refusals[] = self::methodSentence($batch, $package, $label);
 
                 continue;
             }

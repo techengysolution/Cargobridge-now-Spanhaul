@@ -33,12 +33,32 @@ class ConsolidationController extends Controller
     public function index(Request $request): Response
     {
         $status = (string) $request->query('status');
+        $shipment = (string) $request->query('shipment');
+
+        /* The owner, 30 September 2026: "I still can't see how to add those groups
+           to a batch or shipment." He was right — this list said nothing about
+           where a group was travelling, so the only way to load one was to open
+           it and scroll past the money. The list now carries that state per row,
+           offers the action itself, and can be filtered down to the groups still
+           waiting for a shipment: the worklist a desk actually needs. */
+        $waitingForShipment = fn ($query) => $query->whereHas(
+            'packages',
+            fn ($packages) => $packages->whereNull('shipment_batch_id')
+        );
 
         return Inertia::render('Consolidations/Index', [
             'consolidations' => Consolidation::query()
-                ->with(['customer:id,name,customer_code', 'creator:id,name'])
+                ->with([
+                    'customer:id,name,customer_code',
+                    'creator:id,name',
+                    /* Only the three columns the row needs, so a page of groups
+                       stays two queries and not twenty. */
+                    'packages' => fn ($query) => $query->select('id', 'consolidation_id', 'shipment_batch_id'),
+                    'packages.batch:id,reference,shipping_method',
+                ])
                 ->withCount('packages')
                 ->when(in_array($status, Consolidation::STATUSES, true), fn ($q) => $q->where('status', $status))
+                ->when($shipment === 'unassigned', $waitingForShipment)
                 ->latest()
                 ->paginate(20)
                 ->withQueryString()
@@ -47,9 +67,64 @@ class ConsolidationController extends Controller
                     $consolidation->setAttribute('outstanding_amount', $consolidation->outstandingAmount());
                     $consolidation->setAttribute('bill_status', $consolidation->billStatus());
 
+                    /* Where this group is: on one shipment, on several, or
+                       nowhere yet — and how many of its cartons are still to be
+                       loaded. The same facts the group's own page reads, from
+                       the same records, computed in one place. */
+                    $onShipments = $consolidation->packages
+                        ->filter(fn ($package) => $package->shipment_batch_id !== null)
+                        ->map(fn ($package) => $package->batch)
+                        ->filter()
+                        ->unique('id')
+                        ->map(fn (ShipmentBatch $batch) => [
+                            'id' => $batch->id,
+                            'reference' => $batch->reference,
+                            'shipping_method' => $batch->shipping_method,
+                        ])
+                        ->values()
+                        ->all();
+
+                    $unchosen = $consolidation->packages->whereNull('shipment_batch_id')->count();
+
+                    $consolidation->setAttribute('on_shipments', $onShipments);
+                    $consolidation->setAttribute('unchosen_count', $unchosen);
+                    $consolidation->setAttribute('shipment_state', $unchosen === 0 && $onShipments !== []
+                        ? 'all'
+                        : ($unchosen === $consolidation->packages->count() ? 'none' : 'partly'));
+
                     return $consolidation;
                 }),
-            'filters' => ['status' => $status],
+            'filters' => ['status' => $status, 'shipment' => $shipment],
+            /* The strip at the top of the list: how many groups are still waiting
+               for a shipment, across the whole book and not just this page. */
+            'unassignedCount' => Consolidation::query()->where($waitingForShipment)->count(),
+            'canAssign' => in_array($request->user()->role, ['company_admin', 'china_warehouse'], true),
+        ]);
+    }
+
+    /**
+     * The shipments a group could go on whole, as JSON — for the pickers that
+     * open over a list instead of on the group's own page.
+     *
+     * One reading of the rule (BatchCargo), so a group loaded from the Bills
+     * list, from its own page, or from a shipment cannot disagree about what is
+     * allowed or about what the importer stated.
+     */
+    public function shipmentOptions(Request $request, Consolidation $consolidation): JsonResponse
+    {
+        abort_unless($consolidation->company_id === $request->user()->company_id, 403);
+
+        $packages = $consolidation->packages;
+
+        return response()->json([
+            'group' => [
+                'id' => $consolidation->id,
+                'reference' => $consolidation->reference,
+                'customer' => $consolidation->customer?->name,
+            ],
+            'unchosen' => $packages->whereNull('shipment_batch_id')->count(),
+            'can_assign' => in_array($request->user()->role, ['company_admin', 'china_warehouse'], true),
+            'choices' => $this->shipmentChoices($consolidation),
         ]);
     }
 
@@ -417,6 +492,10 @@ class ConsolidationController extends Controller
                     'can_take_this_group' => $refusals === [],
                     'why_not' => $refusals,
                     'agrees' => $mismatches->isEmpty(),
+                    /* What the importer stated, so the row can SAY whose method
+                       this is instead of marking the row and leaving the reader
+                       to guess. Absent groups state nothing. */
+                    'declared_method' => strtolower((string) $packages->first()?->shipping_method),
                     'against_method' => $mismatches->count(),
                     'against_sentence' => $mismatches->isEmpty()
                         ? null

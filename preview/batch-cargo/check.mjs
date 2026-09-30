@@ -178,30 +178,125 @@ for (const device of [
         const seen = el => el.offsetParent !== null || el.getClientRects().length > 0;
         const panel = document.querySelector('[data-group-shipment]');
         const form = document.querySelector('[data-add-to-shipment]');
-        const select = form ? form.querySelector('select') : null;
+        const rows = [...document.querySelectorAll('[data-shipment-choice]')].filter(seen);
         return {
             panelVisible: !!panel && seen(panel),
             hasForm: !!form && seen(form),
-            options: select ? [...select.options].map(o => o.textContent.trim()).filter(t => !/choose a shipment/i.test(t)) : [],
-            submit: form ? [...form.querySelectorAll('button')].some(b => /add to shipment/i.test(b.textContent) && seen(b)) : false,
+            options: rows.map(row => row.textContent.replace(/\s+/g, ' ').trim()),
+            agrees: rows.map(row => row.getAttribute('data-agrees')),
+            /* The panel is the FIRST thing under the group's heading now: the
+               owner could not find it below the money block on 30 September. */
+            panelAboveMoney: (() => {
+                const money = document.querySelector('.owner-company-summary');
+                return !!panel && !!money && panel.getBoundingClientRect().top < money.getBoundingClientRect().top;
+            })(),
+            submit: form ? [...form.querySelectorAll('button')].some(b => /add the whole group/i.test(b.textContent) && seen(b)) : false,
             marked: (() => {
                 const flag = panel ? panel.querySelector('[data-stated-other]') : null;
                 return flag ? flag.textContent.replace(/\s+/g, ' ').trim() : null;
             })(),
-            chosen: select ? (select.options[select.selectedIndex] || {}).textContent : null,
             overflow: panel ? Math.round(panel.getBoundingClientRect().right - window.innerWidth) : 0,
         };
     });
 
-    check('the group\'s page shows where it travels', groupPage.panelVisible);
+    check('the group\'s page shows where it travels, above the money block', groupPage.panelVisible && groupPage.panelAboveMoney,
+        groupPage.panelVisible ? (groupPage.panelAboveMoney ? 'first under the heading' : 'below the summary') : 'panel missing');
     check('it offers every open shipment that can take the whole group', groupPage.options.length === 2,
         groupPage.options.join(' · '));
-    check('the option whose method the importer stated leads the list',
+    check('the shipment whose method the importer stated leads the list',
         /^SH-0007/.test(groupPage.options[0] || ''), groupPage.options[0] || 'none');
     check('the one stated otherwise is labelled with the importer\'s own method',
         /Importer says AIR/.test(groupPage.options[1] || ''), groupPage.options[1] || 'none');
     check('and a button to add it in one action', groupPage.submit);
     check('the panel does not run off the side of the screen', groupPage.overflow <= 1, `${groupPage.overflow}px past the edge`);
+
+    /* ── the Bills list: the journey starts where the groups are listed ── */
+    await page.evaluate(() => window.__render('Consolidations/Index.jsx'));
+    await page.waitForSelector('tbody tr', { timeout: 5000 });
+
+    const list = await page.evaluate(() => {
+        const seen = el => el.offsetParent !== null || el.getClientRects().length > 0;
+        const rows = [...document.querySelectorAll('tbody tr')].map(row => ({
+            state: row.getAttribute('data-shipment-state'),
+            text: row.textContent.replace(/\s+/g, ' ').trim(),
+            action: !!row.querySelector('[data-add-group-to-shipment]'),
+        }));
+        const strip = document.querySelector('[data-unassigned-strip]');
+        return {
+            rows,
+            strip: strip ? strip.textContent.replace(/\s+/g, ' ').trim() : null,
+            filter: !!document.querySelector('[data-show-unassigned]'),
+            overflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+    });
+
+    check('the list says where each group is', list.rows.length === 3
+        && list.rows[0].state === 'none' && /Not on a shipment yet/.test(list.rows[0].text)
+        && list.rows[1].state === 'partly' && /Partly loaded/.test(list.rows[1].text)
+        && list.rows[2].state === 'all' && /On SH-0008/.test(list.rows[2].text),
+        list.rows.map(r => `${r.state}`).join(' · '));
+    check('a group still waiting for a shipment can be loaded from the row',
+        list.rows[0].action && list.rows[1].action && !list.rows[2].action,
+        list.rows.map(r => `${r.state}:${r.action}`).join(' · '));
+    check('the top of the list says how many groups are waiting, with a filter',
+        /2 groups are not on a shipment yet/.test(list.strip || '') && list.filter,
+        list.strip || 'no strip');
+    check('the list does not run off the side of the screen', list.overflow <= 1, `${list.overflow}px of overflow`);
+
+    /* Press "Add to shipment" on the first group: the dialog must ask the
+       server for the shipments and then offer them. */
+    await page.evaluate(() => {
+        window.fetch = async () => ({ ok: true, status: 200, json: async () => ({
+            group: { id: 2, reference: 'CONS-00002', customer: 'Joshua Binka' },
+            unchosen: 3, can_assign: true,
+            choices: [
+                { id: 7, reference: 'SH-0007', shipping_method: 'sea', status: 'open_for_assignment', origin: 'Shenzhen', destination: 'Tema', can_take_this_group: true, why_not: [], agrees: true, against_method: 0, against_sentence: null, declared_method: 'sea' },
+                { id: 9, reference: 'SH-0009', shipping_method: 'sea', status: 'loading', origin: 'Guangzhou', destination: 'Tema', can_take_this_group: true, why_not: [], agrees: false, against_method: 3, against_sentence: 'CONS-00002 has 3 cartons the importer says travel AIR and this shipment is SEA.', declared_method: 'air' },
+            ],
+        }) });
+        window.__visits.length = 0;
+        document.querySelector('[data-add-group-to-shipment]').click();
+    });
+    await page.waitForSelector('[data-group-shipment-dialog]', { timeout: 5000 });
+    await new Promise(resolve => setTimeout(resolve, 120));
+
+    const dialog = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll('[data-group-shipment-dialog] [data-shipment-choice]')];
+        return {
+            visible: !!document.querySelector('[data-group-shipment-dialog]'),
+            rows: rows.map(row => ({ agrees: row.getAttribute('data-agrees'), text: row.textContent.replace(/\s+/g, ' ').trim() })),
+            assign: !!document.querySelector('[data-group-assign]'),
+        };
+    });
+
+    check('pressing it opens the group\'s shipments without leaving the list', dialog.visible && dialog.rows.length === 2);
+    check('the importer\'s own method leads, and the other is marked',
+        dialog.rows[0].agrees === 'yes' && dialog.rows[1].agrees === 'no' && /Importer says AIR/.test(dialog.rows[1].text),
+        dialog.rows.map(r => `${r.agrees}`).join(' · '));
+
+    /* Choose the marked one and confirm: the insistence must reach the server. */
+    const dialogs = [];
+    page.on('dialog', async d => { dialogs.push(d.message()); await d.accept(); });
+    await page.evaluate(() => {
+        document.querySelector('[data-shipment-choice][data-agrees="no"] input[type="radio"]').click();
+    });
+    await new Promise(resolve => setTimeout(resolve, 120));
+    const warning = await page.evaluate(() => {
+        const note = document.querySelector('[data-will-notice]');
+        return note ? note.textContent.replace(/\s+/g, ' ').trim() : null;
+    });
+    check('choosing the marked shipment says what the records will say',
+        /records the cartons as SEA cargo/.test(warning || ''), warning || 'no notice');
+
+    await page.evaluate(() => document.querySelector('[data-group-assign]').click());
+    await new Promise(resolve => setTimeout(resolve, 200));
+    const posted = await page.evaluate(() => window.__visits.filter(v => v.method === 'post').map(v => ({ url: String(v.url), data: v.data })));
+
+    check('the desk is asked before the group is overruled', /travel AIR and this shipment is SEA/.test(dialogs.pop() || ''),
+        dialogs.join(' | '));
+    check('and the whole group is posted with the insistence attached',
+        posted.length === 1 && posted[0].data.insist === true && String(posted[0].data.shipment_batch_id) === '9',
+        JSON.stringify(posted[0]?.data || {}));
 
     check('the page threw nothing', errors.length === 0, errors.slice(0, 2).join(' | '));
 

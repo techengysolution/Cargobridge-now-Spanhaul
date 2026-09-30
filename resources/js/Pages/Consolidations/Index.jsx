@@ -1,9 +1,9 @@
 import { tu } from '@/Hooks/useI18n';
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Boxes, Sparkles, Check, AlertTriangle, Package, Calculator } from 'lucide-react';
+import { Boxes, Sparkles, Check, AlertTriangle, Package, Calculator, Truck, X } from 'lucide-react';
 import Pagination from '@/Components/Pagination';
-import { MethodBadge, PageHeading, StatusBadge } from '@/Components/ProductUI';
+import { MethodBadge, PageHeading, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { useState } from 'react';
 
 const money = (amount, currency) =>
@@ -11,10 +11,52 @@ const money = (amount, currency) =>
         ? '—'
         : `${currency} ${Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export default function Index({ consolidations, filters }) {
+export default function Index({ consolidations, filters, unassignedCount = 0, canAssign = false }) {
     const [suggestions, setSuggestions] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+
+    /* Which group's shipments are being chosen, and what came back. The list is
+       where groups are actually worked from, so the journey onto a shipment
+       happens here now — the owner, 30 September 2026: "I still can't see how to
+       add those groups to a batch or shipment. Make it clear and easy to
+       navigate." */
+    const [shipmentFor, setShipmentFor] = useState(null);
+    const [shipmentChoices, setShipmentChoices] = useState(null);
+    const [shipmentError, setShipmentError] = useState(null);
+
+    const openShipmentDialog = (consolidation) => {
+        setShipmentFor({ row: consolidation, chosen: null });
+        setShipmentChoices(null);
+        setShipmentError(null);
+        fetch(route('consolidations.shipments', consolidation.id), {
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
+        })
+            .then(response => { if (!response.ok) throw new Error('failed'); return response.json(); })
+            .then(data => setShipmentChoices(data))
+            .catch(() => setShipmentError(tu('Could not load the shipments. Try again.')));
+    };
+
+    const chosenChoice = () => (shipmentChoices?.choices || []).find(one => String(one.id) === String(shipmentFor?.chosen)) || null;
+
+    const assignGroup = () => {
+        const choice = chosenChoice();
+        if (!choice) return;
+
+        /* The owner's rule, everywhere the same: the importer's stated method
+           leads, and overruling it is asked about first, in words, naming what
+           changes afterwards. */
+        const insist = choice.agrees === false;
+        if (insist) {
+            const ship = String(choice.shipping_method || '').toUpperCase();
+            const question = `${choice.against_sentence || ''} ${tu('Load the group anyway? Its cartons will be recorded as :ship cargo.', { ship })}`;
+            if (!window.confirm(question.trim())) return;
+        }
+
+        router.post(route('consolidations.shipment.attach', shipmentFor.row.id),
+            insist ? { shipment_batch_id: choice.id, insist: true } : { shipment_batch_id: choice.id },
+            { preserveScroll: true, onSuccess: () => setShipmentFor(null) });
+    };
 
     const fetchSuggestions = async () => {
         setLoading(true);
@@ -101,18 +143,44 @@ export default function Index({ consolidations, filters }) {
                 </div>
             )}
 
+            {/* The worklist line. "How do I know which groups still need a
+                shipment?" was not answerable from this page before; now it is
+                the first thing on the list, and pressing it filters to exactly
+                those groups. */}
+            {/* A white card with an amber edge, not a cream wash on a cream page:
+                the mobile audit measures whether a card can still be told from the
+                page it sits on (28 September 2026), and a 1.17:1 surface is a card
+                that has been lost. */}
+            {unassignedCount > 0 && (
+                <div className="panel" data-unassigned-strip style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: 12, marginBottom: 12, background: '#fff', borderColor: '#E4D3A8', boxShadow: 'inset 4px 0 0 #C08A22' }}>
+                    <Truck size={17} style={{ color: '#8A6116' }} />
+                    <strong data-unassigned-count>{unassignedCount} {unassignedCount === 1 ? tu("group is not on a shipment yet.") : tu("groups are not on a shipment yet.")}</strong>
+                    <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        data-show-unassigned
+                        onClick={() => router.get(route('consolidations.index'), {
+                            shipment: filters.shipment === 'unassigned' ? undefined : 'unassigned',
+                            status: filters.status || undefined,
+                        }, { preserveState: true })}
+                    >
+                        {filters.shipment === 'unassigned' ? tu("Show every group") : tu("Show only those")}
+                    </button>
+                </div>
+            )}
+
             <div className="panel list-panel">
                 <div className="filter-bar">
                     <select
                         value={filters.status || ''}
-                        onChange={(event) => router.get(route('consolidations.index'), { status: event.target.value || undefined }, { preserveState: true })}
+                        onChange={(event) => router.get(route('consolidations.index'), { status: event.target.value || undefined, shipment: filters.shipment || undefined }, { preserveState: true })}
                         aria-label={tu("Filter by status")}
                     >
                         <option value="">{tu("Draft and confirmed")}</option>
                         <option value="draft">{tu("Draft")}</option>
                         <option value="confirmed">{tu("Confirmed")}</option>
                     </select>
-                    {filters.status && (
+                    {(filters.status || filters.shipment) && (
                         <button type="button" className="filter-chip" onClick={() => router.get(route('consolidations.index'))}>{tu("Clear filter")}</button>
                     )}
                 </div>
@@ -130,12 +198,17 @@ export default function Index({ consolidations, filters }) {
                                 <th className="num">{tu("Paid")}</th>
                                 <th className="num">{tu("Outstanding")}</th>
                                 <th>{tu("Bill status")}</th>
+                                <th>{tu("Shipment")}</th>
                                 <th />
                             </tr>
                         </thead>
                         <tbody>
                             {consolidations.data.map((consolidation) => (
-                                <tr key={consolidation.id} onClick={() => router.visit(route('consolidations.show', consolidation.id))}>
+                                <tr
+                                    key={consolidation.id}
+                                    data-shipment-state={consolidation.shipment_state}
+                                    onClick={() => router.visit(route('consolidations.show', consolidation.id))}
+                                >
                                     <td><strong>{consolidation.reference}</strong></td>
                                     <td>
                                         <div className="primary-cell">
@@ -150,6 +223,40 @@ export default function Index({ consolidations, filters }) {
                                     <td className="num">{consolidation.status === 'confirmed' ? money(consolidation.amount_paid, consolidation.currency) : '—'}</td>
                                     <td className="num">{consolidation.status === 'confirmed' ? money(consolidation.outstanding_amount, consolidation.currency) : '—'}</td>
                                     <td><StatusBadge status={consolidation.status === 'confirmed' ? consolidation.bill_status : 'draft'} /></td>
+                                    <td>
+                                        {/* Where the group is, and the one action
+                                            that moves it — on the row, not three
+                                            screens away. */}
+                                        <div className="primary-cell" style={{ gap: 6 }}>
+                                            {consolidation.shipment_state === 'all' && (
+                                                <Link
+                                                    className="text-button"
+                                                    href={route('batches.show', consolidation.on_shipments[0].id)}
+                                                    onClick={event => event.stopPropagation()}
+                                                >
+                                                    <Truck size={14} /> {tu("On :reference", { reference: consolidation.on_shipments[0].reference })}
+                                                </Link>
+                                            )}
+                                            {consolidation.shipment_state === 'partly' && (
+                                                <span className="muted-cell">
+                                                    {tu("Partly loaded — :count carton(s) still to load", { count: consolidation.unchosen_count })}
+                                                </span>
+                                            )}
+                                            {consolidation.shipment_state === 'none' && (
+                                                <span className="muted-cell">{tu("Not on a shipment yet")}</span>
+                                            )}
+                                            {canAssign && consolidation.shipment_state !== 'all' && (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-secondary btn-sm"
+                                                    data-add-group-to-shipment
+                                                    onClick={(event) => { event.stopPropagation(); openShipmentDialog(consolidation); }}
+                                                >
+                                                    <Truck size={14} /> {tu("Add to shipment")}
+                                                </button>
+                                            )}
+                                        </div>
+                                    </td>
                                     <td>›</td>
                                 </tr>
                             ))}
@@ -167,6 +274,117 @@ export default function Index({ consolidations, filters }) {
 
                 <Pagination paginator={consolidations} />
             </div>
+
+            {shipmentFor && (
+                <GroupShipmentDialog
+                    group={shipmentFor.row}
+                    choices={shipmentChoices}
+                    error={shipmentError}
+                    chosen={shipmentFor.chosen}
+                    onChoose={(id) => setShipmentFor(current => ({ ...current, chosen: id }))}
+                    onAssign={assignGroup}
+                    onClose={() => setShipmentFor(null)}
+                />
+            )}
         </OperationsLayout>
+    );
+}
+
+/**
+ * Put this whole group on a shipment, from the list.
+ *
+ * The same rule as every other door (BatchCargo on the server): the importer's
+ * own method is listed first, a shipment stated otherwise is marked and loads
+ * only after the desk insists. The dialog exists so the desk never has to leave
+ * the list it is working from, and it says where the group is going in words a
+ * warehouse phone can read.
+ */
+function GroupShipmentDialog({ group, choices, error, chosen, onChoose, onAssign, onClose }) {
+    const rows = choices?.choices || [];
+    const chosenRow = rows.find(one => String(one.id) === String(chosen)) || null;
+
+    return (
+        <div className="modal-layer">
+            <div className="modal-scrim" onClick={onClose} />
+            <section className="modal" role="dialog" aria-label={tu("Add to shipment")} data-group-shipment-dialog>
+                <div className="modal-head">
+                    <div>
+                        <span className="eyebrow">{group.reference}</span>
+                        <h2>{tu("Add this whole group to a shipment")}</h2>
+                        <p>
+                            {group.customer ? `${group.customer} · ` : ''}
+                            {tu(":count carton(s) of this group are not on a shipment yet.", { count: group.unchosen_count })}
+                        </p>
+                    </div>
+                    <button type="button" className="icon-btn" aria-label={tu("Close dialog")} onClick={onClose}><X size={20} /></button>
+                </div>
+
+                <div className="modal-body">
+                    {!choices && !error && <p className="picker-status">{tu("Loading shipments…")}</p>}
+                    {error && <p className="picker-status error" role="alert">{error}</p>}
+                    {choices && rows.length === 0 && (
+                        <div className="empty-state">
+                            <Truck size={26} />
+                            <h3>{tu("No shipment can take this group yet.")}</h3>
+                            <p>{tu("Create a shipment on the Shipments page, or receive the group's cartons in China first.")}</p>
+                        </div>
+                    )}
+                    {rows.length > 0 && (
+                        <ul className="picker-list">
+                            {rows.map(choice => (
+                                <li
+                                    key={choice.id}
+                                    className={`${String(choice.id) === String(chosen) ? 'picked' : ''} ${choice.agrees === false ? 'stated-other' : ''}`}
+                                    data-shipment-choice={choice.id}
+                                    data-agrees={choice.agrees === false ? 'no' : 'yes'}
+                                >
+                                    <label>
+                                        <input
+                                            type="radio"
+                                            name="group_shipment_choice"
+                                            checked={String(choice.id) === String(chosen)}
+                                            onChange={() => onChoose(choice.id)}
+                                        />
+                                        <span className="picker-row">
+                                            <span className="picker-row-top">
+                                                <code>{choice.reference}</code>
+                                                <b>{choice.shipping_method === 'sea' ? tu('Sea') : tu('Air')}</b>
+                                            </span>
+                                            <span className="picker-row-meta">
+                                                <span>{choice.origin} → {choice.destination}</span>
+                                                <span>{choice.status.replaceAll('_', ' ')}</span>
+                                                {(choice.why_not || []).length > 0 && <span>{choice.why_not.join(' ')}</span>}
+                                            </span>
+                                            {choice.agrees === false && (
+                                                <span className="picker-flag" data-stated-other>
+                                                    {tu('Importer says :method', { method: String(choice.declared_method || '').toUpperCase() })}
+                                                </span>
+                                            )}
+                                        </span>
+                                    </label>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    {chosenRow?.agrees === false && (
+                        <p className="picker-note" data-will-notice>
+                            {tu('Loading it here records the cartons as :ship cargo.', { ship: String(chosenRow.shipping_method || '').toUpperCase() })}
+                        </p>
+                    )}
+                </div>
+
+                <div className="modal-footer picker-footer">
+                    <span className="picker-count">
+                        {rows.length ? `${rows.length} ${tu("shipment(s) can take this group")}` : ''}
+                    </span>
+                    <div className="picker-actions">
+                        <SecondaryButton onClick={onClose}>{tu("Cancel")}</SecondaryButton>
+                        <button type="button" className="btn btn-primary" data-group-assign onClick={onAssign} disabled={!chosenRow}>
+                            <Check size={17} /> {tu("Add whole group")}
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
     );
 }

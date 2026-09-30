@@ -4,7 +4,7 @@ import { AlertTriangle, ArrowLeft, Boxes, FileDown, FileText, Layers, Package, P
 import { MethodBadge, PackageStatusBadge, PageHeading, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { Link } from '@inertiajs/react';
 import { t, tu } from '@/Hooks/useI18n';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /**
  * One shipment, opened.
@@ -126,6 +126,15 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
     const { flash } = usePage().props;
     const [busy, setBusy] = useState(false);
 
+    /* The row menu's "Add a group" opens this page with #add-groups. Inertia
+       renders after the browser has already looked for that anchor, so the jump
+       is made here — once, when the page arrives. */
+    useEffect(() => {
+        if (window.location.hash !== '#add-groups') return;
+        const target = document.getElementById('add-groups');
+        if (target) target.scrollIntoView({ block: 'start' });
+    }, []);
+
     if (!batch) return null;
 
     const totals = cargo?.totals || { packages: 0, cartons: 0, weight: 0, cbm: 0 };
@@ -165,6 +174,16 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                 description={`${batch.origin} → ${batch.destination}`}
                 actions={
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        {canManage && batch.status !== 'closed' && (
+                            <button
+                                type="button"
+                                className="btn btn-primary"
+                                data-jump-to-groups
+                                onClick={() => document.getElementById('add-groups')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                            >
+                                <Boxes size={17} /> {tu('Add a group')}
+                            </button>
+                        )}
                         <SecondaryButton icon={FileText} onClick={() => { window.location.href = documents.manifest; }}>
                             {tu('Print manifest')}
                         </SecondaryButton>
@@ -311,14 +330,24 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                 )}
             </div>
 
-            {canManage && addableGroups.length > 0 && (
-                <div className="panel" data-add-groups>
+            {canManage && (
+                <div className="panel" data-add-groups id="add-groups" style={{ scrollMarginTop: 12 }}>
                     <div className="panel-head border-head">
                         <div>
                             <h2>{tu('Add a whole group to this shipment')}</h2>
                             <p>{tu('Groups whose every carton is received in China and not yet shipped. The importer\'s own method is listed first; a group stated otherwise is marked and loads only when you insist.')}</p>
                         </div>
                     </div>
+                    {addableGroups.length === 0 && (
+                        <div className="empty-state" data-no-groups>
+                            <Boxes size={26} />
+                            <h3>{batch.status === 'closed' ? tu('This shipment is closed, so it can take no more cargo.') : tu('No group can be added to this shipment yet.')}</h3>
+                            <p>{batch.status === 'closed'
+                                ? tu('Open a shipment to load cargo onto it.')
+                                : tu('A group can be added when every carton in it has been received and verified in China and is not already on another shipment.')}</p>
+                        </div>
+                    )}
+                    {addableGroups.length > 0 && (
                     <div className="table-wrap">
                         <table className="data-table">
                             <thead>
@@ -357,6 +386,7 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                             </tbody>
                         </table>
                     </div>
+                    )}
                 </div>
             )}
 

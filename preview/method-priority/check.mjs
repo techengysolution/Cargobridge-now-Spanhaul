@@ -246,26 +246,26 @@ for (const device of [
     dialogs.length = 0;
     await page.evaluate(() => {
         window.__visits.length = 0;
-        const form = document.querySelector('[data-add-to-shipment]');
-        const select = form.querySelector('select');
-        const option = [...select.options].find(o => /SH-0008/.test(o.textContent));
-        select.value = option.value;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
+        // The picker is rows now, not a dropdown: press the one stated otherwise.
+        document.querySelector('[data-shipment-choice][data-agrees="no"] input[type="radio"]').click();
     });
     await new Promise(resolve => setTimeout(resolve, 120));
 
     const marked = await page.evaluate(() => {
-        const flag = document.querySelector('[data-add-to-shipment] [data-stated-other]');
-        return flag ? flag.textContent.replace(/\s+/g, ' ').trim() : null;
+        const row = document.querySelector('[data-add-to-shipment] [data-shipment-choice][data-agrees="no"]');
+        const notice = document.querySelector('[data-add-to-shipment] [data-will-notice]');
+        return {
+            row: row ? row.textContent.replace(/\s+/g, ' ').trim() : null,
+            notice: notice ? notice.textContent.replace(/\s+/g, ' ').trim() : null,
+        };
     });
-    check('the group\'s page marks the shipment it is stated against, before submitting',
-        /Importer says AIR/.test(marked || '') && /records the cartons as SEA cargo/.test(marked || ''),
-        marked || 'no mark');
+    check('the group\'s page marks the shipment it is stated against, on the row itself',
+        /Importer says AIR/.test(marked.row || '') && /SH-0008/.test(marked.row || ''),
+        marked.row || 'no row mark');
+    check('and says, under the list, what will be recorded if the desk goes ahead',
+        /records the cartons as SEA cargo/.test(marked.notice || ''), marked.notice || 'no notice');
 
-    await page.evaluate(() => {
-        const form = document.querySelector('[data-add-to-shipment]');
-        [...form.querySelectorAll('button')].find(b => /Add to shipment/.test(b.textContent)).click();
-    });
+    await page.evaluate(() => document.querySelector('[data-add-to-shipment] [data-group-assign]').click());
     await new Promise(resolve => setTimeout(resolve, 200));
 
     const choicePost = await page.evaluate(() => window.__visits.filter(v => v.method === 'post').map(v => ({ url: String(v.url), data: v.data })));

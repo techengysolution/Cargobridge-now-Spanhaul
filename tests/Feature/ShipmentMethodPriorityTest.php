@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ActivityLog;
+use App\Models\Company;
 use App\Models\Consolidation;
 use App\Models\Customer;
 use App\Models\Package;
@@ -91,6 +92,16 @@ class ShipmentMethodPriorityTest extends TestCase
         }
 
         return $consolidation;
+    }
+
+    /** A second shipping company, for the cross-company checks. */
+    private function secondCompany(): Company
+    {
+        return Company::create([
+            'name' => 'Second Carrier', 'slug' => 'second-'.Str::random(4),
+            'contact_name' => 'S', 'contact_email' => 's@carrier.test', 'contact_phone' => '+233 20 000 2222',
+            'status' => 'active', 'plan' => 'pilot', 'staff_limit' => 5, 'activated_at' => now(),
+        ]);
     }
 
     private function batch(string $method = 'air', string $status = 'loading'): ShipmentBatch
@@ -359,5 +370,131 @@ class ShipmentMethodPriorityTest extends TestCase
             ->get(route('batches.show', $closed))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('addableGroups', []));
+    }
+
+    // ── the list the desk actually works from ──────────────────────────────
+
+    /**
+     * The owner, 30 September 2026: "I see how to group items but I still can't
+     * see how to add those groups to a batch or shipment." The list he was
+     * looking at said nothing about where a group was. It does now, and these
+     * hold that: the state of every row, the counter, and the filter that turns
+     * the book into a worklist.
+     */
+    public function test_the_bills_list_says_where_every_group_is(): void
+    {
+        $loose = $this->consolidation($this->package(['shipping_method' => 'air']));
+        $loaded = $this->consolidation($this->package(['shipping_method' => 'air']));
+        $ship = $this->batch('air');
+        $loaded->packages()->update(['shipment_batch_id' => $ship->id]);
+
+        $mixed = $this->consolidation(
+            $this->package(['shipping_method' => 'air']),
+            $this->package(['shipping_method' => 'air']),
+        );
+        $mixed->packages()->limit(1)->update(['shipment_batch_id' => $ship->id]);
+
+        $this->actingAs($this->admin)
+            ->get(route('consolidations.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('consolidations.data', function ($rows) use ($loose, $loaded, $mixed, $ship) {
+                    $rows = collect($rows)->keyBy('id');
+
+                    $this->assertSame('none', $rows[$loose->id]['shipment_state']);
+                    $this->assertSame([], $rows[$loose->id]['on_shipments']);
+                    $this->assertSame(1, $rows[$loose->id]['unchosen_count']);
+
+                    $this->assertSame('all', $rows[$loaded->id]['shipment_state']);
+                    $this->assertSame($ship->reference, $rows[$loaded->id]['on_shipments'][0]['reference']);
+                    $this->assertSame('air', $rows[$loaded->id]['on_shipments'][0]['shipping_method']);
+                    $this->assertSame(0, $rows[$loaded->id]['unchosen_count']);
+
+                    // Partly loaded is its own state: the desk has to see this
+                    // one, because the rest of the group is still on the floor.
+                    $this->assertSame('partly', $rows[$mixed->id]['shipment_state']);
+                    $this->assertSame(1, $rows[$mixed->id]['unchosen_count']);
+
+                    return true;
+                })
+                ->where('canAssign', true)
+                /* The strip above the list counts the whole book, not the page. */
+                ->where('unassignedCount', fn ($count) => $count >= 2));
+    }
+
+    public function test_the_list_can_be_narrowed_to_the_groups_still_waiting_for_a_shipment(): void
+    {
+        $waiting = $this->consolidation($this->package(['shipping_method' => 'air']));
+        $done = $this->consolidation($this->package(['shipping_method' => 'air']));
+        $done->packages()->update(['shipment_batch_id' => $this->batch('air')->id]);
+
+        $this->actingAs($this->admin)
+            ->get(route('consolidations.index', ['shipment' => 'unassigned']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('filters.shipment', 'unassigned')
+                ->where('consolidations.data', function ($rows) use ($waiting, $done) {
+                    $ids = collect($rows)->pluck('id');
+
+                    $this->assertTrue($ids->contains($waiting->id), 'a group still waiting is exactly what this filter is for');
+                    $this->assertFalse($ids->contains($done->id), 'a group already on a shipment is not waiting');
+
+                    return true;
+                }));
+    }
+
+    /**
+     * The dialog on the list asks this endpoint for the shipments, and gets the
+     * same choices, in the same order, with the same marks as the group's page —
+     * one rule, one reading (BatchCargo), so the two screens cannot disagree.
+     */
+    public function test_the_list_picker_is_given_the_same_choices_as_the_group_page(): void
+    {
+        $group = $this->consolidation($this->package(['shipping_method' => 'air']));
+        $agrees = $this->batch('air');
+        $differs = $this->batch('sea');
+        $closed = $this->batch('air', 'closed');
+
+        $response = $this->actingAs($this->admin)
+            ->getJson(route('consolidations.shipments', $group))
+            ->assertOk();
+
+        $choices = collect($response->json('choices'));
+
+        /* Counted by rule, not by a fixed number: the seeded database ships open
+           shipments of its own, so what matters is that every open shipment is
+           offered, the closed one is not, and agreement leads. */
+        $this->assertTrue($choices->contains('id', $agrees->id));
+        $this->assertTrue($choices->contains('id', $differs->id));
+        $this->assertFalse($choices->contains('id', $closed->id), 'a closed shipment can take nothing, so it is not offered');
+
+        $agreesAt = $choices->search(fn (array $choice) => $choice['id'] === $agrees->id);
+        $differsAt = $choices->search(fn (array $choice) => $choice['id'] === $differs->id);
+        $this->assertLessThan($differsAt, $agreesAt, 'the shipment whose method agrees comes before the one it does not');
+
+        $offered = $choices->firstWhere('id', $differs->id);
+        $this->assertFalse($offered['agrees']);
+        $this->assertSame('air', $offered['declared_method']);
+        $this->assertStringContainsString('this shipment is SEA', (string) $offered['against_sentence']);
+
+        $this->assertSame($group->reference, $response->json('group.reference'));
+        $this->assertSame(1, $response->json('unchosen'));
+        $this->assertTrue($response->json('can_assign'));
+    }
+
+    public function test_another_companys_list_picker_cannot_be_read(): void
+    {
+        $other = $this->secondCompany();
+        $theirAdmin = User::where('company_id', $other->id)->first()
+            ?? User::create([
+                'company_id' => $other->id, 'name' => 'Their Admin', 'email' => 'their-admin@carrier.test',
+                'password' => bcrypt('password'), 'role' => 'company_admin',
+            ]);
+
+        $group = $this->consolidation($this->package(['shipping_method' => 'air']));
+
+        $this->actingAs($theirAdmin)
+            ->getJson(route('consolidations.shipments', $group))
+            ->assertNotFound();
     }
 }

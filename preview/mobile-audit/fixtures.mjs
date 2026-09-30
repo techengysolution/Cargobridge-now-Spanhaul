@@ -359,7 +359,16 @@ export const FIXTURES = {
             rate: { rate: 1.0, list_rate: 1.0, rebate_percent: 0, shipments_this_month: 780, month: 'September 2026', provisional: true, tiers: { 2000: 0.75, 5000: 0.5 } },
         },
     } },
-    'Consolidations/Index.jsx': { props: { consolidations: paginated([{ id: 2, reference: 'CONS-00002', status: 'confirmed', total_cbm: 0.6, currency: 'GHS', charge_amount: 144, amount_paid: 0, settlement_status: 'unpaid', outstanding_amount: 144, bill_status: 'ready_to_send', packages_count: 3, customer, created_at: '2026-09-25T09:00:00Z', creator: { id: 3, name: 'Worlesy' } }]), filters: {} } },
+    'Consolidations/Index.jsx': { props: {
+        consolidations: paginated([
+            /* Three rows, one of each state the list can now show, so the audit
+               and the harness see where a group is and what can be pressed. */
+            { id: 2, reference: 'CONS-00002', status: 'confirmed', total_cbm: 0.6, currency: 'GHS', charge_amount: 144, amount_paid: 0, settlement_status: 'unpaid', outstanding_amount: 144, bill_status: 'ready_to_send', packages_count: 3, customer, created_at: '2026-09-25T09:00:00Z', creator: { id: 3, name: 'Worlesy' }, shipment_state: 'none', on_shipments: [], unchosen_count: 3 },
+            { id: 3, reference: 'CONS-00003', status: 'confirmed', total_cbm: 0.9, currency: 'GHS', charge_amount: 216, amount_paid: 0, settlement_status: 'unpaid', outstanding_amount: 216, bill_status: 'ready_to_send', packages_count: 4, customer, created_at: '2026-09-24T09:00:00Z', creator: { id: 3, name: 'Worlesy' }, shipment_state: 'partly', on_shipments: [{ id: 7, reference: 'SH-0007', shipping_method: 'sea' }], unchosen_count: 2 },
+            { id: 4, reference: 'CONS-00004', status: 'confirmed', total_cbm: 0.3, currency: 'GHS', charge_amount: 72, amount_paid: 72, settlement_status: 'paid', outstanding_amount: 0, bill_status: 'paid', packages_count: 2, customer, created_at: '2026-09-23T09:00:00Z', creator: { id: 3, name: 'Worlesy' }, shipment_state: 'all', on_shipments: [{ id: 8, reference: 'SH-0008', shipping_method: 'air' }], unchosen_count: 0 },
+        ]),
+        filters: {}, unassignedCount: 2, canAssign: true,
+    } },
     'Consolidations/Show.jsx': { props: {
         consolidation: { id: 2, reference: 'CONS-00002', status: 'confirmed', currency: 'GHS', rate_currency: 'GHS', rate_per_cbm: 240, fx_rate: null, total_cbm: 0.6, charge_amount: 144, amount_paid: 0, cbm_overridden: false, bill_due_at: '2026-10-02', created_at: '2026-09-25T09:00:00Z', customer, creator: { id: 3, name: 'Worlesy' }, bill_sender: null },
         packages: PACKAGES.slice(0, 3), computedCbm: 0.6, computedCharge: 144,

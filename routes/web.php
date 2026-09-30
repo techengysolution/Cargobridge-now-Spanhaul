@@ -384,6 +384,9 @@ Route::domain($staffDomain)->group(function () {
             // charged as a single CBM unit. Visible to every staff role.
             Route::get('/consolidations', [ConsolidationController::class, 'index'])->name('consolidations.index');
             Route::get('/consolidations/ai-suggest', [ConsolidationController::class, 'aiSuggest'])->name('consolidations.ai-suggest');
+            // The shipments a group could go on whole, for the pickers that open
+            // over a list (the Bills page) instead of on the group's own page.
+            Route::get('/consolidations/{consolidation}/shipments', [ConsolidationController::class, 'shipmentOptions'])->name('consolidations.shipments');
             Route::get('/consolidations/{consolidation}', [ConsolidationController::class, 'show'])->name('consolidations.show');
             Route::middleware('staff.role:company_admin,china_warehouse,ghana_operations')
                 ->put('/consolidations/{consolidation}', [ConsolidationController::class, 'update'])

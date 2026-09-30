@@ -2,7 +2,7 @@ import OperationsLayout from '@/Layouts/OperationsLayout';
 import FormField from '@/Components/FormField';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { createPortal } from 'react-dom';
-import { Check, FileDown, FileText, History, MoreHorizontal, Package, PackagePlus, Pencil, Plane, Plus, RefreshCw, Ship, Trash2, WalletCards, X } from 'lucide-react';
+import { Boxes, Check, FileDown, FileText, History, MoreHorizontal, Package, PackagePlus, Pencil, Plane, Plus, RefreshCw, Ship, Trash2, WalletCards, X } from 'lucide-react';
 import { MethodBadge, PageHeading, PrimaryButton, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { t, tu } from '@/Hooks/useI18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -552,6 +552,12 @@ function BatchRowMenu({ batch, open, onToggle, close, openPicker, openEdit, setT
                     <a href={route('documents.manifest', batch.id)} target="_blank" rel="noopener noreferrer" onClick={close}><FileText size={15} />{tu("Print load manifest")}</a>
                     <a href={route('documents.manifest.pdf', batch.id)} rel="noopener noreferrer" onClick={close}><FileDown size={15} />{tu("Download manifest PDF")}</a>
                     {canManage && <button type="button" onClick={() => openPicker(batch)}><PackagePlus size={15} />{tu("Add packages")}</button>}
+                    {/* A whole group is a different thing from a package, so it gets
+                        its own door — and it opens the shipment with the group panel
+                        already in view, rather than making the desk hunt for it. */}
+                    {canManage && batch.status !== 'closed' && (
+                        <Link href={`${route('batches.show', batch.id)}#add-groups`} onClick={close}><Boxes size={15} />{tu("Add a group")}</Link>
+                    )}
                     {canManage && <button type="button" onClick={() => openEdit(batch)}><Pencil size={15} />{tu("Edit shipment")}</button>}
                     {canChangeBatchStatus(batch) && <button type="button" onClick={() => { setStatusFor(batch); setTargetStatus(batch.status); setCorrectionReason(''); close(); }}><RefreshCw size={15} />{tu("Set exact status")}</button>}
                     {canAdvanceBatch(batch) && <button type="button" onClick={() => { router.post(route('batches.advance', batch.id)); close(); }}><RefreshCw size={15} />{tu("Advance stage")}</button>}

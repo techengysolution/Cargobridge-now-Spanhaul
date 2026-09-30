@@ -121,6 +121,118 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                 }
             />
 
+            {/* The first thing on the group's page, because it is the question the
+                owner came here to answer: "I still can't see how to add those
+                groups to a batch or shipment." It used to sit below the progress
+                strip, the documents and the whole money block — a long scroll on a
+                phone, and invisible on the list. */}
+            <section className="panel" data-group-shipment>
+                <div className="panel-head border-head">
+                    <div>
+                        <h2>{tu("Put this group on a shipment")}</h2>
+                        <p>{tu("A consolidated group travels like a package: it goes on a shipment batch as one unit.")}</p>
+                    </div>
+                </div>
+
+                {shipment.batches.length > 0 && (
+                    <div className="table-wrap">
+                        <table className="data-table">
+                            <thead>
+                                <tr><th>{tu("On shipment")}</th><th>{tu("Mode")}</th><th>{tu("Status")}</th><th /></tr>
+                            </thead>
+                            <tbody>
+                                {shipment.batches.map(batch => (
+                                    <tr key={batch.id}>
+                                        <td><strong>{batch.reference}</strong></td>
+                                        <td>{batch.shipping_method === 'sea' ? tu('Sea') : tu('Air')}</td>
+                                        <td><StatusBadge status={batch.status} /></td>
+                                        <td className="num">
+                                            <Link className="btn btn-secondary btn-sm" href={route('batches.show', batch.id)}>
+                                                <Truck size={14} /> {tu("Open shipment")}
+                                            </Link>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+
+                {shipment.unchosen > 0 && shipment.can_assign ? (
+                    <form onSubmit={submitToShipment} style={{ display: 'grid', gap: 10, marginTop: 12 }} data-add-to-shipment>
+                        <p style={{ margin: 0, fontWeight: 600 }}>
+                            1. {shipment.unchosen} {tu("carton(s) of this group are not on a shipment yet.")}
+                        </p>
+                        {fitting.length > 0 ? (
+                            <>
+                                <p style={{ margin: 0, fontWeight: 600 }}>{tu("2. Press the shipment this group travels on")}</p>
+                                {/* Tappable rows, not a dropdown: on a phone a list you can
+                                    read — reference, mode, route, and whose method it is —
+                                    is faster than opening a picker and guessing. */}
+                                <ul className="picker-list shipment-choice-list">
+                                    {fitting.map(choice => (
+                                        <li
+                                            key={choice.id}
+                                            className={`${String(choice.id) === String(shipmentForm.data.shipment_batch_id) ? 'picked' : ''} ${choice.agrees === false ? 'stated-other' : ''}`}
+                                            data-shipment-choice={choice.id}
+                                            data-agrees={choice.agrees === false ? 'no' : 'yes'}
+                                        >
+                                            <label>
+                                                <input
+                                                    type="radio"
+                                                    name="shipment_batch_id"
+                                                    value={choice.id}
+                                                    checked={String(choice.id) === String(shipmentForm.data.shipment_batch_id)}
+                                                    onChange={event => shipmentForm.setData('shipment_batch_id', event.target.value)}
+                                                />
+                                                <span className="picker-row">
+                                                    <span className="picker-row-top">
+                                                        <code>{choice.reference}</code>
+                                                        <b>{choice.shipping_method === 'sea' ? tu('Sea') : tu('Air')}</b>
+                                                    </span>
+                                                    <span className="picker-row-meta">
+                                                        <span>{choice.origin} → {choice.destination}</span>
+                                                        <span>{choice.status.replaceAll('_', ' ')}</span>
+                                                    </span>
+                                                    {choice.agrees === false && (
+                                                        <span className="picker-flag" data-stated-other>
+                                                            {tu('Importer says :method', { method: String(choice.declared_method || '').toUpperCase() })}
+                                                        </span>
+                                                    )}
+                                                </span>
+                                            </label>
+                                        </li>
+                                    ))}
+                                </ul>
+                                <button type="submit" className="btn btn-primary btn-block" disabled={!shipmentForm.data.shipment_batch_id || shipmentForm.processing} data-group-assign>
+                                    <Truck size={17} /> {tu("Add the whole group to this shipment")}
+                                </button>
+                            </>
+                        ) : (
+                            <p className="muted-cell" style={{ margin: 0 }}>
+                                {tu("No open shipment can take this group yet. Every carton must be received and verified in China, and the shipment must still be open.")}
+                            </p>
+                        )}
+                        {chosenShipment && chosenShipment.agrees === false && (
+                            <p className="picker-flag" data-will-notice style={{ margin: 0 }}>
+                                {tu('Importer says :method', { method: String(chosenShipment.declared_method || '').toUpperCase() })}
+                                {' · '}
+                                {tu('Loading it here records the cartons as :ship cargo.', { ship: String(chosenShipment.shipping_method || '').toUpperCase() })}
+                            </p>
+                        )}
+                        {shipmentForm.errors.shipment_batch_id && (
+                            <p role="alert" style={{ margin: 0, color: '#B42318' }}>{shipmentForm.errors.shipment_batch_id}</p>
+                        )}
+                    </form>
+                ) : (
+                    <p className="muted-cell" style={{ marginTop: 12 }}>
+                        {shipment.unchosen > 0
+                            ? tu("Ask a company administrator or the China warehouse to put this group on a shipment.")
+                            : tu("Every carton in this group is on a shipment.")}
+                    </p>
+                )}
+            </section>
+
             {/* "How do we advance its state?" — two journeys share this screen
                 and only one of them is the bill's, so both are labelled. The
                 carton line is the rollup of the members' real statuses: nobody
@@ -202,88 +314,6 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                 </div>
             </div>
 
-            <section className="panel" data-group-shipment>
-                <div className="panel-head border-head">
-                    <div>
-                        <h2>{tu("Shipment")}</h2>
-                        <p>{tu("A consolidated group travels like a package: it goes on a shipment batch as one unit.")}</p>
-                    </div>
-                </div>
-
-                {shipment.batches.length > 0 && (
-                    <div className="table-wrap">
-                        <table className="data-table">
-                            <thead>
-                                <tr><th>{tu("On shipment")}</th><th>{tu("Mode")}</th><th>{tu("Status")}</th><th /></tr>
-                            </thead>
-                            <tbody>
-                                {shipment.batches.map(batch => (
-                                    <tr key={batch.id}>
-                                        <td><strong>{batch.reference}</strong></td>
-                                        <td>{batch.shipping_method === 'sea' ? tu('Sea') : tu('Air')}</td>
-                                        <td><StatusBadge status={batch.status} /></td>
-                                        <td className="num">
-                                            <Link className="btn btn-secondary btn-sm" href={route('batches.show', batch.id)}>
-                                                <Truck size={14} /> {tu("Open shipment")}
-                                            </Link>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-
-                {shipment.unchosen > 0 && shipment.can_assign ? (
-                    <form onSubmit={submitToShipment} style={{ display: 'grid', gap: 10, marginTop: 12 }} data-add-to-shipment>
-                        <p style={{ margin: 0 }}>
-                            {shipment.unchosen} {tu("carton(s) of this group are not on a shipment yet.")}
-                        </p>
-                        {fitting.length > 0 ? (
-                            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                                <label htmlFor="shipment_batch_id" style={{ fontSize: 13.5 }}>{tu("Add the whole group to")}</label>
-                                <select
-                                    id="shipment_batch_id"
-                                    value={shipmentForm.data.shipment_batch_id}
-                                    onChange={event => shipmentForm.setData('shipment_batch_id', event.target.value)}
-                                    style={{ minHeight: 40, minWidth: 220 }}
-                                >
-                                    <option value="">{tu("Choose a shipment")}</option>
-                                    {fitting.map(choice => (
-                                        <option key={choice.id} value={choice.id}>
-                                            {choice.reference} · {choice.shipping_method === 'sea' ? tu('Sea') : tu('Air')} · {choice.origin} → {choice.destination}
-                                            {choice.agrees === false ? ` · ${tu('Importer says :method', { method: String(choice.declared_method || '').toUpperCase() })}` : ''}
-                                        </option>
-                                    ))}
-                                </select>
-                                <PrimaryButton type="submit" disabled={!shipmentForm.data.shipment_batch_id || shipmentForm.processing}>
-                                    {tu("Add to shipment")}
-                                </PrimaryButton>
-                            </div>
-                        ) : (
-                            <p className="muted-cell" style={{ margin: 0 }}>
-                                {tu("No open shipment can take this group yet. A shipment must match its air/sea mode and every carton must be received and verified in China.")}
-                            </p>
-                        )}
-                        {chosenShipment && chosenShipment.agrees === false && (
-                            <p className="picker-flag" data-stated-other style={{ margin: 0 }}>
-                                {tu('Importer says :method', { method: String(chosenShipment.declared_method || '').toUpperCase() })}
-                                {' · '}
-                                {tu('Loading it here records the cartons as :ship cargo.', { ship: String(chosenShipment.shipping_method || '').toUpperCase() })}
-                            </p>
-                        )}
-                        {shipmentForm.errors.shipment_batch_id && (
-                            <p role="alert" style={{ margin: 0, color: '#B42318' }}>{shipmentForm.errors.shipment_batch_id}</p>
-                        )}
-                    </form>
-                ) : (
-                    <p className="muted-cell" style={{ marginTop: 12 }}>
-                        {shipment.unchosen > 0
-                            ? tu("Ask a company administrator or the China warehouse to put this group on a shipment.")
-                            : tu("Every carton in this group is on a shipment.")}
-                    </p>
-                )}
-            </section>
 
             <div className="owner-detail-grid">
                 <section className="panel">

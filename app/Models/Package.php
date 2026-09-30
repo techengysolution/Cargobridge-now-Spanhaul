@@ -35,7 +35,7 @@ class Package extends Model
     ];
     use BelongsToCompany, HasFactory;
 
-    protected $fillable = ['company_id', 'customer_id', 'warehouse_id', 'shipment_batch_id', 'consolidation_id', 'secure_token', 'internal_package_id', 'courier_tracking_number', 'shipping_mark', 'supplier', 'description', 'expected_quantity', 'received_quantity', 'quantity_unit', 'shipping_method', 'declared_value', 'declared_currency', 'actual_weight', 'length_cm', 'width_cm', 'height_cm', 'condition', 'current_status', 'warehouse_location', 'details_completed_at', 'details_source', 'details_completed_by', 'customer_notes', 'internal_notes', 'expected_at', 'received_at', 'completed_at', 'received_by',
+    protected $fillable = ['company_id', 'customer_id', 'warehouse_id', 'shipment_batch_id', 'consolidation_id', 'secure_token', 'internal_package_id', 'courier_tracking_number', 'shipping_mark', 'supplier', 'description', 'expected_quantity', 'expected_weight', 'received_quantity', 'quantity_unit', 'shipping_method', 'declared_value', 'declared_currency', 'actual_weight', 'length_cm', 'width_cm', 'height_cm', 'condition', 'current_status', 'warehouse_location', 'details_completed_at', 'details_source', 'details_completed_by', 'customer_notes', 'internal_notes', 'expected_at', 'received_at', 'completed_at', 'received_by',
         'collected_by_name', 'collected_by_phone', 'collected_by_relation', 'collected_at'];
 
     /**
@@ -78,7 +78,7 @@ class Package extends Model
 
     protected function casts(): array
     {
-        return ['expected_at' => 'datetime', 'received_at' => 'datetime', 'completed_at' => 'datetime', 'details_completed_at' => 'datetime', 'collected_at' => 'datetime', 'declared_value' => 'decimal:2', 'actual_weight' => 'decimal:2'];
+        return ['expected_at' => 'datetime', 'received_at' => 'datetime', 'completed_at' => 'datetime', 'details_completed_at' => 'datetime', 'collected_at' => 'datetime', 'declared_value' => 'decimal:2', 'actual_weight' => 'decimal:2', 'expected_weight' => 'decimal:2'];
     }
 
     public function company(): BelongsTo { return $this->belongsTo(Company::class); }

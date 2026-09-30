@@ -3665,5 +3665,18 @@
     "ui.no_importer_matched_yet": "尚未匹配进口商",
     "ui.no_mark_on_this_line": "此行没有唛头",
     "ui.not_stated_on_the_page": "页面上未注明",
-    "ui.remove_line": "删除此行"
+    "ui.remove_line": "删除此行",
+    "ui.all_by_air": "全部空运",
+    "ui.all_by_sea": "全部海运",
+    "ui.anything_you_leave_blank_is_fine_register_the_number_now": "留空也没关系——先登记单号，之后再补充详情，直到仓库收到该纸箱为止。",
+    "ui.one_per_line_columns_from_a_sheet_work_too_item_cartons_": "每行一个。表格中的多列同样可以粘贴——品名、箱数、重量、空运或海运。",
+    "ui.paste_the_tracking_numbers_your_supplier_gave_you_the_li": "粘贴供应商提供的追踪号。清单会变成表格——请逐箱填写品名、数量、重量和运输方式。每个单号我们都会答复。",
+    "ui.remove_this_line": "删除此行",
+    "ui.say_what_is_in_each_one_the_warehouse_matches_your_list_": "请说明每箱装的是什么。仓库会按您的清单核对货物。",
+    "ui.the_default_for_every_line_below_change_any_line_on_its_": "下方每一行的默认方式——可单独修改任意一行。",
+    "ui.travels_by": "运输方式",
+    "ui.what_is_in_it": "装的是什么",
+    "ui.your_estimate_the_warehouse_weighs_it_when_it_lands": "您的估计重量——货物到达后由仓库过磅。",
+    "ui.yours_to_correct_until_the_warehouse_receives_the_carton": "在仓库收到该纸箱之前，您都可以修改——单号、内装物品、数量、重量和运输方式。",
+    "ui.e_g_shoes_2_pairs": "例如：鞋子 2 双"
 }

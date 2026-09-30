@@ -199,7 +199,10 @@ export const FIXTURES = {
             filters: { q: '', status: '', company: '', from: '', to: '', view: 'active' },
             facets: {
                 active: 54, archive: 3,
-                companies: [{ company_id: company.id, name: company.name, customer_code: customer.customer_code }],
+                /* The page must carry the importer's own account id — that is what
+                   the pre-alert picker posts, and what it was missing. A fixture
+                   shaped differently from the server hides exactly that defect. */
+                companies: [{ customer_id: customer.id, company_id: company.id, name: company.name, customer_code: customer.customer_code }],
             },
             report: {
                 message: '3 expected packages added.',

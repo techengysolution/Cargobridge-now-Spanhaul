@@ -2,7 +2,7 @@
    the staff layout import from it; outside Laravel they need a stand-in that
    answers the same questions (who is signed in, what the flash says, what a
    form submit would send). It is aliased in at build time and never ships. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 export function Head() { return null; }
 export function Link({ href, children, ...rest }) {
@@ -20,7 +20,14 @@ export const router = {
 export function useForm(initial = {}) {
     const [data, setData] = useState(initial);
     const [processing] = useState(false);
-    return {
+    /* The real hook keeps the transform in a ref, RETURNS THE FORM from
+       transform() so calls chain, and applies the transform when the visit is
+       sent. The stub does the same, because a stub that is easier than the real
+       thing hides defects instead of finding them: a chained
+       `form.transform(...).post(...)` threw here while working in production. */
+    const transformRef = useRef((payload) => payload);
+
+    const form = {
         data,
         errors: {},
         processing,
@@ -29,13 +36,15 @@ export function useForm(initial = {}) {
         setData: (key, value) => setData(prev => (typeof key === 'string' ? { ...prev, [key]: value } : key)),
         clearErrors() {},
         reset() { setData(initial); },
-        transform() {},
-        submit(method, url) { visits.push({ method, url, data }); },
-        get: (url) => visits.push({ method: 'get', url, data }),
-        post: (url) => visits.push({ method: 'post', url, data }),
-        put: (url) => visits.push({ method: 'put', url, data }),
-        delete: (url) => visits.push({ method: 'delete', url, data }),
+        transform(callback) { transformRef.current = callback; return form; },
+        submit(method, url) { visits.push({ method, url, data: transformRef.current(data) }); },
+        get: (url) => visits.push({ method: 'get', url, data: transformRef.current(data) }),
+        post: (url) => visits.push({ method: 'post', url, data: transformRef.current(data) }),
+        put: (url) => visits.push({ method: 'put', url, data: transformRef.current(data) }),
+        delete: (url) => visits.push({ method: 'delete', url, data: transformRef.current(data) }),
     };
+
+    return form;
 }
 
 export function useRemember(value) { return useState(value); }

@@ -1153,6 +1153,9 @@ class CustomerPortalController extends Controller
             'shipping_method' => ['required', Rule::in(['air', 'sea'])],
             'description' => ['required', 'string', 'max:2000'],
             'expected_quantity' => ['nullable', 'integer', 'min:1'],
+            /* What the importer expects the box to weigh. Bounded, and never the
+               warehouse's own measured figure (`actual_weight`). */
+            'expected_weight' => ['nullable', 'numeric', 'min:0.01', 'max:100000'],
         ]);
         $customer = $customers->firstWhere('id', (int) $data['customer_id']);
         abort_unless($customer, 422, 'Selected shipping company is not linked to your account.');
@@ -1200,8 +1203,11 @@ class CustomerPortalController extends Controller
             'courier_tracking_number.unique' => 'This tracking number is already registered for '.$customer->company->name.'.',
         ]);
 
+        /* `...$data` carries only what was validated, so the weight below is
+           the validated one — never a value typed straight into the request. */
         $workflow->createExpected([
             ...$data,
+            'expected_weight' => $data['expected_weight'] ?? null,
             'courier_tracking_number' => $tracking,
             'company_id' => $customer->company_id,
             'shipping_mark' => $customer->currentShippingMark($customer->company),
@@ -1223,8 +1229,15 @@ class CustomerPortalController extends Controller
 
         // Ensure package belongs to this importer (across all linked companies)
         abort_unless(in_array($package->customer_id, $customerIds, true), 403, 'This package is not yours.');
-        // Only expected packages are editable
-        abort_unless($package->current_status === 'package_expected', 422, 'Only expected packages can be edited. This one is already '.$package->current_status.'.');
+        /* The owner's window, 30 September 2026: details stay the importer's to
+           correct "until the carton is received in China". After that the record
+           is the warehouse's — it has been counted, weighed and shelved — so the
+           answer says what to do instead of naming an internal status. */
+        abort_unless(
+            $package->current_status === 'package_expected',
+            422,
+            'The warehouse has this carton now, so its details are theirs. Call your shipping company if something needs putting right.'
+        );
 
         if ($request->has('expected_quantity')) {
             $rawQty = $request->input('expected_quantity');
@@ -1240,6 +1253,7 @@ class CustomerPortalController extends Controller
             'shipping_method' => ['required', Rule::in(['air', 'sea'])],
             'description' => ['required', 'string', 'max:2000'],
             'expected_quantity' => ['nullable', 'integer', 'min:1'],
+            'expected_weight' => ['nullable', 'numeric', 'min:0.01', 'max:100000'],
         ]);
 
         // Unique per company, excluding current package
@@ -1256,6 +1270,10 @@ class CustomerPortalController extends Controller
             'shipping_method' => $data['shipping_method'],
             'description' => $data['description'],
             'expected_quantity' => $data['expected_quantity'] ?? $package->expected_quantity,
+            /* Cleared deliberately when the field is emptied: an importer who
+               decides they were wrong about the weight can take it off again,
+               rather than leaving a number they no longer stand behind. */
+            'expected_weight' => $request->filled('expected_weight') ? $data['expected_weight'] : null,
         ]);
 
         // Record edit in history for audit

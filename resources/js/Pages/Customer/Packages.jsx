@@ -2,11 +2,11 @@ import CustomerLayout from '@/Layouts/CustomerLayout';
 import CustomerPackageRow from '@/Components/CustomerPackageRow';
 import FormField from '@/Components/FormField';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Check, ChevronDown, ClipboardList, MapPin, PackagePlus, Search, Send, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ClipboardList, MapPin, PackagePlus, Search, Send, Trash2, X } from 'lucide-react';
 import { packageStatusLabel } from '@/Components/ProductUI';
 import { tu } from '@/Hooks/useI18n';
 import { PACKAGE_FILTERS } from '@/lib/packageList';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 /**
  * Everything the importer owns.
@@ -280,6 +280,7 @@ function EditPackageDialog({ pkg, onClose }) {
         shipping_method: pkg.shipping_method || 'air',
         description: pkg.description || '',
         expected_quantity: pkg.expected_quantity || 1,
+        expected_weight: pkg.expected_weight ?? '',
     });
 
     useEffect(() => {
@@ -301,7 +302,7 @@ function EditPackageDialog({ pkg, onClose }) {
                     <div>
                         <span className="eyebrow">{pkg.internal_package_id}</span>
                         <h2>{tu("Fix package details")}</h2>
-                        <p>{tu("Only expected packages can be edited — this corrects the number the warehouse will scan.")}</p>
+                        <p>{tu("Yours to correct until the warehouse receives the carton — the number, what is in it, how many, how heavy, and how it travels.")}</p>
                     </div>
                     <button type="button" className="icon-btn" aria-label={tu("Close")} onClick={onClose}><X size={20} /></button>
                 </div>
@@ -317,6 +318,9 @@ function EditPackageDialog({ pkg, onClose }) {
                     </FormField>
                     <FormField label={tu("Cartons")} error={form.errors.expected_quantity}>
                         <input type="number" min="1" value={form.data.expected_quantity} onChange={event => form.setData('expected_quantity', event.target.value)} />
+                    </FormField>
+                    <FormField label={tu("Weight kg")} error={form.errors.expected_weight} hint={tu("Your estimate — the warehouse weighs it when it lands.")}>
+                        <input type="number" step="0.01" min="0" inputMode="decimal" value={form.data.expected_weight} onChange={event => form.setData('expected_weight', event.target.value)} />
                     </FormField>
                 </div>
                 <FormField label={tu("What is in them")} error={form.errors.description}>
@@ -339,6 +343,49 @@ function EditPackageDialog({ pkg, onClose }) {
  * the answer comes back as the report at the top of the list, so nothing is
  * silently dropped.
  */
+const AIR = 'air';
+const SEA = 'sea';
+
+/**
+ * One line of the paste as one row of the table.
+ *
+ * The importer's list arrives in whatever shape their supplier sent it: a bare
+ * column of numbers, or a spreadsheet row per carton with the item, the count
+ * and the weight beside the number. So the first token is the tracking number
+ * and the rest is read by what it LOOKS like — a whole number is a carton count,
+ * a decimal (or something ending in "kg") is a weight, "air"/"sea" is how it
+ * travels, and anything else is the item. The importer sees the reading in the
+ * table and can put every cell right before anything is submitted, so a wrong
+ * guess costs a correction, not a wrong record.
+ */
+function readRow(line, fallbackMethod) {
+    const parts = line.split(/[\t,;|]+/).map(part => part.trim()).filter(Boolean);
+    const number = (parts.shift() || '').replace(/\s+/g, '').toUpperCase();
+
+    const row = { number, description: '', expected_quantity: '', expected_weight: '', shipping_method: fallbackMethod };
+    const words = [];
+
+    parts.forEach(part => {
+        const lower = part.toLowerCase();
+
+        if (lower === 'air' || lower === 'air freight') { row.shipping_method = AIR; return; }
+        if (lower === 'sea' || lower === 'sea freight') { row.shipping_method = SEA; return; }
+
+        const kilos = /^([0-9]+(?:\.[0-9]+)?)\s*(kg|kgs|kilo|kilos)$/i.exec(part);
+        if (kilos) { row.expected_weight = kilos[1]; return; }
+
+        if (/^[0-9]+$/.test(part) && Number(part) >= 1 && Number(part) <= 9999) { row.expected_quantity = part; return; }
+
+        if (/^[0-9]+(?:\.[0-9]+)$/.test(part)) { row.expected_weight = part; return; }
+
+        words.push(part);
+    });
+
+    row.description = words.join(' ').trim();
+
+    return row;
+}
+
 function PreAlertDialog({ facets, onClose }) {
     const form = useForm({
         customer_id: facets.companies[0]?.customer_id || '',
@@ -346,7 +393,13 @@ function PreAlertDialog({ facets, onClose }) {
         numbers: '',
         description: '',
         expected_quantity: 1,
+        rows: '',
     });
+
+    /* What the importer has typed against each number. Keyed by the number, not
+       by position, so correcting the paste box does not throw away the details
+       already entered on the lines that did not change. */
+    const [typed, setTyped] = useState({});
 
     useEffect(() => {
         const onKey = event => { if (event.key === 'Escape') onClose(); };
@@ -354,11 +407,49 @@ function PreAlertDialog({ facets, onClose }) {
         return () => window.removeEventListener('keydown', onKey);
     }, [onClose]);
 
-    const lines = form.data.numbers.split(/[\r\n,;\t]+/).map(line => line.trim()).filter(Boolean);
+    const lines = form.data.numbers.split(/[\r\n]+/).map(line => line.trim()).filter(Boolean);
+
+    const rows = useMemo(() => {
+        const seen = new Set();
+
+        return lines
+            .map(line => readRow(line, form.data.shipping_method))
+            .filter(row => row.number !== '')
+            .filter(row => (seen.has(row.number) ? false : seen.add(row.number)))
+            .map(row => ({ ...row, ...(typed[row.number] || {}) }));
+    }, [form.data.numbers, form.data.shipping_method, typed]);
+
+    const setCell = (number, key, value) => setTyped(previous => ({ ...previous, [number]: { ...(previous[number] || {}), [key]: value } }));
+
+    /* Forty lines do not want forty taps to say "all of it flies". */
+    const setAllMethods = method => setTyped(previous => {
+        const next = { ...previous };
+        rows.forEach(row => { next[row.number] = { ...(next[row.number] || {}), shipping_method: method }; });
+        return next;
+    });
+
+    /* Removing a line removes it from the box, which is the list. */
+    const removeRow = number => {
+        const kept = lines.filter(line => readRow(line, AIR).number !== number);
+        form.setData('numbers', kept.join('\n'));
+        setTyped(previous => { const next = { ...previous }; delete next[number]; return next; });
+    };
 
     const submit = event => {
         event.preventDefault();
-        form.post(route('customer.packages.bulk'), {
+        /* The table is what the importer checked; the box stays the list of
+           numbers, so the server's own reading, dedupe and reporting are
+           untouched, and a client that sends only numbers still works. */
+        form.transform(data => ({
+            ...data,
+            rows: JSON.stringify(rows.map(row => ({
+                number: row.number,
+                description: row.description,
+                expected_quantity: row.expected_quantity,
+                expected_weight: row.expected_weight,
+                shipping_method: row.shipping_method,
+            }))),
+        })).post(route('customer.packages.bulk'), {
             onSuccess: () => onClose(),
         });
     };
@@ -369,16 +460,16 @@ function PreAlertDialog({ facets, onClose }) {
             <form className="modal" role="dialog" aria-modal="true" aria-label={tu("Pre-alert a list")} onSubmit={submit}>
                 <div className="modal-head">
                     <div>
-                        <span className="eyebrow">{lines.length} {tu("number(s) pasted")}</span>
+                        <span className="eyebrow">{rows.length} {tu("number(s) pasted")}</span>
                         <h2>{tu("Pre-alert a list")}</h2>
-                        <p>{tu("Paste the tracking numbers your supplier gave you — one per line. We answer every one of them.")}</p>
+                        <p>{tu("Paste the tracking numbers your supplier gave you. The list becomes a table — say what is in each carton, how many, how heavy, and how it travels. We answer every number.")}</p>
                     </div>
                     <button type="button" className="icon-btn" aria-label={tu("Close")} onClick={onClose}><X size={20} /></button>
                 </div>
 
-                <FormField label={tu("Tracking numbers")} required error={form.errors.numbers} hint={tu("One per line. Up to 200 at a time.")}>
+                <FormField label={tu("Tracking numbers")} required error={form.errors.numbers} hint={tu("One per line. Columns from a sheet work too — item, cartons, weight, air or sea.")}>
                     <textarea
-                        rows={7}
+                        rows={rows.length > 0 ? 4 : 7}
                         value={form.data.numbers}
                         onChange={event => form.setData('numbers', event.target.value)}
                         placeholder={'YT893472501CN\n435322492298732\n1Z999AA10123456784'}
@@ -392,24 +483,105 @@ function PreAlertDialog({ facets, onClose }) {
                             {facets.companies.map(item => <option key={item.customer_id} value={item.customer_id}>{item.name}</option>)}
                         </select>
                     </FormField>
-                    <FormField label={tu("How it travels")} required error={form.errors.shipping_method}>
+                    <FormField label={tu("How it travels")} required error={form.errors.shipping_method} hint={tu("The default for every line below — change any line on its own.")}>
                         <select value={form.data.shipping_method} onChange={event => form.setData('shipping_method', event.target.value)}>
                             <option value="air">{tu("Air freight")}</option>
                             <option value="sea">{tu("Sea freight")}</option>
                         </select>
                     </FormField>
-                    <FormField label={tu("What is in them")} error={form.errors.description} hint={tu("Optional — helps the warehouse match them.")}>
-                        <input type="text" value={form.data.description} onChange={event => form.setData('description', event.target.value)} />
-                    </FormField>
-                    <FormField label={tu("Cartons each")} error={form.errors.expected_quantity} hint={tu("One record can hold several cartons.")}>
-                        <input type="number" min="1" max="9999" value={form.data.expected_quantity} onChange={event => form.setData('expected_quantity', event.target.value)} />
-                    </FormField>
                 </div>
+
+                {rows.length > 0 && (
+                    <div className="prealert-rows" data-prealert-rows>
+                        <div className="prealert-rows-head">
+                            <div>
+                                <strong>{rows.length} {rows.length === 1 ? tu("carton") : tu("cartons")}</strong>
+                                <span>{tu("Say what is in each one. The warehouse matches your list against the cargo.")}</span>
+                            </div>
+                            <div className="prealert-rows-all">
+                                <button type="button" className="text-button" onClick={() => setAllMethods(AIR)}>{tu("All by air")}</button>
+                                <button type="button" className="text-button" onClick={() => setAllMethods(SEA)}>{tu("All by sea")}</button>
+                            </div>
+                        </div>
+
+                        <div className="prealert-row prealert-row-head" aria-hidden="true">
+                            <span>{tu("Tracking number")}</span>
+                            <span>{tu("What is in it")}</span>
+                            <span>{tu("Cartons")}</span>
+                            <span>{tu("Weight kg")}</span>
+                            <span>{tu("Travels by")}</span>
+                            <span />
+                        </div>
+
+                        {rows.map(row => (
+                            <div className="prealert-row" key={row.number} data-prealert-row data-number={row.number}>
+                                <label className="prealert-cell prealert-cell-number">
+                                    <span>{tu("Tracking number")}</span>
+                                    <code>{row.number}</code>
+                                </label>
+                                <label className="prealert-cell">
+                                    <span>{tu("What is in it")}</span>
+                                    <input
+                                        type="text"
+                                        value={row.description}
+                                        onChange={event => setCell(row.number, 'description', event.target.value)}
+                                        placeholder={tu("e.g. shoes, 2 pairs")}
+                                        data-cell="description"
+                                    />
+                                </label>
+                                <label className="prealert-cell prealert-cell-figure">
+                                    <span>{tu("Cartons")}</span>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        max="9999"
+                                        inputMode="numeric"
+                                        value={row.expected_quantity}
+                                        onChange={event => setCell(row.number, 'expected_quantity', event.target.value)}
+                                        placeholder="1"
+                                        data-cell="expected_quantity"
+                                    />
+                                </label>
+                                <label className="prealert-cell prealert-cell-figure">
+                                    <span>{tu("Weight kg")}</span>
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        min="0"
+                                        inputMode="decimal"
+                                        value={row.expected_weight}
+                                        onChange={event => setCell(row.number, 'expected_weight', event.target.value)}
+                                        placeholder="—"
+                                        data-cell="expected_weight"
+                                    />
+                                </label>
+                                <label className="prealert-cell">
+                                    <span>{tu("Travels by")}</span>
+                                    <select
+                                        value={row.shipping_method}
+                                        onChange={event => setCell(row.number, 'shipping_method', event.target.value)}
+                                        data-cell="shipping_method"
+                                    >
+                                        <option value="air">{tu("Air")}</option>
+                                        <option value="sea">{tu("Sea")}</option>
+                                    </select>
+                                </label>
+                                <button type="button" className="prealert-remove" onClick={() => removeRow(row.number)} aria-label={tu("Remove this line")} data-remove-row>
+                                    <Trash2 size={15} />
+                                </button>
+                            </div>
+                        ))}
+
+                        <p className="prealert-rows-note">
+                            {tu("Anything you leave blank is fine — register the number now and add the details later, until the warehouse receives the carton.")}
+                        </p>
+                    </div>
+                )}
 
                 <div className="modal-footer">
                     <button type="button" className="btn btn-secondary" onClick={onClose}>{tu("Cancel")}</button>
-                    <button type="submit" className="btn btn-primary" disabled={form.processing || lines.length === 0}>
-                        <Send size={16} />{lines.length > 1 ? `${tu("Add")} ${lines.length} ${tu("packages")}` : tu("Add package")}
+                    <button type="submit" className="btn btn-primary" disabled={form.processing || rows.length === 0}>
+                        <Send size={16} />{rows.length > 1 ? `${tu("Add")} ${rows.length} ${tu("packages")}` : tu("Add package")}
                     </button>
                 </div>
             </form>

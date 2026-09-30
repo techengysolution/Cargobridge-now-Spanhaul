@@ -1219,6 +1219,40 @@ tr.row-selected { background: var(--blue-soft); }
 .status-badge.status-exists { background: #F8F0DD; color: #8A6116; }
 .ai-footnote { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; color: #6F767D; line-height: 1.5; margin: 0; padding: 10px; background: #fff; border-radius: 4px; border: 1px solid #E4DDD1; }
 @media (max-width: 640px) { .ai-table { min-width: 600px; } }
+/* ── The importer's paste, rendered as a table ────────────────────────────
+   One row per tracking number, each with its own editable cells: what the item
+   is, how many cartons, how heavy, how it travels. The owner, 29 September
+   2026: "The bulk paste cannot have one quantity same description … the table
+   has editable spaces by each one item." Six cells need a desk; on a phone the
+   row wraps into two columns with the number across the top, and nothing
+   scrolls sideways. */
+.prealert-rows { margin: 14px 0 4px; border: 1px solid var(--edge); border-radius: 6px; background: #fff; }
+.prealert-rows-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid #E4DDD1; background: #FAF8F4; }
+.prealert-rows-head strong { display: block; font-size: 15.5px; color: #16212A; }
+.prealert-rows-head span { display: block; font-size: 14px; color: #6F767D; line-height: 1.4; }
+.prealert-rows-all { display: flex; gap: 12px; }
+.prealert-row { display: grid; grid-template-columns: 1.3fr 1.6fr 0.7fr 0.8fr 0.8fr 40px; gap: 10px; align-items: end; padding: 12px 14px; border-bottom: 1px solid #F0ECE3; }
+.prealert-row:last-of-type { border-bottom: 0; }
+.prealert-row-head { align-items: center; background: #FAF8F4; border-bottom: 1px solid #E4DDD1; }
+.prealert-row-head span { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #6F767D; font-weight: 700; }
+.prealert-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.prealert-cell > span { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #6F767D; font-weight: 700; }
+.prealert-cell input, .prealert-cell select { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 5px; background: #fff; font-size: 15px; color: #16212A; }
+.prealert-cell input:focus, .prealert-cell select:focus { outline: 2px solid #16324F; outline-offset: 1px; }
+.prealert-cell-number code { display: block; padding: 11px 10px; min-height: 42px; border: 1px dashed var(--edge); border-radius: 5px; background: #FAF8F4; font-family: monospace; font-size: 14.5px; word-break: break-all; }
+.prealert-cell-figure input { text-align: right; }
+.prealert-remove { display: inline-flex; align-items: center; justify-content: center; width: 40px; min-height: 42px; border: 1px solid var(--edge); border-radius: 5px; background: #fff; color: #8A3B2B; }
+.prealert-remove:hover { background: #FBEBE6; border-color: #E7C3B8; }
+.prealert-rows-note { margin: 0; padding: 10px 14px 14px; font-size: 13.5px; color: #6F767D; line-height: 1.45; }
+@media (max-width: 860px) {
+    .prealert-row { grid-template-columns: 1fr 1fr; gap: 10px 12px; align-items: start; }
+    .prealert-row-head { display: none; }
+    .prealert-cell-number { grid-column: 1 / -1; }
+    .prealert-cell input, .prealert-cell select { font-size: 16px; }
+    .prealert-remove { width: 100%; }
+    .prealert-cell:nth-child(2) { grid-column: 1 / -1; }
+}
+
 /* ── The page reader — a photographed packing list, rendered ──────────────
    One line of the page is one block of labelled fields: the number, the mark,
    the goods, the cartons, the weight, and who it matched. Every field is

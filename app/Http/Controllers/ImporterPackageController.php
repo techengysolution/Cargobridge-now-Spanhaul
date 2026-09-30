@@ -125,7 +125,21 @@ class ImporterPackageController extends Controller
                     ->whereNotIn('current_status', self::ARCHIVE_STATUSES)->count(),
                 'archive' => Package::withoutGlobalScopes()->whereIn('customer_id', $ids)
                     ->whereIn('current_status', self::ARCHIVE_STATUSES)->count(),
+                /* WHAT THE PRE-ALERT FORM NEEDS, not just what the filters need.
+                   ─────────────────────────────────────────────────────────────
+                   The company picker on this screen posts `customer_id` — the
+                   id of THIS importer's account with that shipping company —
+                   and it reads it from here. Every other importer screen sends
+                   it (the dashboard, documents, problems). This one did not, so
+                   the picker bound to nothing, the form posted an empty id, and
+                   the server refused the whole paste with "Select a shipping
+                   company to pre-alert your list." The importer did exactly what
+                   the screen asked and was told they had not chosen a company.
+                   Found on 30 September 2026 while rendering the paste as a
+                   table — the defect was sitting under the feature being asked
+                   for. */
                 'companies' => $customers->map(fn (Customer $customer): array => [
+                    'customer_id' => $customer->id,
                     'company_id' => $customer->company_id,
                     'name' => $customer->company?->name,
                     'customer_code' => $customer->customer_code,
@@ -260,8 +274,13 @@ class ImporterPackageController extends Controller
             'customer_id' => ['required', Rule::in($customers->pluck('id')->all())],
             'shipping_method' => ['required', Rule::in(['air', 'sea'])],
             'numbers' => ['required', 'string', 'max:20000'],
+            /* The paste-wide fields stay, and stay optional: a client that sends
+               only numbers — the old form, a script, a test — behaves exactly as
+               it did. When the table sends per-number details they take
+               precedence, one line at a time. */
             'description' => ['nullable', 'string', 'max:2000'],
             'expected_quantity' => ['nullable', 'integer', 'min:1', 'max:9999'],
+            'rows' => ['nullable', 'string', 'max:200000'],
         ], [
             'customer_id.required' => $companyMessage,
             'customer_id.in' => $companyMessage,
@@ -274,6 +293,19 @@ class ImporterPackageController extends Controller
         // a stray "TRACKING NO:" header should not become a hundred refusals.
         $lines = preg_split('/[\r\n,;\t]+/', (string) $data['numbers']) ?: [];
         $lines = collect($lines)->map(fn ($line) => trim((string) $line))->filter()->values();
+
+        /* What the importer typed against each number, keyed by the number.
+           ─────────────────────────────────────────────────────────────────────
+           The owner, 29 September 2026: "The bulk paste cannot have one quantity
+           same description." One description and one carton count for forty
+           cartons was never true of anybody's cargo — a supplier's sheet lists a
+           different item, a different count and a different weight on every line.
+           So the paste renders as a table and each row carries its own details,
+           and this is where they arrive.
+           A row that says nothing adds nothing: the package still registers from
+           its number, and the paste-wide fields remain the fallback they always
+           were. */
+        $rowDetails = $this->rowDetails($data['rows'] ?? null);
 
         if ($lines->count() > self::MAX_BULK_LINES) {
             return back()->withErrors([
@@ -313,16 +345,28 @@ class ImporterPackageController extends Controller
                 ->first();
 
             if ($existing) {
+                $typed = $rowDetails->get($number, []);
+
                 if ($existing->customer_id === null) {
                     // The warehouse already has this carton and could not tell
                     // whose it was. Registering it is the claim.
                     $workflow->claimUnowned($existing, $customer, 'registered the tracking number in their account');
+                    $this->fillBlanksFromRows($existing, $typed);
                     $accepted[] = [
                         'number' => $number,
                         'reference' => $existing->internal_package_id ?: $number,
                         'state' => 'claimed',
                     ];
                 } elseif ((int) $existing->customer_id === (int) $customer->id) {
+                    /* Still only expected: the importer is telling us what is in
+                       the box, and the blanks are filled — never a value that is
+                       already recorded, which might be the warehouse's. Once the
+                       carton has been received the record belongs to the desk and
+                       a paste does not touch it. */
+                    if ($existing->current_status === 'package_expected') {
+                        $this->fillBlanksFromRows($existing, $typed);
+                    }
+
                     $accepted[] = [
                         'number' => $number,
                         'reference' => $existing->internal_package_id ?: $number,
@@ -338,13 +382,16 @@ class ImporterPackageController extends Controller
                 continue;
             }
 
+            $typed = $rowDetails->get($number, []);
+
             $package = $workflow->createExpected([
                 'company_id' => $customer->company_id,
                 'customer_id' => $customer->id,
                 'courier_tracking_number' => $number,
-                'shipping_method' => $data['shipping_method'],
-                'description' => $data['description'] ?? null,
-                'expected_quantity' => $data['expected_quantity'] ?? 1,
+                'shipping_method' => $typed['shipping_method'] ?? $data['shipping_method'],
+                'description' => $typed['description'] ?? $data['description'] ?? null,
+                'expected_quantity' => $typed['expected_quantity'] ?? $data['expected_quantity'] ?? 1,
+                'expected_weight' => $typed['expected_weight'] ?? null,
                 'shipping_mark' => $customer->currentShippingMark($customer->company),
                 'quantity_unit' => 'cartons',
             ], notify: false);
@@ -377,6 +424,87 @@ class ImporterPackageController extends Controller
                 default => __(':count expected packages added.', ['count' => count($accepted)]),
             },
         ]);
+    }
+
+    /**
+     * What the paste table typed against each number — one row per tracking
+     * number, as JSON. Everything is bounded: this comes from a browser, and a
+     * figure the importer mistypes should not become a record the warehouse has
+     * to unpick. A row whose figures make no sense keeps whatever IS sensible
+     * and drops the rest; a row that says nothing at all falls back to the
+     * paste-wide fields, exactly as a plain list of numbers did before.
+     *
+     * @return \Illuminate\Support\Collection<string, array<string, mixed>>
+     */
+    private function rowDetails(?string $raw): \Illuminate\Support\Collection
+    {
+        $decoded = json_decode((string) $raw, true);
+
+        if (! is_array($decoded)) {
+            return collect();
+        }
+
+        return collect($decoded)
+            ->filter(fn ($row) => is_array($row))
+            ->map(function (array $row): array {
+                $number = $this->normaliseNumber((string) ($row['number'] ?? ''));
+                $details = [];
+
+                $description = trim((string) ($row['description'] ?? ''));
+                if ($description !== '') {
+                    $details['description'] = mb_substr($description, 0, 2000);
+                }
+
+                $cartons = (int) ($row['expected_quantity'] ?? 0);
+                if ($cartons >= 1 && $cartons <= 9999) {
+                    $details['expected_quantity'] = $cartons;
+                }
+
+                $weight = (float) ($row['expected_weight'] ?? 0);
+                if ($weight > 0 && $weight <= 100000) {
+                    $details['expected_weight'] = round($weight, 2);
+                }
+
+                $method = strtolower(trim((string) ($row['shipping_method'] ?? '')));
+                if (in_array($method, ['air', 'sea'], true)) {
+                    $details['shipping_method'] = $method;
+                }
+
+                return ['number' => $number, 'details' => $details];
+            })
+            ->filter(fn (array $row) => $row['number'] !== '' && $row['details'] !== [])
+            /* The number is the only thing the paste and the records share. */
+            ->mapWithKeys(fn (array $row) => [$row['number'] => $row['details']]);
+    }
+
+    /**
+     * Fill what a record is MISSING from the row the importer typed. Never
+     * overwrite: a value that is already on the carton may be the warehouse's.
+     */
+    private function fillBlanksFromRows(Package $package, array $typed): void
+    {
+        if ($typed === []) {
+            return;
+        }
+
+        $blanks = [];
+
+        if (! $package->description && isset($typed['description'])) {
+            $blanks['description'] = $typed['description'];
+        }
+        if (! $package->expected_quantity && isset($typed['expected_quantity'])) {
+            $blanks['expected_quantity'] = $typed['expected_quantity'];
+        }
+        if (! $package->expected_weight && isset($typed['expected_weight'])) {
+            $blanks['expected_weight'] = $typed['expected_weight'];
+        }
+        if (! $package->shipping_method && isset($typed['shipping_method'])) {
+            $blanks['shipping_method'] = $typed['shipping_method'];
+        }
+
+        if ($blanks) {
+            $package->update($blanks);
+        }
     }
 
     /**

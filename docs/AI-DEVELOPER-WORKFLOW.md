@@ -3,7 +3,7 @@
 **How work gets done on this platform, written so another developer can take over without re-learning
 it the hard way.**
 
-Status: current as of 2026-09-30 · live HEAD `c044efa` · supersedes the earlier version of this file
+Status: current as of 2026-09-30 · live HEAD `5474ce4` · supersedes the earlier version of this file
 (which described a local PHP toolchain and a poller-only deploy that no longer match reality: there is
 no PHP in the sandbox, and deploys now follow a push).
 
@@ -504,6 +504,32 @@ complained about.
 **Next in hand:** item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his Google
 Cloud project), item 8 (read-only API v1 via Sanctum). One question is outstanding with the owner: are
 sign-in codes billed (as today) or free — his last message said both; see the end of the nav note.
+
+**An importer's paste is a TABLE, one row per carton** (`5474ce4`). The owner,
+29–30 September 2026: *"The bulk paste cannot have one quantity same description
+… the table has editable spaces by each one item."* The pre-alert dialog renders
+one row per tracking number with its own cells — item, cartons, weight kg,
+air/sea (his choice), editable until the carton is received in China (his
+window). Columns pasted from a sheet fill the cells. The numbers still go as the
+plain list, so the server's reading, dedupe and line-by-line reporting are
+untouched; the per-row details travel in an optional `rows` field, and a paste
+with none behaves exactly as before. `packages.expected_weight` (migration #34)
+is the importer's estimate — NOT `actual_weight`, which the warehouse measures
+and the air rate is charged on. Bounds mirror the desk's page reader: cartons
+1–9,999, weight 0.01–100 t, mode air/sea, a row for a number not in the list adds
+nothing, and claiming cargo fills only blanks. The refusal after receipt gives
+the importer something to do rather than naming an internal status.
+
+**The defect under it.** `ImporterPackageController::index` sent
+`facets.companies` without `customer_id` — the id the pre-alert picker posts. The
+picker bound to nothing, the form posted an empty id, and the server refused
+every paste from that screen with *"Select a shipping company to pre-alert your
+list."* Every other importer screen sends it. Proved by reverting. The test that
+catches it asserts the page's own payload, and the harness fixture now mirrors
+the server's shape — a fixture that doesn't is how the defect stayed invisible.
+The harness's Inertia stub was also made faithful: it returned nothing from
+`transform()` and ignored it when recording a visit, so a chained
+`form.transform(...).post(...)` threw in the harness while working in production.
 
 **A page of paper is read as a LIST, and every line is a field** (`c044efa`). The
 scanner's *Take photo* reads labels; a packing list is not a label, so the page

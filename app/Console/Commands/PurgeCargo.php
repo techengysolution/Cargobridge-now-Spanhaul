@@ -40,8 +40,9 @@ use Illuminate\Support\Facades\Storage;
  *
  * WHAT IS DELETED
  *   packages, their attachments (and the files), status_histories, notices about
- *   them, problem reports filed against them, customs clearances and their
- *   events, consolidations, shipment batches.
+ *   them, problem reports filed against them and the notices those reports
+ *   produced, replies left stranded by an interrupted run, customs clearances
+ *   and their events, consolidations, shipment batches.
  *
  * WHAT IS KEPT, ALWAYS
  *   companies, staff accounts, importer accounts and their sign-in codes and
@@ -63,6 +64,47 @@ class PurgeCargo extends Command
         {--force : actually delete; without it this command only reports what it would do}';
 
     protected $description = 'Delete cargo — packages, shipments, groups and everything that exists only because of them — keeping companies, staff and importers.';
+
+    /**
+     * Notices about a support reply whose report no longer exists.
+     *
+     * A notification's idempotency key is a hash of the scope, so nothing in the
+     * row points back at the report it announced; the only link kept is the
+     * subject quoted inside the message text. The match is therefore per
+     * customer and per quoted subject, and it is applied to problem_reply rows
+     * only — the one event type whose message quotes a report subject.
+     *
+     * @return array<int>
+     */
+    private function orphanProblemNotices(?int $companyId): array
+    {
+        $orphans = [];
+
+        DB::table('notifications')
+            ->where('event_type', 'problem_reply')
+            ->when($companyId !== null, fn ($q) => $q->where('company_id', $companyId))
+            ->orderBy('id')
+            ->get(['id', 'customer_id', 'rendered_message'])
+            ->each(function ($notice) use (&$orphans) {
+                preg_match('/"([^"]+)"/', (string) $notice->rendered_message, $m);
+                $subject = $m[1] ?? '';
+
+                if ($subject === '') {
+                    return;
+                }
+
+                $alive = DB::table('customer_problem_reports')
+                    ->where('customer_id', $notice->customer_id)
+                    ->where('subject', $subject)
+                    ->exists();
+
+                if (! $alive) {
+                    $orphans[] = $notice->id;
+                }
+            });
+
+        return $orphans;
+    }
 
     /** Does this database's engine roll a failed transaction back? (MySQL only.) */
     private function tablesRollBack(): bool
@@ -108,6 +150,12 @@ class PurgeCargo extends Command
             'problem reports (filed against it)' => DB::table('customer_problem_reports')
                 ->whereIn('package_id', $packageIds ?: [0])
                 ->count(),
+            'orphan replies (their report is already gone)' => DB::table('customer_problem_replies as r')
+                ->leftJoin('customer_problem_reports as p', 'p.id', '=', 'r.report_id')
+                ->whereNull('p.id')
+                ->when($companyId !== null, fn ($q) => $q->where('r.company_id', $companyId))
+                ->count(),
+            'orphan notices (their report is already gone)' => count($this->orphanProblemNotices($companyId)),
             'customs clearances' => DB::table('customs_clearances')
                 ->when($companyId !== null, fn ($q) => $q->where('company_id', $companyId))
                 ->count(),
@@ -132,6 +180,10 @@ class PurgeCargo extends Command
         }
 
         if (! $force) {
+            $this->newLine();
+            $this->line('The deleted count can come out higher than this plan: a notice names the subject of');
+            $this->line('the report it is about, never the report itself, so notices about the reports this');
+            $this->line('run removes are found and swept as it goes.');
             $this->newLine();
             $this->warn('Plan only. Nothing was deleted. Re-run with --force to do it.');
             $this->line('Kept whatever happens: companies, staff, importers, warehouses, schedules, sign-in codes, the activity log.');
@@ -173,6 +225,22 @@ class PurgeCargo extends Command
                     ->whereIn('package_id', $packageIds ?: [0])
                     ->orWhereIn('shipment_batch_id', $batchIds ?: [0]))
                 ->delete();
+            /* Two things the ordinary scope cannot see, and the reason they are
+               swept here rather than assumed away: a report deleted in an
+               interrupted run takes its replies out of reach (they are found by
+               their report), and a notice about a reply has no link back at all
+               — its idempotency key is a hash. Both would otherwise sit in the
+               importer's portal and the office list for ever, pointing at
+               nothing. */
+            $count['orphan problem replies'] = DB::table('customer_problem_replies')
+                ->whereNotIn('report_id', DB::table('customer_problem_reports')->select('id'))
+                ->when($companyId !== null, fn ($q) => $q->where('company_id', $companyId))
+                ->delete();
+
+            $orphanNotices = $this->orphanProblemNotices($companyId);
+            $count['orphan problem notices'] = $orphanNotices
+                ? DB::table('notifications')->whereIn('id', $orphanNotices)->delete()
+                : 0;
             $count['clearance events'] = DB::table('customs_clearance_events')
                 ->whereIn('customs_clearance_id', DB::table('customs_clearances')->select('id'))
                 ->delete();

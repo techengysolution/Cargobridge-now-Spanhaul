@@ -195,4 +195,73 @@ class PurgeCargoTest extends TestCase
 
         $this->assertSame(0, Package::withoutGlobalScopes()->count());
     }
+
+    public function test_leftovers_from_an_interrupted_run_are_swept(): void
+    {
+        /* The owner's fresh start, and the first attempt at it, which died on a
+           wrong column name AFTER it had deleted the report. On MyISAM nothing
+           rolled back: the report was gone, its reply was not, and the notice
+           about that reply pointed at a report nobody could look up again. The
+           purge finds replies by their report and notices by their package or
+           shipment, so neither would ever be found by a second run — and both
+           would sit in the importer's portal and the office list for ever. */
+        $package = $this->package();
+
+        $reportId = DB::table('customer_problem_reports')->insertGetId([
+            'company_id' => $this->customer->company_id, 'customer_id' => $this->customer->id,
+            'package_id' => $package->id, 'subject' => 'Crushed corner', 'message' => 'A corner is crushed.',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $replyId = DB::table('customer_problem_replies')->insertGetId([
+            'company_id' => $this->customer->company_id, 'report_id' => $reportId,
+            'author_type' => 'staff', 'body' => 'Sorry about that.', 'created_at' => now(),
+        ]);
+        $noticeId = DB::table('notifications')->insertGetId([
+            'company_id' => $this->customer->company_id, 'customer_id' => $this->customer->id,
+            'event_type' => 'problem_reply', 'channel' => 'sms', 'recipient' => '+233200000000',
+            'rendered_message' => 'Your shipping team answered your report "Crushed corner".',
+            'idempotency_key' => hash('sha256', "problem:{$reportId}:reply:{$replyId}:en"),
+            'delivery_status' => 'sent', 'sent_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        // The interruption, reproduced: the report goes first, the rest stays.
+        DB::table('customer_problem_reports')->where('id', $reportId)->delete();
+
+        $this->artisan('cargo:purge --force')->assertSuccessful();
+
+        $this->assertDatabaseMissing('customer_problem_replies', ['id' => $replyId]);
+        $this->assertDatabaseMissing('notifications', ['id' => $noticeId]);
+    }
+
+    public function test_a_thread_that_survives_the_purge_keeps_its_reply_and_notice(): void
+    {
+        /* The over-deletion risk in the sweep above: it matches a notice to its
+           report by the subject quoted in the message, so a thread that is NOT
+           about any carton — filed with no package attached, which is exactly
+           what survives this command — must keep its reply and its notice. */
+        $this->package();
+
+        $reportId = DB::table('customer_problem_reports')->insertGetId([
+            'company_id' => $this->customer->company_id, 'customer_id' => $this->customer->id,
+            'package_id' => null, 'subject' => 'Where is my cargo', 'message' => 'Not about one carton.',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $replyId = DB::table('customer_problem_replies')->insertGetId([
+            'company_id' => $this->customer->company_id, 'report_id' => $reportId,
+            'author_type' => 'staff', 'body' => 'It is on the way.', 'created_at' => now(),
+        ]);
+        $noticeId = DB::table('notifications')->insertGetId([
+            'company_id' => $this->customer->company_id, 'customer_id' => $this->customer->id,
+            'event_type' => 'problem_reply', 'channel' => 'app', 'recipient' => '+233200000000',
+            'rendered_message' => 'Your shipping team answered your report "Where is my cargo".',
+            'idempotency_key' => hash('sha256', "problem:{$reportId}:reply:{$replyId}:en"),
+            'delivery_status' => 'delivered', 'sent_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->artisan('cargo:purge --force')->assertSuccessful();
+
+        $this->assertDatabaseHas('customer_problem_reports', ['id' => $reportId]);
+        $this->assertDatabaseHas('customer_problem_replies', ['id' => $replyId]);
+        $this->assertDatabaseHas('notifications', ['id' => $noticeId]);
+    }
 }

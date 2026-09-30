@@ -101,6 +101,10 @@ class CargoDetailController extends Controller
                     ? (int) $package->received_at->startOfDay()->diffInDays(now()->startOfDay())
                     : null,
                 'volume_hint' => $package->cbm > 0 ? round($package->cbm, 3) : null,
+                /* The importer's price for this carton, beside the fields that
+                   decide it (owner, 30 September 2026). Money on this screen is
+                   the importer's price only — never a cost or a margin. */
+                'price' => \App\Support\CartonPrice::for($package),
                 'photos' => (int) $package->attachments()->where('type', self::PHOTO_TYPE)->count(),
             ])->all(),
         ]);
@@ -133,7 +137,16 @@ class CargoDetailController extends Controller
         // This screen exists for the office that measures on arrival.
         $workflow->updateDetails($package, $data, 'ghana');
 
-        return back()->with('success', __(':package details saved.', ['package' => $package->internal_package_id]));
+        /* The carton has been measured and so leaves this worklist — it is no
+           longer missing anything. Without the figure travelling with the
+           confirmation, the person who typed the numbers would never see what
+           they came to. The importer's price only; the panel says so. */
+        return back()
+            ->with('success', __(':package details saved.', ['package' => $package->internal_package_id]))
+            ->with('just_measured', [
+                'internal_package_id' => $package->internal_package_id,
+                'price' => \App\Support\CartonPrice::for($package->fresh()),
+            ]);
     }
 
     /** The attachment type used for cartons photographed in the warehouse. */

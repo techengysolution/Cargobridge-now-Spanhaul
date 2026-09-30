@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { tu } from '@/Hooks/useI18n';
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { PageHeading } from '@/Components/ProductUI';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Camera, Ruler } from 'lucide-react';
+import CartonPriceNote from '@/Components/CartonPriceNote';
 
 /**
  * Cargo details recorded on arrival in Ghana.
@@ -88,6 +89,10 @@ function DetailRow({ row }) {
             {errors.length_cm || errors.width_cm || errors.height_cm ? <small className="field-error">{errors.length_cm || errors.width_cm || errors.height_cm}</small> : null}
         </td>
         <td className="num">{volume === null ? <span className="muted">—</span> : `${volume.toFixed(3)} CBM`}</td>
+        {/* What the importer pays for this carton, beside the numbers that
+            decide it — so a mistyped measurement is caught here, not on the
+            bill weeks later. */}
+        <td className="num" style={{ width: '11rem' }}><CartonPriceNote price={row.price} compact /></td>
         <td style={{ width: '8rem' }}>{field('warehouse_location', tu("Location"))}</td>
         <td style={{ width: '9rem' }}>
             <div className="detail-photo">
@@ -118,10 +123,26 @@ function DetailRow({ row }) {
 }
 
 export default function Details({ company, rows = [], waiting = 0, arrived = 0 }) {
+    const { just_measured: justMeasured } = usePage().props;
+
     return <OperationsLayout>
         <Head title={tu("Cargo details to record")} />
         <PageHeading eyebrow={tu("Ghana arrival")} title={tu("Cargo details to record")}
             description={tu(":company_name — Weigh and measure cartons that arrived without details, so bills and importer records are complete.", { company_name: company.name })} />
+
+        {/* The carton just measured has left this worklist — it is no longer
+            missing anything — so its price is shown here: the answer to the
+            numbers the desk typed, which is the whole point of showing it. */}
+        {justMeasured && (
+            <section className="panel" data-just-measured={justMeasured.internal_package_id}>
+                <div className="panel-head border-head">
+                    <div>
+                        <h2><Ruler size={17} /> {tu("Details saved for")} {justMeasured.internal_package_id}</h2>
+                        <CartonPriceNote price={justMeasured.price} />
+                    </div>
+                </div>
+            </section>
+        )}
 
         <section className="panel">
             <div className="panel-head border-head">
@@ -150,6 +171,7 @@ export default function Details({ company, rows = [], waiting = 0, arrived = 0 }
                                 <th className="num">{tu("Actual weight (kg)")}</th>
                                 <th className="num">{tu("Length (cm)")} × {tu("Width (cm)")} × {tu("Height (cm)")}</th>
                                 <th className="num">CBM</th>
+                                <th className="num">{tu("Importer's price")}</th>
                                 <th>{tu("Location")}</th>
                                 <th>{tu("Photos")}</th>
                                 <th />

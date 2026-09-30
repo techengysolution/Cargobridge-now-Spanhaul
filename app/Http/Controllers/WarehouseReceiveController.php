@@ -293,6 +293,11 @@ class WarehouseReceiveController extends Controller
                 'condition' => $package->condition,
                 'verified_at' => now()->toIso8601String(),
                 'verified_by' => $request->user()->name,
+                /* The carton was just measured, so this is the first moment its
+                   price can be worked out — and the moment the person who typed
+                   the numbers can see what they come to (owner, 30 September
+                   2026). The importer's price only. */
+                'price' => \App\Support\CartonPrice::for($package->fresh()),
             ]);
     }
 

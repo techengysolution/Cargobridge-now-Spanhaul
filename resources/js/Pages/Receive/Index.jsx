@@ -1,4 +1,5 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
+import CartonPriceNote from '@/Components/CartonPriceNote';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
@@ -404,6 +405,10 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                             {new Date(justVerified.verified_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             {justVerified.verified_by ? ` · ${tu("by")} ${justVerified.verified_by}` : ''} · {tu("customer updates queued")}
                         </small>
+                        {/* This carton was just measured, so its price can be
+                            worked out for the first time — and the desk that
+                            typed the numbers is the right audience for it. */}
+                        <CartonPriceNote price={justVerified.price} />
                     </div>
                 </section>
             )}

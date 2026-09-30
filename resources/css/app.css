@@ -3144,3 +3144,23 @@ tr.row-selected { background: var(--blue-soft); }
 .bulk-apply-warning svg { flex: 0 0 auto; margin-top: 2px; }
 .bulk-apply-warning > span { flex: 1 1 220px; min-width: 0; }
 .bulk-apply-warning button { flex: 0 0 auto; }
+
+/* What the importer is charged for one carton, beside the fields that decide
+   it (the China receiving desk and Ghana's cargo details). A white card with a
+   defined edge, never cream on cream: guardrail 08 fails a surface that cannot
+   be told from the page it sits on, and these screens are used on phones in a
+   warehouse. */
+.carton-price {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 8px 10px;
+    background: #FFFFFF;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--green);
+    border-radius: 10px;
+    min-width: 0;
+}
+.carton-price-label { font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.carton-price strong { font-size: 15px; color: var(--ink); white-space: nowrap; }
+.carton-price small { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.carton-price.unpriced { border-left-color: var(--amber); }
+.carton-price.unpriced small { color: #6B5312; }

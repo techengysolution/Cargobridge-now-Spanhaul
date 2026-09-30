@@ -3712,5 +3712,12 @@
     "ui.put_this_group_on_a_shipment": "把本组安排到批次上",
   "ui.sign_in_codes_sent": "已发送登录验证码：",
   "ui.other_messages_that_name_no_parcel_announcements": "其他未关联包裹的消息（公告）：",
-  "ui.free_a_person_asking_for_a_code_is_never_charged_for_it_": "免费：索取验证码的人永不被收费，也不会占用免费短信额度。"
+  "ui.free_a_person_asking_for_a_code_is_never_charged_for_it_": "免费：索取验证码的人永不被收费，也不会占用免费短信额度。",
+  "ui.importer_s_price": "进口商应付金额",
+  "ui.per_cbm": "每立方米",
+  "ui.its_share_of_the_agreed_price_for_this_group_by_volume": "按体积分摊该组议定价格中的份额。",
+  "ui.not_priced_yet_this_carton_has_no_measurements": "尚未计价——此件尚未测量。",
+  "ui.not_priced_yet_this_carton_is_not_on_a_bill": "尚未计价——此件尚未列入任何账单。",
+  "ui.not_priced_yet_the_rate_for_this_group_has_not_been_set": "尚未计价——该组的费率尚未设定。",
+  "ui.details_saved_for": "已保存详细信息："
 }

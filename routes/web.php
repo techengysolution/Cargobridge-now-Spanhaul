@@ -426,6 +426,9 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/receive/unidentified', [WarehouseReceiveController::class, 'unidentified'])->name('receive.unidentified');
                 // AI preview must stay above /receive/{package} or "ai-parse" is read as an id.
                 Route::post('/receive/ai-parse', [WarehouseReceiveController::class, 'aiParse'])->name('receive.ai-parse');
+                // The page reader: a photograph of a packing list, rendered as
+                // rows. Above /receive/{package} for the same reason ai-parse is.
+                Route::post('/receive/note-parse', [WarehouseReceiveController::class, 'noteParse'])->name('receive.note-parse');
                 Route::post('/receive/mark-ocr', [WarehouseReceiveController::class, 'markOcr'])->name('receive.mark-ocr');
                 Route::post('/receive/tracking-ocr', [WarehouseReceiveController::class, 'trackingOcr'])->name('receive.tracking-ocr');
                 Route::post('/receive/{package}/label-photo', [WarehouseReceiveController::class, 'attachLabelPhoto'])->name('receive.label-photo');

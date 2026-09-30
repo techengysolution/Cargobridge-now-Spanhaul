@@ -381,9 +381,27 @@ class WarehouseReceiveController extends Controller
         $data = $request->validate([
             'warehouse_id' => ['required', Rule::exists('warehouses', 'id')->where('company_id', $companyId)],
             'tracking_numbers' => ['required', 'string', 'max:30000'],
+            /* The page's own columns, when the list came from a photograph. Optional
+               and additive: a pasted list sends nothing here and behaves exactly as
+               it did before this existed. */
+            'page_rows' => ['nullable', 'string', 'max:200000'],
         ]);
 
         $customers = Customer::where('company_id', $companyId)->where('is_active', true)->get();
+
+        /* What the photographed page said about each line — the goods, how many
+           cartons, the weight — keyed by the number the desk applied.
+           ─────────────────────────────────────────────────────────────────────
+           The owner, 29 September 2026: "take a photo of a packing list and then
+           use the ai to analyze … give me a proper rendering of the packing
+           list." A rendering the desk must then re-type is a picture, not a
+           rendering. These columns are checked against the paper in the preview,
+           corrected there if the handwriting was read wrong, and then carried
+           the rest of the way: the goods described on the package, the carton
+           count that decides its volume, the weight that decides its air rate.
+           A line the page did not state adds nothing — never a zero, never a
+           guess. */
+        $pageDetails = $this->pageDetails($data['page_rows'] ?? null);
 
         $rows = $this->parsePackingList($data['tracking_numbers'], $customers, $company);
 
@@ -438,6 +456,12 @@ class WarehouseReceiveController extends Controller
             if ($existing->has($key)) {
                 $package = $existing->get($key);
 
+                /* A package already on file keeps what the desk recorded. The
+                   page fills only what is EMPTY — a weight nobody had, a
+                   description nobody wrote — and never overwrites a number a
+                   human put there. */
+                $this->fillBlanksFromPage($package, $pageDetails->get($key));
+
                 if ($package->current_status === 'package_expected') {
                     $received->push($package);
 
@@ -477,24 +501,29 @@ class WarehouseReceiveController extends Controller
                database will not take is a row the desk must SEE, so it is caught,
                named, and reported; everything else in the batch still lands. */
             try {
+                /* The page's own columns for this line, if it is one the page
+                   described. `description` keeps the house default when the page
+                   said nothing about the goods. */
+                $fromPage = $pageDetails->get($key, []);
+
                 if ($match) {
-                    $package = $workflow->createReceivedUnassigned([
+                    $package = $workflow->createReceivedUnassigned(array_merge([
                         'company_id' => $companyId,
                         'courier_tracking_number' => $tracking,
                         'shipping_mark' => $mark,
                         'warehouse_id' => $warehouse->id,
                         'description' => 'Received from packing list',
-                    ]);
+                    ], $fromPage));
                     $workflow->assignToCustomer($package, $match);
                     $autoAssigned->push(['tracking' => $tracking, 'customer' => $match->name]);
                 } else {
-                    $package = $workflow->createReceivedUnassigned([
+                    $package = $workflow->createReceivedUnassigned(array_merge([
                         'company_id' => $companyId,
                         'courier_tracking_number' => $tracking,
                         'shipping_mark' => $mark,
                         'warehouse_id' => $warehouse->id,
                         'description' => 'Unregistered cargo',
-                    ]);
+                    ], $fromPage));
                     $unassigned->push(['tracking' => $tracking, 'id' => $package->id, 'mark' => $mark]);
                 }
             } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
@@ -531,6 +560,78 @@ class WarehouseReceiveController extends Controller
                 'already_received' => $alreadyReceived->all(),
                 'duplicates' => $duplicates->all(),
             ]);
+    }
+
+    /**
+     * The page's own columns, read from the receive form and keyed the way the
+     * records are keyed (upper case tracking number).
+     *
+     * Everything here is bounded on purpose: this payload comes from a browser,
+     * and a page read by a model is the last thing that should be trusted to
+     * size a shipment. A carton count above 9,999 or a weight above 100 tonnes
+     * is not a reading, it is a mistake — it is dropped, and the package is
+     * still received from the number alone.
+     *
+     * @return \Illuminate\Support\Collection<string, array<string, mixed>>
+     */
+    private function pageDetails(?string $raw): \Illuminate\Support\Collection
+    {
+        $decoded = json_decode((string) $raw, true);
+
+        if (! is_array($decoded)) {
+            return collect();
+        }
+
+        return collect($decoded)
+            ->filter(fn ($row) => is_array($row))
+            ->map(function (array $row): array {
+                $details = [];
+
+                $description = trim((string) ($row['description'] ?? ''));
+                if ($description !== '') {
+                    $details['description'] = mb_substr($description, 0, 255);
+                }
+
+                $cartons = (int) ($row['cartons'] ?? 0);
+                if ($cartons > 0 && $cartons <= 9999) {
+                    $details['received_quantity'] = $cartons;
+                    $details['quantity_unit'] = 'cartons';
+                }
+
+                $weight = (float) ($row['weight_kg'] ?? 0);
+                if ($weight > 0 && $weight <= 100000) {
+                    $details['actual_weight'] = round($weight, 2);
+                }
+
+                return $details;
+            })
+            ->filter(fn (array $details) => $details !== [])
+            ->keyBy(fn ($details, $index) => mb_strtoupper(trim((string) ($decoded[$index]['tracking'] ?? ''))))
+            ->filter(fn ($details, $key) => $key !== '');
+    }
+
+    /**
+     * Fill a package's blank fields from the page. Never overwrite: what is
+     * already on the record was put there by a person.
+     */
+    private function fillBlanksFromPage(Package $package, ?array $details): void
+    {
+        if (! $details) {
+            return;
+        }
+
+        $blanks = [];
+
+        if (! $package->description && isset($details['description'])) {
+            $blanks['description'] = $details['description'];
+        }
+        if (! $package->actual_weight && isset($details['actual_weight'])) {
+            $blanks['actual_weight'] = $details['actual_weight'];
+        }
+
+        if ($blanks) {
+            $package->update($blanks);
+        }
     }
 
     /**
@@ -681,6 +782,268 @@ class WarehouseReceiveController extends Controller
             'ai_enabled' => (bool) config('ai.enabled', false),
             'ai_provider' => config('ai.provider'),
         ]);
+    }
+
+    /**
+     * The page reader — a photograph of a packing list, rendered as rows.
+     *
+     * The owner, 29 September 2026: *"When I use take photo instead during
+     * scanning, I will take a photo of a packing list and then I use the ai to
+     * analyze the photo of that note book and then give me a proper rendering
+     * of the packing list."*
+     *
+     * This is the door between those two halves. It hands the photograph to the
+     * vision model with instructions that ask for a PAGE — every line on it,
+     * with the goods, the cartons and the weight a page carries and a single
+     * tracking number cannot — and then it renders what comes back through the
+     * same reader the paste path uses (PackingListAiParser::rowsFromPage), so a
+     * photographed page and a pasted list land in one table with one meaning.
+     *
+     * Three things it refuses to do, because the desk must be able to trust it:
+     *   · it never invents a number — a line with no readable number is
+     *     reported as unread, by name, never filled in
+     *   · it never reads a house number (PL-0001, CGH-…) as a courier number
+     *   · it says so plainly when the photograph is not a list at all, instead
+     *     of returning an empty table that looks like a page that was blank
+     */
+    public function noteParse(Request $request, PackingListAiParser $parser): JsonResponse
+    {
+        $data = $request->validate([
+            'image' => ['required', 'string', 'max:10000000'],
+        ]);
+
+        if (! config('ai.enabled') || ! config('ai.api_key')) {
+            return response()->json([
+                'error' => 'AI not enabled',
+                'message' => __('The page reader is not switched on for this company. Ask the platform owner to enable AI, or paste the list instead.'),
+                'ai_enabled' => false,
+            ], 400);
+        }
+
+        $base64 = $data['image'];
+        if (str_contains($base64, ',')) {
+            $base64 = explode(',', $base64, 2)[1];
+        }
+
+        $asked = $this->askVision(self::PAGE_PROMPT, $base64, 4096, 45);
+
+        if (! $asked['ok']) {
+            return response()->json([
+                'error' => 'The page reader did not answer',
+                'message' => __('The page reader could not be reached just now. Try again, or paste the list instead.'),
+                'details' => $asked['error'],
+            ], 502);
+        }
+
+        $page = $this->readPageJson($asked['text']);
+
+        if ($page === null) {
+            return response()->json([
+                'source' => 'photo',
+                'page' => [
+                    'kind' => null,
+                    'note' => __('Nothing on that photograph looked like a packing list. Photograph the whole page, straight on and in good light — or paste the list instead.'),
+                ],
+                'rows' => [],
+                'summary' => ['total' => 0, 'high_confidence' => 0, 'with_customer' => 0, 'valid_tracking' => 0, 'already_exists' => 0, 'needs_review' => 0],
+                'unread_lines' => [],
+                'ai_enabled' => true,
+                'model' => $asked['model'],
+            ]);
+        }
+
+        $company = $request->user()->company;
+        $customers = \App\Models\Customer::where('company_id', $company->id)->where('is_active', true)->get();
+
+        $read = $parser->rowsFromPage(is_array($page['rows'] ?? null) ? $page['rows'] : [], $customers, $company);
+
+        // Which of these the records already hold — the same question the paste
+        // path asks, so "exists" means the same thing on both screens.
+        $existing = \App\Models\Package::where('company_id', $company->id)
+            ->whereIn('courier_tracking_number', $read['rows']->pluck('tracking'))
+            ->pluck('current_status', 'courier_tracking_number');
+
+        $enriched = $read['rows']->map(function ($row) use ($existing) {
+            $row['already_exists'] = $existing->has($row['tracking']);
+            $row['existing_status'] = $existing->get($row['tracking']);
+
+            return $row;
+        });
+
+        $unread = array_values(array_unique(array_merge(
+            $read['unread'],
+            array_map(fn ($line) => trim((string) $line), is_array($page['unread'] ?? null) ? $page['unread'] : []),
+        )));
+
+        /* An empty table must never look like a blank page. When nothing came
+           back, the desk is told which of the two things happened: the paper is
+           not a list, or it is a list whose lines carried no number. */
+        $note = null;
+        if ($enriched->isEmpty()) {
+            $kind = strtolower((string) ($page['page'] ?? ''));
+            $note = str_contains($kind, 'not a list')
+                ? __('Nothing on that photograph looked like a packing list. Photograph the whole page, straight on and in good light — or paste the list instead.')
+                : __('The page was read, but no line on it carried a courier number. If it is a list, photograph it straight on and in better light — or paste it instead.');
+        }
+
+        return response()->json([
+            'source' => 'photo',
+            'page' => [
+                'kind' => isset($page['page']) && is_string($page['page']) ? trim($page['page']) : null,
+                'note' => $note,
+            ],
+            'rows' => $enriched->values(),
+            'summary' => [
+                'total' => $enriched->count(),
+                'high_confidence' => $enriched->where('confidence', 'high')->count(),
+                'with_customer' => $enriched->whereNotNull('suggested_customer')->count(),
+                'valid_tracking' => $enriched->where('is_valid_tracking', true)->count(),
+                'already_exists' => $enriched->where('already_exists', true)->count(),
+                'needs_review' => $enriched->where('confidence', 'low')->count(),
+            ],
+            'unread_lines' => array_values(array_filter($unread, fn ($line) => $line !== '')),
+            'ai_enabled' => true,
+            'model' => $asked['model'],
+        ]);
+    }
+
+    /**
+     * What the page reader is asked for.
+     *
+     * Written as instructions to a careful clerk, not as a puzzle: the shape is
+     * fixed and shown, one object per line on the page, and the three ways a
+     * reader invents work — guessing a number, reading a house number as a
+     * courier number, and filling a gap with something plausible — are each
+     * named and forbidden. Chinese pages are normal for this desk, so the
+     * instruction covers them rather than leaving the model to decide.
+     */
+    private const PAGE_PROMPT = <<<'TXT'
+You are reading a photograph of a page from a shipping company's packing-list book. The page may be printed or handwritten, in English or in Chinese, and may be a photograph of a notebook taken on a phone.
+
+Return ONLY a JSON object — no explanation, no markdown fences — in exactly this shape:
+
+{"page":"one short sentence describing the page","rows":[{"mark":"","tracking":"","description":"","cartons":0,"weight_kg":0,"note":"the line exactly as it is written on the page"}],"unread":["any line you could not read"]}
+
+Rules, all of them firm:
+- one object in "rows" per carton or shipment line on the page
+- "tracking" is the courier waybill number as written: letters and digits, such as JT0017898832423, YT893472501CN, 773429255526095
+- NEVER put a telephone number, an account number, a date, a price, a weight or a house number (PL-0001, CGH-260925-001, SEA-1) in "tracking"
+- "mark" is the importer's shipping mark as written, such as C-0042, DCL(AMA-ACCRA-021), GT(JOSHUA-TESHIE-005); use an empty string when the page shows no mark
+- "cartons" is the number of cartons or boxes on that line, as a whole number; 0 when the page does not state it
+- "weight_kg" is the weight on that line in kilograms, as a number; 0 when the page does not state it
+- "description" is the goods written on that line; empty string when the page does not describe them
+- if you cannot read a line, put what you can see of it in "unread" — NEVER guess a number, and never repeat a number that has already appeared above
+- if the photograph is not a packing list at all, return {"page":"not a list","rows":[],"unread":[]}
+TXT;
+
+    /**
+     * Ask the vision model, with the models that actually answer.
+     *
+     * Measured on the live host (25 September 2026): gemini-3.5-flash opens a
+     * connection and never answers, and gemini-2.5-flash is a 404, while
+     * gemini-3.5-flash-lite replies in about 0.6 s and gemini-3.1-flash-lite in
+     * about 3.8 s. A page read is a longer answer than a single mark, so the
+     * timeout is generous and the output limit is sized for a full page of
+     * lines. The configured model is tried first; the rest are fallbacks for the
+     * day a model is retired, which has already happened once on this project.
+     *
+     * This is the third vision caller in this controller. The other two
+     * (markOcr, trackingOcr) are shipped and working, so they are left exactly
+     * as they are; a future change should move all three onto this helper
+     * deliberately, with the scanner re-tested, rather than as a side effect.
+     *
+     * @return array{ok: bool, text: string, model: ?string, error: ?string}
+     */
+    private function askVision(string $prompt, string $base64, int $maxTokens = 800, int $timeout = 20): array
+    {
+        $apiKey = config('ai.api_key');
+        $primary = config('ai.model', 'gemini-3.5-flash-lite');
+        $models = array_values(array_unique(array_merge(
+            [$primary],
+            ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-3.5-flash'],
+        )));
+
+        $lastError = null;
+
+        foreach ($models as $model) {
+            try {
+                $response = \Illuminate\Support\Facades\Http::timeout($timeout)->post(
+                    "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
+                    [
+                        'contents' => [[
+                            'parts' => [
+                                ['text' => $prompt],
+                                ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => $base64]],
+                            ],
+                        ]],
+                        'generationConfig' => ['temperature' => 0.1, 'maxOutputTokens' => $maxTokens],
+                    ]
+                );
+
+                if (! $response->successful()) {
+                    $lastError = $response->body();
+                    if (str_contains((string) $lastError, 'NOT_FOUND')
+                        || str_contains((string) $lastError, 'UNAVAILABLE')
+                        || in_array($response->status(), [404, 429, 503], true)) {
+                        continue;
+                    }
+
+                    return ['ok' => false, 'text' => '', 'model' => $model, 'error' => $lastError];
+                }
+
+                return [
+                    'ok' => true,
+                    'text' => (string) ($response->json('candidates.0.content.parts.0.text') ?? ''),
+                    'model' => $model,
+                    'error' => null,
+                ];
+            } catch (\Throwable $e) {
+                $lastError = $e->getMessage();
+
+                continue;
+            }
+        }
+
+        return ['ok' => false, 'text' => '', 'model' => null, 'error' => $lastError];
+    }
+
+    /**
+     * The model's answer, as a page — or null when there is no page in it.
+     *
+     * A model asked for JSON occasionally wraps it in a sentence or a code
+     * fence; that is picked out rather than rejected. What is NOT done is
+     * guessing: if no object can be found, the caller is told the photograph
+     * held nothing readable, because a rendering built from half-understood
+     * text is worse than none.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function readPageJson(string $text): ?array
+    {
+        $text = trim($text);
+        if ($text === '') {
+            return null;
+        }
+
+        // Strip a markdown fence if the model added one.
+        $text = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', $text) ?? $text;
+        $text = trim($text);
+
+        $decoded = json_decode($text, true);
+        if (! is_array($decoded)) {
+            $start = strpos($text, '{');
+            $end = strrpos($text, '}');
+            if ($start === false || $end === false || $end <= $start) {
+                return null;
+            }
+            $decoded = json_decode(substr($text, $start, $end - $start + 1), true);
+        }
+
+        if (! is_array($decoded) || (! array_key_exists('rows', $decoded) && ! array_key_exists('page', $decoded))) {
+            return null;
+        }
+
+        return $decoded;
     }
 
     /**

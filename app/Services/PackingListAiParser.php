@@ -232,6 +232,114 @@ PROMPT;
         return null;
     }
 
+    /**
+     * Rows the VISION reader took off a photograph of a page.
+     *
+     * The owner, 29 September 2026: *"When I use take photo instead during
+     * scanning, I will take a photo of a packing list and then I use the ai to
+     * analyze the photo of that note book and then give me a proper rendering
+     * of the packing list."*
+     *
+     * A photographed page and a pasted list must mean the same thing, so a row
+     * read from a photograph is put through the SAME judgement as a line read
+     * from a paste: the mark is matched against the importers' own marks, the
+     * number is checked for the shape a courier number has, and the confidence
+     * is scored by the same rule. The page reader adds what only a page carries
+     * — the goods described on the line, how many cartons, the weight — and
+     * keeps the line as it was written, so the desk can check the rendering
+     * against the photograph.
+     *
+     * Rows with no number are NOT rows: they are returned as unread, by name,
+     * because a rendering that quietly drops a line is worse than one that
+     * admits it could not read it.
+     *
+     * @param  array<int, array<string, mixed>>  $rows  as read by the model
+     * @return array{rows: Collection, unread: array<int, string>}
+     */
+    public function rowsFromPage(array $rows, Collection $customers, Company $company): array
+    {
+        $out = collect();
+        $unread = [];
+        $seen = [];
+
+        foreach ($rows as $raw) {
+            if (! is_array($raw)) {
+                continue;
+            }
+
+            $line = trim((string) ($raw['note'] ?? $raw['line'] ?? ''));
+            $tracking = $this->cleanPageNumber((string) ($raw['tracking'] ?? ''));
+            $mark = trim((string) ($raw['mark'] ?? ''));
+            $description = trim((string) ($raw['description'] ?? ''));
+
+            if ($tracking === '') {
+                $unread[] = $line !== '' ? $line : $description;
+
+                continue;
+            }
+
+            /* A number written twice on one page is one carton. The second
+               mention is reported rather than silently dropped. */
+            $key = mb_strtoupper($tracking);
+            if (isset($seen[$key])) {
+                $unread[] = ($line !== '' ? $line.' — ' : '').'listed twice; taken once.';
+
+                continue;
+            }
+            $seen[$key] = true;
+
+            /* Where the model read no mark but the line had one, give the line
+               a second chance through the same mark rule the paste path uses. */
+            if ($mark === '' && $line !== '') {
+                $mark = (string) $this->extractMark($this->cleanLine($line), $tracking);
+            }
+
+            $suggestion = $mark !== '' ? $this->matchCustomer($customers, $mark, $company) : null;
+
+            $out->push([
+                'tracking' => $tracking,
+                'mark' => $mark !== '' ? $mark : null,
+                /* Only a page has these; the paste path leaves them null. */
+                'description' => $description !== '' ? $description : null,
+                'cartons' => max(0, (int) ($raw['cartons'] ?? 0)),
+                'weight_kg' => ($weight = (float) ($raw['weight_kg'] ?? 0)) > 0 ? round($weight, 2) : null,
+                'suggested_customer' => $suggestion ? [
+                    'id' => $suggestion->id,
+                    'name' => $suggestion->name,
+                    'code' => $suggestion->customer_code,
+                    'shipping_mark' => $suggestion->currentShippingMark($company),
+                ] : null,
+                'confidence' => $this->scoreConfidence($tracking, $mark !== '' ? $mark : null, $suggestion, $line),
+                'is_valid_tracking' => $this->isValidTracking($tracking),
+                'original_line' => $line !== '' ? $line : $tracking,
+            ]);
+        }
+
+        return ['rows' => $out, 'unread' => array_values(array_filter($unread, fn ($l) => trim((string) $l) !== ''))];
+    }
+
+    /**
+     * A number read off a page, cleaned the way a number pasted would be.
+     *
+     * Handwriting is read with spaces and stray punctuation — "JT001 7898832423",
+     * "YT-893472501CN" — and a number with a space in it is not a number to any
+     * door in this system. Spaces inside are removed; everything else is folded
+     * to upper case, which is how the door compares numbers (the MySQL unique
+     * index is case-insensitive, the app's own comparison is not).
+     */
+    private function cleanPageNumber(string $value): string
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return '';
+        }
+
+        $value = preg_replace('/\s+/u', '', $value) ?? '';
+        $value = trim($value, ".,;:\"'()[]");
+
+        return mb_strtoupper($value);
+    }
+
     private function parseLine(string $line, Collection $customers, Company $company): ?array
     {
         $original = $line;

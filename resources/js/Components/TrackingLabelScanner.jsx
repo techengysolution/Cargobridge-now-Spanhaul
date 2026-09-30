@@ -69,7 +69,7 @@ const CAMERA_WARM_MS = 45000;
    — a stable id per component instance, and the release function to call if a
    DIFFERENT instance wants a camera. */
 let warmCameraOwner = null;
-export default function TrackingLabelScanner({ onDetected, renderTrigger = null }) {
+export default function TrackingLabelScanner({ onDetected, onPhotoUnread = null, renderTrigger = null }) {
     void PROBE_COMPONENT_9C;
     const [open, setOpen] = useState(false);
     const [photo, setPhoto] = useState(null);
@@ -565,11 +565,17 @@ export default function TrackingLabelScanner({ onDetected, renderTrigger = null 
                 setError(tu('No barcode found.') + ' ' + tu('Move closer, good light, fill screen with barcode.'));
                 setLoading(false);
                 setPrintedOffered(true);
+                /* The caller may have a use for a photograph with no barcode on
+                   it — at the receiving desk it is very often a page of a
+                   packing list, and it is the desk's own photo of their own
+                   paper. Optional: with no handler this is exactly as before. */
+                if (typeof onPhotoUnread === 'function') onPhotoUnread(compressed);
                 if (printedUsedBefore()) await readPrintedNumber();
             } catch {
                 setPhoto(dataUrl);
                 setLoading(false);
                 setError(tu('Scan failed. Try again with clearer photo.'));
+                if (typeof onPhotoUnread === 'function') onPhotoUnread(dataUrl);
             }
         };
         fileReader.readAsDataURL(file);

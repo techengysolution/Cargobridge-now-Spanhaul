@@ -12,7 +12,7 @@
    thumb, unreadable type, and overlaps.
    ════════════════════════════════════════════════════════════════════ */
 import { createRoot } from 'react-dom/client';
-import { pageState } from '@inertiajs/react-stub';
+import { pageState, visits } from '@inertiajs/react-stub';
 import { FIXTURES, AUTH } from './fixtures.mjs';
 
 /* Ziggy's route() returns a String subclass carrying .current()/.has(). */
@@ -52,6 +52,19 @@ window.__render = (relative) => {
     const props = entry.fixture ? entry.fixture.props : {};
     root.render(<entry.Component {...props} />);
     return true;
+};
+
+/* What the page would have submitted. The Inertia stub records every visit —
+   form posts included — so a harness can check the payload a screen sends
+   without a server, a network, or a mocking library. */
+window.__visits = visits;
+
+/* The fixture's own props, for a harness that has to answer a request the page
+   itself makes — the receiving desk's "Receive all" POST, for instance — and
+   stay on the page afterwards. Read-only: it changes nothing. */
+window.__fixtureProps = (relative) => {
+    const entry = pages.find(page => page.relative === relative);
+    return entry?.fixture?.props || {};
 };
 
 /* Some screens only exist after a tap: the AI preview on the receiving desk is

@@ -17,6 +17,8 @@ import {
     Warehouse,
     Info,
     Wand2,
+    Camera,
+    Trash2,
 } from 'lucide-react';
 import { Avatar, MethodBadge, PackageStatusBadge, PageHeading, PrimaryButton, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
@@ -57,6 +59,16 @@ export default function Index({ tracking, matchedPackage, group = null, searched
     const [aiPreview, setAiPreview] = useState(null);
     const [aiLoading, setAiLoading] = useState(false);
     const [aiError, setAiError] = useState(null);
+    /* A photograph the scanner took that held no barcode. It is offered back
+       as a page, one tap away from being read as a list — never filed as a
+       label photo, which is what it is not. */
+    const [pageCandidate, setPageCandidate] = useState(null);
+    /* The page reader: a photograph of a packing list, and what it rendered.
+       The photo is kept on screen beside the rows, so the desk checks the
+       rendering against the paper it came from rather than trusting it. */
+    const [notePhoto, setNotePhoto] = useState(null);
+    const [noteLoading, setNoteLoading] = useState(false);
+    const noteInput = useRef(null);
     const [showExample, setShowExample] = useState(false);
     const [scannedLabelPhoto, setScannedLabelPhoto] = useState(null);
     const [scannedLabelMethod, setScannedLabelMethod] = useState('');
@@ -90,6 +102,10 @@ export default function Index({ tracking, matchedPackage, group = null, searched
     const bulkForm = useForm({
         warehouse_id: warehouses[0]?.id || '',
         tracking_numbers: '',
+        /* What a photographed page said about each line, as JSON, keyed by the
+           number the desk applies. Empty for every pasted list — which is why
+           the paste path is untouched by its existence. */
+        page_rows: '',
     });
 
     const correctForm = useForm({
@@ -217,6 +233,73 @@ export default function Index({ tracking, matchedPackage, group = null, searched
 
     const aiParse = () => runAiParse();
 
+    /* Photograph a packing list, and render what the page says.
+       The owner, 29 September 2026: "When I use take photo instead during
+       scanning, I will take a photo of a packing list and then I use the ai to
+       analyze the photo of that note book and then give me a proper rendering
+       of the packing list." A phone opens its own camera for this; a laptop
+       offers its files. */
+    const readPage = async (dataUrl) => {
+        setNotePhoto(dataUrl);
+        setNoteLoading(true);
+        setAiError(null);
+        try {
+            const response = await fetch(route('receive.note-parse'), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({ image: dataUrl }),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || data.error || tu('The page reader could not read that photograph.'));
+            setAiPreview(data);
+            return data;
+        } catch (err) {
+            setAiError(err.message || tu('The page reader could not read that photograph.'));
+            return null;
+        } finally {
+            setNoteLoading(false);
+        }
+    };
+
+    const photographPage = event => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            /* Same downscale the scanner uses: a phone photograph is 3–5 MB and
+               the reader does not need more pixels than the paper has ink. */
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const maxW = 1920;
+                let w = img.width;
+                let h = img.height;
+                if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+                canvas.width = w;
+                canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                readPage(canvas.toDataURL('image/jpeg', 0.85));
+            };
+            img.onerror = () => readPage(reader.result);
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    };
+
+    /* A photo the scanner took that held no barcode is very often a page. The
+       desk's own photograph is offered back to them, one tap from being read as
+       a list — walk to the notebook, photograph it, and see it rendered. */
+    const readScannedPhotoAsPage = photo => {
+        readPage(photo);
+        document.getElementById('bulk-receive')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
     /* Ask the server read again for the lines nothing could read. The rows
        already in front of the desk are kept — the answer is merged into them,
        never swapped for them, so a second attempt cannot make the first one's
@@ -242,9 +325,46 @@ export default function Index({ tracking, matchedPackage, group = null, searched
 
     const applyAiResults = () => {
         if (!aiPreview?.rows?.length) return;
-        const text = aiPreview.rows.map(r => r.mark ? `${r.tracking}\t${r.mark}` : r.tracking).join('\n');
-        bulkForm.setData('tracking_numbers', text);
+
+        /* The rows the desk just checked and corrected. Blank tracks are lines
+           they removed; a page's blank number is not a package. */
+        const rows = aiPreview.rows
+            .map(row => ({
+                tracking: String(row.tracking || '').trim(),
+                mark: row.mark ? String(row.mark).trim() : null,
+                description: row.description ? String(row.description).trim() : null,
+                cartons: Number.isFinite(parseInt(row.cartons, 10)) ? parseInt(row.cartons, 10) : null,
+                weight_kg: Number.isFinite(parseFloat(row.weight_kg)) ? parseFloat(row.weight_kg) : null,
+            }))
+            .filter(row => row.tracking !== '');
+
+        const text = rows.map(r => r.mark ? `${r.tracking}\t${r.mark}` : r.tracking).join('\n');
+
+        bulkForm.setData({
+            ...bulkForm.data,
+            tracking_numbers: text,
+            /* A pasted list carries no page columns: the desk typed those
+               numbers, so there is no page to carry them from. */
+            page_rows: aiPreview.source === 'photo' ? JSON.stringify(rows) : '',
+        });
         setAiPreview(null);
+    };
+
+    /* A row of the rendering, corrected in place. The number is what the door
+       acts on and handwriting is read imperfectly, so every field the page
+       stated can be put right before it is applied. */
+    const editPageRow = (index, field, value) => {
+        setAiPreview(previous => {
+            if (!previous?.rows) return previous;
+            return { ...previous, rows: previous.rows.map((row, i) => (i === index ? { ...row, [field]: value } : row)) };
+        });
+    };
+
+    const removePageRow = index => {
+        setAiPreview(previous => {
+            if (!previous?.rows) return previous;
+            return { ...previous, rows: previous.rows.filter((_, i) => i !== index) };
+        });
     };
 
     return (
@@ -361,7 +481,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                     className="bulk-textarea-clean bulk-textarea"
                                     rows={10}
                                     value={bulkForm.data.tracking_numbers}
-                                    onChange={e => bulkForm.setData('tracking_numbers', e.target.value)}
+                                    onChange={e => bulkForm.setData({ ...bulkForm.data, tracking_numbers: e.target.value, page_rows: '' })}
                                     placeholder={"YT893472501CN  C-0042\nCN000000000893472502  C-0007\nYT1234567890"}
                                 />
                                 <div className="bulk-textarea-help">
@@ -387,6 +507,26 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                     <button type="button" className="btn btn-secondary btn-sm" onClick={aiParse} disabled={aiLoading || !bulkForm.data.tracking_numbers.trim()}>
                                         <Bot size={14} /> {aiLoading ? tu("Parsing…") : tu("AI Parse")}
                                     </button>
+                                    {/* The page reader. A photograph of a packing list —
+                                        the notebook page, the supplier's sheet — rendered as rows. */}
+                                    <input
+                                        ref={noteInput}
+                                        type="file"
+                                        accept="image/*"
+                                        capture="environment"
+                                        onChange={photographPage}
+                                        style={{ display: 'none' }}
+                                        data-note-input
+                                    />
+                                    <button
+                                        type="button"
+                                        className="btn btn-secondary btn-sm"
+                                        onClick={() => noteInput.current?.click()}
+                                        disabled={noteLoading}
+                                        data-photograph-page
+                                    >
+                                        <Camera size={14} /> {noteLoading ? tu("Reading the page…") : tu("Photograph a packing list")}
+                                    </button>
                                     {aiPreview && (
                                         <button type="button" className="btn btn-primary btn-sm" onClick={applyAiResults}>
                                             <Check size={14} /> {tu("Apply")}
@@ -397,6 +537,25 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                             {aiError && <div className="ai-error-clean"><AlertTriangle size={14} /> {aiError}</div>}
                             {aiPreview && (
                                 <div className="ai-preview-clean">
+                                    {aiPreview.source === 'photo' && notePhoto && (
+                                        <div className="ai-photo-row" data-page-rendering>
+                                            <img src={notePhoto} alt={tu("The page you photographed")} className="ai-photo-thumb" />
+                                            <div className="ai-photo-copy">
+                                                <strong>{tu("Read from your photograph")}</strong>
+                                                {aiPreview.page?.kind && <span>{aiPreview.page.kind}</span>}
+                                                {aiPreview.summary.total > 0 && (
+                                                    <small>
+                                                        {tu("Descriptions, cartons and weights stay here for you to check against the page. Apply carries the numbers and marks into the receiving list.")}
+                                                    </small>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                    {aiPreview.page?.note && (
+                                        <div className="ai-error-clean" data-page-note>
+                                            <AlertTriangle size={14} /> {aiPreview.page.note}
+                                        </div>
+                                    )}
                                     <div className="ai-summary-clean">
                                         <span><strong>{aiPreview.summary.total}</strong> {tu("found")}</span>
                                         <span className="ai-tag high">{aiPreview.summary.high_confidence} {tu("high")}</span>
@@ -405,20 +564,129 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                         {(aiPreview.summary.needs_review || 0) > 0 && <span className="ai-tag check">{aiPreview.summary.needs_review} {tu("to check")}</span>}
                                     </div>
                                     <div className="ai-table-wrap">
-                                        <table className="ai-table">
-                                            <thead><tr><th>{tu("Tracking")}</th><th>{tu("Mark")}</th><th>{tu("Customer")}</th><th>{tu("Confidence")}</th></tr></thead>
-                                            <tbody>
-                                                {aiPreview.rows.slice(0, 20).map((row, idx) => (
-                                                    <tr key={idx} className={row.already_exists ? 'row-exists' : row.confidence}>
-                                                        <td><code>{row.tracking}</code></td>
-                                                        <td>{row.mark || '—'}</td>
-                                                        <td>{row.suggested_customer ? <><strong>{row.suggested_customer.name}</strong> <small>({row.suggested_customer.code})</small></> : '—'}</td>
-                                                        <td><span className={`confidence-badge ${row.confidence}`}>{row.confidence}</span></td>
-                                                    </tr>
+                                        {aiPreview.source === 'photo' ? (
+                                            /* THE PAGE'S OWN COLUMNS, AND EVERY ROW EDITABLE.
+                                               ──────────────────────────────────────────────────
+                                               A photographed notebook page carries what a pasted
+                                               number cannot: the goods, how many cartons, the
+                                               weight. It is also the reading most likely to be
+                                               wrong somewhere, because it is a handwriting read
+                                               by a machine — so each line is a field the desk can
+                                               correct, not a picture they must re-type. A table
+                                               of inputs would be unreadable on the phone this desk
+                                               actually uses, so a line is one block of labelled
+                                               fields that wraps, and the same block is a table row
+                                               when there is room. */
+                                            <div className="page-rows" data-page-rows>
+                                                <div className="page-row page-row-head" aria-hidden="true">
+                                                    <span>{tu("Tracking")}</span>
+                                                    <span>{tu("Mark")}</span>
+                                                    <span>{tu("Goods")}</span>
+                                                    <span>{tu("Ctns")}</span>
+                                                    <span>{tu("Weight")}</span>
+                                                    <span>{tu("Customer")}</span>
+                                                </div>
+                                                {aiPreview.rows.slice(0, 40).map((row, idx) => (
+                                                    <div
+                                                        className={`page-row ${row.already_exists ? 'row-exists' : row.confidence}`}
+                                                        key={idx}
+                                                        data-page-row
+                                                        data-tracking={row.tracking}
+                                                    >
+                                                        <label className="page-cell page-cell-tracking">
+                                                            <span>{tu("Tracking")}</span>
+                                                            <input
+                                                                value={row.tracking || ''}
+                                                                onChange={e => editPageRow(idx, 'tracking', e.target.value)}
+                                                                inputMode="text"
+                                                                autoComplete="off"
+                                                                spellCheck={false}
+                                                                data-edit="tracking"
+                                                            />
+                                                            {row.is_valid_tracking === false && (
+                                                                <small className="ai-tag check">{tu("Not a courier number")}</small>
+                                                            )}
+                                                            {row.already_exists && (
+                                                                <small className="ai-tag exists">
+                                                                    {tu("Already received")}
+                                                                    {row.existing_status ? ` · ${row.existing_status}` : ''}
+                                                                </small>
+                                                            )}
+                                                        </label>
+                                                        <label className="page-cell">
+                                                            <span>{tu("Mark")}</span>
+                                                            <input
+                                                                value={row.mark || ''}
+                                                                onChange={e => editPageRow(idx, 'mark', e.target.value)}
+                                                                placeholder={tu("No mark on this line")}
+                                                                autoComplete="off"
+                                                                spellCheck={false}
+                                                                data-edit="mark"
+                                                            />
+                                                        </label>
+                                                        <label className="page-cell page-cell-goods">
+                                                            <span>{tu("Goods")}</span>
+                                                            <input
+                                                                value={row.description || ''}
+                                                                onChange={e => editPageRow(idx, 'description', e.target.value)}
+                                                                placeholder={tu("Not stated on the page")}
+                                                                autoComplete="off"
+                                                                data-edit="description"
+                                                            />
+                                                        </label>
+                                                        <label className="page-cell page-cell-number">
+                                                            <span>{tu("Ctns")}</span>
+                                                            <input
+                                                                value={row.cartons ?? ''}
+                                                                onChange={e => editPageRow(idx, 'cartons', e.target.value)}
+                                                                inputMode="numeric"
+                                                                placeholder="—"
+                                                                data-edit="cartons"
+                                                            />
+                                                        </label>
+                                                        <label className="page-cell page-cell-number">
+                                                            <span>{tu("Weight")}</span>
+                                                            <input
+                                                                value={row.weight_kg ?? ''}
+                                                                onChange={e => editPageRow(idx, 'weight_kg', e.target.value)}
+                                                                inputMode="decimal"
+                                                                placeholder="—"
+                                                                data-edit="weight_kg"
+                                                            />
+                                                        </label>
+                                                        <div className="page-cell page-cell-customer">
+                                                            <span>{tu("Customer")}</span>
+                                                            <div>
+                                                                {row.suggested_customer
+                                                                    ? <><strong>{row.suggested_customer.name}</strong> <small>({row.suggested_customer.code})</small></>
+                                                                    : <small>{tu("No importer matched yet")}</small>}
+                                                                <span className={`confidence-badge ${row.confidence}`}>{row.confidence}</span>
+                                                            </div>
+                                                            <button type="button" className="text-button page-row-remove" onClick={() => removePageRow(idx)}>
+                                                                <Trash2 size={13} /> {tu("Remove line")}
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 ))}
-                                            </tbody>
-                                        </table>
-                                        {aiPreview.rows.length > 20 && <div className="ai-more">+ {aiPreview.rows.length - 20} {tu("more rows")}</div>}
+                                            </div>
+                                        ) : (
+                                            <table className="ai-table">
+                                                <thead><tr><th>{tu("Tracking")}</th><th>{tu("Mark")}</th><th>{tu("Customer")}</th><th>{tu("Confidence")}</th></tr></thead>
+                                                <tbody>
+                                                    {aiPreview.rows.slice(0, 20).map((row, idx) => (
+                                                        <tr key={idx} className={row.already_exists ? 'row-exists' : row.confidence}>
+                                                            <td><code>{row.tracking}</code></td>
+                                                            <td>{row.mark || '—'}</td>
+                                                            <td>{row.suggested_customer ? <><strong>{row.suggested_customer.name}</strong> <small>({row.suggested_customer.code})</small></> : '—'}</td>
+                                                            <td><span className={`confidence-badge ${row.confidence}`}>{row.confidence}</span></td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        )}
+                                        {aiPreview.rows.length > (aiPreview.source === 'photo' ? 40 : 20) && (
+                                            <div className="ai-more">+ {aiPreview.rows.length - (aiPreview.source === 'photo' ? 40 : 20)} {tu("more rows")}</div>
+                                        )}
                                     </div>
                                     {(aiPreview.unread_lines?.length || 0) > 0 && (
                                         <div className="ai-unread">
@@ -515,7 +783,12 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                             <div style={{display:'flex', alignItems:'center', gap:8, fontSize: 14.5, color:'#6F767D', fontWeight:600}}>
                                 <ScanLine size={14} /> {tu("Or scan the courier label")}
                             </div>
-                            <TrackingLabelScanner onDetected={(result) => {
+                            <TrackingLabelScanner
+                                /* A photograph that held no barcode is very often a
+                                   page. The desk's own photograph is offered straight
+                                   back to them, one tap from being read as a list. */
+                                onPhotoUnread={(photo) => setPageCandidate(photo)}
+                                onDetected={(result) => {
                                 const trackingNumber = typeof result === 'string' ? result : result.tracking;
                                 const photo = typeof result === 'object' ? result.photo : null;
                                 const method = typeof result === 'object' ? result.method : '';
@@ -543,6 +816,25 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                 }
                                 router.get(route('receive.index'), { tracking: trackingNumber }, { preserveState: true, preserveScroll: true, only: ['tracking','matchedPackage','searched','suggestions'] });
                             }} />
+                            {pageCandidate && (
+                                /* The desk took a photo and the phone found no barcode
+                                   on it — which, at this desk, usually means the paper
+                                   is a packing list. Their own photograph is offered
+                                   straight back, one tap from being read as a page. */
+                                <div className="receive-label-preview" data-page-candidate style={{display:'flex', gap:10, alignItems:'center', background:'#FFF8E7', border:'1px solid #F0DFB5', borderRadius:10, padding:10}}>
+                                    <img src={pageCandidate} alt={tu("The photo you took")} style={{width:64, height:64, objectFit:'cover', borderRadius:6, border:'1px solid #d1d5db', flex:'0 0 auto'}} />
+                                    <div style={{fontSize: 14.5, lineHeight:1.4, minWidth:0}}>
+                                        <strong style={{color:'#8A5A00'}}>{tu('No barcode on that photo')}</strong><br/>
+                                        <span style={{color:'#6F767D'}}>{tu('If it is a packing list, read the whole page with the AI.')}</span><br/>
+                                        <div style={{display:'flex', gap:8, marginTop:6, flexWrap:'wrap'}}>
+                                            <button type="button" className="btn btn-secondary btn-sm" style={{minHeight:36}} onClick={() => { const photo = pageCandidate; setPageCandidate(null); readScannedPhotoAsPage(photo); }}>
+                                                <Camera size={14} /> {tu('Read it as a packing list')}
+                                            </button>
+                                            <button type="button" className="text-button" style={{fontSize:15, minHeight:32}} onClick={() => setPageCandidate(null)}>{tu('Not a list')}</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                             {scannedLabelPhoto && (
                                 <div className="receive-label-preview" style={{display:'flex', gap:10, alignItems:'center', background:'#E6F1EB', border:'1px solid #CFE4D8', borderRadius:10, padding:10}}>
                                     <img src={scannedLabelPhoto} alt={tu("Scanned label")} style={{width:64, height:64, objectFit:'cover', borderRadius:6, border:'1px solid #d1d5db', flex:'0 0 auto'}} />

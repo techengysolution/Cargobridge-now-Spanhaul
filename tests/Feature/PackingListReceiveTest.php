@@ -83,6 +83,141 @@ class PackingListReceiveTest extends TestCase
         ]);
     }
 
+    /**
+     * A photographed packing list, posted the way the desk's form posts it: the
+     * list itself, plus what the page said about each line.
+     */
+    private function pasteFromPage(User $user, array $trackings, array $pageRows, ?int $warehouseId = null)
+    {
+        return $this->actingAs($user)->post(route('receive.bulk'), [
+            'warehouse_id' => $warehouseId ?? $this->warehouse->id,
+            'tracking_numbers' => implode("\n", $trackings),
+            'page_rows' => json_encode($pageRows),
+        ]);
+    }
+
+    /* ── The photographed page's own columns ────────────────────────── */
+
+    /**
+     * The owner, 29 September 2026: "take a photo of a packing list and then use
+     * the ai to analyze … give me a proper rendering of the packing list."
+     *
+     * A rendering the desk must re-type is a picture, not a rendering. The goods,
+     * the carton count and the weight the page states are carried into the
+     * records — the count decides the package's volume and the weight decides its
+     * air rate, so a page read and then dropped would quietly misprice the cargo.
+     */
+    public function test_a_photographed_pages_own_columns_land_on_the_package(): void
+    {
+        $this->pasteFromPage($this->china, ['PL-9001 JT-IMPORTER'], [
+            ['tracking' => 'PL-9001', 'mark' => 'JT-IMPORTER', 'description' => 'Shoes, 2 cartons', 'cartons' => 2, 'weight_kg' => 18.5],
+        ])->assertRedirect(route('receive.index'));
+
+        $package = Package::where('courier_tracking_number', 'PL-9001')->firstOrFail();
+
+        $this->assertSame('Shoes, 2 cartons', $package->description);
+        $this->assertSame(2, (int) $package->received_quantity);
+        $this->assertSame('cartons', $package->quantity_unit);
+        $this->assertSame(18.5, (float) $package->actual_weight);
+        $this->assertSame('received_verified_china', $package->current_status);
+    }
+
+    /** A pasted list sends nothing here, and must behave exactly as it did. */
+    public function test_a_pasted_list_still_records_its_own_defaults(): void
+    {
+        $this->pasteList($this->china, ['PL-9100'])->assertRedirect(route('receive.index'));
+
+        $package = Package::where('courier_tracking_number', 'PL-9100')->firstOrFail();
+
+        $this->assertSame('Unregistered cargo', $package->description);
+        /* Nothing claims a count it does not have: the carton count is recorded
+           when the cargo is measured, not invented from a paste. */
+        $this->assertNull($package->received_quantity);
+        $this->assertNull($package->actual_weight);
+    }
+
+    /** A figure no page could hold is a mistake, not a reading. */
+    public function test_a_nonsense_figure_from_a_page_is_dropped_not_filed(): void
+    {
+        $this->pasteFromPage($this->china, ['PL-9200'], [
+            ['tracking' => 'PL-9200', 'mark' => null, 'description' => 'Gloves', 'cartons' => 99999, 'weight_kg' => 0],
+        ])->assertRedirect(route('receive.index'));
+
+        $package = Package::where('courier_tracking_number', 'PL-9200')->firstOrFail();
+
+        $this->assertSame('Gloves', $package->description, 'the goods it could read are still worth keeping');
+        $this->assertNull($package->received_quantity, '9,999 cartons is not a reading — it is dropped');
+        $this->assertNull($package->actual_weight, 'a weight of zero is a blank, not a weight');
+        $this->assertSame('received_verified_china', $package->current_status, 'the number is still received');
+    }
+
+    /** A description longer than the record holds is trimmed, never refused. */
+    public function test_a_long_line_of_goods_is_trimmed_to_what_the_record_holds(): void
+    {
+        $this->pasteFromPage($this->china, ['PL-9201'], [
+            ['tracking' => 'PL-9201', 'mark' => null, 'description' => str_repeat('Shoes ', 80), 'cartons' => 0, 'weight_kg' => 0],
+        ])->assertRedirect(route('receive.index'));
+
+        $package = Package::where('courier_tracking_number', 'PL-9201')->firstOrFail();
+
+        $this->assertSame(255, mb_strlen($package->description));
+        $this->assertStringStartsWith('Shoes Shoes', $package->description);
+    }
+
+    /** What a person recorded is never overwritten by a reading of the paper. */
+    public function test_a_page_fills_only_what_the_record_is_missing(): void
+    {
+        $customer = Customer::firstOrFail();
+        $package = $this->expectPackage($customer, 'PL-9300');
+
+        /* The desk recorded the weight and the goods by hand earlier. */
+        $package->update(['description' => 'Gloves — counted at the dock', 'actual_weight' => 42.5]);
+
+        $this->pasteFromPage($this->china, ['PL-9300'], [
+            ['tracking' => 'PL-9300', 'mark' => null, 'description' => 'Gloves (page)', 'cartons' => 3, 'weight_kg' => 12],
+        ])->assertRedirect(route('receive.index'));
+
+        $fresh = $package->fresh();
+
+        $this->assertSame('Gloves — counted at the dock', $fresh->description, 'the desk\'s own words stay');
+        $this->assertSame(42.5, (float) $fresh->actual_weight, 'the desk\'s own weight stays');
+        $this->assertSame('received_verified_china', $fresh->current_status);
+    }
+
+    /** The other half of that rule: a record with nothing on it is filled. */
+    public function test_a_page_fills_a_blank_description_and_weight(): void
+    {
+        $customer = Customer::firstOrFail();
+        $package = $this->expectPackage($customer, 'PL-9400');
+        $package->update(['description' => null, 'actual_weight' => null]);
+
+        $this->pasteFromPage($this->china, ['PL-9400'], [
+            ['tracking' => 'PL-9400', 'mark' => null, 'description' => 'Phone cases', 'cartons' => 0, 'weight_kg' => 3.2],
+        ])->assertRedirect(route('receive.index'));
+
+        $fresh = $package->fresh();
+
+        $this->assertSame('Phone cases', $fresh->description);
+        $this->assertSame(3.2, (float) $fresh->actual_weight);
+    }
+
+    /** The columns are keyed by the number, so a page for another number adds nothing. */
+    public function test_a_pages_columns_never_leak_onto_another_number(): void
+    {
+        $this->pasteFromPage($this->china, ['PL-9500'], [
+            ['tracking' => 'PL-9500', 'mark' => null, 'description' => null, 'cartons' => 0, 'weight_kg' => 0],
+            ['tracking' => 'PL-9501', 'mark' => null, 'description' => 'Belongs to another line', 'cartons' => 5, 'weight_kg' => 20],
+        ])->assertRedirect(route('receive.index'));
+
+        $package = Package::where('courier_tracking_number', 'PL-9500')->firstOrFail();
+
+        $this->assertSame('Unregistered cargo', $package->description, 'a line the page said nothing about keeps the house default');
+        $this->assertNull($package->received_quantity);
+        $this->assertNull($package->actual_weight);
+        $this->assertSame(0, Package::where('courier_tracking_number', 'PL-9501')->count(),
+            'a page column is not a package: only the list decides what is received');
+    }
+
     /* ── The core flow ──────────────────────────────────────────────── */
 
     public function test_pasting_a_packing_list_marks_every_registered_package_received(): void

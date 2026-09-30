@@ -3648,5 +3648,22 @@
     "ui.off_this_shipment_all_its_cartons_stay_in_the_warehouse_": "移出此批次？所有纸箱仍留在仓库，可再次加入。",
     "ui.off_this_shipment_it_stays_in_the_warehouse_and_can_be_a": "移出此批次？纸箱仍留在仓库，可再次加入。",
     "ui.a_consolidated_group_travels_like_a_package_it_goes_on_a": "合箱与包裹一样运输：作为一个整体加入批次。",
-    "ui.ask_a_company_administrator_or_the_china_warehouse_to_pu": "请联系公司管理员或中国仓库将此合箱加入批次。"
+    "ui.ask_a_company_administrator_or_the_china_warehouse_to_pu": "请联系公司管理员或中国仓库将此合箱加入批次。",
+    "ui.descriptions_cartons_and_weights_stay_here_for_you_to_ch": "品名、箱数和重量留在此处，供您对照原页核对；应用后仅把单号和唛头带入收货清单。",
+    "ui.goods": "品名",
+    "ui.if_it_is_a_packing_list_read_the_whole_page_with_the_ai": "如果是装箱单，请用 AI 读取整页。",
+    "ui.no_barcode_on_that_photo": "这张照片上没有条码",
+    "ui.not_a_courier_number": "不是快递单号",
+    "ui.not_a_list": "不是装箱单",
+    "ui.photograph_a_packing_list": "拍摄装箱单",
+    "ui.read_from_your_photograph": "从您的照片读取",
+    "ui.read_it_as_a_packing_list": "按装箱单读取",
+    "ui.reading_the_page": "正在读取页面…",
+    "ui.the_page_reader_could_not_read_that_photograph": "页面识别无法读取这张照片。",
+    "ui.the_page_you_photographed": "您拍摄的页面",
+    "ui.the_photo_you_took": "您拍的照片",
+    "ui.no_importer_matched_yet": "尚未匹配进口商",
+    "ui.no_mark_on_this_line": "此行没有唛头",
+    "ui.not_stated_on_the_page": "页面上未注明",
+    "ui.remove_line": "删除此行"
 }

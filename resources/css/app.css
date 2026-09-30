@@ -1219,6 +1219,43 @@ tr.row-selected { background: var(--blue-soft); }
 .status-badge.status-exists { background: #F8F0DD; color: #8A6116; }
 .ai-footnote { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; color: #6F767D; line-height: 1.5; margin: 0; padding: 10px; background: #fff; border-radius: 4px; border: 1px solid #E4DDD1; }
 @media (max-width: 640px) { .ai-table { min-width: 600px; } }
+/* ── The page reader — a photographed packing list, rendered ──────────────
+   One line of the page is one block of labelled fields: the number, the mark,
+   the goods, the cartons, the weight, and who it matched. Every field is
+   editable, because the page is a handwriting read by a machine and the desk
+   is the one holding the paper. Six fields side by side need a desk; on a
+   phone the same block wraps into two columns and never scrolls sideways. */
+.ai-photo-row { display: flex; gap: 12px; align-items: center; padding: 12px; border-bottom: 1px solid #F0ECE3; background: #FAF8F4; }
+.ai-photo-thumb { width: 84px; height: 84px; object-fit: cover; border: 1px solid var(--edge); border-radius: 6px; flex: 0 0 auto; background: #fff; }
+.ai-photo-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 14.5px; }
+.ai-photo-copy strong { color: #16212A; }
+.ai-photo-copy span { color: #5b6b80; }
+.ai-photo-copy small { color: #6F767D; line-height: 1.45; }
+
+.page-rows { display: flex; flex-direction: column; }
+.page-row { display: grid; grid-template-columns: 1.4fr 1fr 1.4fr 0.6fr 0.7fr 1.2fr; gap: 10px; align-items: start; padding: 12px; border-bottom: 1px solid #F0ECE3; }
+.page-row:last-child { border-bottom: 0; }
+.page-row.row-exists { background: #F8F0DD; }
+.page-row.high { background: #E6F1EB; }
+.page-row-head { padding-top: 10px; padding-bottom: 10px; background: #FAF8F4; border-bottom: 1px solid #E4DDD1; }
+.page-row-head span { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #6F767D; font-weight: 700; }
+.page-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.page-cell > span { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #6F767D; font-weight: 700; }
+.page-cell input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 5px; background: #fff; font-size: 15px; color: #16212A; }
+.page-cell input:focus { outline: 2px solid #16324F; outline-offset: 1px; }
+.page-cell-tracking input { font-family: monospace; letter-spacing: -0.01em; }
+.page-cell-number input { text-align: right; }
+.page-cell-customer > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14.5px; min-height: 40px; }
+.page-cell .ai-tag { margin-top: 2px; }
+.page-row-remove { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; color: #8A3B2B; min-height: 32px; align-self: flex-start; padding: 0; }
+.page-row-head { display: grid; }
+@media (max-width: 900px) {
+    .page-row { grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+    .page-row-head { display: none; }
+    .page-cell-tracking, .page-cell-goods, .page-cell-customer { grid-column: 1 / -1; }
+    .page-cell input { font-size: 16px; }
+}
+
 /* ── Fast receive — redesigned clean ────────────────────────────────── */
 .receive-tabs { display: inline-flex; gap: 4px; padding: 4px; background: #fff; border: 1px solid var(--edge); border-radius: 5px; margin-bottom: 16px; }
 .receive-tabs button { height: 38px; padding: 0 16px; border: 0; border-radius: 4px; background: transparent; color: #5b6b80; font-size: 16px; font-weight: 650; display: inline-flex; align-items: center; gap: 8px; }

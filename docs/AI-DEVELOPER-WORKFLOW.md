@@ -3,7 +3,7 @@
 **How work gets done on this platform, written so another developer can take over without re-learning
 it the hard way.**
 
-Status: current as of 2026-09-29 · live HEAD `56a3b19` · supersedes the earlier version of this file
+Status: current as of 2026-09-30 · live HEAD `c044efa` · supersedes the earlier version of this file
 (which described a local PHP toolchain and a poller-only deploy that no longer match reality: there is
 no PHP in the sandbox, and deploys now follow a push).
 
@@ -504,6 +504,31 @@ complained about.
 **Next in hand:** item 6 (importer photo/evidence UI), item 7 (Google Drive mirror — waits on his Google
 Cloud project), item 8 (read-only API v1 via Sanctum). One question is outstanding with the owner: are
 sign-in codes billed (as today) or free — his last message said both; see the end of the nav note.
+
+**A page of paper is read as a LIST, and every line is a field** (`c044efa`). The
+scanner's *Take photo* reads labels; a packing list is not a label, so the page
+reader lives on the receiving desk's own list (`receive.note-parse`), the
+scanner's barcode-less photograph is offered back as a page, and the rendering
+carries the page's own columns — tracking, mark, goods, cartons, weight — every
+one editable, because the page is a handwriting read by a machine. Judgement is
+the paste path's rule engine (`matchCustomer`/`scoreConfidence`/`isValidTracking`)
+so the two doors cannot disagree. The columns travel to the records in a new
+OPTIONAL `page_rows` field on the existing receive form: a package created from a
+page gets the goods it describes, the cartons it counts and the weight it states
+(the count decides volume, the weight decides the air rate — `CargoMeasure`); a
+pasted list sends nothing there and is unchanged. Bounds: description trimmed to
+255, cartons outside 1–9,999 dropped, weight outside 0–100 t dropped, and a
+record that already holds words or a weight is **filled only where it is blank**.
+The empty case is a fact to state: "not a list" and "a list whose lines carried
+no number" are different, and the endpoint says which happened.
+
+**Two traps from that build.** A test that watched the network for the receive
+visit saw nothing — Inertia posts through axios over `XMLHttpRequest`, and
+*Apply* fills the list while *Receive all* is what submits it; `preview/note-parse`
+now reads the harness's Inertia stub, which records the visit. And `git checkout
+-- public/build` after a build restores the OLD manifest over the new one — if
+the deletions must be preserved for a rollback, restore them **before** the
+build, never after.
 
 **A consolidation is a GROUP, a shipment is a CONTAINER — and the same carton is in both** (`56a3b19`).
 The owner's model (29 Sep 2026): a consolidation is one importer's grouped cartons; that importer may also

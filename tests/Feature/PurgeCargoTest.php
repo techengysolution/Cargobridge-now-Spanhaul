@@ -122,8 +122,10 @@ class PurgeCargoTest extends TestCase
 
         /* A report with a reply on it: the first version of the purge asked for
            a column that does not exist (problem_report_id instead of report_id)
-           and rolled back — caught on the live server, not here, because no test
-           had a reply row. This one does. */
+           — caught on the live server, not here, because no test had a reply
+           row. This one does. (And the live tables are MyISAM, so that failed
+           run was NOT rolled back; the order of the deletes is what keeps an
+           interrupted run consistent.) */
         $reportId = DB::table('customer_problem_reports')->insertGetId([
             'company_id' => $this->customer->company_id, 'customer_id' => $this->customer->id,
             'package_id' => $package->id, 'subject' => 'Damaged', 'message' => 'A corner is crushed.',

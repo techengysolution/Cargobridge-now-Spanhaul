@@ -21,8 +21,22 @@ use Illuminate\Support\Facades\Storage;
  * a group, and any customs record that exists only because that container
  * shipped. Missing one leaves an orphan that surfaces weeks later as a total on
  * a dashboard that cannot be explained. So the deletion order and the scope live
- * in one place, they are counted before they run, the whole thing is wrapped in a
- * transaction, and the run writes down what it did.
+ * in one place, they are counted before they run, and the run writes down what
+ * it did.
+ *
+ * THE ORDER IS THE SAFETY NET, NOT THE TRANSACTION
+ * The statements run inside DB::transaction(), but on this host the tables are
+ * MyISAM: MySQL does not roll those back. The first live run of this command
+ * proved it — it stopped on a wrong column name after deleting one problem
+ * report, and that delete stayed. Nothing was lost that mattered (no packages
+ * had been reached) and the run was finished after the fix, but a reader must
+ * not be told a transaction protects them when it does not.
+ *
+ * So the order is chosen so that a failure part-way through leaves the system
+ * CONSISTENT, never half-moved: the rows that only exist because of cargo go
+ * first, the cargo itself after them, and the containers and groups on which
+ * nothing any more depends last. Re-running the command finishes an interrupted
+ * run. The real protection is the backup taken immediately before.
  *
  * WHAT IS DELETED
  *   packages, their attachments (and the files), status_histories, notices about
@@ -49,6 +63,25 @@ class PurgeCargo extends Command
         {--force : actually delete; without it this command only reports what it would do}';
 
     protected $description = 'Delete cargo — packages, shipments, groups and everything that exists only because of them — keeping companies, staff and importers.';
+
+    /** Does this database's engine roll a failed transaction back? (MySQL only.) */
+    private function tablesRollBack(): bool
+    {
+        try {
+            if (DB::getDriverName() !== 'mysql') {
+                return true;
+            }
+
+            $engine = DB::selectOne(
+                'select engine as e from information_schema.tables where table_schema = database() and table_name = ?',
+                ['packages']
+            );
+
+            return strcasecmp((string) ($engine->e ?? 'InnoDB'), 'InnoDB') === 0;
+        } catch (\Throwable) {
+            return true;
+        }
+    }
 
     public function handle(): int
     {
@@ -81,6 +114,12 @@ class PurgeCargo extends Command
             'consolidations' => count($groupIds),
             'shipment batches' => count($batchIds),
         ];
+
+        if (! $this->tablesRollBack()) {
+            $this->newLine();
+            $this->warn('Heads up: these tables are MyISAM — a failure part-way is NOT rolled back. Take a backup first; re-run to finish.')
+                ;
+        }
 
         $this->newLine();
         $this->line($companyId !== null ? "Company #{$companyId} only" : 'Every company');

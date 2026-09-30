@@ -197,11 +197,18 @@ class PlatformCostService
         $free = 0.0;
         $unattached = 0;
         $unattachedAmount = 0.0;
+        $service = 0;
         foreach ($rows as $row) {
             /* Sign-in codes are company-level by nature: free, and never on a
-               parcel. Counted here only as what they are — messages asked for. */
+               parcel. Counted here as what they are — messages the importer
+               asked for — and counted separately from the other messages that
+               name no parcel, because those two are different things: one is
+               free for ever (owner, 30 September 2026: "Do not bill sign in
+               codes"), the other is an announcement the company carries. A
+               screen that adds them together cannot say either plainly. */
             if ($this->isServiceMessage($row)) {
                 $unattached++;
+                $service++;
                 continue;
             }
 
@@ -240,6 +247,7 @@ class PlatformCostService
             'average_per_package' => $packageCount > 0 ? round($total / $packageCount, 2) : 0.0,
             'unattached_messages' => $unattached,
             'unattached_amount' => round($unattachedAmount, 2),
+            'service_messages' => $service,
         ];
     }
 

@@ -179,6 +179,11 @@ class PlatformCostTest extends TestCase
         $summary = $this->costs()->companySummary($this->company);
         $this->assertSame(1, $summary['unattached_messages'], 'it is reported as company-level instead');
         $this->assertSame(0.0, (float) $summary['unattached_amount'], 'and, being free, it carries no amount');
+        /* Counted separately as well, so the screen can say what it is: the
+           owner's instruction, 30 September 2026 — "Do not bill sign in
+           codes" — is unreadable if a code is added to the announcements the
+           company does carry. */
+        $this->assertSame(1, $summary['service_messages'], 'a sign-in code is counted as what it is');
     }
 
     public function test_the_volume_rebate_applies_to_every_package_in_a_batch(): void

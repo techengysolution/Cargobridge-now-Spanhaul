@@ -3709,5 +3709,8 @@
     "ui.2_press_the_shipment_this_group_travels_on": "2. 点选本组要走的批次",
     "ui.add_the_whole_group_to_this_shipment": "把整组加入该批次",
     "ui.no_open_shipment_can_take_this_group_yet_every_carton_mu": "暂时没有可承接本组的未关闭批次。每一件都必须已在中国收货并核验，且批次仍未关闭。",
-    "ui.put_this_group_on_a_shipment": "把本组安排到批次上"
+    "ui.put_this_group_on_a_shipment": "把本组安排到批次上",
+  "ui.sign_in_codes_sent": "已发送登录验证码：",
+  "ui.other_messages_that_name_no_parcel_announcements": "其他未关联包裹的消息（公告）：",
+  "ui.free_a_person_asking_for_a_code_is_never_charged_for_it_": "免费：索取验证码的人永不被收费，也不会占用免费短信额度。"
 }

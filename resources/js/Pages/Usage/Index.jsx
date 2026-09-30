@@ -51,7 +51,8 @@ export default function Index({ company, usage, warnings = [], smsAccount = null
             <p className="usage-note">
                 {tu("Per package so far this month:")}{' '}<strong>{money(platform.average_per_package)}</strong>
                 {tu(" — the shipment unit at")}{' '}{money(platform.rate.rate)}{tu("/unit plus the messages sent about that package, in cedis. Every package in a shipment carries the same rebated rate.")}
-                {platform.unattached_messages > 0 && <> {tu("Messages that name no parcel (login codes, announcements):")}{' '}{platform.unattached_messages}{' '}—{' '}{money(platform.unattached_amount)}{tu(", carried by the company rather than charged to a package.")}</>}
+                {platform.service_messages > 0 && <> {tu("Sign-in codes sent:")}{' '}{platform.service_messages}{' '}{tu("Free: a person asking for a code is never charged for it, and it never spends the free message allowance.")}</>}
+                {platform.unattached_messages - (platform.service_messages || 0) > 0 && <> {tu("Other messages that name no parcel (announcements):")}{' '}{platform.unattached_messages - platform.service_messages}{' '}—{' '}{money(platform.unattached_amount)}{tu(", carried by the company rather than charged to a package.")}</>}
                 {platform.rate.provisional && <> {tu("The volume tier is provisional until the month closes.")}</>}
             </p>
         )}

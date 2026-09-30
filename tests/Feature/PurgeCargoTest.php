@@ -120,6 +120,20 @@ class PurgeCargoTest extends TestCase
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
+        /* A report with a reply on it: the first version of the purge asked for
+           a column that does not exist (problem_report_id instead of report_id)
+           and rolled back — caught on the live server, not here, because no test
+           had a reply row. This one does. */
+        $reportId = DB::table('customer_problem_reports')->insertGetId([
+            'company_id' => $this->customer->company_id, 'customer_id' => $this->customer->id,
+            'package_id' => $package->id, 'subject' => 'Damaged', 'message' => 'A corner is crushed.',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('customer_problem_replies')->insert([
+            'company_id' => $this->customer->company_id, 'report_id' => $reportId,
+            'author_type' => 'staff', 'body' => 'We will look at it.', 'created_at' => now(),
+        ]);
+
         [$otherCompany, $theirCustomer, $theirPackage] = $this->secondCompanyWithCargo();
 
         $staffBefore = User::count();
@@ -133,6 +147,9 @@ class PurgeCargoTest extends TestCase
         $this->assertSame(0, Consolidation::where('company_id', $this->customer->company_id)->count());
         $this->assertSame(0, DB::table('status_histories')->where('company_id', $this->customer->company_id)->count());
         $this->assertSame(0, DB::table('notifications')->where('package_id', $package->id)->count());
+        $this->assertSame(0, DB::table('customer_problem_reports')->where('id', $reportId)->count());
+        $this->assertSame(0, DB::table('customer_problem_replies')->where('report_id', $reportId)->count(),
+            'a reply about deleted cargo must go with the cargo');
 
         // …and the accounts are not.
         $this->assertSame($staffBefore, User::count(), 'staff logins must survive a cargo purge');

@@ -119,9 +119,15 @@ class PurgeCargo extends Command
             $count = [];
 
             // Leaves first, then the records they hang from.
-            $count['problem reports'] = DB::table('customer_problem_reports')->whereIn('package_id', $packageIds ?: [0])->delete();
+            $reportIds = DB::table('customer_problem_reports')->whereIn('package_id', $packageIds ?: [0])->pluck('id')->all();
+
+            $count['problem reports'] = DB::table('customer_problem_reports')->whereIn('id', $reportIds ?: [0])->delete();
+            /* The replies cascade from the report, but they are counted and
+               deleted explicitly so the summary tells the whole truth about what
+               went. Column checked against the migration: report_id, not
+               problem_report_id — the first run of this command failed here. */
             $count['problem replies'] = DB::table('customer_problem_replies')
-                ->whereIn('problem_report_id', DB::table('customer_problem_reports')->select('id'))
+                ->whereIn('report_id', $reportIds ?: [0])
                 ->delete();
             $count['notifications'] = DB::table('notifications')
                 ->where(fn ($q) => $q

@@ -201,11 +201,13 @@ class CustomerCartonPhotoTest extends TestCase
 
     public function test_a_photo_is_never_published_without_a_decision(): void
     {
-        // Both upload paths in the product create attachments hidden. If either is
-        // ever changed to publish by default, this fails and the decision gets made
-        // deliberately rather than by accident.
+        // Every upload path in the product creates attachments hidden. If either
+        // is ever changed to publish by default, this fails and the decision gets
+        // made deliberately rather than by accident. The receiving desk's insert
+        // now lives in App\Support\PackageLabelPhoto, which the offline receiving
+        // queue shares — one insert, one default, one guard.
         foreach ([
-            'app/Http/Controllers/WarehouseReceiveController.php',
+            'app/Support/PackageLabelPhoto.php',
             'app/Http/Controllers/CargoDetailController.php',
         ] as $file) {
             $source = file_get_contents(base_path($file));

@@ -3164,3 +3164,35 @@ tr.row-selected { background: var(--blue-soft); }
 .carton-price small { font-size: 12px; color: var(--muted); line-height: 1.4; }
 .carton-price.unpriced { border-left-color: var(--amber); }
 .carton-price.unpriced small { color: #6B5312; }
+
+/* ── The offline receiving queue ───────────────────────────────────────────
+   Cartons a warehouse phone captured with no signal. The panel is a worklist:
+   one row per carton, its state said in words, and — when two records disagree
+   — the office's facts shown beside the buttons, because the clerk decides,
+   never the software. */
+.offline-queue { margin-bottom: 14px; overflow: hidden; }
+.offline-queue.is-offline { border-color: #E3C58A; background: #FFFDF7; }
+.offline-queue .queue-head h2 { display: flex; align-items: center; gap: 7px; }
+.offline-queue-list { list-style: none; margin: 0; padding: 0; }
+.offline-queue-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--line); }
+.offline-queue-row-main { flex: 1; min-width: 0; }
+.offline-queue-row-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.offline-queue-row-top strong { font-size: 14.5px; }
+.offline-queue-meta { display: flex; flex-wrap: wrap; gap: 10px; margin: 5px 0 0; font-size: 12.5px; color: var(--muted); }
+.offline-queue-reason { margin: 8px 0 0; padding: 7px 9px; border: 1px solid #F1DFB8; border-radius: 6px; background: #FFF7E8; font-size: 13px; line-height: 1.45; color: #6B5312; }
+.offline-queue-price { margin: 5px 0 0; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+.offline-queue-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.offline-queue-actions .btn { min-height: 34px; white-space: nowrap; }
+.offline-queue-note { display: flex; align-items: center; gap: 6px; margin: 0; padding: 9px 18px; border-top: 1px solid var(--line); background: #F7FAFD; font-size: 13px; color: #3D4B5C; }
+.offline-queue-check { color: var(--green); }
+.offline-warn { color: #8A5A12; }
+.offline-state-chip { padding: 3px 8px; border-radius: 10px; background: #EEF2F7; color: #4A5560; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.offline-state-chip.state-waiting { background: var(--amber-soft); color: var(--amber); }
+.offline-state-chip.state-conflict { background: #FDECEC; color: var(--red); }
+.offline-state-chip.state-done { background: var(--green-soft); color: var(--green); }
+.offline-blocked { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 12px 16px; border-color: #E3C58A; background: #FFFDF7; color: #6B5312; }
+.offline-blocked p { flex: 1; margin: 0; font-size: 13.5px; line-height: 1.5; }
+@media (max-width: 720px) {
+  .offline-queue-row { flex-direction: column; }
+  .offline-queue-actions { width: 100%; flex-direction: row; justify-content: flex-end; }
+}

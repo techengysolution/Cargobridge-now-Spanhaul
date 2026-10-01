@@ -93,6 +93,9 @@ class Package extends Model
     /** The person who finished the weight and measurements, when it is known. */
     public function detailsCompletedBy(): BelongsTo { return $this->belongsTo(User::class, 'details_completed_by'); }
 
+    /** The person who verified the carton at the receiving desk. */
+    public function receivedBy(): BelongsTo { return $this->belongsTo(User::class, 'received_by'); }
+
     /**
      * Weight plus all three measurements. A bill is calculated from these four
      * numbers, so a carton missing any of them is not priced yet.

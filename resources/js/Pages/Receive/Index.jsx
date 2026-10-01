@@ -25,9 +25,11 @@ import { Avatar, MethodBadge, PackageStatusBadge, PageHeading, PrimaryButton, St
 import FormField from '@/Components/FormField';
 import ImporterPicker from '@/Components/ImporterPicker';
 import MarkCamera from '@/Components/MarkCamera';
+import OfflineQueuePanel from '@/Components/OfflineQueuePanel';
 import TrackingLabelScanner from '@/Components/TrackingLabelScanner';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { tu } from '@/Hooks/useI18n';
+import useReceivingQueue from '@/Hooks/useReceivingQueue';
 
 function parseTrackingNumbers(text = '') {
     return [...new Set(
@@ -74,7 +76,11 @@ export default function Index({ tracking, matchedPackage, group = null, searched
     const [scannedLabelPhoto, setScannedLabelPhoto] = useState(null);
     const [scannedLabelMethod, setScannedLabelMethod] = useState('');
     const [correcting, setCorrecting] = useState(null);
+    const [offlineBlocked, setOfflineBlocked] = useState(null);
     const errorRef = useRef(null);
+    /* The queue of cartons this phone captured with no signal — one list, one
+       set of states, shared with the panel below. */
+    const queue = useReceivingQueue();
 
     const matchedForm = useForm({
         warehouse_id: warehouses[0]?.id || '',
@@ -146,7 +152,21 @@ export default function Index({ tracking, matchedPackage, group = null, searched
     const pasted = useMemo(() => parseTrackingNumbers(bulkForm.data.tracking_numbers), [bulkForm.data.tracking_numbers]);
 
     const search = event => { event.preventDefault(); router.get(route('receive.index'), { tracking: query }, { preserveState: false }); };
-    const receive = event => { event.preventDefault(); matchedForm.post(route('receive.store', matchedPackage.id)); };
+    /* With no signal the capture is kept on the phone instead of being lost to
+       a failed request: the same fields, the same photo, sent when the network
+       returns. Online nothing changes at all. */
+    const receive = event => {
+        event.preventDefault();
+        if (!queue.online) {
+            queue.capture('receive', {
+                packageId: matchedPackage.id,
+                payload: matchedForm.data,
+                mark: matchedPackage.courier_tracking_number || matchedPackage.internal_package_id,
+            });
+            return;
+        }
+        matchedForm.post(route('receive.store', matchedPackage.id));
+    };
 
     const resultsRef = useRef(null);
 
@@ -165,12 +185,35 @@ export default function Index({ tracking, matchedPackage, group = null, searched
             errorRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
     }, [matchedForm.errors]);
-    const saveUnknown = event => { event.preventDefault(); unknownForm.post(route('receive.unidentified')); };
+    const saveUnknown = event => {
+        event.preventDefault();
+        if (!queue.online) {
+            queue.capture('unidentified', {
+                payload: unknownForm.data,
+                mark: unknownForm.data.shipping_mark || unknownForm.data.courier_tracking_number,
+            });
+            return;
+        }
+        unknownForm.post(route('receive.unidentified'));
+    };
 
-    const submitBulk = event => { event.preventDefault(); bulkForm.post(route('receive.bulk')); };
+    /* A pasted list is parsed against the office's own records, so it waits for
+       a signal — and says so, rather than failing silently at the desk. */
+    const submitBulk = event => {
+        event.preventDefault();
+        if (!queue.online) {
+            setOfflineBlocked(tu('A pasted list needs the office to match it. With no signal, capture the cartons one by one — they queue here and are sent when the network returns.'));
+            return;
+        }
+        bulkForm.post(route('receive.bulk'));
+    };
     const submitCorrection = event => {
         event.preventDefault();
         if (!correcting) return;
+        if (!queue.online) {
+            setOfflineBlocked(tu('Correcting a number needs the office to compare both numbers. With no signal, capture the carton and the office will reconcile it when the queue is sent.'));
+            return;
+        }
         correctForm.post(route('receive.correct-receive', correcting.id));
     };
 
@@ -377,6 +420,16 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                 description={tu("Clear a whole day's arrivals quickly, or verify one package in detail.")}
                 actions={<div className="warehouse-chip"><Warehouse size={16} /><span><strong>{warehouses[0]?.name || tu("Configure warehouse")}</strong><small>{tu("Receiving desk")}</small></span></div>}
             />
+
+            <OfflineQueuePanel queue={queue} />
+
+            {offlineBlocked && (
+                <div className="panel offline-blocked" role="status">
+                    <AlertTriangle size={17} />
+                    <p>{offlineBlocked}</p>
+                    <button type="button" className="text-button" onClick={() => setOfflineBlocked(null)}>{tu("Close")}</button>
+                </div>
+            )}
 
             {awaitingOwner.length > 0 && (
                 <div className="panel owner-alert-clean">

@@ -97,7 +97,10 @@ console.log('\n── the importer\'s price, where the measurements are typed\n'
 {
     const shown = await show('worklist');
 
-    check('the list has a price column', shown.body.includes("Importer's price"));
+    /* Case-insensitive on purpose: the table's own stylesheet uppercases its
+       headers, and innerText reports the rendered case — the check is about the
+       column being there, not about how the CSS prints it. */
+    check('the list has a price column', /importer's price/i.test(shown.body));
 
     const priced = shown.cards.find(card => card.amount === '126');
     check('a measured carton shows its price', Boolean(priced), JSON.stringify(shown.cards.map(c => c.amount)));

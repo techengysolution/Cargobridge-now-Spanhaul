@@ -512,13 +512,18 @@ class CompanyReportsTest extends TestCase
         $props = $this->props($this->admin($company), ['months' => 3]);
         $this->assertCount(3, $props['series']);
 
-        $current = collect($props['series'])->firstWhere('period', now()->format('Y-m'));
-        $earlier = collect($props['series'])->firstWhere('period', now()->subMonthNoOverflow()->format('Y-m'));
+        /* The fixtures are dated relative to now(), so the months they land in
+           have to be worked out the same way. They used to be assumed to be
+           "this month" and "last month", which is only true from the 4th of a
+           month onwards — on the 1st, "three days ago" is in the previous month
+           and this test counted an empty October (found 1 October 2026). */
+        $recent = collect($props['series'])->firstWhere('period', now()->subDays(3)->format('Y-m'));
+        $older = collect($props['series'])->firstWhere('period', now()->subDays(40)->format('Y-m'));
 
-        $this->assertSame(1, $current['packages']);
-        $this->assertSame(4, $current['cartons']);
-        $this->assertSame(55.5, $current['weight']);
-        $this->assertSame(1, $earlier['packages']);
+        $this->assertSame(1, $recent['packages'], 'the carton received three days ago is counted in its own month');
+        $this->assertSame(4, $recent['cartons']);
+        $this->assertSame(55.5, $recent['weight']);
+        $this->assertSame(1, $older['packages'], 'the carton received forty days ago is counted in its own month');
     }
 
     public function test_the_period_choice_is_limited_to_the_offered_months(): void

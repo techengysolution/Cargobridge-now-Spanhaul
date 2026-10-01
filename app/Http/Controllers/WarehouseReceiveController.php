@@ -8,8 +8,6 @@ use App\Models\Customer;
 use App\Models\Package;
 use App\Models\PackageAttachment;
 use App\Models\Warehouse;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use App\Services\CustomerNotificationService;
 use App\Services\PackageWorkflowService;
 use App\Services\PackingListAiParser;
@@ -321,39 +319,14 @@ class WarehouseReceiveController extends Controller
         return back()->with('success', 'Label photo attached to '.$package->courier_tracking_number.' for reference.');
     }
 
+    /**
+     * The storing itself lives in App\Support\PackageLabelPhoto, shared with
+     * the offline queue so a photo captured with no signal is filed exactly as
+     * one captured at the desk.
+     */
     private function storeLabelPhoto(Package $package, ?string $base64Image, ?string $method, Request $request): ?PackageAttachment
     {
-        if (! $base64Image) return null;
-
-        try {
-            $base64 = $base64Image;
-            if (str_contains($base64, ',')) {
-                $base64 = explode(',', $base64, 2)[1];
-            }
-            $binary = base64_decode($base64, true);
-            if (! $binary) return null;
-
-            $filename = 'label-'.now()->format('Ymd-His').'-'.Str::random(6).'.jpg';
-            $dir = 'package-labels/'.$package->id;
-            $path = $dir.'/'.$filename;
-
-            Storage::disk('public')->put($path, $binary);
-
-            return PackageAttachment::create([
-                'package_id' => $package->id,
-                'disk' => 'public',
-                'path' => $path,
-                'type' => 'label',
-                'original_name' => 'courier-label-'.$package->courier_tracking_number.'.jpg',
-                'mime_type' => 'image/jpeg',
-                'size_bytes' => strlen($binary),
-                'customer_visible' => false,
-                'uploaded_by' => $request->user()->id,
-            ]);
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Label photo store failed', ['package' => $package->id, 'error' => $e->getMessage(), 'method' => $method]);
-            return null;
-        }
+        return \App\Support\PackageLabelPhoto::store($package, $base64Image, $method, $request->user()?->id);
     }
 
     /**

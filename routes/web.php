@@ -44,6 +44,7 @@ use App\Http\Controllers\UsageBillingController;
 use App\Http\Controllers\SystemHealthController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TrackingController;
+use App\Http\Controllers\OfflineReceiveController;
 use App\Http\Controllers\WarehouseReceiveController;
 use App\Http\Controllers\WhatsAppWebhookController;
 use Illuminate\Support\Facades\Route;
@@ -427,6 +428,10 @@ Route::domain($staffDomain)->group(function () {
 
                 Route::get('/receive', [WarehouseReceiveController::class, 'index'])->name('receive.index');
                 Route::post('/receive/unidentified', [WarehouseReceiveController::class, 'unidentified'])->name('receive.unidentified');
+                // The offline receiving queue: a phone that captured cartons with
+                // no signal posts the batch here when the signal returns. Above
+                // /receive/{package} for the same reason the others are.
+                Route::post('/receive/offline', [OfflineReceiveController::class, 'store'])->name('receive.offline');
                 // AI preview must stay above /receive/{package} or "ai-parse" is read as an id.
                 Route::post('/receive/ai-parse', [WarehouseReceiveController::class, 'aiParse'])->name('receive.ai-parse');
                 // The page reader: a photograph of a packing list, rendered as

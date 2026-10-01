@@ -40,9 +40,15 @@ class PackageWorkflowService
         });
     }
 
-    public function receive(Package $package, array $data): Package
+    /**
+     * $note is the history line's own text. The online desk leaves it null; an
+     * offline capture passes one, because that carton was recorded earlier and
+     * elsewhere and the record should say so rather than pretend the clerk was
+     * at a desk with a signal.
+     */
+    public function receive(Package $package, array $data, ?string $note = null): Package
     {
-        return DB::transaction(function () use ($package, $data): Package {
+        return DB::transaction(function () use ($package, $data, $note): Package {
             $previous = $package->current_status;
             $package->fill($data);
             $package->current_status = 'received_verified_china';
@@ -50,7 +56,7 @@ class PackageWorkflowService
             $package->received_by = Auth::id();
             $package->save();
 
-            $this->recordHistory($package, $previous, $package->current_status, $package->warehouse?->name ?? 'China warehouse', null, 'staff');
+            $this->recordHistory($package, $previous, $package->current_status, $package->warehouse?->name ?? 'China warehouse', $note, 'staff');
             $this->queueNotifications($package, 'warehouse_receipt');
 
             return $package->fresh(['customer', 'warehouse', 'histories']);
@@ -101,9 +107,9 @@ class PackageWorkflowService
      * rewritten, so a later correction from the other office edits the figures
      * without taking credit for the weighing.
      */
-    public function updateDetails(Package $package, array $data, ?string $source = null): Package
+    public function updateDetails(Package $package, array $data, ?string $source = null, ?string $note = null): Package
     {
-        return DB::transaction(function () use ($package, $data, $source): Package {
+        return DB::transaction(function () use ($package, $data, $source, $note): Package {
             $package->fill($data);
 
             if ($package->details_completed_at === null && $package->hasCompleteMeasurements()) {
@@ -119,7 +125,7 @@ class PackageWorkflowService
                 $package->current_status,
                 $package->current_status,
                 $package->warehouse?->name,
-                'Package details updated',
+                $note ?? 'Package details updated',
                 'staff'
             );
 

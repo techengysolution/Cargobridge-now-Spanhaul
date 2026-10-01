@@ -446,10 +446,12 @@ He is non-technical, runs a real business, and reads on a phone. What has worked
 
 ## 11. Where the work stands — and where the next developer starts
 
-**Live:** `e629063b` (package picker on the Shipments page + the AI fallbacks) on top of `7631ceb8` (the
-packing list read by rule), `793ec004`/`5eb0eb68` (the on-device carton readers), `72d348d9`, `be351574`.
-Deploy webroots synced 5; health 200; the owner's queue is being worked one item at a time and each
-delivery has a note in `notes/` and a section in `SPANHAUL-TAKEOVER-AUDIT.md` (through §BU).
+**Live:** `146d29f` — Phase 4 item 10, the offline receiving queue — on top of `aa32a65`/`43cea2c`
+(the importer's price wherever the measurements are typed), `9a61e15`, `6860839` and the September work
+below. Deploy webroots synced 5; health 200; the owner's queue is being worked one item at a time and
+each delivery has a note in `notes/` and a section in `SPANHAUL-TAKEOVER-AUDIT.md` (through §CT).
+**Phases 1–3 are complete; Phase 4 is in progress (item 10 shipped, item 11 next); Phase 5 has not
+started.** The owner's instruction on 1 October was *"do phase 4 and 5"*.
 
 **Shipped since 25 September:** house voice across all portals; per-portal PWAs that install correctly;
 staff-first shared sign-in; the on-device carton reader (barcode ladder, then the printed number under a
@@ -663,9 +665,13 @@ and now runs the whole decode ladder a second time with the CPU throttled 4× (a
 the owner reads labels on a phone. Two rules for the live path, learned the hard way and not to be undone:
 the format list IS the cost of a look (Code 128 first, one pass per look — see the `labelDecode.js`
 docblock for the measured table), and the decoder download must start when the scanner opens, not at the
-first look (`loadZxing` has to stay the memoized promise in `TrackingLabelScanner.jsx`). Group 3–5 behind those: offline receiving
-queue, second warehouse, per-company switches, guided onboarding, sales pipeline, 2FA, tenant export and
-erasure. **Deferred by the owner, not cancelled:** the WhatsApp callback repair and the SMS delivery
+first look (`loadZxing` has to stay the memoized promise in `TrackingLabelScanner.jsx`). Behind those: **item 11, the second warehouse** (next —
+the warehouse record and its settings exist; the package lists, the cargo-details queue, the shipment's
+own record, Ghana's view of the origin and the importer's supplier-card address do not use it yet), then
+Phase 5: per-company switches, guided onboarding, sales pipeline (half built), 2FA, tenant export and
+erasure. **Built 1 October:** the offline receiving queue (`146d29f`) — captures kept in the phone's own
+database with no signal, sent when it returns, under the identifier the phone made up so nothing is
+applied twice; a carton a colleague verified is a conflict the clerk settles (§CT). **Deferred by the owner, not cancelled:** the WhatsApp callback repair and the SMS delivery
 status webhook — revisit before the WhatsApp switch-on.
 
 **Waiting on the owner** (do not start the dependent work): the Google Cloud project for Drive; the

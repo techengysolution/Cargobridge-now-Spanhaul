@@ -50,12 +50,18 @@ export function useForm(initial = {}) {
 export function useRemember(value) { return useState(value); }
 
 /* The audit switches role per screen, because the same page shows different
-   furniture to a warehouse clerk and to the owner. */
-export const pageState = { auth: null };
+   furniture to a warehouse clerk and to the owner.
+   `props` is the second thing a harness may need to set: a page that renders a
+   panel from a FLASH (the receiving desk's "just verified" block, Ghana's
+   "details saved") reads it from usePage().props, and a check that cannot set a
+   flash can only ever test the panel's absence. Additive: with nothing set,
+   the defaults below are exactly what they were before. */
+export const pageState = { auth: null, props: null };
 
 export function usePage() {
     return {
         props: {
+            ...(pageState.props || {}),
             auth: pageState.auth || {
                 user: { id: 9, name: 'Ama Boateng', email: 'ama@goldfileds.test', role: 'company_admin' },
                 company: { id: 4, name: 'Goldfileds Translog', cargo_detail_stage: 'china', brand_color: '#16324F' },

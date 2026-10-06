@@ -1,0 +1,61 @@
+# Working workflow (agreed with the owner, 6 October 2026)
+
+Three standing rules:
+
+1. **The server is the workbench.** Code lives at
+   `/home/techengy/domains/spanhaul.techengysolutions.com/app` — a git checkout
+   of this repository's `main`. Edits happen there, over SSH.
+2. **Everything is pushed at all times.** No change exists that is not on
+   GitHub `main`. The workspace (the agent's sandbox) holds **no working copy
+   of the code** — no `vendor/`, no `node_modules/`, no build output.
+3. **The workspace stays clean.** It holds notes, keys and
+   `tools/spanhaul-push.sh` (the push helper), and nothing heavier.
+
+## The loop
+
+```
+edit on the server  →  test on the server  →  commit on the server
+      →  push (workspace helper)  →  auto-deploy (≤ 3 min)  →  verify
+```
+
+- **Edit** — over `ssh techengy-server`, in the webroot path above.
+- **Test** — on the server, with the production PHP:
+  `/usr/local/php84/bin/php artisan test`. `phpunit.xml` pins tests to
+  SQLite `:memory:`, so the suite never touches the production MySQL
+  database (`techengy_cargo`). This is also why the workspace no longer
+  needs PHP, composer, node or a vendor tree at all.
+- **Commit** — on the server, author `Spanhaul Engineer
+  <engineering@techengysolutions.com>` (the repo's convention).
+- **Push** — from the workspace: `tools/spanhaul-push.sh <expected-sha>`.
+  The server holds only a *read-only* GitHub key (the deployer's), so the
+  push path deliberately runs through the workspace: the helper fetches the
+  server's tip over the ops key, pushes it to GitHub with the push key, and
+  verifies the remote sha. It refuses if the server is not at the expected
+  commit, so a stale or foreign state can never be pushed.
+- **Auto-deploy** — `~/deploy/auto-deploy.sh` runs every 3 minutes:
+  `git fetch` → `reset --hard origin/main` → `composer install --no-dev` →
+  `artisan migrate --force` → HTTP smoke test → **rollback to the last good
+  commit** if any step fails. Check `~/deploy/auto-deploy.log`.
+
+## Guardrails
+
+- **Commit and push before anything else runs.** The deployer does
+  `git reset --hard` every 3 minutes; unpushed webroot edits are fair game
+  for it. (Untracked files survive the reset, but they are not deployed.)
+- **`/home/techengy/spanhaul-dev` is the developer's own working copy —
+  never touch it.**
+- **Never `migrate:refresh`, `db:wipe`, or `--seed` the production MySQL.**
+  Migrations only, forward only, and they run themselves via the deployer.
+- **Tests are the gate, the smoke test is the backstop.** A commit that has
+  not been tested on the server is not a commit.
+- **Secrets never enter the repo.** Tokens, keys and customer data stay out
+  of commits, the deploy log, and the workspace.
+
+## Why the workspace is clean
+
+The sandbox resets periodically and its snapshots have a size budget; a full
+working copy (vendor + node_modules + builds, 60 MB+ of generated files)
+bought nothing — the server already has the code, the toolchain and a
+production-equivalent test setup. Keeping the code on the server means a
+reset can no longer lose work: what is pushed is on GitHub, and the server
+re-converges to it within 3 minutes.

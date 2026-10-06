@@ -3,6 +3,8 @@
 use App\Http\Middleware\AddContentSecurityPolicy;
 use App\Http\Middleware\ConfigurableLocale;
 use App\Http\Middleware\AddSecurityHeaders;
+use App\Http\Middleware\EnsureApiAuthenticated;
+use App\Http\Middleware\EnsureApiScope;
 use App\Http\Middleware\ConfineClearingAgent;
 use App\Http\Middleware\ConfineToInternalPortals;
 use App\Http\Middleware\EnsureCompanyStaff;
@@ -23,11 +25,12 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 $app = Application::configure(basePath: dirname(__DIR__))
-    ->withRouting(
-        web: __DIR__.'/../routes/web.php',
-        commands: __DIR__.'/../routes/console.php',
-        health: '/up',
-    )
+->withRouting(
+            web: __DIR__.'/../routes/web.php',
+            api: __DIR__.'/../routes/api.php',
+            commands: __DIR__.'/../routes/console.php',
+            health: '/up',
+        )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
         $middleware->append(AddSecurityHeaders::class);
@@ -92,6 +95,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
             // A clearing agent is confined to the customs worklist: the port is
             // their job, and the rest of the company's books are not.
             'agent.scope' => ConfineClearingAgent::class,
+            // Customer-system API (docs/INTEGRATION-PLAN.md): resolve the
+            // Bearer credential, then enforce its explicit scope grants.
+            'api.auth' => EnsureApiAuthenticated::class,
+            'api.scope' => EnsureApiScope::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

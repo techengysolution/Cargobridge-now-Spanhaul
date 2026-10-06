@@ -1,0 +1,135 @@
+# Spanhaul — Integration Plan (v1, approved 2026-10-05)
+
+Some customers want Spanhaul inside their own systems, not just their own tabs. This is the
+agreed roadmap: four phases, in order. Phase 1 is the foundation everything else stands on;
+nothing in Phases 2–4 is built before the phases before it are verified.
+
+## The four phases (owner-approved)
+
+### Phase 1 — Foundation
+1. **Versioned API** — `/api/v1/`
+2. **Read-only endpoints** — packages, statuses, shipments/batches, invoices
+3. **Event system** — package received · package status changed · batch loaded · shipment
+   departed · shipment arrived · payment/charge confirmed
+4. **Webhooks** — HMAC signing · retry · delivery logs · test/replay
+
+### Phase 2 — Easy commercial integration
+5. **Branded tracking** — company-branded tracking pages; candidate to productise on its own
+6. **Embeddable tracking widget** — extremely easy for a company to put "Track My Cargo" on
+   its own website
+
+### Phase 3 — Enterprise
+7. **Write API** — external systems create/update records
+8. **SSO** — OIDC first, SAML where demanded
+9. **SFTP/CSV** — for companies not ready for API integration
+
+### Phase 4 — Large customers
+10. **Custom connectors** — only when a customer is large enough to justify development
+
+## Technical specification
+
+### Auth and tenancy (Phase 1)
+- `/api/v1/` is served from the existing app host (no new subdomain until Phase 3 needs one).
+- **Per-company API credentials**: a dedicated `api_credentials` table — one or more
+  credential pairs per company, each with an explicitly granted scope list (read:packages,
+  read:statuses, read:batches, read:invoices, webhooks:manage). `laravel/sanctum` (already in
+  `composer.json`) may back token transport, but the credential model and scoping are ours —
+  Sanctum personal tokens are not per-company by construction.
+- **Every query is company-scoped at the model level**, exactly the way the five portals
+  already are. A credential for company A can never see company B's cargo — the existing
+  company-level isolation is the moat and the API inherits it, it does not reimplement it.
+- Rate limiting per credential (Laravel throttle), full audit log of every API call
+  (credential, endpoint, company, result, time) — auditable is a selling point, not a cost.
+
+### Read endpoints (Phase 1)
+- `GET /api/v1/packages` (filter: status, method, date range; paginated)
+- `GET /api/v1/packages/{ref}` — `ref` is `internal_package_id` or `courier_tracking_number`
+- `GET /api/v1/packages/{ref}/statuses` — the `StatusHistory` rows, oldest first
+- `GET /api/v1/batches`, `GET /api/v1/batches/{ref}`
+- `GET /api/v1/invoices` (charges, paid, balance — the same balance both desks see)
+- Customer-facing fields only: no `internal_notes`, no staff identities, no supplier
+  free-text that the public tracking page deliberately hides. The public tracking page is the
+  confidentiality baseline — the API never reveals more than it does.
+- OpenAPI 3 spec generated from the code, versioned, published to the partner docs page.
+
+### Event system (Phase 1) — the outbox
+- New `integration_events` table: `event_type`, `company_id`, aggregate refs (package/batch/
+  invoice), `idempotency_key`, `payload` (JSON), `created_at`, `dispatched_at`.
+- Events are written **in the same transaction** as the state change that caused them:
+  - `package.received` — at the receive workflow
+  - `package.status_changed` — wherever `StatusHistory` rows are written (single choke point —
+    it already has company, package, batch, old/new status, location, source)
+  - `batch.loaded`, `shipment.departed`, `shipment.arrived` — at batch/shipment status
+    transitions
+  - `charge.confirmed` — at payment confirmation (the Paystack webhook already lands there)
+- A queue worker (the queue stack already in production) polls undispatched events and delivers
+  them to every registered endpoint for that company. Nothing else may touch webhooks — no
+  controller-adjacent "fire a webhook here" calls.
+- The inbound idempotency pattern already exists (`WebhookEvent` for Paystack/WhatsApp); the
+  outbound outbox mirrors it so both directions are replay-safe.
+
+### Webhooks (Phase 1)
+- Per company: registered endpoint URL + shared secret; subscribed event types.
+- Delivery: `X-Spanhaul-Signature` (HMAC-SHA256 of the raw body, keyed by the company secret) +
+  timestamp header; 2xx = delivered.
+- Retry: exponential backoff (≈ 1 min, 5 min, 30 min, 2 h, 6 h), then marked failed and kept.
+- **Delivery log** visible in the company portal (attempts, status codes, latency) and in the
+  owner control panel.
+- **Test + replay**: "send a test event" and "replay event N" endpoints — this is what makes
+  onboarding a conversation instead of a debugging session.
+
+### What we do NOT do (standing rules)
+- No per-customer one-off integrations outside a phase — every adapter rides the API/webhooks.
+- No iframing portals behind customer logins.
+- No database access for anyone, ever.
+- No unversioned endpoints. Breaking changes only in a new major version with a deprecation
+  window and announced webhook event deprecations.
+- Write endpoints (Phase 3) never bypass the same domain rules the portals use — writes go
+  through the same services, so an external system cannot create a state the UI cannot show.
+
+## What already exists (measured, not assumed)
+- `laravel/sanctum ^4.0` in `composer.json` (installed, not yet used).
+- `StatusHistory` — the status event stream already written on every change.
+- `WebhookEvent` — proven inbound idempotency (Paystack, WhatsApp Cloud).
+- Company-level isolation across all five portals; company self-service branding (logo +
+  colour) — the seed of Phase 2 item 5.
+- Secure public sharing pattern (`secure_token` read-only tracking links) — the seed of
+  Phase 2 item 6.
+- Test culture: 163 tests / 1070 assertions, `preview/render-check.mjs` 138/138. The API gets
+  contract tests, the dispatcher gets replay tests, before anything ships.
+
+## Build order (each slice small, tested, verifiable on its own)
+1. ✅ **SHIPPED (2026-10-06)** — `api_credentials` + auth middleware + `GET /api/v1/packages`
+   (+`/{ref}` by `internal_package_id` OR `courier_tracking_number`) + audit log.
+   Implementation decisions, pinned here:
+   - Token format `sh_live_` + 48 hex chars, presented as `Authorization: Bearer <token>`.
+     Only the SHA-256 hash is stored (`api_credentials.token_hash`). Sanctum stays installed
+     but unused — the plan's "may back token transport" was read as optional, and its
+     `personal_access_tokens` table is not per-company by construction.
+   - Scope grants live on the credential (`scopes` JSON); `read:packages` is the only scope
+     in v1. Middleware aliases: `api.auth` (resolve + audit), `api.scope` (grant check).
+   - `api_audit_log` (model `ApiAuditLogEntry`) records every call including rejections —
+     401s are logged with `credential_id NULL`; 404s from the controller are audited too
+     (the middleware catches the exception on the way out).
+   - Artisan: `php artisan api:credentials:create <company-id|slug|name> <label> [scopes]` —
+     prints the token exactly once. `migrate:fresh --seed` prints a demo token for the
+     seeded demo company (test bed, per owner instruction).
+   - `PackageResource` is the confidentiality gate: status, refs, method, quantity, weight,
+     dimensions/cbm, condition, batch_id, warehouse location, timestamps. No notes, no
+     declared values, no supplier, no staff names, no customer_id, no secure_token.
+   - Verified live on the seeded demo DB: one curl returns the demo company's packages and
+     nothing else's; unknown company refs 404 identically to missing refs.
+   - Suite: 851 passing (11,004 assertions), 10 of them the new
+     `tests/Feature/ApiV1PackagesTest.php` contract tests.
+2. statuses, batches, invoices endpoints + OpenAPI spec
+3. `integration_events` outbox + event capture at the five write sites
+4. webhook dispatcher (HMAC, retry, delivery log)
+5. registration + test/replay endpoints + portal page for webhooks
+→ **Phase 1 done: a customer can authenticate, read their cargo, and receive signed events.**
+Then Phase 2 (branded tracking page, then the embed widget).
+
+## Open decisions (owner)
+- First test customer: which company's integration do we build against first (or the seeded
+  demo company if none is ready yet)?
+- Partner docs: public page under `spanhaul.techengysolutions.com/partners` or private per
+  customer? (Recommend private first; public only when we want inbound integrations.)

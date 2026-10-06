@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\ApiCredential;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Notification;
@@ -112,6 +113,15 @@ class DatabaseSeeder extends Seeder
             if ($customer && $i <= 12) {
                 Notification::create(['company_id' => $company->id, 'customer_id' => $customer->id, 'package_id' => $package->id, 'event_type' => $received ? 'warehouse_receipt' : 'package_registered', 'channel' => 'whatsapp', 'recipient' => $customer->whatsapp_number, 'rendered_message' => "Hello {$customer->name}, your package {$package->courier_tracking_number} status is now ".str_replace('_', ' ', $status).'.', 'idempotency_key' => hash('sha256', "seed:{$i}:whatsapp"), 'delivery_status' => $i % 7 === 0 ? 'failed' : 'delivered', 'attempt_count' => 1, 'sent_at' => now()->subHours($i), 'delivered_at' => $i % 7 === 0 ? null : now()->subHours($i)->addMinutes(1)]);
             }
+        }
+
+        // Demo credential for the API test bed (docs/INTEGRATION-PLAN.md).
+        // Printed once here; only the hash is stored. Guarded because the
+        // seeder also runs inside tests, where there is no command to print to.
+        if ($this->command !== null) {
+            [, $demoToken] = ApiCredential::issue($company, 'Demo integration', ['read:packages']);
+            $this->command->info('Demo API credential created (scope: read:packages). Token, shown once:');
+            $this->command->info($demoToken);
         }
     }
 }

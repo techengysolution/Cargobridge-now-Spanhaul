@@ -39,9 +39,17 @@ edit on the server  →  test on the server  →  commit on the server
 
 ## Guardrails
 
-- **Commit and push before anything else runs.** The deployer does
-  `git reset --hard` every 3 minutes; unpushed webroot edits are fair game
-  for it. (Untracked files survive the reset, but they are not deployed.)
+- **Commit and push are one action, inside one minute.** The deployer does
+  `git reset --hard origin/main` every 3 minutes; an unpushed commit that
+  outlives the cycle is **erased from the webroot** (it happened once on
+  6 Oct 2026 — the workflow doc commit itself). Write, commit, and run
+  `tools/spanhaul-push.sh <sha>` in a single working burst.
+- **If the deployer eats a commit, recover from the reflog, fast:**
+  `git reflog -5` on the webroot still shows the commit object;
+  `git reset --hard <sha>` and push it before the next cycle. Objects stay
+  in the store until gc, so a minute or two of grace exists — but do not
+  rely on it.
+- (Untracked files survive the reset, but they are not deployed.)
 - **`/home/techengy/spanhaul-dev` is the developer's own working copy —
   never touch it.**
 - **Never `migrate:refresh`, `db:wipe`, or `--seed` the production MySQL.**

@@ -76,6 +76,10 @@ class PaymentSettlementService
             ]);
             $wasSettled = true;
 
+            // The integration event joins THIS transaction: if the
+            // settlement rolls back, no charge.confirmed is left behind.
+            app(IntegrationEventService::class)->chargeConfirmed($locked, $consolidation);
+
             return $locked->fresh(['company', 'customer', 'consolidation']);
         });
 

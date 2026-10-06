@@ -153,7 +153,39 @@ nothing in Phases 2–4 is built before the phases before it are verified.
      calls audit-logged (200 ok / 403 forbidden).
    - Suite: 869 passing (11,134 assertions) — 18 new contract tests across
      `ApiV1StatusesAndBatchesTest`, `ApiV1InvoicesTest`, `ApiOpenApiSpecTest`.
-3. `integration_events` outbox + event capture at the five write sites
+3. ✅ **SHIPPED (2026-10-06)** — `integration_events` outbox + event capture.
+   Decisions, pinned here:
+   - `integration_events`: event_type, company_id, aggregate refs (package_id /
+     shipment_batch_id / consolidation_id), unique `idempotency_key` (replay-safe,
+     mirroring the inbound WebhookEvent pattern), JSON payload, created_at,
+     dispatched_at (null until the dispatcher delivers).
+   - Capture is at the choke points, per the plan's own words: the
+     **StatusHistory model's `created` hook** is the single capture site for
+     every package/batch status change (all three writers — the workflow
+     service, the batch controller, the customer-portal edit row — flow
+     through it, and so will any future writer). Edit-audit rows where
+     previous == new (the portal's tracking-number correction) produce
+     nothing. The only other site is **charge confirmation**:
+     `PaymentSettlementService::settle()` emits `charge.confirmed` inside its
+     settlement transaction, next to the existing `$wasSettled` flag, so a
+     replayed Paystack event (settle early-returns for settled payments) can
+     never double-emit.
+   - Events are written **inside the state change's transaction** (model
+     hooks and the settlement closure both join the ambient transaction);
+     `IntegrationEventsOutboxTest` proves a rolled-back transaction leaves no
+     event behind.
+   - v1 event types: `package.status_changed` (from/to/location + both package
+     refs), `package.received` (semantic, on the move into
+     `received_verified_china` — both the receive workflow and the packing-list
+     unassigned receive flow through the choke point), `batch.loaded`,
+     `shipment.departed`, `shipment.arrived` (mapped from batch-level history
+     rows; scheduled/loading/closed etc. are not v1 events), `charge.confirmed`
+     (payment ref, amount, currency, bill ref). Counter (by-hand) payments are
+     not v1 events — the plan lists charge confirmation only.
+   - Nothing here delivers: rows accumulate with `dispatched_at` null for the
+     slice-4 dispatcher. The seeded demo DB ships with 80 events
+     (76 status_changed + 4 received) to play back.
+   - Suite: 878 passing (11,167 assertions) — 9 new outbox contract tests.
 4. webhook dispatcher (HMAC, retry, delivery log)
 5. registration + test/replay endpoints + portal page for webhooks
 → **Phase 1 done: a customer can authenticate, read their cargo, and receive signed events.**

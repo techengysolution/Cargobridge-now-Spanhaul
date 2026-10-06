@@ -7,7 +7,6 @@ use App\Http\Resources\Api\V1\PackageResource;
 use App\Models\Package;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * v1 packages endpoints. Both routes are scoped: the credential's company
@@ -43,20 +42,6 @@ class PackageController extends Controller
      */
     public function show(Request $request, string $ref): JsonResponse
     {
-        $credential = $request->attributes->get('api.credential');
-
-        $package = Package::query()
-            ->where('company_id', $credential->company_id)
-            ->where(function ($query) use ($ref) {
-                $query->where('internal_package_id', $ref)
-                    ->orWhere('courier_tracking_number', $ref);
-            })
-            ->first();
-
-        if ($package === null) {
-            throw new NotFoundHttpException();
-        }
-
-        return PackageResource::make($package)->response();
+        return PackageResource::make(PackageRefResolver::resolve($request, $ref))->response();
     }
 }

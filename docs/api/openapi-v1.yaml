@@ -1,0 +1,602 @@
+openapi: 3.0.3
+info:
+  title: Spanhaul Customer Integration API
+  version: 1.0.0
+  description: |
+    Versioned read-only API for customer systems that integrate with Spanhaul.
+
+    ## Authentication
+    Every request needs `Authorization: Bearer <token>`, where the token is
+    the API credential issued to your company (`php artisan
+    api:credentials:create`). Only the SHA-256 hash of the token is stored.
+
+    ## Scopes
+    Each credential carries explicit scope grants; a route answers `403
+    insufficient_scope` when its scope was not granted. v1 scopes:
+
+    - `read:packages` — list packages, read one package
+    - `read:statuses` — read a package's status history
+    - `read:batches` — list shipment batches, read one batch
+    - `read:invoices` — importer account summaries and full statements
+
+    ## Tenancy
+    Every response contains only the calling company's data. A reference
+    belonging to another company is indistinguishable from a reference that
+    does not exist: both are a plain `404`.
+
+    ## Confidentiality
+    The API never reveals more than the public tracking page shows a
+    stranger (packages, statuses), or more than the importer's own statement
+    shows (invoices). No internal notes, no staff identities, no declared
+    values, no internal URLs.
+
+    ## Audit
+    Every call — accepted or rejected — is recorded in an audit log
+    (credential, endpoint, status, time).
+servers:
+  - url: https://{host}/api/v1
+    variables:
+      host:
+        default: staff.spanhaul.techengysolutions.com
+        description: The portal host Spanhaul gives your integration at onboarding.
+tags:
+  - name: packages
+    description: Cargo packages and their status journeys
+  - name: batches
+    description: Consolidated shipment batches (flight/vessel/container)
+  - name: invoices
+    description: Importer accounts — bills, payments, refunds, outstanding
+paths:
+  /packages:
+    get:
+      tags: [packages]
+      operationId: listPackages
+      summary: List this company's packages
+      description: Newest first, paginated.
+      security:
+        - bearerAuth: []
+      x-scopes: [read:packages]
+      parameters:
+        - $ref: '#/components/parameters/StatusFilter'
+        - $ref: '#/components/parameters/MethodFilter'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: The company's packages
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Package'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /packages/{ref}:
+    get:
+      tags: [packages]
+      operationId: getPackage
+      summary: Read one package
+      description: |
+        `ref` is the package's `internal_id` or its `tracking_number` —
+        whichever your system holds. A reference owned by another company
+        returns the same 404 as a reference that does not exist.
+      security:
+        - bearerAuth: []
+      x-scopes: [read:packages]
+      parameters:
+        - $ref: '#/components/parameters/PackageRef'
+      responses:
+        '200':
+          description: The package
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Package'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /packages/{ref}/statuses:
+    get:
+      tags: [packages]
+      operationId: getPackageStatuses
+      summary: Read a package's status history
+      description: Oldest first — the order to replay the journey.
+      security:
+        - bearerAuth: []
+      x-scopes: [read:statuses]
+      parameters:
+        - $ref: '#/components/parameters/PackageRef'
+      responses:
+        '200':
+          description: The status history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StatusEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /batches:
+    get:
+      tags: [batches]
+      operationId: listBatches
+      summary: List this company's shipment batches
+      description: Newest first, paginated.
+      security:
+        - bearerAuth: []
+      x-scopes: [read:batches]
+      parameters:
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: The company's batches
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Batch'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /batches/{ref}:
+    get:
+      tags: [batches]
+      operationId: getBatch
+      summary: Read one shipment batch
+      security:
+        - bearerAuth: []
+      x-scopes: [read:batches]
+      parameters:
+        - name: ref
+          in: path
+          required: true
+          description: The batch reference, e.g. AIR-2608-12
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The batch
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Batch'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /invoices:
+    get:
+      tags: [invoices]
+      operationId: listInvoices
+      summary: Importer account summaries
+      description: |
+        Each importer of this company with their running account: billed,
+        paid, refunded and outstanding, per currency. Cedi and dollar
+        accounts are never added together.
+      security:
+        - bearerAuth: []
+      x-scopes: [read:invoices]
+      parameters:
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: The importer accounts
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginated'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/InvoiceSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /invoices/{customer_code}:
+    get:
+      tags: [invoices]
+      operationId: getInvoiceStatement
+      summary: Full statement for one importer
+      description: |
+        Every bill, payment and refund with a running balance, plus the
+        totals. Optional `from`/`to` (Y-m-d) turn it into a ranged statement
+        with an opening balance, exactly like the downloadable statement an
+        importer can pull from the portal.
+      security:
+        - bearerAuth: []
+      x-scopes: [read:invoices]
+      parameters:
+        - name: customer_code
+          in: path
+          required: true
+          description: The importer's customer code, e.g. C-0001
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          description: Range start (Y-m-d)
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          description: Range end (Y-m-d)
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The statement
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LedgerStatement'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: Invalid date format
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: invalid_date
+                  message:
+                    type: string
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Spanhaul API credential
+  parameters:
+    PerPage:
+      name: per_page
+      in: query
+      required: false
+      description: Page size (default 20, maximum 100)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    StatusFilter:
+      name: status
+      in: query
+      required: false
+      description: Exact current_status, e.g. in_transit
+      schema:
+        type: string
+    MethodFilter:
+      name: method
+      in: query
+      required: false
+      description: Exact shipping_method (air or sea)
+      schema:
+        type: string
+        enum: [air, sea]
+    PackageRef:
+      name: ref
+      in: path
+      required: true
+      description: The package's internal_id or its tracking_number
+      schema:
+        type: string
+  responses:
+    Unauthorized:
+      description: Missing or unknown bearer token
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: unauthenticated
+              message:
+                type: string
+    Forbidden:
+      description: Credential deactivated, or scope not granted
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - type: object
+                properties:
+                  error:
+                    type: string
+                    example: inactive
+                  message:
+                    type: string
+              - type: object
+                properties:
+                  error:
+                    type: string
+                    example: insufficient_scope
+                  required_scope:
+                    type: string
+                  message:
+                    type: string
+    NotFound:
+      description: Unknown reference (foreign references look the same)
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: Not Found.
+  schemas:
+    Paginated:
+      type: object
+      description: Laravel pagination envelope; `data` and `meta` are what an integration needs.
+      properties:
+        data:
+          type: array
+          items: {}
+        meta:
+          type: object
+          properties:
+            current_page: { type: integer }
+            from: { type: integer }
+            last_page: { type: integer }
+            per_page: { type: integer }
+            to: { type: integer }
+            total: { type: integer }
+    Package:
+      type: object
+      description: |
+        The customer-safe view of a package — never more than the public
+        tracking page shows a stranger.
+      properties:
+        internal_id:
+          type: string
+          example: CGH-260810-001
+        tracking_number:
+          type: string
+          example: YT893472501CN
+        shipping_mark:
+          type: [string, 'null']
+          example: GT(AB12CD)
+        status:
+          type: string
+          description: Current status, e.g. in_transit
+        method:
+          type: [string, 'null']
+          enum: [air, sea, null]
+        quantity:
+          type: object
+          properties:
+            expected: { type: [integer, 'null'] }
+            received: { type: [integer, 'null'] }
+            unit: { type: [string, 'null'], example: cartons }
+        expected_weight_kg: { type: [number, 'null'] }
+        actual_weight_kg: { type: [number, 'null'] }
+        dimensions_cm:
+          type: [object, 'null']
+          properties:
+            l: { type: number }
+            w: { type: number }
+            h: { type: number }
+        cbm:
+          type: number
+          example: 0.064
+        condition:
+          type: [string, 'null']
+          enum: [good, damaged, null]
+        batch_id:
+          type: [integer, 'null']
+          description: Id of the shipment batch, for reconciliation with /batches
+        warehouse_location:
+          type: [string, 'null']
+          example: A-07
+        expected_at:
+          type: [string, 'null']
+          format: date-time
+        received_at:
+          type: [string, 'null']
+          format: date-time
+        completed_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    StatusEntry:
+      type: object
+      properties:
+        from:
+          type: [string, 'null']
+          description: Status moved out of (null on the first entry)
+        to:
+          type: string
+          description: Status moved into
+        location:
+          type: [string, 'null']
+          example: Guangzhou Warehouse
+        note:
+          type: [string, 'null']
+        at:
+          type: [string, 'null']
+          format: date-time
+    Batch:
+      type: object
+      properties:
+        reference:
+          type: string
+          example: AIR-2608-12
+        method:
+          type: string
+          enum: [air, sea]
+        origin:
+          type: [string, 'null']
+          example: Guangzhou, China
+        destination:
+          type: [string, 'null']
+          example: Accra, Ghana
+        status:
+          type: string
+          example: in_transit
+        estimated_loading_at: { type: [string, 'null'], format: date-time }
+        actual_loading_at: { type: [string, 'null'], format: date-time }
+        estimated_departure_at: { type: [string, 'null'], format: date-time }
+        actual_departure_at: { type: [string, 'null'], format: date-time }
+        estimated_arrival_at: { type: [string, 'null'], format: date-time }
+        actual_arrival_at: { type: [string, 'null'], format: date-time }
+        transit_days:
+          type: [integer, 'null']
+        flight_reference:
+          type: [string, 'null']
+          example: TK 6492
+        vessel_reference:
+          type: [string, 'null']
+        container_reference:
+          type: [string, 'null']
+          example: MSKU 442018-6
+        package_count:
+          type: integer
+          description: Packages on this batch — reconcile against /packages
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    LedgerTotals:
+      type: object
+      description: Per-currency figures. Cedi and dollar are never summed.
+      properties:
+        billed: { type: number }
+        paid: { type: number }
+        refunded: { type: number }
+        outstanding:
+          type: number
+          description: Billed, less money in, plus refunds — what is still owed.
+    InvoiceSummary:
+      type: object
+      properties:
+        customer_code:
+          type: string
+          example: C-0001
+        name:
+          type: string
+          example: Adjoa Mensah
+        phone:
+          type: [string, 'null']
+        currency:
+          type: [string, 'null']
+          description: The single currency when the account is single-currency, else null
+        totals:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/LedgerTotals'
+    LedgerRow:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+        kind:
+          type: string
+          enum: [bill, payment, counter_payment, refund]
+        reference:
+          type: string
+        description:
+          type: string
+        note:
+          type: [string, 'null']
+        debit:
+          type: [number, 'null']
+        credit:
+          type: [number, 'null']
+        currency:
+          type: string
+        balance:
+          type: [number, 'null']
+          description: Running balance for this row's currency, after this row
+    LedgerStatement:
+      type: object
+      properties:
+        customer:
+          type: object
+          properties:
+            customer_code: { type: string }
+            name: { type: string }
+            phone: { type: [string, 'null'] }
+        currency:
+          type: [string, 'null']
+          description: The single currency when the account is single-currency, else null
+        currencies:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerRow'
+        row_count:
+          type: integer
+        totals:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/LedgerTotals'
+        period:
+          type: [object, 'null']
+          description: Present only when from/to were given
+          properties:
+            from: { type: string, format: date-time }
+            to: { type: string, format: date-time }
+            opening:
+              type: object
+              description: Balance per currency at the start of the range
+              additionalProperties:
+                type: number
+        generated_at:
+          type: string
+          format: date-time

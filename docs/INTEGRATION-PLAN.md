@@ -121,7 +121,38 @@ nothing in Phases 2–4 is built before the phases before it are verified.
      nothing else's; unknown company refs 404 identically to missing refs.
    - Suite: 851 passing (11,004 assertions), 10 of them the new
      `tests/Feature/ApiV1PackagesTest.php` contract tests.
-2. statuses, batches, invoices endpoints + OpenAPI spec
+2. ✅ **SHIPPED (2026-10-06)** — statuses, batches, invoices endpoints + OpenAPI spec.
+   Decisions, pinned here:
+   - Scopes are per-surface: `read:statuses` (packages/{ref}/statuses), `read:batches`,
+     `read:invoices`. The demo seed credential carries all four read scopes.
+   - Statuses come back **oldest first** (replay order). The `histories()` relation ships
+     with `->latest()` for the portal timeline, so the controller `reorder()`s first.
+     Fields: from/to/location/note/at — exactly the public page's timeline, no
+     `changed_by`, no `source`.
+   - Batches: schedule (est/actual loading/departure/arrival), route, flight/vessel/
+     container refs, `package_count` (reconciliation aid). No `notes`, no `created_by`.
+   - Invoices never re-implement the money: both endpoints call
+     `ImporterLedgerService` — the same arithmetic both desks see.
+     `GET /invoices` = per-importer summary (`forCustomer(..., 0)`: totals without rows,
+     one ledger call per page row); `GET /invoices/{customer_code}` = full statement
+     (rows with running per-currency balance, optional `from`/`to` Y-m-d range →
+     opening balance + closing). Ranged `outstanding` is the range's own movement;
+     `closing` = opening + outstanding — the ledger's documented semantics, asserted
+     in tests. Payload drops the internal receipt `link` and the company branding block.
+     Dates validated strictly (regex + `checkdate`): 2026-02-30 is a 422, not a
+     roll-over into March. Cedi and dollar are never summed (per-currency totals).
+   - OpenAPI 3: `docs/api/openapi-v1.yaml`. "Generated from the code" is enforced by
+     `ApiOpenApiSpecTest` in both directions — every spec path is a real auth-gated
+     route, every registered `/api/v1` route appears in the spec, a live package
+     payload covers the Package schema, and the spec's scope list matches the four
+     grants. A swagger-php code-generation integration is a follow-up, not a
+     prerequisite; the round-trip test is the guardrail until then.
+   - Verified live on the seeded demo DB: statuses by tracking number, batches with
+     container refs + counts, invoices summary/statement, scope 403s (a
+     `read:packages`-only credential gets 403 on the other three surfaces), all
+     calls audit-logged (200 ok / 403 forbidden).
+   - Suite: 869 passing (11,134 assertions) — 18 new contract tests across
+     `ApiV1StatusesAndBatchesTest`, `ApiV1InvoicesTest`, `ApiOpenApiSpecTest`.
 3. `integration_events` outbox + event capture at the five write sites
 4. webhook dispatcher (HMAC, retry, delivery log)
 5. registration + test/replay endpoints + portal page for webhooks

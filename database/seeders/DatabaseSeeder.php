@@ -119,8 +119,10 @@ class DatabaseSeeder extends Seeder
         // Printed once here; only the hash is stored. Guarded because the
         // seeder also runs inside tests, where there is no command to print to.
         if ($this->command !== null) {
-            [, $demoToken] = ApiCredential::issue($company, 'Demo integration', ['read:packages']);
-            $this->command->info('Demo API credential created (scope: read:packages). Token, shown once:');
+            [, $demoToken] = ApiCredential::issue($company, 'Demo integration', [
+                'read:packages', 'read:statuses', 'read:batches', 'read:invoices',
+            ]);
+            $this->command->info('Demo API credential created (scopes: read:packages, read:statuses, read:batches, read:invoices). Token, shown once:');
             $this->command->info($demoToken);
         }
     }

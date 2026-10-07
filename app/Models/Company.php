@@ -147,6 +147,12 @@ class Company extends Model
         return $this->hasMany(Payment::class);
     }
 
+    /** @return HasMany<ApiCredential> */
+    public function credentials(): HasMany
+    {
+        return $this->hasMany(ApiCredential::class);
+    }
+
     public function importerPayments(): HasMany
     {
         return $this->hasMany(ImporterPayment::class);

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * One customer system's login to /api/v1. The plain token is shown once
@@ -76,5 +77,11 @@ class ApiCredential extends Model
     public function hasScope(string $scope): bool
     {
         return in_array($scope, $this->scopes ?? [], true);
+    }
+
+    /** @return HasOne<WebhookDelivery> */
+    public function latestDelivery(): HasOne
+    {
+        return $this->hasOne(WebhookDelivery::class, 'credential_id')->latestOfMany();
     }
 }

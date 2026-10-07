@@ -172,6 +172,10 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
             ],
+            // The freshly generated webhook signing secret. session()->pull
+            // means the render that shows it consumes it: it can never
+            // re-appear on a later page load.
+            'integration_secret' => fn () => $request->session()->pull('integration_secret'),
             // Result of the most recent packing-list receipt, so the receiving
             // desk can see what matched and what still needs chasing.
             'bulk_result' => fn () => $request->session()->get('bulk_result'),

@@ -31,6 +31,7 @@ use App\Http\Controllers\Owner\OwnerSearchController;
 use App\Http\Controllers\Owner\OwnerShipmentsController;
 use App\Http\Controllers\Owner\OwnerStaffController;
 use App\Http\Controllers\Owner\OwnerPurgeController;
+use App\Http\Controllers\Owner\OwnerCompanyIntegrationController;
 use App\Http\Controllers\Owner\OwnerWhatsAppController;
 use App\Http\Controllers\Owner\SupportAccessController;
 use App\Http\Controllers\PackageController;
@@ -285,6 +286,13 @@ Route::domain($ownerDomain)->group(function () {
         Route::post('/integrations/whatsapp/readiness', [OwnerWhatsAppController::class, 'saveReadiness'])->name('owner.integrations.whatsapp.readiness');
         Route::post('/integrations/whatsapp/activate', [OwnerWhatsAppController::class, 'activate'])->name('owner.integrations.whatsapp.activate');
         Route::post('/integrations/whatsapp/pause', [OwnerWhatsAppController::class, 'pause'])->name('owner.integrations.whatsapp.pause');
+        // Customer integration (slice 5): per-company webhook endpoint
+        // registration, signed test events, and event replay. The dispatcher
+        // (slice 4) does the actual delivery.
+        Route::get('/companies/{company}/integrations', [OwnerCompanyIntegrationController::class, 'show'])->name('owner.company.integrations');
+        Route::put('/companies/{company}/integrations/endpoint', [OwnerCompanyIntegrationController::class, 'updateEndpoint'])->name('owner.company.integrations.endpoint');
+        Route::post('/companies/{company}/integrations/test', [OwnerCompanyIntegrationController::class, 'test'])->name('owner.company.integrations.test');
+        Route::post('/companies/{company}/integrations/events/{event}/replay', [OwnerCompanyIntegrationController::class, 'replayEvent'])->name('owner.company.integrations.replay');
     });
 });
 

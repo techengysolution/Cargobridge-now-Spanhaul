@@ -1,6 +1,6 @@
 import OwnerLayout from '@/Layouts/OwnerLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Building2, Check, CreditCard, Eye, History, KeyRound, Package, Pencil, Power, Trash2, UserPlus, Users, X, MessageSquare, Truck, AlertTriangle, Bell, Zap } from 'lucide-react';
+import { ArrowLeft, Building2, Check, CreditCard, Eye, History, KeyRound, Package, Pencil, Power, Trash2, UserPlus, Users, X, MessageSquare, Truck, AlertTriangle, Bell, Zap, Webhook } from 'lucide-react';
 import { useState } from 'react';
 import CompanyLogo from '@/Components/CompanyLogo';
 import Pagination from '@/Components/Pagination';
@@ -54,6 +54,7 @@ export default function Show({ company, staff, customers, recentPackages, packag
                     <>
                         <Link className="btn btn-secondary" href={route('owner.companies.index')}><ArrowLeft size={17} />{tu("Companies")}</Link>
                         <Link className="btn btn-secondary" href={route('owner.billing.show', company.id)}><CreditCard size={17} />{tu("Billing")}</Link>
+                        <Link className="btn btn-secondary" href={route('owner.company.integrations', company.id)}><Webhook size={17} />{tu("Integration")}</Link>
                         <Link className="btn btn-secondary" href={route('owner.companies.edit', company.id)}><Pencil size={17} />{tu("Edit")}</Link>
                         <button
                             type="button"
@@ -100,6 +101,7 @@ export default function Show({ company, staff, customers, recentPackages, packag
             <div className="panel" style={{ padding: 12, marginBottom: 16, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 <strong style={{ fontSize: 15 }}>{tu("Quick links:")}</strong>
                 <Link className="btn btn-tiny btn-secondary" href={route('owner.billing.show', company.id)}><CreditCard size={12} /> {tu("Billing")}</Link>
+                <Link className="btn btn-tiny btn-secondary" href={route('owner.company.integrations', company.id)}><Webhook size={12} /> {tu("Integration")}</Link>
                 <Link className="btn btn-tiny btn-secondary" href={route('owner.reports.index')}><Building2 size={12} /> {tu("Reports")}</Link>
                 <Link className="btn btn-tiny btn-secondary" href={route('owner.activity.index', { company: company.id })}><History size={12} />{' '}{tu("Activity for this company")}</Link>
                 <Link className="btn btn-tiny btn-secondary" href={route('owner.notifications.index', { company: company.id })}><Bell size={12} />{' '}{tu("Notifications (")}{notificationsSummary.total||0})</Link>

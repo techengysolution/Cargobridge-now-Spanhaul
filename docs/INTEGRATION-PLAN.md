@@ -188,18 +188,18 @@ nothing in Phases 2–4 is built before the phases before it are verified.
    - Suite: 878 passing (11,167 assertions) — 9 new outbox contract tests.
 4. ✅ **SHIPPED (2026-10-06)** — webhook dispatcher: HMAC signatures, retry with
    backoff, delivery log, owner test/replay. Implementation decisions, pinned here:
-   - The endpoint lives on the credential:  +
-     . The secret is the shared HMAC secret — shown once at
+   - The endpoint lives on the credential: `webhook_url` +
+     `webhook_secret`. The secret is the shared HMAC secret — shown once at
      registration and stored plain, because (unlike the API token, which is only
      ever checked and is stored hashed) the dispatcher must be able to sign with
      it. Registration itself ships with slice 5.
-   -  is the append-only delivery log: one row per attempt
+   - `webhook_deliveries` is the append-only delivery log: one row per attempt
      (attempt, status pending|delivered|failed|exhausted, http_status, error,
      response_body truncated to 2000 chars, next_retry_at, delivered_at). A replay
      appends the next attempt number; history is never rewritten.
-   - Envelope:  (data = the captured payload).
-     Signature: 
-     plus ; receivers verify authenticity and freshness and
+   - Envelope: `{id, type, created_at, data}` (data = the captured payload).
+     Signature: `X-Spanhaul-Signature: sha256=HMAC_SHA256(secret, "<ts>.<raw>")`
+     plus `X-Spanhaul-Timestamp`; receivers verify authenticity and freshness and
      can enforce their own replay window.
    - Retry ladder after a failed attempt: 1m, 5m, 30m, 2h, 6h; the sixth failed
      attempt is exhausted. A URL-policy violation (http, private IP) exhausts
@@ -207,16 +207,43 @@ nothing in Phases 2–4 is built before the phases before it are verified.
    - Policy: https only; a literal-IP host must be publicly routable (SSRF guard:
      loopback/private/link-local rejected). Owner-registered hostnames pass as-is.
    - An event whose company has no active endpoints is stamped dispatched
-     immediately (nothing was owed);  can still deliver
+     immediately (nothing was owed); `webhooks:replay {event}` can still deliver
      it once an endpoint exists. A crashed run's stale 'pending' row (5+ minutes)
      is reaped and retried; the unique (event, endpoint, attempt) index makes a
      double-run safe.
-   - Driven only by  on the one-minute schedule (plus
-      and  as owner tools)
+   - Driven only by `webhooks:dispatch` on the one-minute schedule (plus
+     `webhooks:test {credential}` and `webhooks:replay {event}` as owner tools)
      — no controller-adjacent fire-a-webhook calls, per the plan.
    - Suite: 892 passing (11282 assertions) — 14 new dispatcher
      contract tests in tests/Feature/WebhookDispatcherTest.php.
-5. registration + test/replay endpoints + portal page for webhooks
+5. ✅ **SHIPPED (2026-10-07)** — owner-portal page per company: register the
+   customer's endpoint on any of the company's credentials, one-time signing
+   secret, signed test event, per-event replay, and the delivery log.
+   Implementation decisions, pinned here:
+   - Page: `GET /companies/{company}/integrations`
+     (`owner.company.integrations`), rendered as `Owner/Companies/Integration`;
+     linked from the company page (header actions + quick links).
+   - Endpoint registration: `PUT .../integrations/endpoint` on one of the
+     company's credentials. A blank URL deregisters and retires the secret with
+     it. A secret (`whsec_` + 48 hex) is generated on first registration and
+     again whenever rotation is requested; it is flashed once (session-pulled
+     on render, so it can never reappear) and stored plain, as the slice-4
+     secret must be.
+   - Test + replay: `POST .../integrations/test` fires a signed `webhook.test`
+     event; `POST .../integrations/events/{event}/replay` re-sends one of the
+     company's events to every active endpoint. Both go through the slice-4
+     dispatcher — no direct HTTP in the controller. A credential or event
+     belonging to another company is a 404.
+   - The URL policy (https only, no private IPs) is enforced at registration,
+     so a bad endpoint can never be saved — not merely fail at delivery time.
+   - Every mutation is written to the company activity log.
+   - No new migration: the endpoint columns arrived with slice 4.
+   - The test rig now mirrors the webroot's `public/build` (a fresh vite build
+     is a deploy prerequisite for any new page); a static Node 22 lives in
+     `~/tools/node-v22.14.0-linux-x64` for `npm run build` on the server.
+   - Suite: 12 new owner-integration tests in
+     tests/Feature/OwnerCompanyIntegrationTest.php; 904 passing (11370
+     assertions) on the server rig.
 → **Phase 1 done: a customer can authenticate, read their cargo, and receive signed events.**
 Then Phase 2 (branded tracking page, then the embed widget).
 

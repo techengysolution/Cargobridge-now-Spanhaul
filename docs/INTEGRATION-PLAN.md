@@ -244,11 +244,39 @@ nothing in Phases 2–4 is built before the phases before it are verified.
    - Suite: 12 new owner-integration tests in
      tests/Feature/OwnerCompanyIntegrationTest.php; 904 passing (11370
      assertions) on the server rig.
-→ **Phase 1 done: a customer can authenticate, read their cargo, and receive signed events.**
+6. ✅ **SHIPPED (2026-10-07)** — the onboarding kit: issuing/revoking API
+   credentials from the owner console, plus the private per-customer
+   integration docs. Implementation decisions, pinned here:
+   - Credentials are issued and revoked on the same Integration page as
+     slice 5: `POST .../integrations/credentials` (name + scopes) and
+     `POST .../integrations/credentials/{credential}/revoke` — the portal
+     twin of the pre-existing `api:credentials:create` command.
+   - Scopes are a fixed list on the model (`ApiCredential::SCOPES`:
+     `read:packages`, `read:statuses`, `read:batches`, `read:invoices`); the
+     form, the validator, and the docs page all read from it. A new read
+     surface adds its scope there first.
+   - The token shows exactly once (session-pulled on render — the same
+     contract as the webhook secret) and only its hash is stored.
+   - Revoke is soft (`is_active=false`): the API answers 403-inactive at
+     once, webhook dispatch excludes it (the dispatcher's endpoint selection
+     already filters `is_active`), and the row plus its audit history stay.
+   - The customer docs live at `GET /partners/integration/{company}` on the
+     service address — private by design: never linked, and the app's
+     default robots meta is noindex. They document authentication, the four
+     read scopes and endpoints, the event catalog with exact payloads,
+     signature verification (PHP and Node), and the retry ladder; unknown or
+     suspended companies 404.
+   - No new migration.
+   - Suite: 10 new tests in
+     tests/Feature/OwnerCredentialManagementTest.php; 914 passing (11441 assertions) on the server rig.
+
+→ **Phase 1 done: a customer can authenticate, read their cargo, receive signed
+events — and you can hand them the keys without touching a terminal.**
 Then Phase 2 (branded tracking page, then the embed widget).
 
 ## Open decisions (owner)
-- First test customer: which company's integration do we build against first (or the seeded
-  demo company if none is ready yet)?
-- Partner docs: public page under `spanhaul.techengysolutions.com/partners` or private per
-  customer? (Recommend private first; public only when we want inbound integrations.)
+- ~~First test customer~~ — **RESOLVED (2026-10-07):** the seeded demo company is the first
+  test customer; the onboarding kit (slice 6) was exercised against it.
+- ~~Partner docs~~ — **RESOLVED (2026-10-07):** private first, shipped in slice 6
+  (`/partners/integration/{company}`, noindex). A public partner page can still follow
+  when we want inbound integrations.

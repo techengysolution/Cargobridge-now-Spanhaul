@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Mail\SalesEnquiryAutoAck;
 use App\Mail\SalesEnquiryReceived;
+use App\Models\ApiCredential;
+use App\Models\Company;
 use App\Models\SalesEnquiry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +27,23 @@ class MarketingController extends Controller
     public function pricing(): Response
     {
         return Inertia::render('Sales/Pricing');
+    }
+
+    /**
+     * Private per-customer integration docs (slice 6). The content is
+     * versioned alongside the API: when a route or payload changes, this
+     * page changes in the same commit.
+     */
+    public function integrationDocs(Company $company): Response
+    {
+        if ($company->status !== 'active') {
+            abort(404);
+        }
+
+        return Inertia::render('Marketing/IntegrationDocs', [
+            'company' => $company->only(['name']),
+            'apiBase' => 'https://spanhaul.techengysolutions.com/api/v1',
+        ]);
     }
 
     public function faq(): Response

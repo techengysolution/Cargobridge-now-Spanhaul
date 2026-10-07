@@ -293,6 +293,8 @@ Route::domain($ownerDomain)->group(function () {
         Route::put('/companies/{company}/integrations/endpoint', [OwnerCompanyIntegrationController::class, 'updateEndpoint'])->name('owner.company.integrations.endpoint');
         Route::post('/companies/{company}/integrations/test', [OwnerCompanyIntegrationController::class, 'test'])->name('owner.company.integrations.test');
         Route::post('/companies/{company}/integrations/events/{event}/replay', [OwnerCompanyIntegrationController::class, 'replayEvent'])->name('owner.company.integrations.replay');
+        Route::post('/companies/{company}/integrations/credentials', [OwnerCompanyIntegrationController::class, 'storeCredential'])->name('owner.company.integrations.credential.store');
+        Route::post('/companies/{company}/integrations/credentials/{credential}/revoke', [OwnerCompanyIntegrationController::class, 'revokeCredential'])->name('owner.company.integrations.credential.revoke');
     });
 });
 
@@ -521,6 +523,10 @@ Route::domain($legacyDomain)->group(function () {
     // calendar (audit rows #13–15): server-routed, share the marketing
     // chrome, and are deliberately content-complete for search intent
     // ("how does X work", "faq", "china ghana shipping").
+    // Customer integration docs — private by design: never linked from the
+    // public site, and the app's default robots meta is noindex, so only
+    // someone holding the URL (shared by the owner) can read it.
+    Route::get('/partners/integration/{company:slug}', [MarketingController::class, 'integrationDocs'])->name('marketing.integration.docs');
     Route::get('/faq', [MarketingController::class, 'faq'])->name('marketing.faq');
     Route::get('/how-it-works', [MarketingController::class, 'howItWorks'])->name('marketing.how-it-works');
     Route::get('/calculator', [MarketingController::class, 'calculator'])->name('marketing.calculator');

@@ -11,6 +11,7 @@ use App\Services\ActivityLogger;
 use App\Services\WebhookDispatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -231,6 +232,58 @@ class OwnerCompanyIntegrationController extends Controller
         return back()->with('success', $deliveries === []
             ? "Event #{$event->id} has no active endpoints — nothing was sent."
             : "Event #{$event->id} re-sent to ".count($deliveries).' endpoint(s). Watch the delivery log below.');
+    }
+
+    /**
+     * Issue a new API credential for the company — the portal twin of
+     * api:credentials:create. The plain token is flashed exactly once
+     * (session-pulled on render) and only its hash is stored.
+     */
+    public function storeCredential(Request $request, Company $company): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'scopes' => ['required', 'array', 'min:1'],
+            'scopes.*' => ['required', Rule::in(ApiCredential::SCOPES)],
+        ]);
+
+        $scopes = array_values(array_unique($data['scopes']));
+
+        [$credential, $plain] = ApiCredential::issue($company, trim($data['name']), $scopes);
+
+        $this->activity->record(
+            'integration.credential_issued',
+            $credential,
+            "Issued API credential {$credential->name} (scopes: ".implode(', ', $scopes).").",
+            companyId: $company->id,
+        );
+
+        return back()
+            ->with('success', "Credential {$credential->name} issued. Its API token is shown once, below — hand it to your customer now.")
+            ->with('credential_token', $plain);
+    }
+
+    /**
+     * Revoke a credential (soft): the token stops working at once and the
+     * credential stops receiving webhooks, while the row — and its audit
+     * history — stays visible for the record.
+     */
+    public function revokeCredential(Company $company, ApiCredential $credential): RedirectResponse
+    {
+        if ((int) $credential->company_id !== (int) $company->id) {
+            abort(404);
+        }
+
+        $credential->forceFill(['is_active' => false])->save();
+
+        $this->activity->record(
+            'integration.credential_revoked',
+            $credential,
+            "Revoked API credential {$credential->name}: its token no longer works and it stops receiving webhooks.",
+            companyId: $company->id,
+        );
+
+        return back()->with('success', "Credential {$credential->name} revoked. Its token no longer works, and it stops receiving webhooks.");
     }
 
     /**

@@ -176,6 +176,9 @@ class HandleInertiaRequests extends Middleware
             // means the render that shows it consumes it: it can never
             // re-appear on a later page load.
             'integration_secret' => fn () => $request->session()->pull('integration_secret'),
+            // A freshly issued API token — same once-only contract as the
+            // webhook secret above.
+            'credential_token' => fn () => $request->session()->pull('credential_token'),
             // Result of the most recent packing-list receipt, so the receiving
             // desk can see what matched and what still needs chasing.
             'bulk_result' => fn () => $request->session()->get('bulk_result'),

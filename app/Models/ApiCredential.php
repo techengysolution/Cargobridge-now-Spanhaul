@@ -26,6 +26,15 @@ class ApiCredential extends Model
         'last_used_at' => 'datetime',
     ];
 
+    /**
+     * The read scopes that exist as of API v1. The owner portal offers
+     * exactly these when issuing a credential; a new read surface adds its
+     * scope here before it adds a route.
+     *
+     * @var list<string>
+     */
+    public const SCOPES = ['read:packages', 'read:statuses', 'read:batches', 'read:invoices'];
+
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);

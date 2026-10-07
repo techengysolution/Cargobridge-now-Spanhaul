@@ -55,12 +55,12 @@ edit on the server  →  test on the server  →  commit on the server
   in the store until gc, so a minute or two of grace exists — but do not
   rely on it.
 - (Untracked files survive the reset, but they are not deployed.)
-- **After a push, verify  shows no  on the server.**
+- **After a push, verify `migrate:status` shows no `Pending` on the server.**
   The deployer only runs migrations on the cycle where the commit changes;
   if a cycle resets while your push is still in transit, forward migrations
   can be skipped silently (happened 6 Oct, slice 4 — the code deployed but the
   two new tables never ran until caught by hand). Completing them with a
-  forward-only  is always safe.
+  forward-only `artisan migrate --force` is always safe.
 - **`/home/techengy/spanhaul-dev` is the developer's own working copy —
   never touch it.** The `app-test` rig is the agent's: mirror, test, ignore.
 - **Never `migrate:refresh`, `db:wipe`, or `--seed` the production MySQL.**

@@ -56,6 +56,11 @@ class OwnerPurgeService
         ['warehouses', 'company_id'],
         ['users', 'company_id'],
         ['activity_logs', 'company_id'],
+        ['customer_problem_replies', 'company_id'],
+        ['offline_receives', 'company_id'],
+        ['integration_events', 'company_id'],
+        ['api_audit_log', 'company_id'],
+        ['api_credentials', 'company_id'],
     ];
 
     /** Kept on purpose. See rule 1 in the class docblock. */

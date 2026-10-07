@@ -8,9 +8,11 @@ use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Package;
 use App\Models\User;
+use App\Services\OwnerPurgeService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -86,11 +88,25 @@ class OwnerDeletionTest extends TestCase
         ]);
     }
 
-    /** Rows left behind, per table, for one company. */
+    /**
+     * Rows left behind, per table, for one company.
+     *
+     * Derived from the schema, not from a hand-kept list: any table that
+     * carries a company_id is checked, so a table added later to the product
+     * cannot quietly leak rows when its company is deleted. The tables kept
+     * on purpose (accounting) and the platform's own audit trail are exempt.
+     */
     private function leftovers(int $companyId): array
     {
+        $exempt = array_merge(OwnerPurgeService::RETAINED_FOR_ACCOUNTING, ['audit_logs']);
         $counts = [];
-        foreach (['customers', 'packages', 'notifications', 'status_histories', 'users'] as $table) {
+        foreach (Schema::getTableListing() as $table) {
+            if (in_array($table, $exempt, true) || $table === 'companies') {
+                continue;
+            }
+            if (!in_array('company_id', Schema::getColumnListing($table), true)) {
+                continue;
+            }
             $counts[$table] = DB::table($table)->where('company_id', $companyId)->count();
         }
         $counts['companies'] = DB::table('companies')->where('id', $companyId)->count();
@@ -223,10 +239,44 @@ class OwnerDeletionTest extends TestCase
         $survivor = $this->company('Surviving Carrier');
 
         $doomedImporter = $this->importer($doomed, 'Doomed Importer');
-        $this->packageFor($doomed, $doomedImporter);
+        $doomedPackage = $this->packageFor($doomed, $doomedImporter);
         $staff = User::create([
             'company_id' => $doomed->id, 'name' => 'Doomed Staff', 'email' => Str::random(6).'@carrier.test',
             'password' => bcrypt('password'), 'role' => 'company_admin', 'email_verified_at' => now(),
+        ]);
+
+        // The integration slice added its own company-scoped tables; the purge
+        // must reach them too, or a deleted company keeps a live API key and a
+        // trail of webhook events behind it.
+        $credential = DB::table('api_credentials')->insertGetId([
+            'company_id' => $doomed->id, 'name' => 'Doomed Key',
+            'token_hash' => hash('sha256', 'doomed'), 'scopes' => json_encode(['read:packages']),
+            'is_active' => 1, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('api_audit_log')->insert([
+            'credential_id' => $credential, 'company_id' => $doomed->id, 'method' => 'GET',
+            'path' => 'api/v1/packages', 'ip' => '203.0.113.9', 'status' => 200,
+            'outcome' => 'ok', 'duration_ms' => 12, 'created_at' => now(),
+        ]);
+        DB::table('integration_events')->insert([
+            'event_type' => 'package.status', 'company_id' => $doomed->id, 'package_id' => $doomedPackage->id,
+            'idempotency_key' => Str::random(40), 'payload' => json_encode(['stage' => 'china']),
+            'created_at' => now(),
+        ]);
+        $report = DB::table('customer_problem_reports')->insertGetId([
+            'company_id' => $doomed->id, 'customer_id' => $doomedImporter->id, 'package_id' => $doomedPackage->id,
+            'subject' => 'Water damage', 'message' => 'The box arrived soaked', 'status' => 'open',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('customer_problem_replies')->insert([
+            'company_id' => $doomed->id, 'report_id' => $report, 'author_type' => 'staff',
+            'user_id' => $staff->id, 'body' => 'On it, sorry about that',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('offline_receives')->insert([
+            'company_id' => $doomed->id, 'user_id' => $staff->id, 'client_id' => Str::random(16),
+            'kind' => 'receive', 'package_id' => $doomedPackage->id, 'result' => 'applied',
+            'captured_at' => now(), 'applied_at' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
 
         $keptImporter = $this->importer($survivor, 'Surviving Importer');
@@ -236,10 +286,12 @@ class OwnerDeletionTest extends TestCase
             ->post($this->ownerHost('/companies/'.$doomed->id.'/delete'), ['confirm' => 'Doomed Carrier'])
             ->assertRedirect();
 
-        // Nothing of the deleted company is left anywhere.
-        $this->assertSame([
-            'customers' => 0, 'packages' => 0, 'notifications' => 0, 'status_histories' => 0, 'users' => 0, 'companies' => 0,
-        ], $this->leftovers($doomed->id));
+        // Nothing of the deleted company is left anywhere — every table in the
+        // schema that carries a company_id, found by scanning the schema rather
+        // than trusting a hand-kept list.
+        foreach ($this->leftovers($doomed->id) as $table => $count) {
+            $this->assertSame(0, $count, "rows left behind in $table for the deleted company");
+        }
 
         $this->assertSame(0, DB::table('password_reset_tokens')->where('email', $staff->email)->count());
 

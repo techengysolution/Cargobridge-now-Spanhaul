@@ -61,6 +61,14 @@ edit on the server  →  test on the server  →  commit on the server
   can be skipped silently (happened 6 Oct, slice 4 — the code deployed but the
   two new tables never ran until caught by hand). Completing them with a
   forward-only `artisan migrate --force` is always safe.
+- **After a push, also verify the webroot HEAD equals GitHub main.** The
+  deployer's `git fetch` can race the push itself: if it reads origin/main
+  before the push lands, its `reset --hard origin/main` rewinds the webroot
+  to the PREVIOUS commit (happened 7 Oct, slice 6 — the webroot silently ran
+  slice 5 for one cycle after slice 6 was already on GitHub). Convergence is
+  a forward-only `git fetch origin main && git reset --hard origin/main` on
+  the server (untracked build assets are untouched); the next deployer cycle
+  converges on its own once it sees the new origin/main.
 - **`/home/techengy/spanhaul-dev` is the developer's own working copy —
   never touch it.** The `app-test` rig is the agent's: mirror, test, ignore.
 - **Never `migrate:refresh`, `db:wipe`, or `--seed` the production MySQL.**

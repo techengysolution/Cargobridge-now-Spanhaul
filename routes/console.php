@@ -47,3 +47,10 @@ Schedule::command('model:prune --model="App\\Models\\SalesEnquiry"')
 Schedule::command('spanhaul:monitor')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
+
+// Outbound integration webhooks (slice 4): deliver queued events to
+// customer endpoints with retries. Every attempt is logged in
+// webhook_deliveries; webhooks:test / webhooks:replay are the owner tools.
+Schedule::command('webhooks:dispatch --limit=200')
+    ->everyMinute()
+    ->withoutOverlapping(10);

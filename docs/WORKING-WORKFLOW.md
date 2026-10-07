@@ -19,11 +19,16 @@ edit on the server  →  test on the server  →  commit on the server
 ```
 
 - **Edit** — over `ssh techengy-server`, in the webroot path above.
-- **Test** — on the server, with the production PHP:
-  `/usr/local/php84/bin/php artisan test`. `phpunit.xml` pins tests to
-  SQLite `:memory:`, so the suite never touches the production MySQL
-  database (`techengy_cargo`). This is also why the workspace no longer
-  needs PHP, composer, node or a vendor tree at all.
+- **Test** — on the server: `~/deploy/spanhaul-test.sh [path or --filter=...]`.
+  The production webroot keeps a lean `--no-dev` vendor (deployer policy), so
+  `artisan test` is not available there; the suite runs in a sibling **test
+  rig** at `/home/techengy/domains/spanhaul.techengysolutions.com/app-test`:
+  a full clone with the dev vendor and its own sqlite `.env`, into which the
+  webroot's **working tree** is mirrored on every run (uncommitted edits are
+  included; the dev vendor refreshes itself if `composer.lock` changes).
+  `phpunit.xml` pins tests to SQLite `:memory:`, so the suite never touches
+  the production MySQL database (`techengy_cargo`). This is also why the
+  workspace no longer needs PHP, composer, node or a vendor tree at all.
 - **Commit** — on the server, author `Spanhaul Engineer
   <engineering@techengysolutions.com>` (the repo's convention).
 - **Push** — from the workspace: `tools/spanhaul-push.sh <expected-sha>`.
@@ -51,7 +56,7 @@ edit on the server  →  test on the server  →  commit on the server
   rely on it.
 - (Untracked files survive the reset, but they are not deployed.)
 - **`/home/techengy/spanhaul-dev` is the developer's own working copy —
-  never touch it.**
+  never touch it.** The `app-test` rig is the agent's: mirror, test, ignore.
 - **Never `migrate:refresh`, `db:wipe`, or `--seed` the production MySQL.**
   Migrations only, forward only, and they run themselves via the deployer.
 - **Tests are the gate, the smoke test is the backstop.** A commit that has

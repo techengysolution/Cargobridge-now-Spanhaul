@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class ApiCredential extends Model
 {
     /** @var list<string> */
-    protected $fillable = ['company_id', 'name', 'token_hash', 'scopes', 'is_active', 'last_used_at'];
+    protected $fillable = ['company_id', 'name', 'token_hash', 'scopes', 'is_active', 'last_used_at', 'webhook_url', 'webhook_secret'];
 
     /** @var array<string, string> */
     protected $casts = [

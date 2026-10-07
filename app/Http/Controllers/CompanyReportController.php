@@ -123,6 +123,11 @@ class CompanyReportController extends Controller
             ->selectRaw('currency, count(*) as currency_usage')
             ->groupBy('currency')
             ->orderByDesc('currency_usage')
+            // A tie must not depend on engine ordering: cedis (the billing
+            // currency since the 25 September pin) wins, then the
+            // alphabetically first (stable).
+            ->orderByRaw("case when currency = 'GHS' then 0 else 1 end")
+            ->orderBy('currency')
             ->first();
 
         return $row?->currency ?: 'GHS';

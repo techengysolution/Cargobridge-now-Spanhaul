@@ -250,8 +250,12 @@ class UsageBillingTest extends TestCase
             'created_by' => $this->admin->id,
         ]);
 
-        Package::whereIn('id', collect($packages)->pluck('id'))
-            ->update(['consolidation_id' => $consolidation->id]);
+        // Chunked: one in-list update for 2,000 ids exceeds the SQL variable
+        // limit of the SQLite build behind PHP 8.4.
+        collect($packages)->pluck('id')
+            ->chunk(500)
+            ->each(fn ($ids) => Package::whereIn('id', $ids->all())
+                ->update(['consolidation_id' => $consolidation->id]));
 
         return $consolidation;
     }

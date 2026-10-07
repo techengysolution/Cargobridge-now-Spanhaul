@@ -186,7 +186,36 @@ nothing in Phases 2–4 is built before the phases before it are verified.
      slice-4 dispatcher. The seeded demo DB ships with 80 events
      (76 status_changed + 4 received) to play back.
    - Suite: 878 passing (11,167 assertions) — 9 new outbox contract tests.
-4. webhook dispatcher (HMAC, retry, delivery log)
+4. ✅ **SHIPPED (2026-10-06)** — webhook dispatcher: HMAC signatures, retry with
+   backoff, delivery log, owner test/replay. Implementation decisions, pinned here:
+   - The endpoint lives on the credential:  +
+     . The secret is the shared HMAC secret — shown once at
+     registration and stored plain, because (unlike the API token, which is only
+     ever checked and is stored hashed) the dispatcher must be able to sign with
+     it. Registration itself ships with slice 5.
+   -  is the append-only delivery log: one row per attempt
+     (attempt, status pending|delivered|failed|exhausted, http_status, error,
+     response_body truncated to 2000 chars, next_retry_at, delivered_at). A replay
+     appends the next attempt number; history is never rewritten.
+   - Envelope:  (data = the captured payload).
+     Signature: 
+     plus ; receivers verify authenticity and freshness and
+     can enforce their own replay window.
+   - Retry ladder after a failed attempt: 1m, 5m, 30m, 2h, 6h; the sixth failed
+     attempt is exhausted. A URL-policy violation (http, private IP) exhausts
+     immediately — it will not fix itself.
+   - Policy: https only; a literal-IP host must be publicly routable (SSRF guard:
+     loopback/private/link-local rejected). Owner-registered hostnames pass as-is.
+   - An event whose company has no active endpoints is stamped dispatched
+     immediately (nothing was owed);  can still deliver
+     it once an endpoint exists. A crashed run's stale 'pending' row (5+ minutes)
+     is reaped and retried; the unique (event, endpoint, attempt) index makes a
+     double-run safe.
+   - Driven only by  on the one-minute schedule (plus
+      and  as owner tools)
+     — no controller-adjacent fire-a-webhook calls, per the plan.
+   - Suite: 892 passing (11282 assertions) — 14 new dispatcher
+     contract tests in tests/Feature/WebhookDispatcherTest.php.
 5. registration + test/replay endpoints + portal page for webhooks
 → **Phase 1 done: a customer can authenticate, read their cargo, and receive signed events.**
 Then Phase 2 (branded tracking page, then the embed widget).

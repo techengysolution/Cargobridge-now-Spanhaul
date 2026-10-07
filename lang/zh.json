@@ -889,7 +889,7 @@
     "tracking.timestamp_pending": "时间待定",
     "tracking.title_default": "查询您的包裹 · Spanhaul 中加货运跟踪",
     "tracking.title_found": "查询包裹 :id",
-    "tracking.values.freight": "货运",
+    "tracking.title_branded": "查询包裹 :id · :company",    "tracking.powered_by": "由 Spanhaul 提供技术支持",    "tracking.values.freight": "货运",
     "tracking.values.not_assigned": "未排班",
     "tracking.values.pending": "待定",
     "tracking.values.pending_receipt": "待收货",

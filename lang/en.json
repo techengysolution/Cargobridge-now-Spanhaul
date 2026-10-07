@@ -657,7 +657,7 @@
     "tracking.timestamp_pending": "Timestamp pending",
     "tracking.title_default": "Track your package · Spanhaul China–Ghana cargo view",
     "tracking.title_found": "Tracking :id",
-    "tracking.values.freight": "Freight",
+    "tracking.title_branded": "Track :id · :company",    "tracking.powered_by": "Powered by",    "tracking.values.freight": "Freight",
     "tracking.values.not_assigned": "Not assigned",
     "tracking.values.pending": "Pending",
     "tracking.values.pending_receipt": "Pending receipt",

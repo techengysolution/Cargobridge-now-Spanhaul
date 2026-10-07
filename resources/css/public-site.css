@@ -2771,3 +2771,45 @@
      label, so tapping the words works too. */
   .cb-consent input { width: 20px; height: 20px; }
 }
+
+/* ── 13. Company-branded tracking page (slice 7) ────────────────────
+   The company's brand colour re-themes the house gold tokens: Show.jsx
+   sets --cb-gold* custom properties on .cb-site when the package's
+   company has a colour of its own, so every surface that reads those
+   tokens (hero mark, gold buttons, journey accents) takes the brand.
+   The page also gets the company's masthead in place of the house
+   header, drops the house's own sales banner, and carries a small
+   "Powered by Spanhaul" line — white-label with attribution. */
+
+.cb-header-brand { background: var(--cb-white); border-bottom: 1px solid var(--cb-line); }
+
+.cb-brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none; }
+.cb-brand-logo { max-height: 30px; max-width: 130px; object-fit: contain; flex: none; }
+.cb-brand-name {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -.2px;
+    color: var(--cb-ink-800);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The hero mark's under-brush is a low-alpha version of the gold; when the
+   gold is a company colour, the brush must follow it. */
+.cb-site[data-brand] .cb-hero .cb-mark {
+    --cb-mark-brush: linear-gradient(90deg,
+        color-mix(in srgb, var(--cb-gold) 22%, transparent),
+        color-mix(in srgb, var(--cb-gold) 22%, transparent));
+}
+
+.cb-track-powered-by { text-align: center; font-size: 12.5px; color: var(--cb-text-3); padding: 4px 0 26px; }
+.cb-track-powered-by a { color: var(--cb-text-2); font-weight: 700; text-decoration: none; }
+.cb-track-powered-by a:hover { text-decoration: underline; }
+
+@media (max-width: 560px) {
+    /* At phone width the company name is the header; keep it, keep the
+       language switch, and let the portal button wrap rather than crowd. */
+    .cb-header-brand .cb-header-inner { row-gap: 8px; }
+    .cb-brand-name { font-size: 16px; }
+}

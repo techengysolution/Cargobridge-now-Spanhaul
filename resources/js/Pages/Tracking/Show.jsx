@@ -30,6 +30,7 @@ import {
     PublicStatusBadge,
     SupportCta,
     TrustBar,
+    WrongAppNotice,
     campaignHref,
     formatWhen,
     publicRoute,
@@ -99,6 +100,27 @@ function JourneyRail({ status }) {
     );
 }
 
+/* ── Slice 7: company branding ─────────────────────────────────────────
+   A company's brand colour re-themes the house gold tokens (hero mark,
+   buttons, timeline accents) by overriding the --cb-gold* custom
+   properties on the page root. The derivatives keep the light/dark pairings
+   the house style assumes, so a company that picked a very dark or a very
+   light colour still gets a readable page. A company with no colour of its
+   own keeps the house palette exactly. */
+function hexToRgb(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** Mix #hex toward `target` (0..255 per channel) by weight w (0..1). */
+function mixHex(hex, target, w) {
+    const a = hexToRgb(hex);
+    if (!a) return null;
+    return '#' + a.map(v => Math.round(v + (target - v) * w).toString(16).padStart(2, '0')).join('');
+}
+
 export default function Show({ query, searched, package: pkg, eta: etaPred = null }) {
     const [value, setValue] = useState(query || '');
     const [copied, setCopied] = useState('');
@@ -164,7 +186,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
 
     const shareLink = async () => {
         const url = window.location.href;
-        const title = pkg ? `Tracking ${pkg.internal_id}` : 'Spanhaul tracking';
+        const title = pkg ? (brandedTitle ?? `Tracking ${pkg.internal_id}`) : 'Spanhaul tracking';
         const text = pkg ? `Track ${pkg.internal_id} - ${publicStatusLabel(pkg.current_status)}` : 'Track your China-Ghana cargo';
         if (navigator.share) {
             try {
@@ -184,6 +206,28 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
 
     const eta = pkg?.batch?.estimated_arrival_at ? formatWhen(pkg.batch.estimated_arrival_at) : (etaPred?.avg_date || null);
     const company = pkg?.company || null;
+
+    /* Slice 7: the brand shows only once a package resolves to a company.
+       The search page and the not-found state stay the house page — a brand
+       can only appear where it has earned it (a real package of that company). */
+    const brandColor = company?.brand_color || null;
+    const brandLogo = company?.logo_data || null;
+    const branded = Boolean(brandColor || brandLogo);
+    const brandTokens = brandColor ? {
+        '--cb-gold': brandColor,
+        '--cb-gold-bright': mixHex(brandColor, 255, 0.38) || brandColor,
+        '--cb-gold-deep': mixHex(brandColor, 0, 0.22) || brandColor,
+        '--cb-gold-soft': mixHex(brandColor, 255, 0.88) || brandColor,
+    } : undefined;
+    const brandedTitle = pkg && company?.name
+        ? t('tracking.title_branded', { id: pkg.internal_id, company: company.name }, `Track ${pkg.internal_id} · ${company.name}`)
+        : null;
+    /* og:image only when the company has a hosted (fetchable) logo; a
+       data-URI logo is shown on the page itself but crawlers cannot use it. */
+    const ogImage = branded && company?.logo_path && /^https?:\/\//i.test(company.logo_path)
+        ? company.logo_path
+        : 'https://track.techengysolutions.com/images/spanhaul-og.png';
+
     const aiEta = etaPred;
     const TransitIcon = pkg?.shipping_method === 'sea' ? Ship : Plane;
 
@@ -200,27 +244,54 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
     } : null;
 
     return (
-        <div className="cb-site" lang={locale === 'zh' ? 'zh-CN' : undefined}>
+        <div
+            className="cb-site"
+            data-brand={branded ? 'true' : undefined}
+            style={brandTokens}
+            lang={locale === 'zh' ? 'zh-CN' : undefined}
+        >
             <Head>
-                <title>{pkg ? t('tracking.title_found', { id: pkg.internal_id }, `Tracking ${pkg.internal_id}`) : t('tracking.title_default', null, 'Track your package · Spanhaul China–Ghana cargo view')}</title>
+                <title>{brandedTitle ?? (pkg ? t('tracking.title_found', { id: pkg.internal_id }, `Tracking ${pkg.internal_id}`) : t('tracking.title_default', null, 'Track your package · Spanhaul China–Ghana cargo view'))}</title>
                 <meta
                     head-key="description"
                     name="description"
                     content={t('tracking.meta_description', null, 'Track a shipment from the China warehouse to final collection in Ghana. Enter the tracking number from your supplier or platform, or your package ID, to see every recorded stage.')}
                 />
                 <meta head-key="robots" name="robots" content={searched ? 'noindex, follow' : 'index, follow'} />
-                <meta property="og:title" content={t('tracking.title_default', null, 'Track your package · Spanhaul China–Ghana cargo view')} />
+                <meta property="og:title" content={brandedTitle ?? t('tracking.title_default', null, 'Track your package · Spanhaul China–Ghana cargo view')} />
                 <meta property="og:description" content={t('tracking.og_description', null, 'Enter the tracking number from your supplier or platform, or your package ID, to follow each recorded stage from the China warehouse to Ghana handover.')} />
                 <meta property="og:type" content="website" />
                 <meta property="og:url" content={publicRoute('tracking.home')} />
-                <meta property="og:image" content="https://track.techengysolutions.com/images/spanhaul-og.png" />
+                <meta property="og:image" content={ogImage} />
                 <meta name="twitter:card" content="summary_large_image" />
                 <link head-key="canonical" rel="canonical" href={publicRoute('tracking.home')} />
                 {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />}
                 <style>{`@media print { .cb-header, .cb-footer, .cb-track-b2b-banner, .ai-chat-fab, .ai-chat-panel, .cb-track-hero, .cb-trust, .cb-cta, .no-print { display: none !important; } .cb-result-card { box-shadow: none !important; border: 1px solid #ddd !important; } body { background: white !important; } }`}</style>
             </Head>
 
-            <PublicHeader />
+            {branded ? (
+                /* Slice 7: the company's own masthead — its logo and name
+                   where the house header would be. The importer's paths stay
+                   one tap away: the language switch and the customer portal. */
+                <header className="cb-header cb-header-brand">
+                    <WrongAppNotice />
+                    <a className="cb-skip-link" href="#main-content">{t('site.skip', null, 'Skip to main content')}</a>
+                    <div className="cb-shell cb-header-inner">
+                        <a className="cb-brand" href={publicRoute('tracking.home')}>
+                            {brandLogo ? <img className="cb-brand-logo" src={brandLogo} alt="" aria-hidden="true" /> : null}
+                            <span className="cb-brand-name">{company.name}</span>
+                        </a>
+                        <div className="cb-header-cta">
+                            <LanguageToggle className="lang-toggle-header" />
+                            <Link href={publicRoute('customer.login')} className="cb-btn cb-btn-gold cb-btn-sm">
+                                {t('site.cta.portal', null, 'Customer portal')} <ArrowRight size={15} />
+                            </Link>
+                        </div>
+                    </div>
+                </header>
+            ) : (
+                <PublicHeader />
+            )}
 
             <main id="main-content">
             {/* ── Search hero ──────────────────────────────────────── */}
@@ -231,14 +302,18 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                             <LanguageToggle className="lang-toggle-tracking" label={t('language.switch_to', null, 'Switch language')} />
                         </div>
                     )}
-                    <aside className="cb-track-b2b-banner" aria-label={t('tracking.b2b.title', null, 'Spanhaul for shipping companies')}>
-                        <span className="cb-track-b2b-icon"><Building2 size={20} aria-hidden="true" /></span>
-                        <div>
-                            <strong>{t('tracking.b2b.title', null, 'For China–Ghana shipping companies')}</strong>
-                            <p>{t('tracking.b2b.body', null, 'Manage receiving, batches, importer updates and handover in one company-isolated workspace.')}</p>
-                        </div>
-                        <Link href={campaignHref('marketing.companies', 'tracking-b2b-banner', 'tracking-audience-split')}>{t('tracking.b2b.cta', null, 'See the operations platform')} <ArrowRight size={15} /></Link>
-                    </aside>
+                    {/* Slice 7: on a branded page the company is the story —
+                        the house's own sales banner steps aside. */}
+                    {!branded && (
+                        <aside className="cb-track-b2b-banner" aria-label={t('tracking.b2b.title', null, 'Spanhaul for shipping companies')}>
+                            <span className="cb-track-b2b-icon"><Building2 size={20} aria-hidden="true" /></span>
+                            <div>
+                                <strong>{t('tracking.b2b.title', null, 'For China–Ghana shipping companies')}</strong>
+                                <p>{t('tracking.b2b.body', null, 'Manage receiving, batches, importer updates and handover in one company-isolated workspace.')}</p>
+                            </div>
+                            <Link href={campaignHref('marketing.companies', 'tracking-b2b-banner', 'tracking-audience-split')}>{t('tracking.b2b.cta', null, 'See the operations platform')} <ArrowRight size={15} /></Link>
+                        </aside>
+                    )}
                     <span className="cb-eyebrow cb-eyebrow-on-dark">{t('tracking.eyebrow', null, 'Shipment visibility')}</span>
 
                     <h1 className="cb-h1">
@@ -538,6 +613,15 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                 </>
             )}
             </main>
+
+            {branded && (
+                /* Slice 7: white-label with attribution — the page wears the
+                   company's brand, and the line that makes it trustworthy
+                   says who powers it. */
+                <p className="cb-track-powered-by no-print">
+                    {t('tracking.powered_by', null, 'Powered by')} <a href={publicRoute('marketing.home')}>Spanhaul</a>
+                </p>
+            )}
 
             <PublicFooter />
         </div>

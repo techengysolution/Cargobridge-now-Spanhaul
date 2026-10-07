@@ -30,7 +30,8 @@ const dom = new JSDOM('<!doctype html><html><body><div id="app"></div></body></h
 
 global.window = dom.window;
 global.document = dom.window.document;
-global.navigator = dom.window.navigator;
+/* Node ≥21 exposes a getter-only global navigator; redefine it when allowed. */
+try { Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true }); } catch { /* keep the platform navigator */ }
 global.HTMLElement = dom.window.HTMLElement;
 global.HTMLInputElement = dom.window.HTMLInputElement;
 global.Element = dom.window.Element;
@@ -279,6 +280,21 @@ assert('lead copy says tracking numbers come from the supplier or platform',
 console.log('\nTracking/Show.jsx — package found');
 const foundProps = buildPage('?p=tracking-found').props;
 await renderPage('/resources/js/Pages/Tracking/Show.jsx', foundProps);
+assert('an unbranded company keeps the house header (slice 7)', q('header.cb-header-brand').length === 0);
+assert('an unbranded company keeps the house sales banner (slice 7)', q('.cb-track-b2b-banner').length === 1);
+assert('an unbranded company carries no powered-by line (slice 7)', q('.cb-track-powered-by').length === 0);
+
+/* ── 3b. Tracking — branded company (slice 7) ─────────────────────── */
+console.log('\nTracking/Show.jsx — branded company (slice 7)');
+const brandedProps = buildPage('?p=tracking-branded').props;
+await renderPage('/resources/js/Pages/Tracking/Show.jsx', brandedProps);
+assert('the masthead is the company, not the house header (slice 7)', q('header.cb-header-brand .cb-brand-name').length === 1 && q('header.cb-header-brand .cb-brand-name')[0].textContent === 'GoldCoast Cargo Ltd');
+assert('the masthead shows the company logo (slice 7)', q('header.cb-header-brand .cb-brand-logo').length === 1 && q('header.cb-header-brand .cb-brand-logo')[0].getAttribute('src').startsWith('data:image/'));
+assert('the page root is flagged branded (slice 7)', q('.cb-site[data-brand="true"]').length === 1);
+assert('the accent tokens are re-themed to the company colour (slice 7)', q('.cb-site')[0].style.getPropertyValue('--cb-gold') === '#1F5C3D' && q('.cb-site')[0].style.getPropertyValue('--cb-gold-bright') !== '');
+assert('the house sales banner steps aside (slice 7)', q('.cb-track-b2b-banner').length === 0);
+assert('the powered-by credit is present (slice 7)', q('.cb-track-powered-by').length === 1 && text().includes('Powered by'));
+assert('the importer can still reach the customer portal (slice 7)', Array.from(q('header.cb-header-brand a')).some(a => (a.textContent || '').includes('Customer portal')));
 
 assert('shows the package ID', text().includes('CGH-260831-001'));
 assert('translates the raw status through the dictionary (capitalised as the copy says)',
@@ -286,8 +302,10 @@ assert('translates the raw status through the dictionary (capitalised as the cop
 assert('renders one timeline entry per history', q('.cb-timeline-item').length === foundProps.package.histories.length,
     `expected ${foundProps.package.histories.length}, found ${q('.cb-timeline-item').length}`);
 assert('marks the newest history as current', q('.cb-timeline-item.now').length === 1);
+/* formatWhen renders in the VIEWER's timezone; this harness stands in for a
+   UTC+0 viewer (the production audience), so it runs under TZ=Africa/Accra. */
 assert('formats the ISO ETA as a human date', /8\s+Sept?\s+2026/.test(text()),
-    'no readable ETA found in the rendered output');
+    'no readable ETA found in the rendered output (run under TZ=Africa/Accra)');
 assert('shows the shipping company support details', text().includes('GoldCoast Cargo Ltd') && text().includes('support@goldcoastcargo.example'));
 assert('exposes a tel: link for the support number', [...q('a')].some(a => (a.getAttribute('href') || '').startsWith('tel:')));
 
@@ -521,10 +539,12 @@ await renderPage('/resources/js/Pages/Batches/Index.jsx', {
 assert('shipments page renders', text().includes('AIR-2609-01'));
 assert('shipments expose the attach/edit/delete menu', [...q('button[aria-label^="Actions: "]')].length >= 1);
 await act(async () => q('button[aria-label^="Actions: "]')[0].dispatchEvent(new MouseEvent('click', { bubbles: true })));
-const auditButton = [...q('button')].find(button => button.textContent.includes('audit trail'));
+/* The row menu is portaled to document.body, outside the render container. */
+const auditButton = [...document.body.querySelectorAll('button')].find(button => button.textContent.includes('audit trail'));
 await act(async () => auditButton?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+const bodyText = document.body.textContent;
 assert('shipment audit trail identifies corrections, reason and operator',
-    q('.shipment-audit-list article.correction').length === 1 && text().includes('Corrected because the wrong flight') && text().includes('Ama Warehouse'));
+    document.body.querySelectorAll('.shipment-audit-list article.correction').length === 1 && bodyText.includes('Corrected because the wrong flight') && bodyText.includes('Ama Warehouse'));
 
 /* ── The customs desk is the company administrator's as well ───────────
    The owner, 26 September 2026: *"company admin should be able to record the

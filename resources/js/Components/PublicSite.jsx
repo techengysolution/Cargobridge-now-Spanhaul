@@ -143,7 +143,7 @@ export function SpanhaulLogo({ dark = true, href = null }) {
  * So: inside an app window, on the website, say exactly that — and put the two
  * portals one tap away. In a normal browser tab this renders nothing at all.
  */
-function WrongAppNotice() {
+export function WrongAppNotice() {
     const runningAsApp = useRunningAsApp();
     if (!runningAsApp) return null;
 

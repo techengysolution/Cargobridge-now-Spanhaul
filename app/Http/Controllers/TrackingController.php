@@ -22,13 +22,13 @@ class TrackingController extends Controller
         if ($query !== '' && mb_strlen($query) >= 4) {
             // Secure token first (unguessable), then courier tracking number — avoids collision if token equals another package's tracking number
             $package = Package::withoutGlobalScopes()
-                ->with(['company:id,name,support_email,support_phone,brand_color,logo_data', 'histories' => fn ($q) => $q->latest('created_at'), 'batch:id,reference,estimated_arrival_at'])
+                ->with(['company:id,name,support_email,support_phone,brand_color,logo_data,logo_path', 'histories' => fn ($q) => $q->latest('created_at'), 'batch:id,reference,estimated_arrival_at'])
                 ->where('secure_token', $query)
                 ->first();
 
             if (! $package) {
                 $package = Package::withoutGlobalScopes()
-                    ->with(['company:id,name,support_email,support_phone,brand_color,logo_data', 'histories' => fn ($q) => $q->latest('created_at'), 'batch:id,reference,estimated_arrival_at'])
+                    ->with(['company:id,name,support_email,support_phone,brand_color,logo_data,logo_path', 'histories' => fn ($q) => $q->latest('created_at'), 'batch:id,reference,estimated_arrival_at'])
                     ->where('courier_tracking_number', $query)
                     ->first();
             }

@@ -43,6 +43,11 @@ class MarketingController extends Controller
         return Inertia::render('Marketing/IntegrationDocs', [
             'company' => $company->only(['name']),
             'apiBase' => 'https://spanhaul.techengysolutions.com/api/v1',
+            /* Slice 8: the website widget — same snippet as the owner console. */
+            'widget' => [
+                'url' => 'https://'.config('portals.customer_domain').'/widget',
+                'snippet' => TrackingController::widgetSnippet(),
+            ],
         ]);
     }
 

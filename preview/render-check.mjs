@@ -296,6 +296,27 @@ assert('the house sales banner steps aside (slice 7)', q('.cb-track-b2b-banner')
 assert('the powered-by credit is present (slice 7)', q('.cb-track-powered-by').length === 1 && text().includes('Powered by'));
 assert('the importer can still reach the customer portal (slice 7)', Array.from(q('header.cb-header-brand a')).some(a => (a.textContent || '').includes('Customer portal')));
 
+/* ── 3c. Tracking — embedded widget (slice 8) ──────────────────── */
+console.log('\nTracking/Show.jsx — embedded widget (slice 8)');
+await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=widget').props);
+assert('the widget has no site header (slice 8)', q('header.cb-header, header.cb-header-brand').length === 0);
+assert('the widget has no site footer (slice 8)', q('footer').length === 0);
+assert('the widget keeps the search box (slice 8)', q('.cb-track-search input').length === 1);
+assert('the widget hides the house headline and sales banner (slice 8)', q('.cb-track-hero h1').length === 0 && q('.cb-track-b2b-banner').length === 0);
+assert('the widget hides the empty-state marketing (slice 8)', q('.cb-trust, .cb-journey').length === 0);
+assert('the widget carries the Spanhaul attribution (slice 8)', q('.cb-track-powered-by').length === 1);
+
+await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=widget-found').props);
+assert('the widget shows the result card (slice 8)', q('.cb-result-card').length === 1);
+assert('an unbranded widget wears no masthead (slice 8)', q('.cb-header-brand').length === 0);
+assert('the widget still has no footer (slice 8)', q('footer').length === 0);
+
+await renderPage('/resources/js/Pages/Tracking/Show.jsx', buildPage('?p=widget-branded').props);
+assert('the branded widget wears the company masthead (slice 8)', q('.cb-header-brand .cb-brand-name').length === 1 && q('.cb-header-brand .cb-brand-name')[0].textContent === 'GoldCoast Cargo Ltd');
+assert('the branded widget re-themes its tokens (slice 8)', q('.cb-site-embed')[0].style.getPropertyValue('--cb-gold') === '#1F5C3D');
+assert('the branded widget keeps the attribution (slice 8)', q('.cb-track-powered-by').length === 1);
+assert('the branded widget still hides the sales banner (slice 8)', q('.cb-track-b2b-banner').length === 0);
+
 assert('shows the package ID', text().includes('CGH-260831-001'));
 assert('translates the raw status through the dictionary (capitalised as the copy says)',
     text().includes('In transit') && !text().includes('in_transit'));

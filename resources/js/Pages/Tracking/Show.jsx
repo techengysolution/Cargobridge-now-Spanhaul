@@ -121,7 +121,7 @@ function mixHex(hex, target, w) {
     return '#' + a.map(v => Math.round(v + (target - v) * w).toString(16).padStart(2, '0')).join('');
 }
 
-export default function Show({ query, searched, package: pkg, eta: etaPred = null }) {
+export default function Show({ query, searched, package: pkg, eta: etaPred = null, embed = false }) {
     const [value, setValue] = useState(query || '');
     const [copied, setCopied] = useState('');
     const [recent, setRecent] = useState([]);
@@ -245,7 +245,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
 
     return (
         <div
-            className="cb-site"
+            className={embed ? 'cb-site cb-site-embed' : 'cb-site'}
             data-brand={branded ? 'true' : undefined}
             style={brandTokens}
             lang={locale === 'zh' ? 'zh-CN' : undefined}
@@ -290,7 +290,9 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                     </div>
                 </header>
             ) : (
-                <PublicHeader />
+                /* Slice 8: the widget wears no house header — for an
+                   unbranded company the embed is just the tracker. */
+                !embed && <PublicHeader />
             )}
 
             <main id="main-content">
@@ -303,8 +305,9 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                         </div>
                     )}
                     {/* Slice 7: on a branded page the company is the story —
-                        the house's own sales banner steps aside. */}
-                    {!branded && (
+                        the house's own sales banner steps aside.
+                        Slice 8: the widget is never a sales surface. */}
+                    {!branded && !embed && (
                         <aside className="cb-track-b2b-banner" aria-label={t('tracking.b2b.title', null, 'Spanhaul for shipping companies')}>
                             <span className="cb-track-b2b-icon"><Building2 size={20} aria-hidden="true" /></span>
                             <div>
@@ -314,15 +317,22 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                             <Link href={campaignHref('marketing.companies', 'tracking-b2b-banner', 'tracking-audience-split')}>{t('tracking.b2b.cta', null, 'See the operations platform')} <ArrowRight size={15} /></Link>
                         </aside>
                     )}
-                    <span className="cb-eyebrow cb-eyebrow-on-dark">{t('tracking.eyebrow', null, 'Shipment visibility')}</span>
+                    {/* The widget sits inside the company's own page, which
+                        supplies its own heading — the house marketing copy
+                        stays home. The search box is the widget. */}
+                    {!embed && (
+                        <>
+                            <span className="cb-eyebrow cb-eyebrow-on-dark">{t('tracking.eyebrow', null, 'Shipment visibility')}</span>
 
-                    <h1 className="cb-h1">
-                        {t('tracking.heading_a', null, 'Track your')} <span className="cb-mark">{t('tracking.heading_mark', null, 'package')}</span>
-                    </h1>
+                            <h1 className="cb-h1">
+                                {t('tracking.heading_a', null, 'Track your')} <span className="cb-mark">{t('tracking.heading_mark', null, 'package')}</span>
+                            </h1>
 
-                    <p className="cb-lead">
-                        {t('tracking.lead', null, 'Follow your shipment from the China warehouse to final collection in Ghana. Enter the tracking number from the supplier or platform you bought from — or the package ID your shipping company gave you, or open your secure tracking link.')}
-                    </p>
+                            <p className="cb-lead">
+                                {t('tracking.lead', null, 'Follow your shipment from the China warehouse to final collection in Ghana. Enter the tracking number from the supplier or platform you bought from — or the package ID your shipping company gave you, or open your secure tracking link.')}
+                            </p>
+                        </>
+                    )}
 
                     <form className="cb-track-search" onSubmit={submit} role="search">
                         <Search size={21} aria-hidden="true" />
@@ -581,8 +591,10 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                 </div>
             )}
 
-            {/* ── Empty state — first visit ────────────────────────── */}
-            {!searched && (
+            {/* ── Empty state — first visit ──────────────────────────
+                Slice 8: the widget's first visit is the search box alone —
+                no trust bar, explainer or support CTA. */}
+            {!searched && !embed && (
                 <>
                     <TrustBar />
                     <section className="cb-section cb-on-paper">
@@ -614,16 +626,18 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
             )}
             </main>
 
-            {branded && (
+            {(branded || embed) && (
                 /* Slice 7: white-label with attribution — the page wears the
                    company's brand, and the line that makes it trustworthy
-                   says who powers it. */
+                   says who powers it.
+                   Slice 8: the widget lives on somebody else's website, so
+                   the attribution is never optional there. */
                 <p className="cb-track-powered-by no-print">
                     {t('tracking.powered_by', null, 'Powered by')} <a href={publicRoute('marketing.home')}>Spanhaul</a>
                 </p>
             )}
 
-            <PublicFooter />
+            {!embed && <PublicFooter />}
         </div>
     );
 }

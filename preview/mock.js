@@ -93,6 +93,9 @@ export const NAV = [
     { key: 'tracking', label: 'Tracking' },
     { key: 'tracking-found', label: 'Tracking · found' },
     { key: 'tracking-branded', label: 'Tracking · branded (slice 7)' },
+    { key: 'widget', label: 'Widget · search (slice 8)' },
+    { key: 'widget-found', label: 'Widget · found (slice 8)' },
+    { key: 'widget-branded', label: 'Widget · branded (slice 8)' },
     { key: 'tracking-missing', label: 'Tracking · not found' },
     { key: 'login', label: 'Customer login' },
     { key: 'pin', label: 'PIN sign-in' },
@@ -110,22 +113,23 @@ export function buildPage(search = '') {
 
     const base = { url, version: 'preview', props: { ...SHARED } };
 
-    if (key === 'tracking' || key === 'tracking-found' || key === 'tracking-missing' || key === 'tracking-branded') {
+    if (key === 'tracking' || key === 'tracking-found' || key === 'tracking-missing' || key === 'tracking-branded' || key === 'widget' || key === 'widget-found' || key === 'widget-branded') {
         // The controller only searches when `q` is present.
         let query = params.get('q') || '';
-        if (!query && (key === 'tracking-found' || key === 'tracking-branded')) query = DEMO_ID;
+        if (!query && (key === 'tracking-found' || key === 'tracking-branded' || key === 'widget-found' || key === 'widget-branded')) query = DEMO_ID;
         if (!query && key === 'tracking-missing') query = 'CGH-0000-NOPE';
 
+        const embed = key.startsWith('widget');
         const searched = Boolean(query);
         const found = searched && query.trim().toUpperCase() === DEMO_ID;
-        const company = key === 'tracking-branded'
+        const company = (key === 'tracking-branded' || key === 'widget-branded')
             ? { ...PACKAGE.company, brand_color: '#1F5C3D', logo_data: 'data:image/png;base64,SLICE7BRANDLOGO', logo_path: null }
             : PACKAGE.company;
 
         return {
             ...base,
             component: COMPONENTS.tracking,
-            props: { ...base.props, query, searched, package: found ? { ...PACKAGE, company } : null },
+            props: { ...base.props, query, searched, package: found ? { ...PACKAGE, company } : null, embed },
         };
     }
 

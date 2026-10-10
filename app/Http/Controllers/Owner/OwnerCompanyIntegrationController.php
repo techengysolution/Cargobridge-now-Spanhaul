@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\TrackingController;
 use App\Models\ApiCredential;
 use App\Models\Company;
 use App\Models\IntegrationEvent;
@@ -91,6 +92,12 @@ class OwnerCompanyIntegrationController extends Controller
                 ->where('company_id', $company->id)
                 ->whereNull('dispatched_at')
                 ->count(),
+            /* Slice 8: the one-line website widget — the same snippet
+               the partner docs show, so they can never drift apart. */
+            'widget' => [
+                'url' => 'https://'.config('portals.customer_domain').'/widget',
+                'snippet' => TrackingController::widgetSnippet(),
+            ],
         ]);
     }
 

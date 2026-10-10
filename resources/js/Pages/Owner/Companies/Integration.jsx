@@ -21,7 +21,7 @@ const SCOPES = [
  * (secrets shown once), signed test events, and per-event replay. The server
  * (slice 4) does all the actual delivery; this page is the console over it.
  */
-export default function Integration({ company, credentials = [], events = [], deliveries = [], queuedCount = 0, integration_secret: secret = null, credential_token: apiToken = null }) {
+export default function Integration({ company, credentials = [], events = [], deliveries = [], queuedCount = 0, integration_secret: secret = null, credential_token: apiToken = null, widget = null }) {
     const { flash } = usePage().props;
 
     const bannerStyle = (tone) => ({
@@ -127,8 +127,39 @@ export default function Integration({ company, credentials = [], events = [], de
                         </tbody>
                     </table>
                 </div>
+            <h2 style={{ fontSize: 14, letterSpacing: '.6px', textTransform: 'uppercase', color: '#7a8698', margin: '26px 0 10px' }}>
+                {tu("Website tracking widget")}
+            </h2>
+            <div style={{ padding: '16px 18px', borderRadius: 8, border: '1px solid #E4DDD1', background: '#FBFAF7' }}>
+                <p style={{ fontSize: 13.5, lineHeight: 1.6, color: '#3c4658', margin: '0 0 10px' }}>
+                    {tu("Paste this one line into the company's website: their customers enter a tracking number on their own site and get the live package card — the company's brand, powered by Spanhaul.")}
+                </p>
+                <SnippetCard text={widget.snippet} />
+            </div>
             </div>
         </OwnerLayout>
+    );
+}
+
+function SnippetCard({ text }) {
+    const [copied, setCopied] = useState(false);
+
+    const copy = () => {
+        const done = () => { setCopied(true); setTimeout(() => setCopied(false), 2000); };
+        if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(done);
+        } else {
+            done();
+        }
+    };
+
+    return (
+        <div>
+            <pre style={{ margin: 0, padding: '12px 14px', background: '#101B21', color: '#D8E2EA', borderRadius: 6, fontSize: 12.5, lineHeight: 1.55, overflowX: 'auto', whiteSpace: 'pre' }}>{text}</pre>
+            <button type="button" className="btn btn-tiny btn-secondary" style={{ marginTop: 8 }} onClick={copy}>
+                {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? tu("Copied") : tu("Copy snippet")}
+            </button>
+        </div>
     );
 }
 

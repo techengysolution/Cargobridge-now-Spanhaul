@@ -13,6 +13,35 @@ class TrackingController extends Controller
 {
     public function show(Request $request, ?string $token = null, EtaPredictionService $etaService = null): Response
     {
+        return $this->renderTracking($request, $token, $etaService);
+    }
+
+    /**
+     * Slice 8: the embeddable "Track My Cargo" widget — the tracking
+     * experience inside an <iframe> on the shipping company's own website.
+     * Same resolution, same confidentiality baseline as the tracking page;
+     * the page drops the site chrome (house header, sales surfaces, footer)
+     * via the `embed` prop and keeps everything a customer needs.
+     */
+    public function widget(Request $request, ?string $token = null, EtaPredictionService $etaService = null): Response
+    {
+        return $this->renderTracking($request, $token, $etaService, true);
+    }
+
+    /**
+     * Slice 8: the one line a shipping company pastes into its website —
+     * the same snippet the owner console and the partner docs display, so
+     * the three places can never drift apart.
+     */
+    public static function widgetSnippet(): string
+    {
+        $url = 'https://'.config('portals.customer_domain').'/widget';
+
+        return "<iframe\n  src=\"{$url}\"\n  title=\"Track your cargo\"\n  width=\"100%\"\n  height=\"640\"\n  loading=\"lazy\"\n  style=\"border:0; border-radius:12px; max-width:520px\">\n</iframe>";
+    }
+
+    private function renderTracking(Request $request, ?string $token = null, EtaPredictionService $etaService = null, bool $embed = false): Response
+    {
         $raw = $token ?: trim($request->string('q')->toString());
         // Security: limit length, trim, min 4 chars to prevent enumeration of tiny queries (approved)
         $query = mb_substr(trim($raw), 0, 100);
@@ -60,6 +89,7 @@ class TrackingController extends Controller
                 ]),
                 'company' => $package->company,
             ] : null,
+            'embed' => $embed,
         ]);
     }
 

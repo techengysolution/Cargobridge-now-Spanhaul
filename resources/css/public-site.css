@@ -2813,3 +2813,12 @@
     .cb-header-brand .cb-header-inner { row-gap: 8px; }
     .cb-brand-name { font-size: 16px; }
 }
+
+/* ── 14. Slice 8: the embeddable widget ───────────────────────────────
+   .cb-site-embed is the tracking page inside an <iframe> on the shipping
+   company's own website: the same search box and result card, tighter
+   spacing, no site chrome (the `embed` prop in Tracking/Show hides it). */
+.cb-site-embed .cb-track-hero { padding-block: 24px 28px; }
+.cb-site-embed .cb-track-hero-inner { gap: 14px; }
+.cb-site-embed .cb-header-brand { padding-block: 6px; }
+.cb-site-embed .cb-track-powered-by { padding: 10px 0 14px; }

@@ -274,6 +274,41 @@ nothing in Phases 2–4 is built before the phases before it are verified.
 events — and you can hand them the keys without touching a terminal.**
 Then Phase 2 (branded tracking page, then the embed widget).
 
+### Phase 2 build order
+
+7. ✅ **SHIPPED (2026-10-07)** — Phase 2 item 5: company-branded tracking
+   pages. When a tracking link resolves to a package, the page wears the
+   company's chrome: its logo and name in place of the house masthead, its
+   `brand_color` re-theming the accent tokens, the house B2B banner replaced
+   by a "Powered by Spanhaul" credit, branded title and company logo as
+   `og:image`. A company with no branding gets exactly the house page.
+   Pinned: branding is chrome + accent + meta only (not a full skin); the
+   brand appears only once a package resolves (the search page never wears a
+   brand); the controller ships `logo_path` with the company alongside the
+   existing `brand_color`/`logo_data`; `BrandedTrackingTest` pins the server
+   contract (Inertia props) and the render-check pins the rendered markup.
+   Suite: 917 passing (11,529 assertions); render-check 368/368.
+8. ✅ **SHIPPED (2026-10-07)** — Phase 2 item 6: the embeddable "Track My
+   Cargo" widget. `GET /widget` and `GET /widget/{token}` render the same
+   tracking page with `embed: true`: no house header, no sales banner, no
+   empty-state marketing, no footer; the company masthead still appears once
+   a package resolves, and the "Powered by Spanhaul" attribution is always on
+   (the widget lives on somebody else's website). The snippet the company
+   pastes into its website is one iframe line, built by
+   `TrackingController::widgetSnippet()` and shown in exactly two places —
+   the owner console's Integrations page and the private partner docs — so
+   the three cannot drift. The widget's package payload is asserted
+   byte-identical to the tracking page's (`WidgetTrackingTest`): it may show
+   what the public page shows, nothing more. Pinned judgment: iframe, not a
+   `<script>` embed (no cross-origin React in their page); v1 is search +
+   deep link, not a fully skinnable surface. Also this slice: the i18n
+   coverage gate found 84 untranslated strings the integration pages had
+   shipped with (slices 5–6) — all filled in house style, and the CJK subset
+   font regenerated (937 → 946 characters) via
+   `tools/one-off/make-cjk-font.py` on the now-portable Python 3.11 in
+   `~/tools/python311`. Suite: 921 passing (11,678 assertions);
+   render-check 381/381.
+
 ## Open decisions (owner)
 - ~~First test customer~~ — **RESOLVED (2026-10-07):** the seeded demo company is the first
   test customer; the onboarding kit (slice 6) was exercised against it.

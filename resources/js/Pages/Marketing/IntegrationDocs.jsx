@@ -9,7 +9,7 @@ import { tu } from '@/Hooks/useI18n';
  * URL with the customer. The content is versioned alongside the API (v1):
  * if a route or payload changes, this page changes in the same commit.
  */
-export default function IntegrationDocs({ company, apiBase }) {
+export default function IntegrationDocs({ company, apiBase, widget }) {
     const code = {
         background: '#101B21', color: '#D8E2EA', borderRadius: 8, padding: '14px 16px',
         overflowX: 'auto', fontSize: 13, lineHeight: 1.55, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
@@ -149,7 +149,14 @@ if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig)))
                     </tbody>
                 </table>
 
-                <h2 style={h2}><span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}><KeyRound size={19} /> {tu("5. Getting started")}</span></h2>
+                <h2 style={h2}>{tu("5. Tracking widget on your website")}</h2>
+                <p style={p}>
+                    {tu("Their customers never leave their own website: paste this one line into any page and the tracker appears — the search box, the live package card, and the company's own brand the moment a package resolves.")}
+                </p>
+                <div style={code}>{widget.snippet}</div>
+                <p style={p}>{tu("The widget shows exactly what the public tracking page shows — nothing more. Size it with the width and height attributes; it is an ordinary iframe.")}</p>
+
+                <h2 style={h2}><span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}><KeyRound size={19} /> {tu("6. Getting started")}</span></h2>
                 <p style={p}>1. {tu("Receive your token from your account manager.")}</p>
                 <p style={p}>2. {tu("Check it works:")}</p>
                 <div style={code}>{`curl ${apiBase}/packages -H "Authorization: Bearer <your-token>"`}</div>

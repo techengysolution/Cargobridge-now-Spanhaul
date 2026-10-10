@@ -133,6 +133,10 @@ Route::domain($customerDomain)->group(function () {
     Route::get('/health', SystemHealthController::class)->name('tracking.health');
     Route::get('/', [TrackingController::class, 'show'])->middleware('throttle:120,1')->name('tracking.home');
     Route::get('/track/{token?}', [TrackingController::class, 'show'])->middleware('throttle:120,1')->name('tracking.show');
+    // Slice 8: the embeddable "Track My Cargo" widget — same controller,
+    // the page drops the site chrome via the `embed` prop.
+    Route::get('/widget', [TrackingController::class, 'widget'])->middleware('throttle:120,1')->name('tracking.widget');
+    Route::get('/widget/{token}', [TrackingController::class, 'widget'])->middleware('throttle:120,1')->name('tracking.widget.show');
     Route::post('/track/chat', [TrackingController::class, 'chat'])->middleware('throttle:20,1')->name('tracking.chat');
     Route::get('/guide', fn () => Inertia::render('Tracking/Guide'))->name('tracking.guide');
 

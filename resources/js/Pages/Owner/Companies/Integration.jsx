@@ -6,13 +6,14 @@ import FormField from '@/Components/FormField';
 import { PageHeading, StatusBadge } from '@/Components/ProductUI';
 import { tu } from '@/Hooks/useI18n';
 
-// Mirrors ApiCredential::SCOPES (app/Models/ApiCredential.php). A new read
+// Mirrors ApiCredential::SCOPES (app/Models/ApiCredential.php). A new
 // surface adds its scope there first, then here.
 const SCOPES = [
     ['read:packages', 'Packages', tu("Packages and their current state")],
     ['read:statuses', 'Status history', tu("The full status timeline for a package")],
     ['read:batches', 'Batches / shipments', tu("Consolidation batches and their journey")],
     ['read:invoices', 'Invoices / charges', tu("Bills and confirmed payments")],
+    ['write:packages', 'Write packages', tu("Create and correct expected cargo — never status")],
 ];
 
 /**

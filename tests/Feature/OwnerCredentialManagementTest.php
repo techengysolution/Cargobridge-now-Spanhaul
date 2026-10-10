@@ -121,11 +121,13 @@ class OwnerCredentialManagementTest extends TestCase
     {
         $company = $this->company();
 
+        // read:telemetry is not in ApiCredential::SCOPES (write:packages is,
+        // since slice 9, and is asserted issuable below).
         $this->actingAs($this->owner())
             ->from($this->page($company))
             ->post($this->page($company).'/credentials', [
                 'name' => 'Bad ERP',
-                'scopes' => ['write:packages'],
+                'scopes' => ['read:telemetry'],
             ])
             ->assertSessionHasErrors(['scopes.0']);
 

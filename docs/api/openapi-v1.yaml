@@ -3,7 +3,10 @@ info:
   title: Spanhaul Customer Integration API
   version: 1.0.0
   description: |
-    Versioned read-only API for customer systems that integrate with Spanhaul.
+    Versioned API for customer systems that integrate with Spanhaul.
+    v1 is read-only, plus limited writes under the `write:packages` scope
+    (registering and correcting expected cargo). Status is never writable:
+    a package's journey is proved in the warehouse, not by a caller.
 
     ## Authentication
     Every request needs `Authorization: Bearer <token>`, where the token is
@@ -18,6 +21,7 @@ info:
     - `read:statuses` — read a package's status history
     - `read:batches` — list shipment batches, read one batch
     - `read:invoices` — importer account summaries and full statements
+    - `write:packages` — register expected cargo, correct it while expected
 
     ## Tenancy
     Every response contains only the calling company's data. A reference
@@ -78,6 +82,61 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [packages]
+      operationId: createPackage
+      summary: Register expected cargo
+      description: |
+        The external twin of the importer portal's registration. The
+        importer is referenced by customer_code. A tracking number the
+        warehouse already holds unowned is claimed (201); the same number
+        already registered to the same importer is idempotent (200); a
+        number owned by a different importer is a 409 that names no one.
+      security:
+        - bearerAuth: []
+      x-scopes: [write:packages]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackageCreate'
+      responses:
+        '200':
+          description: The same cargo is already registered to that importer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Package'
+        '201':
+          description: The package (created, or claimed from the unowned pile)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Package'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: The importer (customer_code) is not in your company
+        '409':
+          description: The tracking number belongs to a different importer
+        '422':
+          description: Validation failure
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  errors: { type: object }
   /packages/{ref}:
     get:
       tags: [packages]
@@ -108,6 +167,50 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+    put:
+      tags: [packages]
+      operationId: updatePackage
+      summary: Correct a package while it is still expected
+      description: |
+        Partial update — only the fields sent are changed. Refuses once the
+        warehouse has the carton (anything past package_expected is a 422):
+        that record belongs to the warehouse. Status is never writable.
+      security:
+        - bearerAuth: []
+      x-scopes: [write:packages]
+      parameters:
+        - $ref: '#/components/parameters/PackageRef'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackageUpdate'
+      responses:
+        '200':
+          description: The corrected package
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Package'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: Not expected anymore, no fields sent, or a tracking-number clash
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+                  message: { type: string }
   /packages/{ref}/statuses:
     get:
       tags: [packages]
@@ -451,6 +554,56 @@ components:
         updated_at:
           type: [string, 'null']
           format: date-time
+    PackageCreate:
+      type: object
+      description: Register expected cargo (POST /packages)
+      required: [customer_code, courier_tracking_number, shipping_method, description]
+      properties:
+        customer_code:
+          type: string
+          maxLength: 100
+          description: The importer's own code within your company
+          example: C-1042
+        courier_tracking_number:
+          type: string
+          maxLength: 100
+          example: YT7939342259138
+        shipping_method:
+          type: string
+          enum: [air, sea]
+        description:
+          type: string
+          maxLength: 2000
+        expected_quantity:
+          type: [integer, 'null']
+          minimum: 1
+        expected_weight:
+          type: [number, 'null']
+          minimum: 0.01
+          maximum: 100000
+          description: What the importer expects — never the warehouse's measured figure
+    PackageUpdate:
+      type: object
+      description: |
+        Correct a package while it is still expected (PUT /packages/{ref}).
+        Partial update — send only the fields that change.
+      properties:
+        courier_tracking_number:
+          type: string
+          maxLength: 100
+        shipping_method:
+          type: string
+          enum: [air, sea]
+        description:
+          type: string
+          maxLength: 2000
+        expected_quantity:
+          type: [integer, 'null']
+          minimum: 1
+        expected_weight:
+          type: [number, 'null']
+          minimum: 0.01
+          maximum: 100000
     StatusEntry:
       type: object
       properties:

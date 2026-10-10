@@ -100,6 +100,8 @@ class ApiOpenApiSpecTest extends TestCase
             ->sort()
             ->values();
 
-        $this->assertSame(['read:batches', 'read:invoices', 'read:packages', 'read:statuses'], $scopes->all());
+        // Exactly the scope universe — so a new scope (write:packages or
+        // whatever comes next) cannot ship without its documentation.
+        $this->assertSame(collect(ApiCredential::SCOPES)->sort()->values()->all(), $scopes->all());
     }
 }

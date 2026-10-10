@@ -309,6 +309,56 @@ Then Phase 2 (branded tracking page, then the embed widget).
    `~/tools/python311`. Suite: 921 passing (11,678 assertions);
    render-check 381/381.
 
+### Phase 3 build order
+
+9. ✅ **SHIPPED (2026-10-10)** — the write API: `POST /api/v1/packages`
+   (register expected cargo) and `PUT /api/v1/packages/{ref}` (correct it
+   while it is still expected), under the opt-in `write:packages` scope.
+   Decisions, pinned here:
+   - Opt-in by construction: `ApiCredential::SCOPES` gains `write:packages`
+     as the fifth entry; every credential issued before this slice stays
+     read-only until the owner grants it. The owner console's checkbox, the
+     route group, and the docs all read from the same list.
+   - Both writes go through the same service layer as the importer portal:
+     `PackageWorkflowService::createExpected` (same validations, the
+     account's `shipping_mark`, `cartons`, the registration history row, the
+     notification) and the portal's edit semantics for corrections. An API
+     package is a normal package — same events, same audit, same portal view.
+   - Registration carries the portal's three-way tracking-number rule: a
+     number the warehouse already holds unowned is claimed (201), the same
+     number already registered to the same importer is idempotent (200), and
+     a number owned by a different importer is a 409 that names no one.
+   - Corrections are partial (only the fields sent) and the window closes the
+     moment the warehouse has the carton: anything past `package_expected`
+     422s, a changed tracking number keeps the per-company uniqueness rule,
+     and the edit writes the portal's audit line (location
+     `Customer API edit`, source `customer`) — previous == new, so the
+     outbox stays quiet, exactly like the portal's.
+   - **Status is never writable.** `current_status` is not in the writable
+     set: a caller that sends it gets it ignored, not applied. The journey
+     is proved in the warehouse, not by a caller — the trust boundary the
+     whole API is built on.
+   - Tenancy unchanged: the importer is referenced by `customer_code` and
+     resolved inside the credential's company — a foreign code is the same
+     bare 404 as a missing one, a foreign package ref is the same bare 404 as
+     a missing one, and every call (accepted or rejected) is in
+     `api_audit_log`.
+   - Spec: `openapi-v1.yaml` gains both operations (`x-scopes:
+     [write:packages]`, PackageCreate/PackageUpdate schemas, 200/201/404/409/
+     422), and `ApiOpenApiSpecTest` now asserts the spec's documented scope
+     set equals `ApiCredential::SCOPES` — a new scope cannot ship without
+     its documentation.
+   - The partner docs retire the "v1 is read-only" footer: section 2 is now
+     "Endpoints" with a Writing block (the scope table plus the status
+     boundary), 409/422 join the error table, and scope names render as
+     code, not translatable copy.
+   - Suite: 16 new contract tests in tests/Feature/ApiV1WriteTest.php;
+     937 passing (11,765 assertions); render-check 381/381; i18n coverage + params gates green; live E2E on Goldfileds (22 checks) with temp data deleted after.
+10. ☐ SSO for customer staff (OIDC first; SAML only if a customer demands) —
+   five-line brief before building.
+11. ☐ SFTP/CSV upload for companies not ready for the API — five-line brief
+   before building.
+
 ## Open decisions (owner)
 - ~~First test customer~~ — **RESOLVED (2026-10-07):** the seeded demo company is the first
   test customer; the onboarding kit (slice 6) was exercised against it.

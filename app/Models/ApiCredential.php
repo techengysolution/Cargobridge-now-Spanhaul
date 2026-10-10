@@ -27,13 +27,15 @@ class ApiCredential extends Model
     ];
 
     /**
-     * The read scopes that exist as of API v1. The owner portal offers
-     * exactly these when issuing a credential; a new read surface adds its
-     * scope here before it adds a route.
+     * The scopes that exist as of API v1: the four read scopes, plus the
+     * limited write surface (slice 9) — registering and correcting expected
+     * cargo, never status. The owner portal offers exactly these when
+     * issuing a credential; a new surface adds its scope here before it
+     * adds a route.
      *
      * @var list<string>
      */
-    public const SCOPES = ['read:packages', 'read:statuses', 'read:batches', 'read:invoices'];
+    public const SCOPES = ['read:packages', 'read:statuses', 'read:batches', 'read:invoices', 'write:packages'];
 
     public function company(): BelongsTo
     {

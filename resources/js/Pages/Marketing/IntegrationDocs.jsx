@@ -29,7 +29,7 @@ export default function IntegrationDocs({ company, apiBase, widget }) {
 
                 <h2 style={h2}>{tu("1. Authentication")}</h2>
                 <p style={p}>
-                    {tu("Your account manager issues an API credential for you in the Spanhaul console and gives you the token once. Every request carries it as a Bearer token — read your cargo, nothing more, and nothing from any other company.")}
+                    {tu("Your account manager issues an API credential for you in the Spanhaul console and gives you the token once. Every request carries it as a Bearer token — your company's cargo only, and nothing from any other company.")} {tu("Writing needs the")} <code style={{ background: '#F4F1EA', padding: '2px 6px', borderRadius: 4 }}>write:packages</code> {tu("scope, granted explicitly when you ask.")}
                 </p>
                 <div style={code}>{`curl ${apiBase}/packages \\
   -H "Authorization: Bearer <your-token>"`}</div>
@@ -42,11 +42,13 @@ export default function IntegrationDocs({ company, apiBase, widget }) {
                         <tr><td style={td}><code>403</code> — inactive</td><td style={td}>{tu("The credential was deactivated. Ask your account manager.")}</td></tr>
                         <tr><td style={td}><code>403</code> — insufficient_scope</td><td style={td}>{tu("This credential was not granted that scope. Ask for the scope to be added.")}</td></tr>
                         <tr><td style={td}><code>404</code></td><td style={td}>{tu("The reference does not exist in your company.")}</td></tr>
+                        <tr><td style={td}><code>409</code></td><td style={td}>{tu("Registration clash — the tracking number already belongs to a different importer in your company.")}</td></tr>
+                        <tr><td style={td}><code>422</code></td><td style={td}>{tu("The write cannot be applied: invalid payload, no fields sent, or the warehouse has the carton now.")}</td></tr>
                     </tbody>
                 </table>
 
-                <h2 style={h2}>{tu("2. Read endpoints")}</h2>
-                <p style={p}>{tu("Each credential carries explicit read scopes; it can only call what it was granted.")}</p>
+                <h2 style={h2}>{tu("2. Endpoints")}</h2>
+                <p style={p}>{tu("Each credential carries explicit scopes; it can only call what it was granted.")}</p>
                 <table style={{ borderCollapse: 'collapse', width: '100%' }}>
                     <thead>
                         <tr><th style={th}>{tu("Scope")}</th><th style={th}>{tu("Endpoint")}</th><th style={th}>{tu("Returns")}</th></tr>
@@ -59,6 +61,18 @@ export default function IntegrationDocs({ company, apiBase, widget }) {
                         <tr><td style={td}><code>read:invoices</code></td><td style={td}><code>GET /invoices</code> · <code>GET /invoices/{'{customer_code}'}</code></td><td style={td}>{tu("Bills and confirmed payments (your importer's own statement, in machine form)")}</td></tr>
                     </tbody>
                 </table>
+
+                <p style={p}><strong>{tu("Writing")}</strong>{tu(" — one scope, granted explicitly when you ask for it:")}</p>
+                <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+                    <thead>
+                        <tr><th style={th}>{tu("Scope")}</th><th style={th}>{tu("Endpoint")}</th><th style={th}>{tu("Returns")}</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td style={td}><code>write:packages</code></td><td style={td}><code>POST /packages</code></td><td style={td}>{tu("Register expected cargo (the importer is referenced by your customer_code)")}</td></tr>
+                        <tr><td style={td}><code>write:packages</code></td><td style={td}><code>PUT /packages/{'{ref}'}</code></td><td style={td}>{tu("Correct a package while it is still expected — send only what changed")}</td></tr>
+                    </tbody>
+                </table>
+                <p style={p}>{tu("Status is never writable: a package's journey is proved in the warehouse, not by a caller. While a package is still expected you may correct its details; once the warehouse has the carton, the record is the warehouse's and corrections stop (422).")}</p>
 
                 <h2 style={h2}><span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}><Webhook size={19} /> {tu("3. Webhooks — live events")}</span></h2>
                 <p style={p}>
@@ -164,7 +178,7 @@ if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig)))
                 <p style={p}>4. {tu("They fire a webhook.test event — verify the signature, then you are live.")}</p>
 
                 <div style={{ marginTop: 36, padding: '14px 16px', background: '#F4F1EA', border: '1px solid #E4DDD1', borderRadius: 8, fontSize: 13, color: '#5a6478' }}>
-                    {tu("v1 is read-only: you can read your cargo and receive events, but not write to Spanhaul. Questions: contact your account manager.")}
+                    {tu("v1: read your cargo, receive events, and — with the")} <code style={{ background: '#F4F1EA', padding: '2px 6px', borderRadius: 4 }}>write:packages</code> {tu("scope — register and correct expected cargo. Status is never writable. Questions: contact your account manager.")}
                 </div>
             </div>
         </MarketingPage>

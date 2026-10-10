@@ -21,6 +21,15 @@ Route::prefix('v1')->middleware('api.auth')->group(function () {
         Route::get('/packages/{ref}', [PackageController::class, 'show']);
     });
 
+    /* Slice 9: the limited write surface. Opt-in — existing credentials
+       stay read-only until the owner grants write:packages. Status is not
+       part of the writable set: the journey is proved in the warehouse,
+       not by a caller. */
+    Route::middleware('api.scope:write:packages')->group(function () {
+        Route::post('/packages', [PackageController::class, 'store']);
+        Route::put('/packages/{ref}', [PackageController::class, 'update']);
+    });
+
     Route::middleware('api.scope:read:statuses')->group(function () {
         Route::get('/packages/{ref}/statuses', [PackageStatusController::class, 'show']);
     });

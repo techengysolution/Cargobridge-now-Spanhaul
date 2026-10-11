@@ -485,7 +485,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                         {bulkResult.unmatched?.length > 0 && (
                             <div className="bulk-result-block danger">
                                 <h3><AlertTriangle size={14} /> {tu("Needs owner")} ({bulkResult.unmatched.length})</h3>
-                                <div className="bulk-chips">{bulkResult.unmatched.map(n => <span key={n}>{n}</span>)}</div>
+                                <div className="bulk-chips">{bulkResult.unmatched.map(item => <span key={item.tracking}>{item.tracking}{item.mark ? ` · ${item.mark}` : ''}</span>)}</div>
                             </div>
                         )}
                         {bulkResult.duplicates?.length > 0 && (

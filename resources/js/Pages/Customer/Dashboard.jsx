@@ -594,8 +594,6 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                 </section>
             )}
 
-            )}
-
             <CustomerAiChatbot packages={packages} metrics={metrics} customer={customer} companies={companies} />
             {photoView && (
                 <div className="carton-lightbox" role="dialog" aria-modal="true" onClick={() => setPhotoView(null)}>

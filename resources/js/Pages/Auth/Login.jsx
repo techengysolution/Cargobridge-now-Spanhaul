@@ -6,7 +6,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowRight, Eye, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
 import { tu } from '@/Hooks/useI18n';
 
-export default function Login({ status, canResetPassword }) {
+export default function Login({ status, canResetPassword, company = null }) {
     const { data, setData, errors } = useForm({ email: '', password: '', remember: false });
     const csrf = typeof document !== 'undefined'
         ? (document.querySelector('meta[name="csrf-token"]')?.content || '')
@@ -80,8 +80,15 @@ export default function Login({ status, canResetPassword }) {
         <main className={`login-page ${ownerPortal ? 'owner-login-page' : ''}`}>
             <Head title={copy.title} />
             <section className="login-brand-panel">
-                <div className="login-brand-inner">
-                    <Logo />
+                <div className="login-brand-inner" style={company ? { '--login-accent': company.brand_color } : undefined}>
+                    {company ? (
+                        <div className="company-login-mark">
+                            {company.logo_data
+                                ? <img src={company.logo_data} alt={company.name} loading="lazy" width="56" height="56" />
+                                : <span className="company-login-initials">{company.name.slice(0, 2).toUpperCase()}</span>}
+                            <strong>{company.name}</strong>
+                        </div>
+                    ) : <Logo />}
                     <span className="login-kicker">{copy.kicker}</span>
                     <h2 className="login-headline">{copy.headline}</h2>
                     <p>{copy.summary}</p>

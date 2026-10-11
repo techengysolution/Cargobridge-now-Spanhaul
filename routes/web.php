@@ -307,6 +307,9 @@ Route::domain($ownerDomain)->group(function () {
 Route::domain($staffDomain)->group(function () {
     Route::get('/health', SystemHealthController::class)->name('staff.health');
     Route::middleware('guest')->get('/login', [AuthenticatedSessionController::class, 'create'])->middleware('cache.headers:no_store')->name('staff.login');
+    // A company's own sign-in page: the same form, with that company's branding.
+    // Installing the app is offered only from here (see docs/login-redesign-brief).
+    Route::middleware('guest')->get('/{company:slug}/login', [AuthenticatedSessionController::class, 'companyLogin'])->where('company', '[a-z0-9]+(-[a-z0-9]+)*')->middleware('cache.headers:no_store')->name('staff.company.login');
     Route::get('/', [PortalRedirectController::class, 'staffHome']);
 
     // 'agent.scope' lets a clearing agent reach the customs worklist and

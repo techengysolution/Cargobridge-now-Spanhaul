@@ -58,6 +58,17 @@ class CustomerPortalController extends Controller
      * unguessable token bound to one company and valid for 24 hours, so the
      * company controls exactly which share goes to whom and when it stops.
      */
+    /**
+     * The company-path invite link. The slug must be the company that issued the
+     * invite; anything else is not found, so one company's slug never opens another's invite.
+     */
+    public function joinFormForCompany(Company $company, CustomerInvite $invite): Response
+    {
+        abort_unless($invite->company_id === $company->id, 404);
+
+        return $this->joinForm($invite);
+    }
+
     public function joinForm(CustomerInvite $invite): Response
     {
         if ($invite->isExpired() || $invite->company?->status !== 'active') {

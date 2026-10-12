@@ -271,9 +271,9 @@ assert('offers customers no door into the staff portal', !/staff/i.test(text()),
 assert('search placeholder shows a supplier tracking number example',
     (q('#cb-track-input')[0]?.getAttribute('placeholder') || '').includes('YT7939342259138'),
     'placeholder must be the YT… tracking number example (owner instruction 2 Sep 2026)');
-assert('lead copy says tracking numbers come from the supplier or platform',
-    text().includes('issued by your supplier or platform'),
-    'tracking lead must not claim the shipping company provides the tracking number');
+assert('lead copy says the tracking number comes from the courier, not the supplier',
+    text().includes('Enter the courier tracking number') && !text().includes('issued by your supplier'),
+    'tracking lead must name the courier tracking number (the courier applies it to each carton)');
 
 /* ── 3. Tracking — package found ───────────────────────────────────── */
 

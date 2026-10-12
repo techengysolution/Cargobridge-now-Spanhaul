@@ -462,7 +462,7 @@ function PreAlertDialog({ facets, onClose }) {
                     <div>
                         <span className="eyebrow">{rows.length} {tu("number(s) pasted")}</span>
                         <h2>{tu("Pre-alert a list")}</h2>
-                        <p>{tu("Paste the tracking numbers your supplier gave you. The list becomes a table — say what is in each carton, how many, how heavy, and how it travels. We answer every number.")}</p>
+                        <p>{tu("Paste the courier tracking numbers for your cartons. The list becomes a table — say what is in each carton, how many, how heavy, and how it travels. We answer every number.")}</p>
                     </div>
                     <button type="button" className="icon-btn" aria-label={tu("Close")} onClick={onClose}><X size={20} /></button>
                 </div>

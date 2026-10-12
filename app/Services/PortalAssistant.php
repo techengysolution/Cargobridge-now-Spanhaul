@@ -215,7 +215,7 @@ class PortalAssistant
     {
         if ($packages->isEmpty()) {
             return __(
-                'You have no packages yet. Register an expected package with the tracking number from your supplier and the warehouse can match your carton the moment it arrives.'
+                'You have no packages yet. Register an expected package with the courier tracking number from your shipping company and the warehouse can match your carton the moment it arrives.'
             );
         }
 

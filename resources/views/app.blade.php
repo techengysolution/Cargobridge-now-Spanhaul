@@ -8,7 +8,7 @@
             $seoPages = [
                 'tracking.home' => [
                     'title' => 'Track your package | Spanhaul',
-                    'description' => 'Track a shipment from the China warehouse to final collection in Ghana. Enter the tracking number from your supplier or platform, or your package ID, to see every recorded stage.',
+                    'description' => 'Track a shipment from the China warehouse to final collection in Ghana. Enter the courier tracking number or your package ID, to see every recorded stage.',
                 ],
                 'marketing.home' => [
                     'title' => 'China–Ghana freight operations software | Spanhaul',

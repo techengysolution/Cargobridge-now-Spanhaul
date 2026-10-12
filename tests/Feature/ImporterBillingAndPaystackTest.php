@@ -87,10 +87,10 @@ class ImporterBillingAndPaystackTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Settings/Company')
-                ->where('inviteUrl', route('customer.join', $invite))
+                ->where('inviteUrl', route('customer.join.company', ['company' => $invite->company->slug, 'invite' => $invite->token]))
                 ->where('paystack.enabled', false));
 
-        $this->assertSame(config('portals.customer_domain'), parse_url(route('customer.join', $invite), PHP_URL_HOST));
+        $this->assertSame(config('portals.customer_domain'), parse_url(route('customer.join.company', ['company' => $invite->company->slug, 'invite' => $invite->token]), PHP_URL_HOST));
     }
 
     public function test_admin_and_ghana_can_send_bills_and_reminders_but_china_is_read_only(): void

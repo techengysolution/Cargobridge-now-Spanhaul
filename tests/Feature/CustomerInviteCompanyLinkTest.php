@@ -33,12 +33,17 @@ class CustomerInviteCompanyLinkTest extends TestCase
         $this->company->update(['status' => 'active']);
     }
 
+    private function joinUrl(string $slug, string $token): string
+    {
+        return 'http://'.config('portals.customer_domain')."/join/{$slug}/{$token}";
+    }
+
     public function test_settings_issue_invite_links_with_the_company_slug(): void
     {
         $this->actingAs($this->admin)->post(route('company.invites.store'))->assertRedirect();
 
         $invite = CustomerInvite::where('company_id', $this->company->id)->latest('id')->firstOrFail();
-        $expected = url("/join/{$this->company->slug}/{$invite->token}");
+        $expected = 'http://'.config('portals.customer_domain')."/join/{$this->company->slug}/{$invite->token}";
 
         $this->actingAs($this->admin)
             ->get(route('company.settings.edit'))
@@ -50,14 +55,14 @@ class CustomerInviteCompanyLinkTest extends TestCase
     {
         $invite = CustomerInvite::issue($this->company, $this->admin);
 
-        $this->get("/join/{$this->company->slug}/{$invite->token}")->assertOk();
+        $this->get($this->joinUrl($this->company->slug, $invite->token))->assertOk();
     }
 
     public function test_old_token_only_invite_link_still_opens(): void
     {
         $invite = CustomerInvite::issue($this->company, $this->admin);
 
-        $this->get("/join/{$invite->token}")->assertOk();
+        $this->get('http://'.config('portals.customer_domain')."/join/{$invite->token}")->assertOk();
     }
 
     public function test_another_companys_slug_is_refused(): void
@@ -65,13 +70,13 @@ class CustomerInviteCompanyLinkTest extends TestCase
         $other = Company::create(['name' => 'Other Freight Ltd', 'slug' => 'other-freight-zz11', 'status' => 'active']);
         $invite = CustomerInvite::issue($this->company, $this->admin);
 
-        $this->get("/join/{$other->slug}/{$invite->token}")->assertNotFound();
+        $this->get($this->joinUrl($other->slug, $invite->token))->assertNotFound();
     }
 
     public function test_unknown_slug_is_refused(): void
     {
         $invite = CustomerInvite::issue($this->company, $this->admin);
 
-        $this->get("/join/no-such-company-zz99/{$invite->token}")->assertNotFound();
+        $this->get($this->joinUrl('no-such-company-zz99', $invite->token))->assertNotFound();
     }
 }

@@ -60,7 +60,7 @@ class CompanySelfServiceTest extends TestCase
     public function test_company_admin_can_open_their_own_settings(): void
     {
         $invite = $this->inviteFor($this->company);
-        $this->assertSame(config('portals.customer_domain'), parse_url(route('customer.join', $invite), PHP_URL_HOST));
+        $this->assertSame(config('portals.customer_domain'), parse_url(route('customer.join.company', ['company' => $invite->company->slug, 'invite' => $invite->token]), PHP_URL_HOST));
 
         $this->actingAs($this->admin)
             ->get(route('company.settings.edit'))
@@ -69,7 +69,7 @@ class CompanySelfServiceTest extends TestCase
                 ->component('Settings/Company')
                 ->has('company')
                 ->has('warehouses')
-                ->where('inviteUrl', fn (string $url) => $url === route('customer.join', $invite)));
+                ->where('inviteUrl', fn (string $url) => $url === route('customer.join.company', ['company' => $invite->company->slug, 'invite' => $invite->token])));
     }
 
     public function test_company_admin_saves_the_address_their_importers_are_shown(): void

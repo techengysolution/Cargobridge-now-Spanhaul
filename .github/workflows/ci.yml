@@ -47,4 +47,8 @@ jobs:
         run: php artisan test
 
       - name: Render check (real page components, 0-dead-links gate)
+        env:
+          # render-check runs Vite in middleware mode, never serves the app;
+          # laravel-vite-plugin refuses any dev-server start when CI is set.
+          LARAVEL_BYPASS_ENV_CHECK: "1"
         run: node preview/render-check.mjs

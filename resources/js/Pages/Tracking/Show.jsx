@@ -255,11 +255,11 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                 <meta
                     head-key="description"
                     name="description"
-                    content={t('tracking.meta_description', null, 'Track a shipment from the China warehouse to final collection in Ghana. Enter the tracking number from your supplier or platform, or your package ID, to see every recorded stage.')}
+                    content={t('tracking.meta_description', null, 'Track a shipment from the China warehouse to final collection in Ghana. Enter the courier tracking number or your package ID, to see every recorded stage.')}
                 />
                 <meta head-key="robots" name="robots" content={searched ? 'noindex, follow' : 'index, follow'} />
                 <meta property="og:title" content={brandedTitle ?? t('tracking.title_default', null, 'Track your package · Spanhaul China–Ghana cargo view')} />
-                <meta property="og:description" content={t('tracking.og_description', null, 'Enter the tracking number from your supplier or platform, or your package ID, to follow each recorded stage from the China warehouse to Ghana handover.')} />
+                <meta property="og:description" content={t('tracking.og_description', null, 'Enter the courier tracking number or your package ID, to follow each recorded stage from the China warehouse to Ghana handover.')} />
                 <meta property="og:type" content="website" />
                 <meta property="og:url" content={publicRoute('tracking.home')} />
                 <meta property="og:image" content={ogImage} />
@@ -329,7 +329,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                             </h1>
 
                             <p className="cb-lead">
-                                {t('tracking.lead', null, 'Follow your shipment from the China warehouse to final collection in Ghana. Enter the tracking number from the supplier or platform you bought from — or the package ID your shipping company gave you, or open your secure tracking link.')}
+                                {t('tracking.lead', null, 'Follow your shipment from the China warehouse to final collection in Ghana. Enter the courier tracking number or the package ID from your shipping company — or open your secure tracking link. Cartons are matched by the number on the label when they arrive.')}
                             </p>
                         </>
                     )}
@@ -382,7 +382,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                         <span className="cb-notfound-icon"><SearchX size={28} /></span>
                         <h2>{t('tracking.notfound_title', null, 'No record found for that package')}</h2>
                         <p>
-                            {t('tracking.notfound_body', { query }, `Nothing is recorded for ${query}. Check the tracking number from your supplier or platform, or the package ID from your shipping company, and try again. Shipping marks like DCL(AMA-ACCRA-021) work when you sign in to customer portal, not in public tracking. Or sign in with your phone number to see every shipment registered to you.`)}
+                            {t('tracking.notfound_body', { query }, `Nothing is recorded for ${query}. Check the courier tracking number or the package ID from your shipping company, and try again. Shipping marks like DCL(AMA-ACCRA-021) work when you sign in to customer portal, not in public tracking. Or sign in with your phone number to see every shipment registered to you.`)}
                         </p>
                         <div className="cb-row" style={{ marginTop: 8, flexWrap: 'wrap' }}>
                             <Link className="cb-btn cb-btn-gold" href={publicRoute('customer.login')}>

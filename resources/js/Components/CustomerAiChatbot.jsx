@@ -54,7 +54,7 @@ export default function CustomerAiChatbot({ packages = [], metrics = {}, custome
             return `I can't find ${reference} in your packages. Register this number in your account — if the warehouse has already scanned the carton, it is linked to you at once; if not, it tells them to expect it. If you believe it has already arrived, contact your shipping company with this number.`;
         }
         if (q.includes('where') || q.includes('status') || q.includes('在哪') || q.includes('状态') || q.includes('my package')) {
-            if (!packages.length) return t('customer.ai.no_packages', null, 'No packages are registered yet. Register an expected package using the tracking number from your supplier.');
+            if (!packages.length) return t('customer.ai.no_packages', null, 'No packages are registered yet. Register an expected package using the courier tracking number.');
             const last = packages[0];
             return t('customer.ai.answer_where', { summary, id: last.internal_package_id || last.courier_tracking_number, status: last.current_status }, `${summary} Your latest: ${last.internal_package_id || last.courier_tracking_number} — status ${last.current_status}. Open it to see journey timeline. SMS and portal both update on each stage.`);
         }

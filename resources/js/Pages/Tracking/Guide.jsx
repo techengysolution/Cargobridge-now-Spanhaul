@@ -69,7 +69,7 @@ export default function Guide() {
     const [openFaq, setOpenFaq] = useState(null);
 
     const faqs = [
-        { q: t('guide.track.faq1.q', null, 'Where do I find my tracking number?'), a: t('guide.track.faq1.a', null, 'The supplier or shipping company provides it when the cargo is booked, usually the courier number (for example YT7939342259138) or a container reference. Check the invoice, the airway bill, or the supplier’s WhatsApp message. If the expected package was registered, the internal ID (such as CGH-260831-001) also works.') },
+        { q: t('guide.track.faq1.q', null, 'Where do I find my tracking number?'), a: t('guide.track.faq1.a', null, 'The courier applies the tracking number to each carton, usually a courier number such as YT7939342259138. Your shipping company can also confirm it or give you a package ID. If the expected package was registered, the internal ID (such as CGH-260831-001) also works.') },
         { q: t('guide.track.faq2.q', null, 'The page reports “not found”. What should I do?'), a: t('guide.track.faq2.a', null, 'Check the spelling: tracking numbers are case-sensitive. A number issued in the last 2–4 hours may not yet be registered at the warehouse. If it is still not found after 24 hours, contact your shipping company with the supplier name and shipping mark (e.g. C-0042).') },
         { q: t('guide.track.faq3.q', null, 'How accurate are estimated dates?'), a: t('guide.track.faq3.a', null, 'Dates come from the shipping company’s published loading schedule and from each status entry they record: cutoff, loading, departure, arrival, customs, ready for collection. They change when the cargo changes; no third-party estimates are used.') },
         { q: t('guide.track.faq4.q', null, 'Can someone else collect my goods?'), a: t('guide.track.faq4.a', null, 'Yes. Share your tracking link (read-only). The person collecting needs your tracking number and shipping mark (for example DCL(AMA-ACCRA-021)). No additional permission is required. Keep your PIN private.') },
@@ -110,8 +110,8 @@ export default function Guide() {
                             <StepCard
                                 num="1"
                                 icon={PackageSearch}
-                                title={t('guide.track.task1.step1.title', null, 'In the supplier’s message')}
-                                body={t('guide.track.task1.step1.body', null, 'The supplier sends the tracking number when the goods ship, usually a courier number (YT, SF, YTO) or a container reference. Check WhatsApp, email, or the invoice.')}
+                                title={t('guide.track.task1.step1.title', null, 'From the courier or your shipping company')}
+                                body={t('guide.track.task1.step1.body', null, 'The courier applies the tracking number to each carton before it reaches the warehouse, usually a courier number (YT, SF, YTO). Your shipping company can confirm it or give you a package ID.')}
                                 example="YT7939342259138"
                                 next={t('guide.track.task1.step1.next', null, 'Copy it for the tracking page.')}
                             />
@@ -135,7 +135,7 @@ export default function Guide() {
                         <div className="cb-guide-tip">
                             <ShieldCheck size={18} />
                             <div>
-                                <strong>{t('guide.tip', null, 'Tip:')}</strong> {t('guide.track.task1.tip', null, 'The tracking number is issued by the supplier or the platform you bought from; the shipping company does not create it. Until the supplier ships, no tracking number exists.')}
+                                <strong>{t('guide.tip', null, 'Tip:')}</strong> {t('guide.track.task1.tip', null, 'The courier applies the tracking number to each carton. Until the goods have shipped and the courier has applied it, no tracking number exists.')}
                             </div>
                         </div>
                     </div>

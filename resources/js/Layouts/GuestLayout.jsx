@@ -34,7 +34,7 @@ export default function GuestLayout({ children }) {
                     person who installs before signing in gets the app, not a
                     shortcut. It renders itself away on the marketing site and
                     inside the installed app. */}
-                <div className="internal-guest-install"><InstallAppButton className="on-light" /></div>
+                <div className="internal-guest-install"><InstallAppButton className="on-light" companyOnly /></div>
                 <Link className="internal-guest-back" href="/login">{tu("Return to sign in")}</Link>
                 <div className="internal-guest-lang-mobile">
                     <span>{tu("界面语言 / Interface language")}</span>

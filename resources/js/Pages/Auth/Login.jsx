@@ -168,7 +168,7 @@ export default function Login({ status, canResetPassword, company = null }) {
                         person who installs before signing in gets the app, not a
                         shortcut. Self-removing, and absent where there is no app
                         to install. */}
-                    <div className="login-install"><InstallAppButton className="on-light" /></div>
+                    <div className="login-install"><InstallAppButton className="on-light" companyOnly company={company} /></div>
                 </div>
             </section>
         </main>

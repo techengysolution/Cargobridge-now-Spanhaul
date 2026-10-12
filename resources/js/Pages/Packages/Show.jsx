@@ -21,6 +21,8 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
        delivery prints. */
     const [collecting, setCollecting] = useState(false);
     const [collector, setCollector] = useState({ name: '', phone: '', relation: '' });
+    const pageErrors = usePage().props.errors || {};
+    const collectionError = pageErrors.collected_by_name || pageErrors.collected_by_phone || pageErrors.collected_by_relation;
     const canCollect = role === 'company_admin' || role === 'ghana_operations';
     const collected = Boolean(pkg.collected_by_name);
 
@@ -76,7 +78,11 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
 
     const recordCollection = event => {
         event.preventDefault();
-        router.post(route('packages.collect', pkg.id), collector, {
+        router.post(route('packages.collect', pkg.id), {
+            collected_by_name: collector.name,
+            collected_by_phone: collector.phone,
+            collected_by_relation: collector.relation,
+        }, {
             preserveScroll: true,
             onSuccess: () => { setCollecting(false); setCollector({ name: '', phone: '', relation: '' }); },
         });
@@ -136,6 +142,11 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                             </div>
                         ) : collecting ? (
                             <form onSubmit={recordCollection} className="row-actions" style={{ flexWrap: 'wrap', gap: 10 }}>
+                                {(collectionError) && (
+                                    <p className="bulk-error" role="alert" style={{ width: '100%' }}>
+                                        {collectionError}
+                                    </p>
+                                )}
                                 <FormField label={tu("Collected by — name")}>
                                     <input value={collector.name} onChange={e => setCollector(c => ({ ...c, name: e.target.value }))} required />
                                 </FormField>

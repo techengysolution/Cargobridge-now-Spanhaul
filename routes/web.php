@@ -155,7 +155,7 @@ Route::domain($customerDomain)->group(function () {
     // New invite links carry the company's slug: /join/{company-slug}/{token}. The old
     // /join/{token} links above keep working. Registered after the /verify and /resend
     // routes so those paths are never read as a company slug.
-    Route::get('/join/{company:slug}/{invite:token}', [CustomerPortalController::class, 'joinFormForCompany'])->where('company', '[a-z0-9]+(-[a-z0-9]+)*')->name('customer.join.company');
+    Route::get('/join/{company:slug}/{invite:token}', [CustomerPortalController::class, 'joinFormForCompany'])->where('company', '[a-z0-9]+(-[a-z0-9]+)*')->withoutScopedBindings()->name('customer.join.company');
     Route::get('/login', [CustomerPortalController::class, 'login'])->name('customer.login');
     Route::post('/request-code', [CustomerPortalController::class, 'requestCode'])->middleware('throttle:5,1')->name('customer.request-code');
     Route::get('/verify', [CustomerPortalController::class, 'verify'])->name('customer.verify');

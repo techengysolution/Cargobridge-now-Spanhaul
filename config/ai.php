@@ -16,5 +16,5 @@ return [
     // 20s), while gemini-3.5-flash-lite replies in ~0.6s and gemini-3.1-flash-lite
     // in ~3.8s. The controller tries the configured model first and then the
     // fast ones, and answers from the customer's records if none of them reply.
-    'model' => env('AI_MODEL', 'gemini-3.5-flash-lite'),
+    'model' => env('AI_MODEL', 'gemini-3.5-flash'),
 ];

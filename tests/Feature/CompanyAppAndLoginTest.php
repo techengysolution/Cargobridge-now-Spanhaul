@@ -103,7 +103,7 @@ class CompanyAppAndLoginTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Customer/Auth/Login')
-                ->where('company', null));
+                ->missing('company'));
     }
 
     public function test_suspended_company_has_no_login_page(): void

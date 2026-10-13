@@ -116,7 +116,7 @@
             <meta inertia="twitter:image" name="twitter:image" content="{{ $socialImage }}">
             <link inertia="canonical" rel="canonical" href="{{ $canonical }}">
             <script type="application/ld+json">{!! json_encode([
-                '@context' => 'https://schema.org',
+                '@@context' => 'https://schema.org',
                 '@type' => 'SoftwareApplication',
                 'name' => 'Spanhaul',
                 'applicationCategory' => 'BusinessApplication',

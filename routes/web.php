@@ -554,12 +554,15 @@ Route::domain($legacyDomain)->group(function () {
         // The tracking pages are public too and are listed from their own host,
         // which is where a search engine should send a visitor looking up a
         // package (the page exists for guests; the form is the point).
+        // The website's pages only. The tracking pages live on the importer address
+        // and are not listed here (SEO audit F9, 11 Oct 2026). Bump this date when
+        // the marketing copy changes.
+        $lastmod = '2026-10-13';
         $urls = collect([
             'marketing.home', 'marketing.about', 'marketing.companies',
             'marketing.pricing', 'marketing.contact', 'marketing.privacy', 'marketing.terms',
             'marketing.faq', 'marketing.how-it-works', 'marketing.calculator', 'marketing.schedule',
-            'tracking.home', 'tracking.guide',
-        ])->map(fn (string $name) => '  <url><loc>'.e(route($name)).'</loc></url>')->implode("\n");
+        ])->map(fn (string $name) => '  <url><loc>'.e(route($name)).'</loc><lastmod>'.$lastmod.'</lastmod></url>')->implode("\n");
 
         return response("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{$urls}\n</urlset>\n", 200, [
             'Content-Type' => 'application/xml; charset=UTF-8',

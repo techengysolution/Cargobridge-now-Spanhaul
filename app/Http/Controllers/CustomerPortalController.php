@@ -436,6 +436,25 @@ class CustomerPortalController extends Controller
         ]);
     }
 
+    /** A company's own importer sign-in page: /{slug}/login, with that company's branding. */
+    public function companyLogin(Company $company): Response
+    {
+        abort_unless($company->status === 'active', 404);
+
+        return Inertia::render('Customer/Auth/Login', [
+            'status' => session('status'),
+            'whatsappLive' => $this->whatsappIsLive(),
+            'otpLive' => $this->smsIsLive() || $this->whatsappIsLive(),
+            'company' => [
+                'name' => $company->name,
+                'slug' => $company->slug,
+                'brand_color' => $company->brand_color ?: '#16324F',
+                'logo_data' => $company->logo_data,
+            ],
+            'manifestUrl' => '/'.$company->slug.'/manifest.webmanifest',
+        ]);
+    }
+
     public function requestCode(Request $request): RedirectResponse
     {
         $data = $request->validate(['phone' => ['required', 'string', 'max:60']]);

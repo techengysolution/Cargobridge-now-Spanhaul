@@ -43,6 +43,7 @@ class AuthenticatedSessionController extends Controller
                 'brand_color' => $company->brand_color ?: '#16324F',
                 'logo_data' => $company->logo_data,
             ],
+            'manifestUrl' => '/'.$company->slug.'/manifest.webmanifest',
         ]);
     }
 

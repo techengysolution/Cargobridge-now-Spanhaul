@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import LanguageToggle from '@/Components/LanguageToggle';
 import { SpanhaulLogo, publicRoute } from '@/Components/PublicSite';
+import InstallAppButton from '@/Components/InstallAppButton';
 import { t } from '@/Hooks/useI18n';
 
 /* ════════════════════════════════════════════════════════════════════
@@ -19,7 +20,7 @@ import { t } from '@/Hooks/useI18n';
      status, whatsappLive
    ════════════════════════════════════════════════════════════════════ */
 
-export default function Login({ status, whatsappLive = false, otpLive = false }) {
+export default function Login({ status, whatsappLive = false, otpLive = false, company = null }) {
     const POINTS = [
         { icon: ShieldCheck, text: t('login.points.private', null, 'Only your own packages are ever visible to you.') },
         { icon: Smartphone, text: t('login.points.pin', null, 'Sign in with your phone number and your personal PIN — knowing the number alone opens nothing.') },
@@ -41,7 +42,14 @@ export default function Login({ status, whatsappLive = false, otpLive = false })
 
             {/* ── Brand panel ─────────────────────────────────────── */}
             <aside className="cb-auth-brand">
-                <SpanhaulLogo dark href={publicRoute('tracking.home')} />
+                {company ? (
+                    <div className="company-login-mark" style={{ '--login-accent': company.brand_color }}>
+                        {company.logo_data
+                            ? <img src={company.logo_data} alt={company.name} loading="lazy" width="56" height="56" />
+                            : <span className="company-login-initials">{company.name.slice(0, 2).toUpperCase()}</span>}
+                        <strong>{company.name}</strong>
+                    </div>
+                ) : <SpanhaulLogo dark href={publicRoute('tracking.home')} />}
 
                 <div className="cb-auth-brand-copy">
                     <span className="cb-eyebrow cb-eyebrow-on-dark">{t('login.eyebrow', null, 'Customer portal')}</span>
@@ -146,6 +154,9 @@ export default function Login({ status, whatsappLive = false, otpLive = false })
                         </Link>
                     </div>
                 </div>
+                {company && (
+                    <div className="login-install"><InstallAppButton className="on-light" companyOnly company={company} /></div>
+                )}
             </main>
         </div>
     );

@@ -92,7 +92,7 @@
              own name. The website is not: an installable marketing site is how a
              home-screen icon ends up opening the wrong place. -->
         @unless ($lane === 'public')
-            <link rel="manifest" href="{{ route('pwa.manifest') }}">
+            <link rel="manifest" href="{{ $page['props']['manifestUrl'] ?? route('pwa.manifest') }}">
         @endunless
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">

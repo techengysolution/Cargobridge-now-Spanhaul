@@ -22,6 +22,28 @@ class AuthenticatedSessionController extends Controller
         return Inertia::render('Auth/Login', [
             'canResetPassword' => Route::has('password.request'),
             'status' => session('status'),
+            'company' => null,
+        ]);
+    }
+
+    /**
+     * A company's own sign-in page, shown with that company's name, logo and
+     * colour. Unknown or suspended companies get a 404, never a half page.
+     */
+    public function companyLogin(\App\Models\Company $company): Response
+    {
+        abort_unless($company->status === 'active', 404);
+
+        return Inertia::render('Auth/Login', [
+            'canResetPassword' => Route::has('password.request'),
+            'status' => session('status'),
+            'company' => [
+                'name' => $company->name,
+                'slug' => $company->slug,
+                'brand_color' => $company->brand_color ?: '#16324F',
+                'logo_data' => $company->logo_data,
+            ],
+            'manifestUrl' => '/'.$company->slug.'/manifest.webmanifest',
         ]);
     }
 

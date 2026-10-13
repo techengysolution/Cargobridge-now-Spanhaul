@@ -3196,3 +3196,11 @@ tr.row-selected { background: var(--blue-soft); }
   .offline-queue-row { flex-direction: column; }
   .offline-queue-actions { width: 100%; flex-direction: row; justify-content: flex-end; }
 }
+
+/* Company sign-in page: the freight company's own mark, shown in place of the Spanhaul logo. */
+.company-login-mark { display:flex; align-items:center; gap:14px; margin-bottom:48px; }
+.company-login-mark img { width:56px; height:56px; object-fit:contain; border-radius:12px; background:#fff; padding:6px; animation: company-mark-in .9s ease-out both; }
+.company-login-mark strong { color:#fff; font-size:22px; letter-spacing:-.4px; animation: company-mark-in .9s .15s ease-out both; }
+.company-login-initials { width:56px; height:56px; border-radius:12px; display:grid; place-items:center; background:var(--login-accent, #16324F); color:#fff; font-weight:800; font-size:20px; animation: company-mark-in .9s ease-out both; }
+@keyframes company-mark-in { from { opacity:0; transform:translateY(8px) scale(.94); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .company-login-mark img, .company-login-mark strong, .company-login-initials { animation:none; } }

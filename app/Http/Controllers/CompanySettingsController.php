@@ -82,14 +82,14 @@ class CompanySettingsController extends Controller
                 ->get()
                 ->map(fn (CustomerInvite $invite) => [
                     'token' => $invite->token,
-                    'url' => route('customer.join', $invite),
+                    'url' => route('customer.join.company', ['company' => $invite->company->slug, 'invite' => $invite->token]),
                     'expires_at' => $invite->expires_at->toIso8601String(),
                     'expired' => $invite->isExpired(),
                     'remaining' => $invite->remainingLabel(),
                     'uses' => $invite->uses_count,
                     'created_by' => $invite->creator?->name,
                 ]),
-            'inviteUrl' => $latestInvite ? route('customer.join', $latestInvite) : null,
+            'inviteUrl' => $latestInvite ? route('customer.join.company', ['company' => $latestInvite->company->slug, 'invite' => $latestInvite->token]) : null,
             'paystack' => [
                 'enabled' => $paystack->configured(),
                 'mode' => $paystack->mode(),

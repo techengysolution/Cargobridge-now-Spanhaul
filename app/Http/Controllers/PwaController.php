@@ -132,6 +132,48 @@ class PwaController extends Controller
     }
 
     /**
+     * A company's own app manifest, served for its sign-in page (/{slug}/login).
+     * Installing from that page gives the company's name and colour, and an address
+     * that opens its own sign-in page. The manifest id is per company, so two
+     * companies' installs stay apart. Owner decision, 11 Oct 2026
+     * (docs/login-redesign-brief-20261011.md, section 14).
+     */
+    public function companyManifest(\App\Models\Company $company): JsonResponse
+    {
+        abort_unless($company->status === 'active', 404);
+
+        $lane = $this->lane();
+        abort_if(in_array($lane, ['public', 'control'], true), 404);
+
+        $start = '/'.$company->slug.'/login';
+        $name = trim((string) $company->name) ?: 'Spanhaul';
+        $icon = $lane === 'staff' ? 'staff-' : '';
+
+        return response()->json([
+            'id' => $start,
+            'name' => $name,
+            'short_name' => \Illuminate\Support\Str::limit($name, 12, ''),
+            'description' => 'Sign in to '.$name.' on Spanhaul.',
+            'start_url' => $start,
+            'scope' => '/',
+            'display' => 'standalone',
+            'orientation' => 'portrait',
+            'background_color' => '#0B1728',
+            'theme_color' => $company->brand_color ?: '#0B1728',
+            'lang' => 'en',
+            'categories' => ['business'],
+            'icons' => [
+                ['src' => '/images/'.$icon.'pwa-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/images/'.$icon.'pwa-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/images/'.$icon.'pwa-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+            ],
+        ], 200, [
+            'Content-Type' => 'application/manifest+json',
+            'Cache-Control' => 'no-cache, must-revalidate, max-age=0',
+        ]);
+    }
+
+    /**
      * Version-safe service worker. The page shell is network-first (so a deploy
      * never serves stale HTML) and only the content-hashed build/assets, fonts
      * and images are cached. Bumping SW_VERSION clears the old caches.

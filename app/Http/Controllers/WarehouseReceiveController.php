@@ -793,7 +793,7 @@ class WarehouseReceiveController extends Controller
         if (! config('ai.enabled') || ! config('ai.api_key')) {
             return response()->json([
                 'error' => 'AI not enabled',
-                'message' => __('The page reader is not switched on for this company. Ask the platform owner to enable AI, or paste the list instead.'),
+                'message' => __('The page reader is not switched on. Paste the list instead, or ask the Spanhaul team to turn it on.'),
                 'ai_enabled' => false,
             ], 400);
         }

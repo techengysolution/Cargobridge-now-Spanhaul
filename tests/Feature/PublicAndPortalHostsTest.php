@@ -80,8 +80,9 @@ class PublicAndPortalHostsTest extends TestCase
 
         $this->assertStringContainsString('https://'.$this->publicHost().'/pricing', $body);
         $this->assertStringContainsString('https://'.$this->publicHost().'/faq', $body);
-        // The tracking pages are public too and are listed from their own host.
-        $this->assertStringContainsString('https://'.$this->portalHost().'/guide', $body);
+        // The sitemap lists the website only. A sitemap on this host cannot list
+        // URLs on the importer host (SEO audit F9, approved 13 Oct 2026).
+        $this->assertStringNotContainsString('https://'.$this->portalHost().'/guide', $body);
         // Nothing internal.
         $this->assertStringNotContainsString('/companies', $body);
         $this->assertStringNotContainsString('/dashboard', $body);

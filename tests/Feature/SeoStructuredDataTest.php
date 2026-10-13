@@ -15,8 +15,13 @@ class SeoStructuredDataTest extends TestCase
     {
         $html = $this->get(route('marketing.home'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('"@context":"https:\/\/schema.org"', $html);
-        $this->assertStringContainsString('"@type":"SoftwareApplication"', $html);
+        $this->assertMatchesRegularExpression('#<script type="application/ld\+json">(.*?)</script>#s', $html);
+        preg_match('#<script type="application/ld\+json">(.*?)</script>#s', $html, $match);
+        $data = json_decode($match[1], true);
+
+        $this->assertIsArray($data);
+        $this->assertSame('https://schema.org', $data['@context'] ?? null);
+        $this->assertSame('SoftwareApplication', $data['@type'] ?? null);
     }
 
     public function test_sitemap_lists_only_the_website_pages_with_lastmod(): void

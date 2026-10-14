@@ -6,7 +6,8 @@
         "build": "vite build && node tools/copy-ocr-assets.mjs",
         "dev": "vite",
         "preview": "vite --config vite.preview.config.js",
-        "check": "node deploy/i18n-params-check.mjs && python3 deploy/i18n-ui-coverage.py && TZ=Africa/Accra node preview/render-check.mjs"
+        "check": "node deploy/i18n-params-check.mjs && python3 deploy/i18n-ui-coverage.py && TZ=Africa/Accra node preview/render-check.mjs",
+        "prerender": "vite build -c vite.ssr.config.js && node tools/prerender-marketing.mjs"
     },
     "devDependencies": {
         "@headlessui/react": "^2.0.0",

@@ -915,15 +915,45 @@ Rules, all of them firm:
 TXT;
 
     /**
+     * One vision call. The primary model gets up to three tries on 503/429 (waits of
+     * 1 s and 2 s, and no new try after 20 s); other models get one try.
+     */
+    private function postVision(string $model, string $apiKey, string $prompt, string $base64, int $maxTokens, int $timeout, bool $retryPrimary): \Illuminate\Http\Client\Response
+    {
+        $startedAt = microtime(true);
+        for ($attempt = 1; ; $attempt++) {
+            $response = \Illuminate\Support\Facades\Http::timeout($timeout)->post(
+                "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
+                [
+                    'contents' => [[
+                        'parts' => [
+                            ['text' => $prompt],
+                            ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => $base64]],
+                        ],
+                    ]],
+                    'generationConfig' => ['temperature' => 0.1, 'maxOutputTokens' => $maxTokens],
+                ]
+            );
+
+            $busy = ! $response->successful()
+                && (in_array($response->status(), [429, 503], true)
+                    || str_contains((string) $response->body(), 'UNAVAILABLE'));
+
+            if (! $retryPrimary || ! $busy || $attempt >= 3 || (microtime(true) - $startedAt) >= 20) {
+                return $response;
+            }
+
+            sleep($attempt);
+        }
+    }
+
+    /**
      * Ask the vision model, with the models that actually answer.
      *
-     * Measured on the live host (25 September 2026): gemini-3.5-flash opens a
-     * connection and never answers, and gemini-2.5-flash is a 404, while
-     * gemini-3.5-flash-lite replies in about 0.6 s and gemini-3.1-flash-lite in
-     * about 3.8 s. A page read is a longer answer than a single mark, so the
-     * timeout is generous and the output limit is sized for a full page of
-     * lines. The configured model is tried first; the rest are fallbacks for the
-     * day a model is retired, which has already happened once on this project.
+     * Measured on the live host on 14 October 2026: gemini-3.5-flash returned 503
+     * and 429 on repeated probes; gemini-3.5-flash-lite answered in under a second.
+     * The configured model is tried first, with bounded retries on 503/429 (see
+     * postVision); the rest are fallbacks for when a model is retired or busy.
      *
      * This is the third vision caller in this controller. The other two
      * (markOcr, trackingOcr) are shipped and working, so they are left exactly
@@ -945,18 +975,7 @@ TXT;
 
         foreach ($models as $model) {
             try {
-                $response = \Illuminate\Support\Facades\Http::timeout($timeout)->post(
-                    "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
-                    [
-                        'contents' => [[
-                            'parts' => [
-                                ['text' => $prompt],
-                                ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => $base64]],
-                            ],
-                        ]],
-                        'generationConfig' => ['temperature' => 0.1, 'maxOutputTokens' => $maxTokens],
-                    ]
-                );
+                $response = $this->postVision($model, $apiKey, $prompt, $base64, $maxTokens, $timeout, $model === $primary);
 
                 if (! $response->successful()) {
                     $lastError = $response->body();

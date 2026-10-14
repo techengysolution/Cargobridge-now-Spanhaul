@@ -11,10 +11,11 @@ return [
     // API key is optional — heuristics work without it.
     'api_key' => env('AI_API_KEY'),
 
-    // Model for parsing (when enabled). Measured on the live host, 2026-09-25:
-    // gemini-3.5-flash opens a connection and never answers (curl timeout after
-    // 20s), while gemini-3.5-flash-lite replies in ~0.6s and gemini-3.1-flash-lite
-    // in ~3.8s. The controller tries the configured model first and then the
-    // fast ones, and answers from the customer's records if none of them reply.
+    // Model for parsing (when enabled). The intended model is gemini-3.5-flash.
+    // Measured on the live host on 2026-10-14: gemini-3.5-flash returned 503
+    // UNAVAILABLE (high demand) and 429 on repeated probes, while gemini-3.5-flash-lite
+    // answered in about 0.6-0.8 s. The photo reader retries flash up to three times on
+    // 503/429 with short waits, then tries the fast models. The model that answered is
+    // returned as "model" in the response, so the answering model is always visible.
     'model' => env('AI_MODEL', 'gemini-3.5-flash'),
 ];

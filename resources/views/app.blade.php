@@ -177,8 +177,7 @@
                  not depend on hydration for. --}}
             <a href="/language/{{ $noscriptZh ? 'en' : 'zh' }}" style="color:#C08A22;font-weight:700">{{ $noscriptZh ? 'Switch to English' : '切换为中文' }}</a>
         </div></noscript>
-        @php $prerendered = \App\Support\Prerender::for($page['component'] ?? null); @endphp
-        <div id="app" data-page="{{ json_encode($page) }}">{!! $prerendered ?? '' !!}</div>
+        @inertia
         {{-- Register the PWA service worker for offline + installable-app behaviour.
              Registered when this script runs, not on window "load": Chrome decides
              whether the app can be installed at the moment the person asks for it,

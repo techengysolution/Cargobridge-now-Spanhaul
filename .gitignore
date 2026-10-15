@@ -45,6 +45,3 @@ Thumbs.db
 # Harness build output — rebuilt by the check itself (check-all.mjs does it)
 preview/*/dist/
 preview/node_modules/
-
-# Prerender build output (generated from resources/js/ssr.jsx)
-/bootstrap/ssr-prerender

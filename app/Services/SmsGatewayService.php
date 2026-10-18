@@ -27,9 +27,41 @@ class SmsGatewayService
         return $this->send($notification->recipient, $notification->rendered_message);
     }
 
+    /**
+     * Refuses to contact the gateway while the account is known to be empty.
+     * Costs nothing: no HTTP request is made when this throws.
+     */
+    private function guardBeforeSend(): void
+    {
+        $pausedUntil = (int) \Illuminate\Support\Facades\Cache::get('sms.paused_until', 0);
+        if ($pausedUntil > now()->timestamp) {
+            throw new \App\Exceptions\SmsPausedException('SMS sends are paused: the gateway reported insufficient balance. Top up the Arkesel account.');
+        }
+
+        $latest = \App\Models\SmsGatewayBalance::query()->latest('recorded_at')->first();
+        if ($latest && $latest->recorded_at) {
+            $recordedAt = \Illuminate\Support\Carbon::parse($latest->recorded_at);
+            if ($recordedAt->gte(now()->subHours(6)) && (float) $latest->balance <= 0) {
+                throw new \App\Exceptions\SmsPausedException('SMS balance was 0.00 at the last check; send skipped. Top up the Arkesel account.');
+            }
+        }
+    }
+
+    /** True when the gateway says the account has no credit (code 105). */
+    private function isInsufficientBalance(\Illuminate\Http\Client\Response $response): bool
+    {
+        $body = strtolower((string) $response->body());
+
+        return str_contains($body, 'insufficient balance')
+            || str_contains($body, '"code":"105"')
+            || str_contains($body, '"code":105');
+    }
+
     /** Sends one SMS and returns the provider reference; throws on failure. */
     public function send(string $recipient, string $message): string
     {
+        $this->guardBeforeSend();
+
         if (! $this->configured()) {
             throw new RuntimeException('SMS provider is not configured (set ARKESEL_API_KEY in .env).');
         }
@@ -60,6 +92,11 @@ class SmsGatewayService
             'from' => config('services.sms.sender_id', 'TECHENGY'),
             'sms' => $message,
         ]);
+
+        if ($this->isInsufficientBalance($response)) {
+            \Illuminate\Support\Facades\Cache::put('sms.paused_until', now()->addMinutes(30)->timestamp, now()->addMinutes(30));
+            throw new \App\Exceptions\SmsPausedException('SMS gateway reports insufficient balance; sends paused for 30 minutes.');
+        }
 
         if ($response->failed()) {
             throw new RuntimeException('SMS gateway HTTP '.$response->status().': '.mb_substr($response->body(), 0, 300));

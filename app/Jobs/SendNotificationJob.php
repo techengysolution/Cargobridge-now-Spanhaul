@@ -7,14 +7,16 @@ use App\Models\Notification;
 use App\Services\SmsGatewayService;
 use App\Services\WhatsAppCloudService;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use App\Exceptions\SmsPausedException;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Throwable;
 
 class SendNotificationJob implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, InteractsWithQueue;
 
     public int $tries = 3;
     public int $backoff = 60;
@@ -43,11 +45,19 @@ class SendNotificationJob implements ShouldQueue
 
         $notification->increment('attempt_count');
 
+        try {
         $messageId = match ($notification->channel) {
             'sms' => $sms->sendNotification($notification->fresh()),
             'email' => $this->sendEmail($notification->fresh()),
             default => $whatsApp->sendNotification($notification->fresh()),
         };
+        } catch (SmsPausedException $e) {
+            // No credit: a retry cannot succeed and would only hit the gateway again.
+            $notification->update(['delivery_status' => 'failed', 'error_message' => mb_substr($e->getMessage(), 0, 2000)]);
+            $this->fail($e);
+
+            return;
+        }
         $notification->update([
             'provider_reference' => $messageId,
             'delivery_status' => 'sent',

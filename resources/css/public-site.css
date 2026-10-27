@@ -2849,6 +2849,13 @@
   padding: clamp(22px, 3vw, 36px);
   box-shadow: var(--cb-shadow-3);
 }
+@media (max-width: 720px) {
+  .cb-auth-hero .cb-auth-panel-inner {
+    background: rgba(255, 255, 255, .84);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .cb-auth-hero-video { display: none; }
 }

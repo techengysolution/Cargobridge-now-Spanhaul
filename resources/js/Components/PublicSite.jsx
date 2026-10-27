@@ -1,5 +1,22 @@
 import { SpanhaulHorizontalLockup } from '@/Components/SpanhaulLogo';
-import { Link } from '@inertiajs/react';
+import { Link as InertiaLink } from '@inertiajs/react';
+
+// Inertia loads links in the background, which fails when the target is another
+// site (for example the importer portal linking to the Spanhaul site). Those
+// links are sent as plain links so the browser navigates normally.
+const INERTIA_ONLY_PROPS = ['method', 'data', 'as', 'preserveScroll', 'preserveState', 'replace', 'only', 'except', 'headers', 'prefetch', 'cacheFor', 'component', 'queryStringArrayFormat'];
+
+export function Link({ href, children, ...rest }) {
+    const external = typeof href === 'string'
+        && /^https?:\/\//i.test(href)
+        && typeof window !== 'undefined'
+        && new URL(href).host !== window.location.host;
+    if (external) {
+        const plain = Object.fromEntries(Object.entries(rest).filter(([key]) => !INERTIA_ONLY_PROPS.includes(key)));
+        return <a href={href} {...plain}>{children}</a>;
+    }
+    return <InertiaLink href={href} {...rest}>{children}</InertiaLink>;
+}
 import {
     ArrowRight,
     Building2,

@@ -20,8 +20,8 @@ import { t } from '@/Hooks/useI18n';
      status, whatsappLive
    ════════════════════════════════════════════════════════════════════ */
 
-const HERO_VIDEO = '/media/hero/hero-harbour-containers-unloading-720p.mp4';
-const HERO_POSTER = '/media/hero/poster-harbour-containers.jpg';
+const HERO_VIDEO = '/media/hero/hero-port-container-ships-720p.mp4';
+const HERO_POSTER = '/media/hero/poster-port-container-ships.jpg';
 
 export default function Login({ status, whatsappLive = false, otpLive = false, company = null }) {
     const POINTS = [

@@ -2837,7 +2837,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(10, 18, 30, .55), rgba(10, 18, 30, .82));
+  background: linear-gradient(180deg, rgba(10, 18, 30, .12), rgba(10, 18, 30, .38));
 }
 .cb-auth-hero .cb-auth-brand { background: transparent; }
 .cb-auth-hero .cb-auth-brand::before,

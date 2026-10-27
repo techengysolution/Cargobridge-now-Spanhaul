@@ -20,6 +20,9 @@ import { t } from '@/Hooks/useI18n';
      status, whatsappLive
    ════════════════════════════════════════════════════════════════════ */
 
+const HERO_VIDEO = '/media/hero/hero-harbour-containers-unloading-720p.mp4';
+const HERO_POSTER = '/media/hero/poster-harbour-containers.jpg';
+
 export default function Login({ status, whatsappLive = false, otpLive = false, company = null }) {
     const POINTS = [
         { icon: ShieldCheck, text: t('login.points.private', null, 'Only your own packages are ever visible to you.') },
@@ -34,7 +37,22 @@ export default function Login({ status, whatsappLive = false, otpLive = false, c
     };
 
     return (
-        <div className="cb-site cb-auth">
+        <div className="cb-site cb-auth cb-auth-hero">
+            {/* Full-page background video. The poster shows until the video plays,
+                if it cannot autoplay, and for visitors who prefer reduced motion. */}
+            <div className="cb-auth-hero-media" aria-hidden="true" style={{ backgroundImage: `url(${HERO_POSTER})` }}>
+                <video
+                    className="cb-auth-hero-video"
+                    src={HERO_VIDEO}
+                    poster={HERO_POSTER}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="auto"
+                    disablePictureInPicture
+                />
+            </div>
             <Head>
                 <title>{t('login.title', null, 'Customer sign in')}</title>
                 <meta name="description" content={t('login.meta', null, 'Sign in to your Spanhaul shipments with your phone number and personal PIN.')} />

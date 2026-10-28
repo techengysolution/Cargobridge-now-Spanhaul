@@ -3851,5 +3851,15 @@
     "ui.scope_granted_explicitly_when_you_ask": "权限范围，在您提出要求时明确授予。",
     "ui.v1_read_your_cargo_receive_events_and_with_the": "v1：可读取货物、接收事件，并可在",
     "ui.scope_register_and_correct_expected_cargo_status_is_neve": "权限范围内登记与修正预期货物。状态永远不可写入。有问题请联系您的客户经理。",
-    "ui.one_scope_granted_explicitly_when_you_ask_for_it": "——一个权限范围，在您提出要求时明确授予："
+    "ui.one_scope_granted_explicitly_when_you_ask_for_it": "——一个权限范围，在您提出要求时明确授予：",
+    "ui.arrives_in": "还有",
+    "ui.arrives_today": "今天到达",
+    "ui.day": "天",
+    "ui.customers_can_collect": "客户可来取件",
+    "ui.next_arrival": "下一批到达",
+    "ui.no_active_shipments": "暂无进行中的批次。",
+    "ui.open_customs_worklist": "打开清关工作列表",
+    "ui.shipments_still_moving_or_open_at_the_port": "仍在途或在港口待处理的批次",
+    "ui.summary": "概览",
+    "ui.waiting_to_be_cleared": "等待清关"
 }

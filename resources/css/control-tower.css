@@ -437,7 +437,7 @@ a.ct-kpi:hover { background: var(--panel-2); border-color: var(--border-strong, 
   background: var(--panel);
   border-color: var(--border, #1f2a37);
 }
-.app-shell.control-tower .app-content .mobile-card *:not(a):not(button):not(.btn) {
+.app-shell.control-tower .app-content .mobile-card *:not(a):not(button):not(.btn):not([class*="status"]):not([class*="avatar"]):not([class*="method"]) {
   color: #a9b7c6;
 }
 .app-shell.control-tower .app-content .mobile-card strong,
@@ -457,11 +457,17 @@ a.ct-kpi:hover { background: var(--panel-2); border-color: var(--border-strong, 
   color: var(--muted);
 }
 /* Unclassed status tiles on Problems and Packages. */
-.app-shell.control-tower .app-content a:not([class]) {
+.app-shell.control-tower .app-content a:not([class]),
+.app-shell.control-tower .app-content a[class=""] {
   background: var(--panel-2);
 }
 /* Scan label in the mobile bottom bar. */
 .app-shell.control-tower .mobile-bottom-nav .mobile-bottom-primary span {
   color: var(--ink);
+}
+/* Inline dark ink from the React source (color: '#16212A') on elements that
+ * do not set their own background. Inline styles need !important to override. */
+.app-shell.control-tower .app-content [style*="16212A" i]:not([style*="background"]) {
+  color: var(--ink) !important;
 }
 

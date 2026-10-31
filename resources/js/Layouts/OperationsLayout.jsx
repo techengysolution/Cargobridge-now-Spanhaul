@@ -1,4 +1,3 @@
-import '../../css/control-tower-scoped.css';
 import '../../css/control-tower.css';
 import { Link, router, usePage } from '@inertiajs/react';
 import { BarChart3, Bell, BookOpen, Boxes, Building2, CalendarDays, ChevronDown, ChevronRight, ExternalLink, Eye, Landmark, LayoutDashboard, Menu, Package, Plane, ScanLine, Search, Settings, Users, UsersRound, WalletCards, X , Ruler, CircleHelp } from 'lucide-react';

@@ -393,3 +393,25 @@ a.ct-kpi:hover { background: var(--panel-2); border-color: var(--border-strong, 
 .app-shell.control-tower .topbar .app-lang-toggle span {
   color: #a9b7c6;
 }
+/* Dark shell: define the secondary text colour the panels expect. The global
+ * --text-2 is paper ink, which made every fallback to it unreadable here. */
+.app-shell.control-tower {
+  --text-2: #a9b7c6;
+}
+/* Cream table headers and filter bar inherit paper backgrounds from app.css. */
+.app-shell.control-tower .app-content th {
+  background: var(--panel-2);
+  color: #a9b7c6;
+}
+.app-shell.control-tower .app-content .filter-bar {
+  background: var(--panel);
+}
+.app-shell.control-tower .app-content .filter-bar label,
+.app-shell.control-tower .app-content .filter-date {
+  color: #a9b7c6;
+}
+/* Active language button sits on amber: use dark ink there. */
+.app-shell.control-tower .topbar .lang-option.is-active {
+  color: #0a0e14;
+}
+

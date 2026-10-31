@@ -470,4 +470,13 @@ a.ct-kpi:hover { background: var(--panel-2); border-color: var(--border-strong, 
 .app-shell.control-tower .app-content [style*="16212A" i]:not([style*="background"]) {
   color: var(--ink) !important;
 }
+/* Active tabs: white on the brighter blue fails contrast, so use the deeper blue. */
+.app-shell.control-tower .app-content a.active,
+.app-shell.control-tower .app-content button.active {
+  background: var(--blue-dark);
+}
+/* Muted labels set inline in the React source (color: '#55657D'). */
+.app-shell.control-tower .app-content [style*="55657D" i]:not([style*="background"]) {
+  color: #a9b7c6 !important;
+}
 

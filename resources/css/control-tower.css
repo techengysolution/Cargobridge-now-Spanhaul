@@ -375,7 +375,7 @@ a.ct-kpi:hover { background: var(--panel-2); border-color: var(--border-strong, 
 .app-shell.control-tower .app-content dd,
 .app-shell.control-tower .app-content small,
 .app-shell.control-tower .app-content label {
-  color: var(--text-2);
+  color: #a9b7c6;
 }
 .app-shell.control-tower .app-content strong,
 .app-shell.control-tower .app-content b,
@@ -386,10 +386,10 @@ a.ct-kpi:hover { background: var(--panel-2); border-color: var(--border-strong, 
   color: var(--ink);
 }
 .app-shell.control-tower .app-content .method {
-  color: var(--text-2);
+  color: #a9b7c6;
 }
 /* Top bar language switch sits on the dark bar. */
 .app-shell.control-tower .topbar .lang-option,
 .app-shell.control-tower .topbar .app-lang-toggle span {
-  color: var(--text-2);
+  color: #a9b7c6;
 }

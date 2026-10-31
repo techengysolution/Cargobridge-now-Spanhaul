@@ -430,4 +430,38 @@ a.ct-kpi:hover { background: var(--panel-2); border-color: var(--border-strong, 
 .app-shell.control-tower .topbar .tracking-preview {
   color: #a9b7c6;
 }
+/* Phone cards, search bar and form fields that app.css paints white. */
+.app-shell.control-tower .app-content .mobile-card,
+.app-shell.control-tower .app-content .customer-stats,
+.app-shell.control-tower .app-content .table-search {
+  background: var(--panel);
+  border-color: var(--border, #1f2a37);
+}
+.app-shell.control-tower .app-content .mobile-card *:not(a):not(button):not(.btn) {
+  color: #a9b7c6;
+}
+.app-shell.control-tower .app-content .mobile-card strong,
+.app-shell.control-tower .app-content .mobile-card b,
+.app-shell.control-tower .app-content .customer-stats strong {
+  color: var(--ink);
+}
+.app-shell.control-tower .app-content input,
+.app-shell.control-tower .app-content select,
+.app-shell.control-tower .app-content textarea {
+  background: var(--panel-2);
+  color: var(--ink);
+  border-color: var(--border, #1f2a37);
+}
+.app-shell.control-tower .app-content input::placeholder,
+.app-shell.control-tower .app-content textarea::placeholder {
+  color: var(--muted);
+}
+/* Unclassed status tiles on Problems and Packages. */
+.app-shell.control-tower .app-content a:not([class]) {
+  background: var(--panel-2);
+}
+/* Scan label in the mobile bottom bar. */
+.app-shell.control-tower .mobile-bottom-nav .mobile-bottom-primary span {
+  color: var(--ink);
+}
 

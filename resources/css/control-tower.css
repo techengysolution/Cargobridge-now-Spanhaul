@@ -360,3 +360,14 @@ a.ct-kpi:hover { background: var(--panel-2); border-color: var(--border-strong, 
   .ct-table td small { font-size: 11.5px; }
   .ct-table td:last-child { white-space: nowrap; }
 }
+
+/* Phone: wide tables scroll inside their panel; nothing pushes the page sideways. */
+@media (max-width: 760px) {
+  .app-shell.control-tower .main-shell { margin-left: 0 !important; min-width: 0; max-width: 100vw; }
+  .app-shell.control-tower .app-content { padding: 16px 14px 96px; }
+  .app-shell.control-tower .panel,
+  .app-shell.control-tower .card,
+  .app-shell.control-tower .metric-card { min-width: 0; max-width: 100%; }
+  .app-shell.control-tower table { display: block; overflow-x: auto; max-width: 100%; }
+  .app-shell.control-tower .data-table { display: block; overflow-x: auto; }
+}

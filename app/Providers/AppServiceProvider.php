@@ -30,14 +30,13 @@ class AppServiceProvider extends ServiceProvider
         // must enforce the same minimum shown throughout the portals.
         Password::defaults(fn () => Password::min(8));
 
-        Vite::prefetch(concurrency: 3);
-
-        // LiteSpeed turns every modulepreload tag into one Link response header and
-        // rejects responses whose dynamic headers exceed 4 KB, which returned a 500
-        // on pages with many chunks (35-44 tags). Downgrade JS chunk preloads to
-        // prefetch, which LiteSpeed does not fold into the header. CSS keeps preload.
+        // LiteSpeed folds every preload/prefetch <link> in the head into one response
+        // header and rejects responses whose dynamic headers exceed 4 KB, which
+        // returned a 500 on pages with 35-44 chunk links. Drop the JS chunk preloads
+        // and the lazy-chunk prefetch hint (a performance hint only, the browser loads
+        // chunks on demand). CSS keeps its preload.
         Vite::usePreloadTagAttributes(
-            fn ($src, $url, $chunk, $manifest) => str_ends_with((string) $url, ".css") ? [] : ["rel" => "prefetch"]
+            fn ($src, $url, $chunk, $manifest) => str_ends_with((string) $url, ".css") ? [] : false
         );
     }
 }

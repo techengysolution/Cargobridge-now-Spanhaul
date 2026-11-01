@@ -31,5 +31,13 @@ class AppServiceProvider extends ServiceProvider
         Password::defaults(fn () => Password::min(8));
 
         Vite::prefetch(concurrency: 3);
+
+        // LiteSpeed turns every modulepreload tag into one Link response header and
+        // rejects responses whose dynamic headers exceed 4 KB, which returned a
+        // 500 on pages with many chunks (35-44 tags). Keep the CSS preloads and skip
+        // the JS ones; the browser still loads those chunks on demand.
+        Vite::usePreloadTagAttributes(
+            fn ($src, $url, $chunk, $manifest) => str_ends_with((string) $url, ".css") ? [] : false
+        );
     }
 }

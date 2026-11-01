@@ -33,11 +33,11 @@ class AppServiceProvider extends ServiceProvider
         Vite::prefetch(concurrency: 3);
 
         // LiteSpeed turns every modulepreload tag into one Link response header and
-        // rejects responses whose dynamic headers exceed 4 KB, which returned a
-        // 500 on pages with many chunks (35-44 tags). Keep the CSS preloads and skip
-        // the JS ones; the browser still loads those chunks on demand.
+        // rejects responses whose dynamic headers exceed 4 KB, which returned a 500
+        // on pages with many chunks (35-44 tags). Downgrade JS chunk preloads to
+        // prefetch, which LiteSpeed does not fold into the header. CSS keeps preload.
         Vite::usePreloadTagAttributes(
-            fn ($src, $url, $chunk, $manifest) => str_ends_with((string) $url, ".css") ? [] : false
+            fn ($src, $url, $chunk, $manifest) => str_ends_with((string) $url, ".css") ? [] : ["rel" => "prefetch"]
         );
     }
 }

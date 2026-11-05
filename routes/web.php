@@ -406,6 +406,11 @@ Route::domain($staffDomain)->group(function () {
                 ->middleware('staff.role:company_admin,china_warehouse')
                 ->name('documents.label');
 
+            // Carton labels for the packages ticked on the list (one sheet).
+            Route::get('/package-labels', [DocumentController::class, 'packageLabels'])
+                ->middleware('staff.role:company_admin,china_warehouse')
+                ->name('documents.packages-labels');
+
             // Consolidations: several of one importer's packages grouped and
             // charged as a single CBM unit. Visible to every staff role.
             Route::get('/consolidations', [ConsolidationController::class, 'index'])->name('consolidations.index');

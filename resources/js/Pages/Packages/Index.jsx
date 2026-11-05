@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { Boxes, Download, Filter, Link2, MoreHorizontal, Pencil, Plane, Plus, Search, UserCheck, X } from 'lucide-react';
+import { Boxes, Download, Filter, Link2, MoreHorizontal, MoreVertical, Pencil, Plane, Plus, Printer, Search, SlidersHorizontal, UserCheck, X } from 'lucide-react';
 import { Avatar, MethodBadge, PackageStatusBadge, packageStatusLabel, PageHeading, StatusBadge } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import ImporterPicker from '@/Components/ImporterPicker';
@@ -48,6 +48,11 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
     const [allMatching, setAllMatching] = useState(false);
     const lastIndex = React.useRef(null);
     const [copied, setCopied] = useState(null);
+    // Mobile only: which bottom sheet is open, the More menu, and the draft filter values.
+    const [sheet, setSheet] = useState(null);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [draft, setDraft] = useState({});
+    const [batchPick, setBatchPick] = useState('');
 
     // Close the row menu on any outside click / escape.
     useEffect(() => {
@@ -110,10 +115,81 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
         from: filters.from || undefined,
         to: filters.to || undefined,
     });
+    const activeFilterCount = [filters.status, filters.method, filters.from, filters.to, filters.awaiting_owner].filter(Boolean).length;
+    const openFilters = () => {
+        setDraft({ status: filters.status || '', method: filters.method || '', from: filters.from || '', to: filters.to || '', awaiting: !!filters.awaiting_owner });
+        setSheet('filters');
+    };
+    const applyFilters = () => {
+        router.get(route('packages.index'), {
+            search: filters.search || undefined,
+            status: draft.status || undefined,
+            method: draft.method || undefined,
+            from: draft.from || undefined,
+            to: draft.to || undefined,
+            awaiting_owner: draft.awaiting ? 1 : undefined,
+        }, { preserveState: true, replace: true, onSuccess: () => setSheet(null) });
+    };
+    const assignBatch = () => {
+        setSheet(null);
+        runBulk('assign_batch', { shipment_batch_id: batchPick });
+        setBatchPick('');
+    };
+    // One carton label per ticked package, on a single printable sheet.
+    const printLabels = () => {
+        const query = selected.map(id => `ids[]=${id}`).join('&');
+        window.open(`${route('documents.packages-labels')}?${query}`, '_blank', 'noopener');
+    };
 
     return (
         <OperationsLayout>
             <Head title={tu("Packages")} />
+            <style>{`
+                .pk-mobile-bar, .pk-float-bar, .pk-sheet-layer { display: none; }
+                @media (max-width: 680px) {
+                    .pk-desktop-tools { display: none !important; }
+                    .pk-mobile-bar { display: flex; gap: 8px; align-items: center; padding: 12px 14px; background: #fff; border-bottom: 1px solid var(--line, #E4DDD1); }
+                    .pk-m-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 1px solid #DCD4C6; border-radius: 10px; background: #FAF8F4; }
+                    .pk-m-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font-size: 16px; }
+                    .pk-m-search input:focus { outline: 0; }
+                    .pk-icon-btn { position: relative; width: 44px; height: 44px; flex: 0 0 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #DCD4C6; border-radius: 10px; background: #fff; color: #16212A; cursor: pointer; }
+                    .pk-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #16324F; color: #fff; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+                    .pk-m-menu { position: absolute; right: 0; top: 50px; z-index: 60; min-width: 190px; padding: 6px; background: #fff; border: 1px solid #DCD4C6; border-radius: 10px; box-shadow: 0 10px 24px rgba(0,0,0,.14); }
+                    .pk-m-menu a { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 8px; color: #16212A; font-size: 15px; text-decoration: none; }
+                    .pk-m-menu a:active { background: #F3F6FA; }
+
+                    .pk-card { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: start; padding: 12px 14px; background: #fff; border: 1px solid #E4DDD1; border-radius: 10px; }
+                    .pk-card.is-selected { border-color: #16324F; box-shadow: inset 3px 0 0 #16324F; }
+                    .pk-card-body { min-width: 0; }
+                    .pk-line1 { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+                    .pk-track { font-size: 17px; font-weight: 700; line-height: 1.25; color: #16212A; overflow-wrap: anywhere; min-width: 0; }
+                    .pk-line2 { margin-top: 6px; font-size: 14px; line-height: 1.35; color: #3E464E; overflow-wrap: anywhere; }
+                    .pk-line3 { margin-top: 4px; font-size: 13px; color: #6F767D; }
+                    .pk-check { width: 24px; height: 24px; margin-top: 2px; accent-color: #16324F; }
+
+                    .pk-float-bar { display: flex; position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 82px); z-index: 50; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; background: #16212A; color: #fff; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.28); }
+                    .pk-float-bar > strong { font-size: 14px; white-space: nowrap; margin-right: auto; }
+                    .pk-float-btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 11px; border-radius: 8px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+                    .pk-float-btn.primary { background: #fff; color: #16212A; border-color: #fff; }
+                    .pk-float-btn:disabled { opacity: .45; }
+                    .pk-float-x { width: 36px; height: 40px; border: 0; background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+
+                    .pk-sheet-layer { display: block; position: fixed; inset: 0; z-index: 70; }
+                    .pk-scrim { position: absolute; inset: 0; background: rgba(22,33,42,.45); }
+                    .pk-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 85vh; overflow: auto; padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 16px); background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.2); }
+                    .pk-sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+                    .pk-sheet-head h2 { font-size: 18px; margin: 0; }
+                    .pk-sheet-note { font-size: 14px; color: #6F767D; margin: 0 0 12px; }
+                    .pk-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 14px; font-weight: 600; color: #16212A; }
+                    .pk-field select, .pk-field input { height: 46px; padding: 0 12px; border: 1px solid #DCD4C6; border-radius: 8px; background: #fff; font-size: 16px; font-weight: 500; }
+                    .pk-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+                    .pk-check-line { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 600; color: #16212A; }
+                    .pk-check-line input { width: 20px; height: 20px; accent-color: #16324F; }
+                    .pk-batch-item { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 50px; padding: 0 14px; margin-bottom: 8px; border: 1px solid #DCD4C6; border-radius: 10px; background: #fff; font-size: 15px; font-weight: 600; color: #16212A; text-align: left; }
+                    .pk-batch-item.on { border-color: #16324F; background: #F3F6FA; box-shadow: inset 0 0 0 1px #16324F; }
+                    .pk-sheet-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+                }
+            `}</style>
             <PageHeading
                 eyebrow={tu("Inventory")}
                 title={tu("Packages")}
@@ -122,7 +198,28 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
             />
 
             <div className="panel list-panel">
-                <div className="list-tabs">
+                <div className="pk-mobile-bar">
+                    <form className="pk-m-search" onSubmit={submit} role="search">
+                        <Search size={17} />
+                        <input aria-label={tu("Search packages")} value={search} onChange={event => setSearch(event.target.value)} placeholder={tu("Search packages")} />
+                    </form>
+                    <button type="button" className="pk-icon-btn" aria-label={tu("Filters")} onClick={openFilters}>
+                        <SlidersHorizontal size={19} />
+                        {activeFilterCount > 0 && <b className="pk-badge">{activeFilterCount}</b>}
+                    </button>
+                    <div style={{ position: 'relative' }}>
+                        <button type="button" className="pk-icon-btn" aria-label={tu("More actions")} aria-expanded={menuOpen} onClick={() => setMenuOpen(value => !value)}>
+                            <MoreVertical size={19} />
+                        </button>
+                        {menuOpen && (
+                            <div className="pk-m-menu" onClick={() => setMenuOpen(false)}>
+                                <a href={exportUrl}><Download size={15} />{tu("Export CSV")}</a>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                <div className="list-tabs pk-desktop-tools">
                     <div className="tab-row">
                         <Link className={!filters.status && !filters.awaiting_owner ? 'active' : ''} href={route('packages.index')}>{tu("All packages")}<b>{tabCounts.all ?? 0}</b></Link>
                         <Link className={filters.status === 'package_expected' ? 'active' : ''} href={route('packages.index', { status: 'package_expected' })}>{t('statuses.package_expected', null, 'Expected')}<b>{tabCounts.package_expected ?? 0}</b></Link>
@@ -138,7 +235,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                     </div>
                 </div>
 
-                <form className="filter-bar" onSubmit={event => event.preventDefault()}>
+                <form className="filter-bar pk-desktop-tools" onSubmit={event => event.preventDefault()}>
                     <select value={filters.status || ''} aria-label={tu("Filter by status")}
                         onChange={event => router.get(route('packages.index'), { ...filters, status: event.target.value || undefined, page: undefined }, { preserveState: true })}>
                         <option value="">{tu("Every status")}</option>
@@ -162,10 +259,10 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                     )}
                 </form>
 
-                <div className="active-filter-line"><span>{packages.total} results</span></div>
+                <div className="active-filter-line pk-desktop-tools"><span>{packages.total} results</span></div>
 
                 {canManage && selected.length > 0 && (
-                    <div className="bulk-bar">
+                    <div className="bulk-bar pk-desktop-tools">
                         <strong>{allMatching ? tu("All :value1 matching", { value1: packages.total }) : tu(":value1 selected", { value1: selected.length })}</strong>
                         {!allMatching && packages.total > idsOnPage.length && <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setAllMatching(true)}>{tu("Select all")} {packages.total} matching</button>}
                         {allMatching && <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setAllMatching(false)}>{tu("Back to ticked only")}</button>}
@@ -281,40 +378,103 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                     {!packages.data.length && <div className="empty-state"><Search size={30} /><h3>{tu("No packages found")}</h3><p>{tu("Register a package or try another search.")}</p></div>}
                 </div>
 
-                <div className="mobile-card-list" style={{ gap: 6 }}>
-                    {packages.data.map((pkg, i) => (
-                        <div key={pkg.id} className={`mobile-card ${selected.includes(pkg.id) ? 'row-selected' : ''}`} style={{ borderColor: selected.includes(pkg.id) ? '#16324F' : '#E4DDD1', padding: '8px 10px', gap: 4, borderRadius: 10 }} onClick={() => router.visit(route('packages.show', pkg.id))}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                                <div style={{ display: 'flex', gap: 6, alignItems: 'center', flex: 1, minWidth: 0 }}>
-                                    {canManage && <input type="checkbox" aria-label={tu("Select :value1", { value1: pkg.internal_package_id })} checked={allMatching || selected.includes(pkg.id)} onChange={event => { event.stopPropagation(); toggle(pkg.id, i, event.nativeEvent.shiftKey); }} onClick={e => e.stopPropagation()} style={{ width: 16, height: 16, accentColor: '#16324F', flex: '0 0 16px' }} />}
-                                    <strong style={{ fontSize: 15, color: '#16212A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', lineHeight: 1 }}>{pkg.courier_tracking_number || pkg.internal_package_id}</strong>
-                                    <span style={{ fontSize: 13, color: '#8B9299', whiteSpace: 'nowrap' }}>{pkg.actual_weight ? `${pkg.actual_weight}kg` : ''}</span>
+                <div className="mobile-card-list">
+                    {packages.data.map((pkg, i) => {
+                        const isSelected = allMatching || selected.includes(pkg.id);
+                        const importer = pkg.customer?.name || pkg.shipping_mark || tu("Unidentified");
+                        const mark = pkg.current_shipping_mark || pkg.customer?.shipping_mark || pkg.shipping_mark;
+                        const location = pkg.warehouse_location || pkg.warehouse?.name;
+                        const line2 = [importer, mark, location].filter(Boolean).join(' • ');
+                        const weight = pkg.actual_weight ? `${Number(pkg.actual_weight).toFixed(2)}kg` : tu("Weight pending");
+                        return (
+                            <div key={pkg.id} className={`pk-card${isSelected ? ' is-selected' : ''}`} onClick={() => router.visit(route('packages.show', pkg.id))}>
+                                <div className="pk-card-body">
+                                    <div className="pk-line1">
+                                        <strong className="pk-track">{pkg.courier_tracking_number || pkg.internal_package_id}</strong>
+                                        <PackageStatusBadge status={pkg.current_status} />
+                                    </div>
+                                    <div className="pk-line2">{line2 || tu("No mark")}</div>
+                                    <div className="pk-line3">{weight} • {dateOnly(pkg.created_at)}{!pkg.courier_tracking_number && <> • {tu("Internal ID")} {pkg.internal_package_id}</>}</div>
                                 </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-                                    <MethodBadge method={pkg.shipping_method} />
-                                    <PackageStatusBadge status={pkg.current_status} />
-                                </div>
+                                {canManage && (
+                                    <input
+                                        type="checkbox"
+                                        className="pk-check"
+                                        aria-label={tu("Select :value1", { value1: pkg.courier_tracking_number || pkg.internal_package_id })}
+                                        checked={isSelected}
+                                        onClick={event => event.stopPropagation()}
+                                        onChange={event => toggle(pkg.id, i, event.nativeEvent.shiftKey)}
+                                    />
+                                )}
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                                <Avatar name={pkg.customer?.name || pkg.shipping_mark || 'Unidentified'} tone={i % 2 ? 'blue' : 'violet'} size="sm" />
-                                <div style={{ minWidth: 0, flex: 1, display: 'flex', gap: 4, alignItems: 'baseline', overflow: 'hidden' }}>
-                                    <strong style={{ fontSize: 14.5, color: '#16212A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pkg.customer?.name || pkg.shipping_mark || tu("Unidentified")}</strong>
-                                    <small style={{ fontSize: 12, color: '#8B9299', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pkg.customer?.shipping_mark || pkg.shipping_mark || ''} {pkg.customer?.customer_code ? `· ${pkg.customer.customer_code}` : ''}</small>
-                                </div>
-                                <small style={{ fontSize: 12, color: '#8B9299', whiteSpace: 'nowrap' }}>{dateOnly(pkg.created_at)}</small>
-                            </div>
-                            {(pkg.description || pkg.warehouse_location) && (
-                                <div style={{ fontSize: 13, color: '#6F767D', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: 1.2 }}>
-                                    {pkg.description ? pkg.description.slice(0, 60) : ''}{pkg.description && pkg.warehouse_location ? ' · ' : ''}{pkg.warehouse_location || pkg.warehouse?.name || ''}
-                                </div>
-                            )}
-                        </div>
-                    ))}
+                        );
+                    })}
                     {!packages.data.length && <div className="empty-state"><Search size={30} /><h3>{tu("No packages found")}</h3><p>{tu("Register a package or try another search.")}</p></div>}
                 </div>
 
                 <div className="pagination"><span>{tu("Showing")} {packages.from || 0}–{packages.to || 0} of {packages.total}</span><div>{packages.links.map((link, i) => <button key={i} disabled={!link.url} className={link.active ? 'active' : ''} onClick={() => link.url && router.get(link.url)} dangerouslySetInnerHTML={{ __html: link.label }} />)}</div></div>
             </div>
+
+            {canManage && selected.length > 0 && (
+                <div className="pk-float-bar" role="region" aria-label={tu("Selected packages")}>
+                    <strong>{tu(":value1 selected", { value1: selected.length })}</strong>
+                    <button type="button" className="pk-float-btn primary" onClick={() => setSheet('batch')}><Plane size={16} />{tu("Assign to batch")}</button>
+                    <button type="button" className="pk-float-btn" onClick={printLabels} disabled={allMatching}><Printer size={16} />{tu("Print labels")}</button>
+                    <button type="button" className="pk-float-x" aria-label={tu("Clear selection")} onClick={() => setSelected([])}><X size={18} /></button>
+                </div>
+            )}
+
+            {sheet === 'filters' && (
+                <div className="pk-sheet-layer">
+                    <div className="pk-scrim" onClick={() => setSheet(null)} />
+                    <div className="pk-sheet" role="dialog" aria-modal="true" aria-label={tu("Filters")}>
+                        <div className="pk-sheet-head"><h2>{tu("Filters")}</h2><button type="button" className="pk-icon-btn" aria-label={tu("Close dialog")} onClick={() => setSheet(null)}><X size={19} /></button></div>
+                        <label className="pk-field"><span>{tu("Status")}</span>
+                            <select value={draft.status} onChange={event => setDraft(current => ({ ...current, status: event.target.value }))}>
+                                <option value="">{tu("Every status")}</option>
+                                {PACKAGE_STATUSES.map(status => <option key={status} value={status}>{packageStatusLabel(status)}</option>)}
+                                {EXCEPTION_STATUSES.map(status => <option key={status} value={status}>{t(`statuses.${status}`, null, status.replaceAll('_', ' '))}</option>)}
+                            </select>
+                        </label>
+                        <label className="pk-field"><span>{tu("Air or sea")}</span>
+                            <select value={draft.method} onChange={event => setDraft(current => ({ ...current, method: event.target.value }))}>
+                                <option value="">{tu("Air and sea")}</option>
+                                <option value="air">{tu("Air only")}</option>
+                                <option value="sea">{tu("Sea only")}</option>
+                            </select>
+                        </label>
+                        <div className="pk-field-row">
+                            <label className="pk-field"><span>{tu("Registered from")}</span><input type="date" value={draft.from} onChange={event => setDraft(current => ({ ...current, from: event.target.value }))} /></label>
+                            <label className="pk-field"><span>{tu("to")}</span><input type="date" value={draft.to} onChange={event => setDraft(current => ({ ...current, to: event.target.value }))} /></label>
+                        </div>
+                        <label className="pk-check-line"><input type="checkbox" checked={!!draft.awaiting} onChange={event => setDraft(current => ({ ...current, awaiting: event.target.checked }))} />{tu("Awaiting owner only")}</label>
+                        <div className="pk-sheet-foot">
+                            <button type="button" className="btn btn-secondary" onClick={() => setDraft({ status: '', method: '', from: '', to: '', awaiting: false })}>{tu("Clear")}</button>
+                            <button type="button" className="btn btn-primary" onClick={applyFilters}>{tu("Show results")}</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {sheet === 'batch' && (
+                <div className="pk-sheet-layer">
+                    <div className="pk-scrim" onClick={() => setSheet(null)} />
+                    <div className="pk-sheet" role="dialog" aria-modal="true" aria-label={tu("Assign to batch")}>
+                        <div className="pk-sheet-head"><h2>{tu("Assign to batch")}</h2><button type="button" className="pk-icon-btn" aria-label={tu("Close dialog")} onClick={() => setSheet(null)}><X size={19} /></button></div>
+                        <p className="pk-sheet-note">{tu(":value1 packages will be added to the shipment you choose.", { value1: selected.length })}</p>
+                        {batches.length === 0 && <p className="pk-sheet-note">{tu("No shipments yet. Create one from these packages.")}</p>}
+                        {batches.map(b => (
+                            <button type="button" key={b.id} className={`pk-batch-item${String(batchPick) === String(b.id) ? ' on' : ''}`} aria-pressed={String(batchPick) === String(b.id)} onClick={() => setBatchPick(String(b.id))}>
+                                <span>{b.reference}</span>{String(batchPick) === String(b.id) && <span aria-hidden="true">✓</span>}
+                            </button>
+                        ))}
+                        <div className="pk-sheet-foot">
+                            <button type="button" className="btn btn-secondary" onClick={() => { setSheet(null); setNewShipment(true); }}><Plane size={16} />{tu("New shipment")}</button>
+                            <button type="button" className="btn btn-primary" disabled={!batchPick} onClick={assignBatch}>{tu("Add to shipment")}</button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {assignFor && <AssignModal pkg={assignFor} customers={customers} onClose={() => setAssignFor(null)} />}
             {detailsFor && <DetailsModal pkg={detailsFor} onClose={() => setDetailsFor(null)} />}

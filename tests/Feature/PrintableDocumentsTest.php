@@ -345,6 +345,52 @@ class PrintableDocumentsTest extends TestCase
             ->assertNotFound();
     }
 
+    // ------------------------------------------------ labels for ticked packages
+
+    private function labelPackage(Company $company, string $tracking): Package
+    {
+        return Package::create([
+            'company_id' => $company->id,
+            'customer_id' => null,
+            'secure_token' => (string) Str::uuid(),
+            'internal_package_id' => 'LBL-'.Str::upper(Str::random(6)),
+            'courier_tracking_number' => $tracking,
+            'description' => 'Carton',
+            'expected_quantity' => 1,
+            'received_quantity' => 1,
+            'current_status' => 'received_verified_china',
+        ]);
+    }
+
+    /** Ticked packages print on one sheet; another company's package never does. */
+    public function test_ticked_packages_print_one_label_each_and_never_another_companys(): void
+    {
+        $mine = Company::firstOrFail();
+        $theirs = $this->secondCompany();
+        $a = $this->labelPackage($mine, 'MINE-TRK-A1');
+        $b = $this->labelPackage($mine, 'MINE-TRK-B2');
+        $c = $this->labelPackage($theirs, 'THEIRS-TRK-C3');
+
+        $this->actingAs($this->staff('company_admin', $mine))
+            ->get(route('documents.packages-labels', ['ids' => [$a->id, $b->id, $c->id]]))
+            ->assertOk()
+            ->assertSee($a->internal_package_id)
+            ->assertSee($b->internal_package_id)
+            ->assertDontSee($c->internal_package_id)
+            ->assertDontSee('THEIRS-TRK-C3');
+    }
+
+    public function test_labels_for_only_another_companys_packages_are_not_found(): void
+    {
+        $mine = Company::firstOrFail();
+        $theirs = $this->secondCompany();
+        $c = $this->labelPackage($theirs, 'THEIRS-TRK-C4');
+
+        $this->actingAs($this->staff('company_admin', $mine))
+            ->get(route('documents.packages-labels', ['ids' => [$c->id]]))
+            ->assertNotFound();
+    }
+
     // ----------------------------------------------------------------- pdfs
 
     /**

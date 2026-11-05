@@ -187,6 +187,36 @@ class DocumentController extends Controller
         ]);
     }
 
+    /**
+     * Carton labels for a hand-picked set of this company's packages, on one
+     * printable sheet. The packages list opens it in a new tab for the ticked rows.
+     */
+    public function packageLabels(Request $request): Response
+    {
+        $company = $request->user()->company;
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:300'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $packages = Package::query()
+            ->where('company_id', $company->id)
+            ->whereIn('id', $data['ids'])
+            ->with(['customer:id,company_id,name,customer_code,location,shipping_mark', 'batch:id,shipping_method'])
+            ->orderBy('internal_package_id')
+            ->get();
+
+        abort_if($packages->isEmpty(), 404);
+
+        return $this->printable('print.labels', [
+            'company' => $company,
+            'labels' => $packages->map(fn (Package $package): array => $this->labelData($package)),
+            'sheetTitle' => 'Carton labels — '.$packages->count().' '.($packages->count() === 1 ? 'package' : 'packages'),
+            'documentDate' => now(),
+        ]);
+    }
+
     /** Every carton label in one consolidation, laid out for a sheet of A4. */
     public function labels(Request $request, Consolidation $consolidation): Response
     {

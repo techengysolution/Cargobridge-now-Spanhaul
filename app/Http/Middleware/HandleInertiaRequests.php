@@ -82,6 +82,9 @@ class HandleInertiaRequests extends Middleware
         }
     }
 
+    /** Company fields the browser may see, for every signed-in user. */
+    public const SHARED_COMPANY_FIELDS = ['id', 'name', 'slug', 'cargo_detail_stage', 'brand_color', 'logo_path', 'timezone'];
+
     public function share(Request $request): array
     {
         $user = $request->user();
@@ -100,7 +103,9 @@ class HandleInertiaRequests extends Middleware
             ],
             'auth' => [
                 'user' => $user,
-                'company' => $user?->company,
+                // Only what the browser shows. Billing, Paystack and contact-bank
+                // fields stay on the server: this prop reaches every signed-in user.
+                'company' => $user?->company?->only(self::SHARED_COMPANY_FIELDS),
             ],
             'customer_portal' => fn () => $request->attributes->has('customer') ? [
                 'name' => $request->attributes->get('customer')->name,

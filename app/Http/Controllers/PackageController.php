@@ -557,7 +557,7 @@ class PackageController extends Controller
             'length_cm' => ['nullable', 'numeric', 'min:0'],
             'width_cm' => ['nullable', 'numeric', 'min:0'],
             'height_cm' => ['nullable', 'numeric', 'min:0'],
-            'condition' => ['nullable', Rule::in(['good', 'damaged', 'incomplete', 'prohibited_hold', 'unverified'])],
+            'condition' => ['nullable', Rule::in(['good', 'damaged', 'wet', 'incomplete', 'prohibited_hold', 'unverified'])],
             'warehouse_id' => ['nullable', Rule::exists('warehouses', 'id')->where('company_id', $companyId)],
             'warehouse_location' => ['nullable', 'string', 'max:100'],
             'customer_notes' => ['nullable', 'string', 'max:3000'],

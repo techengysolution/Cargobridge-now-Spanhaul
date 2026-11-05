@@ -71,6 +71,11 @@ const RV_CSS = `
 .rv-error{color:#A33A32;font-size:13px;}
 .rv-fields input,.rv-fields select,.rv-fields textarea{width:100%;min-width:0;box-sizing:border-box;}
 .rv-row2>*{min-width:0;}
+.rv-sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;margin:0;padding:14px 16px 130px;box-shadow:0 -10px 30px rgba(0,0,0,.2);background:#fff;}
+.rv-sheet .rv-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.rv-sheet .span-2{grid-column:span 2;}
+.rv-helper{font-size:13px;color:#6F767D;margin:-6px 0 0;}
+.rv-track{font-size:22px;font-weight:800;color:#16212A;overflow-wrap:anywhere;margin:2px 0 10px;}
 .rv-confirm-bar{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:50;max-width:800px;margin:0 auto;}
 .rv-confirm-bar button{width:100%;min-height:54px;justify-content:center;font-size:16px;border-radius:14px;box-shadow:0 10px 24px rgba(22,50,79,.25);}
 .matched-stack{padding-bottom:120px;}
@@ -80,6 +85,7 @@ const RV_CSS = `
 const RV_CONDITIONS = [
     { value: 'good', label: 'Good' },
     { value: 'damaged', label: 'Damaged' },
+    { value: 'wet', label: 'Wet' },
     { value: 'incomplete', label: 'Incomplete' },
     { value: 'prohibited_hold', label: 'Hold' },
 ];
@@ -133,6 +139,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
         warehouse_id: warehouses[0]?.id || '',
         actual_weight: '', received_quantity: 1,
         description: '', shipping_mark: '', warehouse_location: 'UNK-01', internal_notes: '',
+        condition: '',
         // Empty means "nobody yet": the carton goes to the exceptions queue and
         // belongs to no portal until someone names its importer.
         customer_id: '',
@@ -1222,10 +1229,10 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                 </div>
                             )}
 
-                            <form onSubmit={saveUnknown} className="panel unknown-clean-card">
+                            <form onSubmit={saveUnknown} className="panel unknown-clean-card rv-sheet">
                                 <div className="unknown-clean-head">
                                     <span className="unknown-icon"><AlertTriangle size={22} /></span>
-                                    <div><span className="eyebrow eyebrow-danger">{tu("No matching registration")}</span><h2>{tu("Save unidentified package")}</h2><p>{tu("No expected package found for")} <strong>{tracking}</strong> {suggestions.length>0 && <span style={{color:'#6F767D'}}>— {tu("check suggestions above first")}</span>}</p></div>
+                                    <div><span className="eyebrow eyebrow-danger">{tu("Package not found")}</span><h2>{tu("Log Unmatched Package")}</h2><div className="rv-track">{tracking}</div><p>{tu("No expected package found for")} <strong>{tracking}</strong> {suggestions.length>0 && <span style={{color:'#6F767D'}}>— {tu("check suggestions above first")}</span>}</p></div>
                                 </div>
                                 {scannedLabelPhoto && (
                                     <div className="receive-label-preview" style={{marginBottom:12, display:'flex', gap:10, alignItems:'center', background:'#E6F1EB', border:'1px solid #CFE4D8', borderRadius:8, padding:10}}>
@@ -1233,13 +1240,13 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                         <div style={{fontSize: 14.5}}><strong>{tu('Photo will be saved with package')}</strong></div>
                                     </div>
                                 )}
-                                <div className="unknown-fields form-grid">
-                                    <FormField label={tu("Warehouse")} required error={unknownForm.errors.warehouse_id}>
+                                <div className="unknown-fields rv-fields">
+                                    <FormField label={tu("Warehouse")} required className="span-2" error={unknownForm.errors.warehouse_id}>
                                         <select value={unknownForm.data.warehouse_id} onChange={e => unknownForm.setData('warehouse_id', e.target.value)}>
                                             {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
                                         </select>
                                     </FormField>
-                                    <FormField label={tu("Recorded weight (kg)")} error={unknownForm.errors.actual_weight}>
+                                    <FormField label={tu("Weight (kg)")} error={unknownForm.errors.actual_weight}>
                                         <input type="number" step="0.01" value={unknownForm.data.actual_weight} onChange={e => unknownForm.setData('actual_weight', e.target.value)} />
                                     </FormField>
                                     <FormField label={tu("Storage location")} required error={unknownForm.errors.warehouse_location}>
@@ -1252,7 +1259,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                         </div>
                                     </FormField>
                                     <FormField
-                                        label={tu("Whose cargo is this?")}
+                                        label={tu("Assign to Importer (Optional)")} className="span-2"
                                         hint={tu("Optional — leave empty to save to the exceptions queue and match it later.")}
                                         error={unknownForm.errors.customer_id}
                                     >
@@ -1263,11 +1270,19 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                             onChange={id => unknownForm.setData('customer_id', id)}
                                         />
                                     </FormField>
-                                    <FormField label={tu("Description")} error={unknownForm.errors.description}>
+                                    <small className="rv-helper span-2">{tu("Leave blank to put in the Lost & Found queue")}</small>
+                                    <div className="span-2"><span className="rv-label">{tu("Condition")}</span>
+                                        <div className="rv-pills" role="group" aria-label={tu("Condition")}>
+                                            {RV_CONDITIONS.map(c => (
+                                                <button key={c.value} type="button" className="rv-pill" aria-pressed={unknownForm.data.condition === c.value} onClick={() => unknownForm.setData('condition', c.value)}>{tu(c.label)}</button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <FormField label={tu("Package Description")} className="span-2" error={unknownForm.errors.description}>
                                         <input value={unknownForm.data.description} onChange={e => unknownForm.setData('description', e.target.value)} placeholder={tu("Sealed brown carton")} />
                                     </FormField>
                                 </div>
-                                <div className="form-actions"><PrimaryButton type="submit" icon={AlertTriangle}>{tu("Save to exceptions queue")}</PrimaryButton></div>
+                                <div className="rv-confirm-bar"><PrimaryButton type="submit" icon={AlertTriangle}>{tu("Log Unmatched Package")}</PrimaryButton></div>
                             </form>
                         </>
                     )}

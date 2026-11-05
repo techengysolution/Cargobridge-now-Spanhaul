@@ -759,12 +759,36 @@ export default function TrackingLabelScanner({ onDetected, onPhotoUnread = null,
         if (open && modalRef.current) modalRef.current.scrollTop = 0;
     }, [open]);
 
+    /* Auto-search with a one-second hold. A number the camera read is searched
+       after a second, unless the worker taps Cancel in that second, so a misread
+       label is caught before it reaches the search. Typed numbers never auto-search. */
+    const applyRef = useRef(null);
+    const typedRef = useRef(null);
+    const [holdFor, setHoldFor] = useState('');
+    const [holding, setHolding] = useState(false);
+
     const apply = () => {
         if (detected && onDetected) {
             onDetected({ tracking: detected, photo: photo, method: scanMethod });
         }
         close();
     };
+
+    useEffect(() => { applyRef.current = apply; });
+
+    useEffect(() => {
+        const value = detected;
+        if (!value || value.length < 8 || holdFor === value || typedRef.current === value) {
+            setHolding(false);
+            return undefined;
+        }
+        setHolding(true);
+        const timer = setTimeout(() => {
+            setHolding(false);
+            if (applyRef.current) applyRef.current();
+        }, 1000);
+        return () => clearTimeout(timer);
+    }, [detected, holdFor]);
 
     return (
         <>
@@ -890,7 +914,7 @@ export default function TrackingLabelScanner({ onDetected, onPhotoUnread = null,
 
                             <div className="mark-detected" ref={detectedRef} style={{marginTop:12}}>
                                 <label>{tu('Tracking number')}</label>
-                                <input value={detected} onChange={e => setDetected(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''))} placeholder="e.g. 773429255526095" style={{width:'100%', height:42, padding:'0 12px', border:'1px solid #DCD4C6', borderRadius:8, marginTop:6, fontFamily:'monospace', fontSize: 16, fontWeight:700}} />
+                                <input value={detected} onChange={e => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''); typedRef.current = v; setDetected(v); }} placeholder="e.g. 773429255526095" style={{width:'100%', height:42, padding:'0 12px', border:'1px solid #DCD4C6', borderRadius:8, marginTop:6, fontFamily:'monospace', fontSize: 16, fontWeight:700}} />
                                 {/* A wide photo can carry two labels, or a QR beside
                                     the barcode. If the first read is the wrong one,
                                     the others found in the same frame are one tap
@@ -915,6 +939,12 @@ export default function TrackingLabelScanner({ onDetected, onPhotoUnread = null,
                                 </small>
                             </div>
 
+                            {holding && (
+                                <div role="status" style={{display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, marginTop:10, padding:'10px 12px', background:'#EEF5FB', border:'1px solid #D6E6F4', borderRadius:10}}>
+                                    <span style={{fontSize:15}}>{tu('Searching')} <strong>{detected}</strong> {tu('in 1 second')}</span>
+                                    <button type="button" className="btn btn-secondary" onClick={() => { setHoldFor(detected); setHolding(false); }}>{tu('Cancel')}</button>
+                                </div>
+                            )}
                             <div style={{display:'flex', gap:8, marginTop:12, flexWrap:'wrap'}}>
                                 <button className="btn btn-secondary" onClick={openScanner} style={{flex:1}}><ScanLine size={14} /> {tu('Scan another')}</button>
                                 <button className="btn btn-primary" onClick={apply} disabled={!detected || detected.length < 8} style={{flex:1}}><Check size={14} /> {tu('Use this number')}</button>

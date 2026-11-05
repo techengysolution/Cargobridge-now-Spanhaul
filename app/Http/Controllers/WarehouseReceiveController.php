@@ -251,7 +251,7 @@ class WarehouseReceiveController extends Controller
             'length_cm' => ['nullable', 'numeric', 'min:0'],
             'width_cm' => ['nullable', 'numeric', 'min:0'],
             'height_cm' => ['nullable', 'numeric', 'min:0'],
-            'condition' => [$required, Rule::in(['good', 'damaged', 'incomplete', 'prohibited_hold'])],
+            'condition' => [$required, Rule::in(['good', 'damaged', 'wet', 'incomplete', 'prohibited_hold'])],
             'warehouse_location' => [$required, 'string', 'max:100'],
             'internal_notes' => ['nullable', 'string', 'max:3000'],
             'label_photo' => ['nullable', 'string', 'max:10000000'],
@@ -1174,6 +1174,9 @@ TXT;
         $companyId = (int) $request->user()->company_id;
         $data = $request->validate([
             'courier_tracking_number' => ['required', 'string', 'max:100', Rule::unique('packages')->where('company_id', $companyId)],
+            // The desk can record what it sees at the rack (good, damaged, wet, hold).
+            // Left blank, the carton stays 'unverified' until someone inspects it.
+            'condition' => ['nullable', Rule::in(['good', 'damaged', 'wet', 'incomplete', 'prohibited_hold'])],
             'warehouse_id' => ['required', Rule::exists('warehouses', 'id')->where('company_id', $companyId)],
             'actual_weight' => ['nullable', 'numeric', 'gt:0'],
             'received_quantity' => ['nullable', 'integer', 'min:1'],
@@ -1194,7 +1197,7 @@ TXT;
         unset($data['label_photo'], $data['label_scan_method']);
 
         $data['company_id'] = $companyId;
-        $data['condition'] = 'unverified';
+        $data['condition'] = $data['condition'] ?? 'unverified';
 
         $customerId = isset($data['customer_id']) ? (int) $data['customer_id'] : null;
         unset($data['customer_id']);
@@ -1244,7 +1247,7 @@ TXT;
             'length_cm' => ['nullable', 'numeric', 'min:0'],
             'width_cm' => ['nullable', 'numeric', 'min:0'],
             'height_cm' => ['nullable', 'numeric', 'min:0'],
-            'condition' => ['required', Rule::in(['good', 'damaged', 'incomplete', 'prohibited_hold'])],
+            'condition' => ['required', Rule::in(['good', 'damaged', 'wet', 'incomplete', 'prohibited_hold'])],
             'warehouse_location' => ['required', 'string', 'max:100'],
             'internal_notes' => ['nullable', 'string', 'max:3000'],
             'label_photo' => ['nullable', 'string', 'max:10000000'],

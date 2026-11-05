@@ -163,7 +163,7 @@
             @php $i18nPayload = ['locale' => $i18nLocale, 'available' => $i18nAvailable, 'translations' => $i18nTranslations]; @endphp
             window.i18n = @json($i18nPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         </script>
-        @routes
+        @routes(nonce: $cspNonce ?? null)
         @viteReactRefresh
         @vite(['resources/js/app.jsx', "resources/js/Pages/{$page['component']}.jsx"])
         @inertiaHead

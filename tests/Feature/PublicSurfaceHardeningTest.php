@@ -159,7 +159,14 @@ class PublicSurfaceHardeningTest extends TestCase
 
         $html = $response->getContent();
         $this->assertStringContainsString('<script nonce="'.$nonce.'">', $html);
-        $this->assertDoesNotMatchRegularExpression('/<script>(?!\s*<\/script>)/', $html, 'no inline script without a nonce');
+        preg_match_all('/<script\b([^>]*)>/i', $html, $tags);
+        foreach ($tags[1] as $attrs) {
+            // External scripts are governed by their host, and JSON-LD is data, not code.
+            if (str_contains($attrs, 'src=') || str_contains($attrs, 'application/ld+json')) {
+                continue;
+            }
+            $this->assertStringContainsString('nonce="'.$nonce.'"', $attrs, 'inline script without the response nonce: '.$attrs);
+        }
     }
 
     public function test_json_ld_block_cannot_close_its_own_script_element(): void

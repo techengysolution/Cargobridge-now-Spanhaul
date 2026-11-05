@@ -3996,5 +3996,6 @@
     "ui.weight_in_transit": "运输中重量",
     "ui.has_departed_china": "已离开中国",
     "ui.is_past_its_expected_arrival": "已超过预计到达时间",
-    "ui.the_request_failed_check_your_connection_and_try_again": "请求失败。请检查网络连接后重试。"
+    "ui.the_request_failed_check_your_connection_and_try_again": "请求失败。请检查网络连接后重试。",
+    "ui.overdue": "已逾期"
 }

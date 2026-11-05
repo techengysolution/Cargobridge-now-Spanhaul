@@ -34,11 +34,12 @@ const BENTO_CSS = `
 .gh-head h3 { margin: 0; }
 .gh-action { border-color: #C7D2FE; background: #EEF2FF; }
 .gh-action h3 { color: #3730A3; }
-.gh-btn { appearance: none; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 10px; cursor: pointer; }
+.gh-btn { appearance: none; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
 .gh-btn:hover { filter: brightness(.95); }
 .gh-badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
 .gh-ok { color: var(--ok); } .gh-late { color: var(--late); } .gh-warn { color: var(--warn); } .gh-transit { color: var(--transit); }
 .gh-row { border-top: 1px solid var(--line); padding: 12px 0; display: grid; gap: 8px; }
+.gh-row .gh-btn { justify-self: start; }
 .gh-row:first-of-type { border-top: 0; padding-top: 0; }
 .gh-ref { font-weight: 700; font-variant-numeric: tabular-nums; }
 .gh-stages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 4px; }
@@ -83,6 +84,7 @@ function StageBar({ status }) {
 }
 
 function etaText(a) {
+    if (a.delayed) return tu('Overdue');
     if (a.days_until === null || a.days_until === undefined) return null;
     if (a.days_until === 0) return tu('Arrives today');
     return `${tu('Arrives in')} ${a.days_until} ${a.days_until === 1 ? tu('day') : tu('days')}`;

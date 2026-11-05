@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, router, usePage } from '@inertiajs/react';
-import { AlertTriangle, ArrowLeft, Boxes, FileDown, FileText, Layers, Package, PackageMinus, Plane, Ship, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Boxes, ChevronDown, FileDown, FileText, Layers, Package, PackageMinus, Plane, Ship, Trash2 } from 'lucide-react';
 import { MethodBadge, PackageStatusBadge, PageHeading, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { Link } from '@inertiajs/react';
 import { t, tu } from '@/Hooks/useI18n';
@@ -122,9 +122,26 @@ function GroupCard({ group, canManage, onRemoveGroup, onRemoveCarton, removing }
     );
 }
 
+/* One door for the manifest: print or PDF, instead of two big buttons. */
+function PrintMenu({ documents }) {
+    return (
+        <details className="batch-print-menu" style={{ position: 'relative' }}>
+            <summary className="btn btn-secondary" style={{ listStyle: 'none', cursor: 'pointer', minHeight: 44, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <FileText size={16} /> {tu('Print manifest')} <ChevronDown size={14} />
+            </summary>
+            <div style={{ position: 'absolute', right: 0, top: '100%', marginTop: 4, background: '#fff', border: '1px solid #e5e0d6', borderRadius: 10, boxShadow: '0 8px 24px rgba(0,0,0,.12)', zIndex: 40, minWidth: 200, padding: 6 }}>
+                <a href={documents.manifest} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', gap: 8, padding: '12px 10px', color: '#1f2a37', textDecoration: 'none', minHeight: 44, alignItems: 'center' }}><FileText size={15} /> {tu('Print')}</a>
+                <a href={documents.manifest_pdf} style={{ display: 'flex', gap: 8, padding: '12px 10px', color: '#1f2a37', textDecoration: 'none', minHeight: 44, alignItems: 'center' }}><FileDown size={15} /> {tu('Download PDF')}</a>
+            </div>
+        </details>
+    );
+}
+
 export default function BatchShow({ batch, cargo, leadMeasure, canManage, addableGroups = [], documents }) {
     const { flash } = usePage().props;
     const [busy, setBusy] = useState(false);
+    const [groupsOpen, setGroupsOpen] = useState(() => typeof window !== 'undefined' && window.location.hash === '#add-groups' && addableGroups.length > 0);
+    const [noGroupsNote, setNoGroupsNote] = useState(false);
 
     /* The row menu's "Add a group" opens this page with #add-groups. Inertia
        renders after the browser has already looked for that anchor, so the jump
@@ -168,6 +185,54 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
     return (
         <OperationsLayout>
             <Head title={`${tu('Shipment')} ${batch.reference}`} />
+            <style>{`
+                .batch-phone-only{display:none}
+                .batch-advance-bar{display:none}
+                .batch-singles-cards{display:none}
+                @media (max-width:720px){
+                    .batch-desktop-only{display:none !important}
+                    .batch-phone-only{display:block}
+                    .batch-singles-table{display:none}
+                    .batch-singles-cards{display:block}
+                    .batch-page{padding-bottom:96px}
+                    .batch-advance-bar{display:flex;position:fixed;left:0;right:0;bottom:0;padding:10px 12px;background:#fff;border-top:1px solid #e5e0d6;z-index:30;gap:8px}
+                    .batch-phone-head{position:sticky;top:0;z-index:20;background:#f6f3ec;padding:10px 0 10px;border-bottom:1px solid #e5e0d6;margin-bottom:10px}
+                }
+            `}</style>
+            <div className="batch-page">
+            <div className="batch-phone-only batch-phone-head">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                    <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 12.5, color: '#6F767D' }}>{batch.reference}</div>
+                        <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>{batch.origin} → {batch.destination}</div>
+                    </div>
+                    <StatusBadge status={batch.status} />
+                </div>
+                <div style={{ fontSize: 13, color: '#4d5b70', marginTop: 4 }}>
+                    {totals.packages} {tu('pkg')} • {totals.cartons} {tu('ctns')} • {Number(totals.cbm).toFixed(3)} CBM • {Number(totals.weight).toFixed(2)} kg
+                </div>
+                <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                    {canManage && batch.status !== 'closed' && (
+                        <Link className="btn btn-secondary btn-sm" href={route('batches.index', { add: batch.id })} style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>
+                            <Package size={15} /> {tu('Add packages')}
+                        </Link>
+                    )}
+                    <PrintMenu documents={documents} />
+                </div>
+            </div>
+
+            {noGroupsNote && (
+                <div role="dialog" aria-modal="true" onClick={() => setNoGroupsNote(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.45)', zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+                    <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: 14, padding: 20, maxWidth: 360, width: '100%' }}>
+                        <h3 style={{ margin: '0 0 8px' }}>{tu('No group is eligible')}</h3>
+                        <p style={{ margin: '0 0 16px', color: '#4d5b70' }}>
+                            {batch.status === 'closed' ? tu('This shipment is closed, so it can take no more cargo.') : tu('No groups are currently eligible for this shipment.')}
+                        </p>
+                        <button type="button" className="btn btn-primary" style={{ width: '100%', minHeight: 44 }} onClick={() => setNoGroupsNote(false)}>{tu('OK')}</button>
+                    </div>
+                </div>
+            )}
+            <div className="batch-desktop-only">
             <PageHeading
                 eyebrow={tu('Shipment operations')}
                 title={batch.reference}
@@ -179,25 +244,25 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                                 type="button"
                                 className="btn btn-primary"
                                 data-jump-to-groups
-                                onClick={() => document.getElementById('add-groups')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                                onClick={() => {
+                                    if (addableGroups.length === 0) { setNoGroupsNote(true); return; }
+                                    setGroupsOpen(true);
+                                    setTimeout(() => document.getElementById('add-groups')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+                                }}
                             >
-                                <Boxes size={17} /> {tu('Add a group')}
+                                <Boxes size={17} /> {tu('Add consolidated group')}
                             </button>
                         )}
-                        <SecondaryButton icon={FileText} onClick={() => { window.location.href = documents.manifest; }}>
-                            {tu('Print manifest')}
-                        </SecondaryButton>
-                        <SecondaryButton icon={FileDown} onClick={() => { window.location.href = documents.manifest_pdf; }}>
-                            {tu('Manifest PDF')}
-                        </SecondaryButton>
+                        <PrintMenu documents={documents} />
                     </div>
                 }
             />
+            </div>
 
             {flash?.success && <div className="flash" role="status">{flash.success}</div>}
             {flash?.error && <div className="flash flash-error" role="alert">{flash.error}</div>}
 
-            <div className="summary-row">
+            <div className="summary-row batch-desktop-only">
                 <div className="summary-tile">
                     <span className="batch-mode batch-mode-blue"><MethodBadge method={batch.shipping_method} /></span>
                     <span><small>{tu('Mode')}</small><strong>{batch.shipping_method === 'sea' ? tu('Sea') : tu('Air')}</strong></span>
@@ -276,7 +341,28 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                                         <p>{tu('Cartons of this importer that are not in a group.')}</p>
                                     </div>
                                 </div>
-                                <div className="table-wrap">
+                                <ul className="batch-singles-cards" style={{ listStyle: 'none', margin: 0, padding: 10, display: 'none', gap: 8 }} data-singles-cards>
+                                    {entry.singles.map(pkg => (
+                                        <li key={pkg.id} style={{ border: '1px solid #e5e0d6', borderRadius: 12, padding: 12, marginBottom: 8, background: '#fff' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                                                <strong style={{ wordBreak: 'break-all' }}>{pkg.tracking || pkg.internal_id}</strong>
+                                                <span style={{ fontSize: 12, color: '#6F767D', whiteSpace: 'nowrap' }}>{pkg.cartons} {tu('ctn')}</span>
+                                            </div>
+                                            <div style={{ fontSize: 13, color: '#4d5b70', marginTop: 4 }}>
+                                                {pkg.mark || '—'} • {pkg.description || '—'}
+                                            </div>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, fontSize: 12.5, color: '#6F767D' }}>
+                                                <span>{Number(pkg.weight || 0).toFixed(2)} kg • {Number(pkg.cbm || 0).toFixed(3)} CBM</span>
+                                                {canManage && (
+                                                    <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => takeOffCarton(pkg)} style={{ minHeight: 40 }}>
+                                                        {tu('Take off')}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                                <div className="table-wrap batch-singles-table">
                                     <table className="data-table" data-cargo-table="singles">
                                         <thead>
                                             <tr>
@@ -332,22 +418,21 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
 
             {canManage && (
                 <div className="panel" data-add-groups id="add-groups" style={{ scrollMarginTop: 12 }}>
-                    <div className="panel-head border-head">
-                        <div>
-                            <h2>{tu('Add a whole group to this shipment')}</h2>
-                            <p>{tu('Groups whose every carton is received in China and not yet shipped. The importer\'s own method is listed first; a group stated otherwise is marked and loads only when you insist.')}</p>
-                        </div>
+                    <div className="panel-head border-head" style={{ alignItems: 'center' }}>
+                        <h2 style={{ margin: 0 }}>{tu('Consolidated groups')}</h2>
+                        {batch.status !== 'closed' && (
+                            <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                data-add-group-button
+                                onClick={() => (addableGroups.length ? setGroupsOpen(o => !o) : setNoGroupsNote(true))}
+                                style={{ minHeight: 40 }}
+                            >
+                                <Boxes size={14} /> {tu('Add consolidated group')}
+                            </button>
+                        )}
                     </div>
-                    {addableGroups.length === 0 && (
-                        <div className="empty-state" data-no-groups>
-                            <Boxes size={26} />
-                            <h3>{batch.status === 'closed' ? tu('This shipment is closed, so it can take no more cargo.') : tu('No group can be added to this shipment yet.')}</h3>
-                            <p>{batch.status === 'closed'
-                                ? tu('Open a shipment to load cargo onto it.')
-                                : tu('A group can be added when every carton in it has been received and verified in China and is not already on another shipment.')}</p>
-                        </div>
-                    )}
-                    {addableGroups.length > 0 && (
+                    {groupsOpen && addableGroups.length > 0 && (
                     <div className="table-wrap">
                         <table className="data-table">
                             <thead>
@@ -391,6 +476,15 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
             )}
 
             {batch.shipping_method === 'sea' ? null : <span style={{ display: 'none' }}><Ship size={0} /></span>}
+            {canManage && batch.status !== 'closed' && (
+                <div className="batch-advance-bar">
+                    <button type="button" className="btn btn-primary" style={{ flex: 1, minHeight: 48 }} disabled={busy}
+                        onClick={() => router.post(route('batches.advance', batch.id), {}, { preserveScroll: true })}>
+                        {tu('Advance stage')}
+                    </button>
+                </div>
+            )}
+            </div>
         </OperationsLayout>
     );
 }

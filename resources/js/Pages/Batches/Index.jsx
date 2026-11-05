@@ -205,13 +205,31 @@ export default function Index({ batches, platformCosts = {} }) {
         });
     };
 
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get('add');
+        if (!id || !canManage) return;
+        const target = batches.data.find(b => String(b.id) === id);
+        window.history.replaceState({}, '', window.location.pathname);
+        if (target) openPicker(target);
+    }, []);
+
     const openMenu = (e, id) => { e.preventDefault(); e.stopPropagation(); setMenuId(c => c === id ? null : id); };
 
     return (
         <OperationsLayout>
             <Head title={tu("Shipments")} />
+            <style>{`.batch-phone-strip{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:#4d5b70;margin:0 0 10px}.batch-phone-strip b{color:#1f2a37;font-size:14px}`}</style>
             <PageHeading eyebrow={tu("Shipment operations")} title={tu("Air & sea batches")} description={tu("Plan consignments and update every affected customer in one action.")} actions={canManage ? <PrimaryButton icon={Plus} onClick={() => setOpen(true)}>{tu("Create batch")}</PrimaryButton> : null} />
 
+            {isPhone ? (
+                <div className="batch-phone-strip" data-batch-strip>
+                    <span><b>{batches.data.filter(b => b.shipping_method === 'air').length}</b> {tu("air")}</span>
+                    <span><b>{batches.data.filter(b => b.shipping_method === 'sea').length}</b> {tu("sea")}</span>
+                    <span><b>{batches.data.reduce((n, b) => n + b.packages_count, 0)}</b> {tu("pkgs")}</span>
+                    {pageCost && <span><b>{ghs(pageCost.total)}</b> {tu("platform cost")}</span>}
+                </div>
+            ) : (
             <div className="batch-summary-grid">
                 <div className="summary-tile"><span className="batch-mode batch-mode-blue"><Plane size={19} /></span><span><small>{tu("Air batches")}</small><strong>{batches.data.filter(b => b.shipping_method === 'air').length}</strong></span></div>
                 <div className="summary-tile"><span className="batch-mode batch-mode-teal"><Ship size={19} /></span><span><small>{tu("Sea batches")}</small><strong>{batches.data.filter(b => b.shipping_method === 'sea').length}</strong></span></div>
@@ -221,35 +239,45 @@ export default function Index({ batches, platformCosts = {} }) {
                 )}
             </div>
 
+            )}
+
             <div className="panel list-panel">
                 <div className="panel-head border-head"><div><h2>{tu("Shipment batches")}</h2><p>{batches.total} {tu("total records")}</p></div></div>
 
                 {isPhone && (
                     <ul className="batch-cards">
                         {batches.data.map(batch => (
-                            <li key={batch.id} className="batch-card">
+                            <li
+                                key={batch.id}
+                                className="batch-card"
+                                style={{ cursor: 'pointer' }}
+                                onClick={e => { if (!e.target.closest('button,a,.row-menu')) router.visit(route('batches.show', batch.id)); }}
+                            >
                                 <div className="batch-card-top">
                                     <Link
                                         href={route('batches.show', batch.id)}
-                                        style={{ color: 'inherit', textDecoration: 'none' }}
+                                        style={{ color: '#6F767D', textDecoration: 'none', fontSize: 12.5 }}
                                         aria-label={`${tu('Open shipment')} ${batch.reference}`}
                                     >
-                                        <strong>{batch.reference}</strong>
+                                        {batch.reference}
                                     </Link>
                                     <StatusBadge status={batch.status} />
                                 </div>
-                                <div className="batch-card-route">
+                                <div className="batch-card-route" style={{ alignItems: 'center' }}>
                                     <MethodBadge method={batch.shipping_method} />
-                                    <span>{batch.origin} → {batch.destination}</span>
+                                    <strong style={{ fontSize: 17, lineHeight: 1.25 }}>{batch.origin} → {batch.destination}</strong>
                                 </div>
-                                <div className="batch-card-figures">
-                                    <span><b>{batch.packages_count}</b> {batch.packages_count === 1 ? tu("package") : tu("packages")}</span>
-                                    <span><b>{batch.cartons_count || 0}</b> {tu("cartons")}</span>
+                                <div className="batch-card-figures" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, fontSize: 13 }}>
+                                    <span><b>{batch.packages_count}</b> {tu("pkg")}</span>
+                                    <span aria-hidden="true">•</span>
+                                    <span><b>{batch.cartons_count || 0}</b> {tu("ctns")}</span>
+                                    <span aria-hidden="true">•</span>
                                     {(() => {
                                         const { first, second } = loadFigures(batch);
                                         return (
                                             <>
-                                                <span><b data-load-first>{first.text}</b></span>
+                                                <span data-load-first><b>{first.text}</b></span>
+                                                <span aria-hidden="true">•</span>
                                                 <span data-load-second style={{ color: '#6F767D' }}>{second.text}</span>
                                             </>
                                         );
@@ -267,15 +295,15 @@ export default function Index({ batches, platformCosts = {} }) {
                                         )}
                                     </div>
                                 )}
-                                <div className="batch-card-actions">
-                                    {canManage && (
-                                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => openPicker(batch)} style={{ flex: 1, minHeight: 44 }}>
-                                            <PackagePlus size={14} /> {tu("Add packages")}
-                                        </button>
-                                    )}
-                                    {canChangeBatchStatus(batch) && (
-                                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setStatusFor(batch); setTargetStatus(batch.status); setCorrectionReason(''); }} style={{ minHeight: 44 }}>
-                                            <RefreshCw size={14} /> {tu("Status")}
+                                <div className="batch-card-actions" style={{ alignItems: 'center' }}>
+                                    {canAdvanceBatch(batch) && (
+                                        <button
+                                            type="button"
+                                            className="btn btn-primary btn-sm"
+                                            onClick={() => router.post(route('batches.advance', batch.id))}
+                                            style={{ flex: 1, minHeight: 44 }}
+                                        >
+                                            {tu("Advance stage")}
                                         </button>
                                     )}
                                     <BatchRowMenu
@@ -548,20 +576,19 @@ function BatchRowMenu({ batch, open, onToggle, close, openPicker, openEdit, setT
                     onClick={e => e.stopPropagation()}
                 >
                     <Link href={route('batches.show', batch.id)} onClick={close}><Package size={15} />{tu("Open shipment")}</Link>
-                    <button type="button" onClick={() => { setTrailFor(batch); close(); }}><History size={15} />{tu("View audit trail")}</button>
-                    <a href={route('documents.manifest', batch.id)} target="_blank" rel="noopener noreferrer" onClick={close}><FileText size={15} />{tu("Print load manifest")}</a>
-                    <a href={route('documents.manifest.pdf', batch.id)} rel="noopener noreferrer" onClick={close}><FileDown size={15} />{tu("Download manifest PDF")}</a>
                     {canManage && <button type="button" onClick={() => openPicker(batch)}><PackagePlus size={15} />{tu("Add packages")}</button>}
-                    {/* A whole group is a different thing from a package, so it gets
-                        its own door — and it opens the shipment with the group panel
-                        already in view, rather than making the desk hunt for it. */}
+                    {canManage && <button type="button" onClick={() => openEdit(batch)}><Pencil size={15} />{tu("Edit shipment")}</button>}
                     {canManage && batch.status !== 'closed' && (
                         <Link href={`${route('batches.show', batch.id)}#add-groups`} onClick={close}><Boxes size={15} />{tu("Add a group")}</Link>
                     )}
-                    {canManage && <button type="button" onClick={() => openEdit(batch)}><Pencil size={15} />{tu("Edit shipment")}</button>}
+                    <div role="separator" style={{ height: 1, background: '#e8e3d9', margin: '6px 0' }} />
+                    <a href={route('documents.manifest', batch.id)} target="_blank" rel="noopener noreferrer" onClick={close}><FileText size={15} />{tu("Print load manifest")}</a>
+                    <a href={route('documents.manifest.pdf', batch.id)} rel="noopener noreferrer" onClick={close}><FileDown size={15} />{tu("Download manifest PDF")}</a>
+                    <div role="separator" style={{ height: 1, background: '#e8e3d9', margin: '6px 0' }} />
+                    <button type="button" onClick={() => { setTrailFor(batch); close(); }}><History size={15} />{tu("View audit trail")}</button>
                     {canChangeBatchStatus(batch) && <button type="button" onClick={() => { setStatusFor(batch); setTargetStatus(batch.status); setCorrectionReason(''); close(); }}><RefreshCw size={15} />{tu("Set exact status")}</button>}
-                    {canAdvanceBatch(batch) && <button type="button" onClick={() => { router.post(route('batches.advance', batch.id)); close(); }}><RefreshCw size={15} />{tu("Advance stage")}</button>}
-                    {canManage && <button type="button" className="danger-ghost" disabled={batch.packages_count > 0} onClick={() => remove(batch)}><Trash2 size={15} />{tu("Delete")}</button>}
+                    <div role="separator" style={{ height: 1, background: '#e8e3d9', margin: '6px 0' }} />
+                    {canManage && <button type="button" className="danger-ghost" style={{ color: '#b42318' }} disabled={batch.packages_count > 0} onClick={() => remove(batch)}><Trash2 size={15} />{tu("Delete")}</button>}
                 </div>
             ), document.body)}
         </div>

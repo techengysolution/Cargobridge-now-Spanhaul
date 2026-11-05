@@ -93,6 +93,12 @@ const RV_CSS = `
 .receive-help-pop{position:absolute;top:100%;left:0;z-index:40;margin:6px 0 0;padding:12px 14px 12px 30px;background:#fff;border:1px solid #E2DACB;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);font-size:13px;min-width:260px;}
 .receive-help-pop li{margin:4px 0;}
 .bulk-sticky-footer{position:sticky;bottom:0;z-index:25;background:#fff;padding:10px 4px 4px;box-shadow:0 -8px 18px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:6px;}
+/* On a phone the panel clips (overflow hidden), so the footer pinned to the panel and
+   scrolled away. Let the panel show its overflow, and pin the footer above the bottom bar. */
+@media (max-width: 760px) {
+  .bulk-clean-card.bulk-panel { overflow: visible; }
+  .bulk-sticky-footer { bottom: calc(72px + env(safe-area-inset-bottom)); }
+}
 .bulk-footer-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
 .status-rule-line{font-size:12px;color:#6B6B6B;display:flex;gap:6px;align-items:center;}
 `;

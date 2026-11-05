@@ -1,13 +1,55 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
+import InputError from '@/Components/InputError';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Building2, CheckCircle2, MapPin, MessageCircle, Phone, Plus, Power, ShieldCheck, WalletCards } from 'lucide-react';
+import { AlertTriangle, Building2, CheckCircle2, Info, MapPin, MessageCircle, Phone, Plus, Power, ShieldCheck, Undo2, WalletCards } from 'lucide-react';
 import { PageHeading } from '@/Components/ProductUI';
-import FormField from '@/Components/FormField';
-import { useState } from 'react';
+import { cloneElement, useId, useRef, useState } from 'react';
 import { tu } from '@/Hooks/useI18n';
 
 const LOGO_TARGET_LENGTH = 280000;
 const LOGO_MAX_SOURCE_BYTES = 10 * 1024 * 1024;
+
+const TABS = [
+    { id: 'brand', label: 'Brand & Contact' },
+    { id: 'warehouse', label: 'Warehouses & Address' },
+    { id: 'billing', label: 'Pricing & Billing' },
+    { id: 'payments', label: 'Payments' },
+];
+
+// Which tab owns each field of the single Save Changes form. Used to jump to
+// the tab that holds a validation error.
+const TAB_FIELDS = {
+    brand: ['brand_color', 'logo_data', 'contact_name', 'contact_email', 'contact_phone', 'support_email', 'support_phone'],
+    warehouse: ['warehouse_receiver_prefix', 'china_warehouse_contact', 'china_warehouse_address', 'ghana_office_address'],
+    billing: ['billing_style', 'usd_rate_per_cbm', 'ghs_per_usd', 'cargo_detail_stage', 'importer_bill_show_sms', 'importer_bill_show_platform_fee'],
+    payments: ['momo_number', 'momo_account_name'],
+};
+
+function buildSettings(company) {
+    return {
+        brand_color: company.brand_color || '#16324F',
+        logo_data: company.logo_data || '',
+        contact_name: company.contact_name || '',
+        contact_email: company.contact_email || '',
+        contact_phone: company.contact_phone || '',
+        support_email: company.support_email || '',
+        support_phone: company.support_phone || '',
+        momo_number: company.momo_number || '',
+        momo_account_name: company.momo_account_name || '',
+        importer_bill_show_sms: !!company.importer_bill_show_sms,
+        importer_bill_show_platform_fee: !!company.importer_bill_show_platform_fee,
+        china_warehouse_address: company.china_warehouse_address || '',
+        warehouse_receiver_prefix: company.warehouse_receiver_prefix || '',
+        china_warehouse_contact: company.china_warehouse_contact || '',
+        ghana_office_address: company.ghana_office_address || '',
+        cargo_detail_stage: company.cargo_detail_stage || 'china',
+        billing_style: company.billing_style || 'cedis',
+        usd_rate_per_cbm: company.usd_rate_per_cbm ?? '',
+        ghs_per_usd: company.ghs_per_usd ?? '',
+    };
+}
+
+const sameValue = (a, b) => String(typeof a === 'boolean' ? (a ? 1 : 0) : (a ?? '')) === String(typeof b === 'boolean' ? (b ? 1 : 0) : (b ?? ''));
 
 function optimiseLogo(file) {
     return new Promise((resolve, reject) => {
@@ -36,9 +78,8 @@ function optimiseLogo(file) {
                     const context = canvas.getContext('2d');
                     context.clearRect(0, 0, canvas.width, canvas.height);
                     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-                    // WebP preserves transparent logo backgrounds while keeping
-                    // the base64 payload small. Unsupported browsers fall back
-                    // to PNG automatically and the size loop still applies.
+                    // WebP keeps transparent logo backgrounds at a small size.
+                    // Browsers without WebP fall back to PNG; the loop still applies.
                     encoded = canvas.toDataURL('image/webp', quality);
                     if (encoded.length <= LOGO_TARGET_LENGTH) break;
                     maximumSide = Math.max(180, Math.round(maximumSide * 0.8));
@@ -64,53 +105,201 @@ function optimiseLogo(file) {
     });
 }
 
+/* ---------- small building blocks ---------- */
+
+// Hover, focus or tap the (i) to read the explanation. Keeps long paragraphs out of the layout.
+function Tip({ text }) {
+    const [open, setOpen] = useState(false);
+    return (
+        <span style={{ position: 'relative', display: 'inline-flex' }}>
+            <button
+                type="button"
+                aria-label={tu('More information')}
+                aria-expanded={open}
+                onClick={() => setOpen(value => !value)}
+                onMouseEnter={() => setOpen(true)}
+                onMouseLeave={() => setOpen(false)}
+                onFocus={() => setOpen(true)}
+                onBlur={() => setOpen(false)}
+                style={{ border: 0, background: 'none', padding: 0, cursor: 'help', color: '#6F767D', display: 'inline-flex' }}
+            >
+                <Info size={15} />
+            </button>
+            {open && (
+                <span
+                    role="tooltip"
+                    style={{ position: 'absolute', left: 0, top: '100%', marginTop: 6, zIndex: 30, width: 280, background: '#16324F', color: '#fff', fontSize: 12, lineHeight: 1.45, fontWeight: 400, padding: '9px 11px', borderRadius: 8, boxShadow: '0 8px 20px rgba(0,0,0,.18)' }}
+                >
+                    {text}
+                </span>
+            )}
+        </span>
+    );
+}
+
+// Says who sees the field, so nobody has to guess whether an importer reads it.
+function Audience({ who }) {
+    const importers = who === 'importers';
+    return (
+        <span
+            style={{
+                fontSize: 11,
+                fontWeight: 600,
+                padding: '2px 8px',
+                borderRadius: 999,
+                background: importers ? '#E8F1FB' : '#F1F2F4',
+                color: importers ? '#16324F' : '#4B5259',
+                whiteSpace: 'nowrap',
+            }}
+        >
+            {importers ? tu('Importers see this') : tu('Team only')}
+        </span>
+    );
+}
+
+// A labelled field. The label sits outside the <label> wrapper so the tooltip button never toggles the input.
+function Field({ label, required, error, hint, tip, who, className = '', children }) {
+    const id = useId();
+    return (
+        <div className={className} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <label htmlFor={id} style={{ fontWeight: 600, fontSize: 13 }}>
+                    {label}{required && <b> *</b>}
+                </label>
+                {tip && <Tip text={tip} />}
+                {who && <Audience who={who} />}
+            </div>
+            {cloneElement(children, { id })}
+            {hint && <small className="form-hint">{hint}</small>}
+            <InputError message={error} />
+        </div>
+    );
+}
+
+// On/off switch for a billing rule. Description is one short line; detail sits in the tooltip.
+function Switch({ checked, onChange, label, description, tip, who }) {
+    const id = useId();
+    return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '14px 0', borderTop: '1px solid var(--line-strong, #E3E6EA)' }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <strong id={id} style={{ fontSize: 14 }}>{label}</strong>
+                    {tip && <Tip text={tip} />}
+                    <Audience who={who} />
+                </div>
+                <small style={{ color: '#6F767D', fontSize: 12, display: 'block', marginTop: 3 }}>{description}</small>
+            </div>
+            <button
+                type="button"
+                role="switch"
+                aria-checked={checked}
+                aria-labelledby={id}
+                onClick={() => onChange(!checked)}
+                style={{
+                    position: 'relative',
+                    flex: '0 0 auto',
+                    width: 46,
+                    height: 26,
+                    borderRadius: 999,
+                    border: 0,
+                    cursor: 'pointer',
+                    background: checked ? '#16324F' : '#C9CED4',
+                    transition: 'background .15s',
+                }}
+            >
+                <span
+                    style={{
+                        position: 'absolute',
+                        top: 3,
+                        left: checked ? 23 : 3,
+                        width: 20,
+                        height: 20,
+                        borderRadius: '50%',
+                        background: '#fff',
+                        boxShadow: '0 1px 3px rgba(0,0,0,.25)',
+                        transition: 'left .15s',
+                    }}
+                />
+            </button>
+        </div>
+    );
+}
+
+function Card({ title, description, icon, children, footer, className = '' }) {
+    return (
+        <section className={`panel settings-card ${className}`}>
+            <div className="panel-head border-head">
+                <div><h2>{title}</h2>{description && <p>{description}</p>}</div>
+                {icon}
+            </div>
+            {children}
+            {footer}
+        </section>
+    );
+}
+
+/* ---------- page ---------- */
+
 export default function Company({ company, warehouses = [], invites = [], inviteUrl = null, paystack = { enabled: false, mode: 'disabled', banks: [] } }) {
+    const [tab, setTab] = useState('brand');
     const [addingWarehouse, setAddingWarehouse] = useState(false);
-
-    // Each panel submits only the fields it owns. In particular, saving an
-    // address or phone number never resends the base64 logo payload.
-    const addressForm = useForm({
-        china_warehouse_address: company.china_warehouse_address || '',
-        warehouse_receiver_prefix: company.warehouse_receiver_prefix || '',
-        china_warehouse_contact: company.china_warehouse_contact || '',
-        ghana_office_address: company.ghana_office_address || '',
-    });
-    const contactForm = useForm({
-        contact_name: company.contact_name || '',
-        contact_email: company.contact_email || '',
-        contact_phone: company.contact_phone || '',
-        support_email: company.support_email || '',
-        support_phone: company.support_phone || '',
-        momo_number: company.momo_number || '',
-        momo_account_name: company.momo_account_name || '',
-        // Two pass-throughs, both the company's own decision and both off
-        // until it says otherwise: an audit trail for the SMS cost it pays for
-        // its importers' messages, and the platform fee if it chooses to
-        // distribute that too.
-        importer_bill_show_sms: !!company.importer_bill_show_sms,
-        importer_bill_show_platform_fee: !!company.importer_bill_show_platform_fee,
-    });
-    const brandingForm = useForm({
-        brand_color: company.brand_color || '#16324F',
-        logo_data: company.logo_data || '',
-    });
     const [logoProcessing, setLogoProcessing] = useState(false);
-
     const [copied, setCopied] = useState(false);
+    const logoInput = useRef(null);
+
+    // One form for every company setting. The baseline is what the server last
+    // confirmed; only fields that differ from it are sent, so the logo payload
+    // (up to 500 KB) is never resent unless it changed.
+    const baseline = useRef(buildSettings(company));
+    const settings = useForm(buildSettings(company));
+
+    const changedOnly = data => Object.fromEntries(
+        Object.entries(data).filter(([key, value]) => !sameValue(value, baseline.current[key])),
+    );
+    const hasChanges = Object.keys(settings.data).some(key => !sameValue(settings.data[key], baseline.current[key]));
+
+    const saveSettings = event => {
+        event.preventDefault();
+        if (logoProcessing) return;
+        const submitted = { ...settings.data };
+        settings.transform(changedOnly);
+        settings.put(route('company.settings.update'), {
+            preserveScroll: true,
+            onSuccess: () => {
+                baseline.current = submitted;
+                settings.setDefaults();
+                if (logoInput.current) logoInput.current.value = '';
+            },
+            onError: errors => {
+                const firstTab = TABS.find(item => Object.keys(errors).some(key => TAB_FIELDS[item.id].includes(key)));
+                if (firstTab) setTab(firstTab.id);
+            },
+        });
+    };
+
+    const discardChanges = () => {
+        settings.clearErrors();
+        settings.setData(baseline.current);
+        if (logoInput.current) logoInput.current.value = '';
+    };
+
+    const set = key => event => settings.setData(key, event.target.value);
+
     const imInvites = invites.filter(invite => !invite.expired && invite.url);
     const importerInviteUrl = imInvites[0]?.url || null;
     const inviteMessage = importerInviteUrl
         ? `Join ${company.name} on Spanhaul. Create your secure importer account here: ${importerInviteUrl}`
         : `Join ${company.name} on Spanhaul.`;
     const whatsappInviteUrl = `https://wa.me/?text=${encodeURIComponent(inviteMessage)}`;
-    const sampleMark = `${(addressForm.data.warehouse_receiver_prefix || 'WH').toUpperCase()}(AMA-ACCRA-001)`;
+    const sampleMark = `${(settings.data.warehouse_receiver_prefix || 'WH').toUpperCase()}(AMA-ACCRA-001)`;
     const sampleAddressBlock = [
         `Mark: ${sampleMark}`,
-        addressForm.data.china_warehouse_contact ? `Contact: ${addressForm.data.china_warehouse_contact}` : tu('Contact: Add the China warehouse contact number'),
-        addressForm.data.china_warehouse_address ? `Address: ${addressForm.data.china_warehouse_address}` : tu('Address: Add the physical China warehouse address'),
+        settings.data.china_warehouse_contact ? `Contact: ${settings.data.china_warehouse_contact}` : tu('Contact: Add the China warehouse contact number'),
+        settings.data.china_warehouse_address ? `Address: ${settings.data.china_warehouse_address}` : tu('Address: Add the physical China warehouse address'),
         '',
         sampleMark,
     ].join('\n');
+
     const copyInvite = async () => {
         const done = () => { setCopied(true); setTimeout(() => setCopied(false), 1600); };
         try {
@@ -126,52 +315,45 @@ export default function Company({ company, warehouses = [], invites = [], invite
             done();
         } catch { done(); }
     };
+
     const onLogoFile = async event => {
         const file = event.target.files?.[0];
         if (!file) return;
 
-        brandingForm.clearErrors('logo_data');
+        settings.clearErrors('logo_data');
         setLogoProcessing(true);
         try {
-            brandingForm.setData('logo_data', await optimiseLogo(file));
+            settings.setData('logo_data', await optimiseLogo(file));
         } catch (error) {
-            brandingForm.setError('logo_data', error.message || 'Choose another logo file.');
+            settings.setError('logo_data', error.message || 'Choose another logo file.');
             event.target.value = '';
         } finally {
             setLogoProcessing(false);
         }
     };
 
+    // Warehouses and Paystack keep their own endpoints, so they stay out of the
+    // Save Changes form. Their inputs are plain fields with explicit buttons.
+    const blockEnterSubmit = event => { if (event.key === 'Enter' && event.target.tagName === 'INPUT') event.preventDefault(); };
+
     const warehouseForm = useForm({ name: '', city: '', country_code: 'CN', address: '', timezone: 'Asia/Shanghai' });
+    const addWarehouse = () => {
+        warehouseForm.post(route('company.warehouses.store'), { onSuccess: () => { setAddingWarehouse(false); warehouseForm.reset(); } });
+    };
+
     const paystackForm = useForm({
         business_name: company.paystack_business_name || company.name,
         bank_code: '',
         account_number: '',
         confirm_account: false,
     });
-
-    const saveAddress = event => { event.preventDefault(); addressForm.put(route('company.settings.update'), { preserveScroll: true }); };
-    const saveContact = event => { event.preventDefault(); contactForm.put(route('company.settings.update'), { preserveScroll: true }); };
-    // Where this company's team records cargo details. It is one switch, because
-    // it is one way of working: some offices measure in China as cartons arrive,
-    // others only when the cargo reaches Ghana.
-    const workflowForm = useForm({ cargo_detail_stage: company.cargo_detail_stage || 'china' });
-    const saveWorkflow = event => { event.preventDefault(); workflowForm.put(route('company.settings.update'), { preserveScroll: true }); };
-
-    // How this company prices its importers: in cedis, or in dollars converted
-    // at its own rate. The bill keeps whatever rate it was priced with.
-    const billingForm = useForm({
-        billing_style: company.billing_style || 'cedis',
-        usd_rate_per_cbm: company.usd_rate_per_cbm ?? '',
-        ghs_per_usd: company.ghs_per_usd ?? '',
-    });
-    const saveBilling = event => { event.preventDefault(); billingForm.put(route('company.settings.update'), { preserveScroll: true }); };
-
-    const saveBranding = event => { event.preventDefault(); brandingForm.put(route('company.settings.update'), { preserveScroll: true }); };
-    const addWarehouse = event => {
-        event.preventDefault();
-        warehouseForm.post(route('company.warehouses.store'), { onSuccess: () => { setAddingWarehouse(false); warehouseForm.reset(); } });
+    const connectPaystack = () => {
+        paystackForm.post(route('company.paystack.connect'), { preserveScroll: true, onSuccess: () => paystackForm.reset('bank_code', 'account_number', 'confirm_account') });
     };
+
+    const missingWarehouseDetails = !settings.data.china_warehouse_address || !settings.data.china_warehouse_contact || !settings.data.warehouse_receiver_prefix;
+    const errorCount = Object.keys(settings.errors).length;
+    const firstError = Object.values(settings.errors)[0];
 
     return (
         <OperationsLayout>
@@ -179,338 +361,396 @@ export default function Company({ company, warehouses = [], invites = [], invite
             <PageHeading
                 eyebrow={tu("Your company")}
                 title={tu("Company settings")}
-                description={tu("Your contact details, the address importers send goods to, and your warehouses.")}
+                description={tu("Your contact details, where importers send goods, and how you bill them.")}
                 actions={<div className="warehouse-chip"><Building2 size={16} /><span><strong>{company.name}</strong><small>{tu("Administrator access")}</small></span></div>}
             />
 
-            <div className="settings-columns">
-                <form className="panel settings-card" onSubmit={saveAddress}>
-                    <div className="panel-head border-head">
-                        <div><h2>{tu("Personalized China warehouse address")}</h2><p>{tu("Enter each part once. Spanhaul inserts every importer's own mark automatically.")}</p></div>
-                        <MapPin size={19} />
-                    </div>
-
-                    <div className="form-grid">
-                        <FormField label={tu("Warehouse receiver prefix")} required error={addressForm.errors.warehouse_receiver_prefix} hint={tu("2–10 letters or numbers, such as DCL.")}>
-                            <input
-                                required
-                                value={addressForm.data.warehouse_receiver_prefix}
-                                onChange={event => addressForm.setData('warehouse_receiver_prefix', event.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10))}
-                                placeholder={tu("DCL")}
-                                maxLength={10}
-                            />
-                        </FormField>
-                        <FormField label={tu("China warehouse contact number")} required error={addressForm.errors.china_warehouse_contact}>
-                            <input
-                                required
-                                value={addressForm.data.china_warehouse_contact}
-                                onChange={event => addressForm.setData('china_warehouse_contact', event.target.value)}
-                                placeholder="e.g. +86 138 0000 0000"
-                                inputMode="tel"
-                            />
-                        </FormField>
-                        <FormField label={tu("Physical China warehouse address")} required error={addressForm.errors.china_warehouse_address} hint={tu("Enter only the physical address. Do not type a name placeholder.")} className="span-2">
-                            <textarea
-                                required
-                                rows={4}
-                                value={addressForm.data.china_warehouse_address}
-                                onChange={event => addressForm.setData('china_warehouse_address', event.target.value)}
-                                placeholder={tu("Room or building Street and district City, province, China Postal code")}
-                            />
-                        </FormField>
-                        <div className="span-2 personalized-address-preview">
-                            <strong>{tu("Importer preview")}</strong>
-                            <small>{tu("Each importer sees and copies this exact structure with their own name, location and unique number.")}</small>
-                            <pre>{sampleAddressBlock}</pre>
-                            <p>{tu("Changing the prefix updates the shipping marks shown and used by staff and importers immediately. Labels printed with an earlier prefix remain recognised.")}</p>
-                        </div>
-                        <FormField label={tu("Ghana office address")} error={addressForm.errors.ghana_office_address} className="span-2">
-                            <textarea
-                                rows={3}
-                                value={addressForm.data.ghana_office_address}
-                                onChange={event => addressForm.setData('ghana_office_address', event.target.value)}
-                                placeholder={tu("Where importers collect their goods in Ghana")}
-                            />
-                        </FormField>
-                    </div>
-
-                    {(!addressForm.data.china_warehouse_address || !addressForm.data.china_warehouse_contact || !addressForm.data.warehouse_receiver_prefix) && (
-                        <div className="settings-warning">
-                            <strong>{tu("Complete the China warehouse details")}</strong>
-                            <p>{tu("The importer copy block needs a receiver prefix, warehouse contact number and physical address.")}</p>
-                        </div>
-                    )}
-
-                    <div className="form-actions">
-                        <button type="submit" className="btn btn-primary" disabled={addressForm.processing}>
-                            <CheckCircle2 size={17} /> {addressForm.processing ? tu("Saving…") : tu("Save warehouse details")}
+            <div role="tablist" aria-label={tu("Company settings sections")} style={{ display: 'flex', gap: 4, flexWrap: 'wrap', borderBottom: '1px solid var(--line-strong, #E3E6EA)', margin: '4px 0 16px' }}>
+                {TABS.map(item => {
+                    const active = tab === item.id;
+                    return (
+                        <button
+                            key={item.id}
+                            type="button"
+                            role="tab"
+                            id={`company-tab-${item.id}`}
+                            aria-selected={active}
+                            aria-controls={`company-panel-${item.id}`}
+                            onClick={() => setTab(item.id)}
+                            style={{
+                                border: 0,
+                                background: 'none',
+                                padding: '10px 14px',
+                                cursor: 'pointer',
+                                fontSize: 14,
+                                fontWeight: active ? 700 : 500,
+                                color: active ? '#16324F' : '#6F767D',
+                                borderBottom: active ? '2px solid #16324F' : '2px solid transparent',
+                                marginBottom: -1,
+                            }}
+                        >
+                            {tu(item.label)}
                         </button>
-                    </div>
-                </form>
-
-                <form className="panel settings-card" onSubmit={saveContact}>
-                    <div className="panel-head border-head">
-                        <div><h2>{tu("Contact details")}</h2><p>{tu("Shown to importers on their tracking pages when they need help.")}</p></div>
-                        <Phone size={19} />
-                    </div>
-
-                    <div className="form-grid">
-                        <FormField label={tu("Contact name")} error={contactForm.errors.contact_name}>
-                            <input value={contactForm.data.contact_name} onChange={event => contactForm.setData('contact_name', event.target.value)} />
-                        </FormField>
-                        <FormField label={tu("Contact phone")} error={contactForm.errors.contact_phone}>
-                            <input value={contactForm.data.contact_phone} onChange={event => contactForm.setData('contact_phone', event.target.value)} />
-                        </FormField>
-                        <FormField label={tu("Contact email")} error={contactForm.errors.contact_email}>
-                            <input type="email" value={contactForm.data.contact_email} onChange={event => contactForm.setData('contact_email', event.target.value)} />
-                        </FormField>
-                        <FormField label={tu("Support phone (shown to importers)")} error={contactForm.errors.support_phone}>
-                            <input value={contactForm.data.support_phone} onChange={event => contactForm.setData('support_phone', event.target.value)} />
-                        </FormField>
-                        <FormField label={tu("Support email (shown to importers)")} error={contactForm.errors.support_email} className="span-2">
-                            <input type="email" value={contactForm.data.support_email} onChange={event => contactForm.setData('support_email', event.target.value)} />
-                        </FormField>
-                        {/* Printed on every bill's "How to pay" block until
-                            Paystack is switched on. The owner's words:
-                            "currently just momo or cash". */}
-                        <FormField label={tu("Mobile Money number (printed on bills)")} error={contactForm.errors.momo_number}>
-                            <input value={contactForm.data.momo_number} onChange={event => contactForm.setData('momo_number', event.target.value)} placeholder="e.g. 024 000 0000" inputMode="tel" />
-                        </FormField>
-                        <FormField label={tu("Mobile Money account name")} error={contactForm.errors.momo_account_name}>
-                            <input value={contactForm.data.momo_account_name} onChange={event => contactForm.setData('momo_account_name', event.target.value)} placeholder={tu("Name on the MoMo account")} />
-                        </FormField>
-                        {/* What an importer's bill carries beyond freight. Both
-                            default to off: nobody's customer sees a new line
-                            until this company decides. */}
-                        <label className="checkbox-line span-2">
-                            <input
-                                type="checkbox"
-                                checked={contactForm.data.importer_bill_show_sms}
-                                onChange={event => contactForm.setData('importer_bill_show_sms', event.target.checked)}
-                            />
-                            <span>
-                                <strong>{tu("Show the SMS cost on importer bills")}</strong>
-                                <span style={{ marginTop: 4, color: '#6F767D', fontSize: 12, lineHeight: 1.45 }}>{tu("Each bill adds what your importers' own messages cost — in cedis. Leave it off and you absorb it in your rates instead.")}</span>
-                            </span>
-                        </label>
-                        <label className="checkbox-line span-2">
-                            <input
-                                type="checkbox"
-                                checked={contactForm.data.importer_bill_show_platform_fee}
-                                onChange={event => contactForm.setData('importer_bill_show_platform_fee', event.target.checked)}
-                            />
-                            <span>
-                                <strong>{tu("Also pass the platform fee to importer bills")}</strong>
-                                <span style={{ marginTop: 4, color: '#6F767D', fontSize: 12, lineHeight: 1.45 }}>{tu("The per-shipment platform fee is your own cost. Switch this on to put it on your importers' bills as well.")}</span>
-                            </span>
-                        </label>
-                    </div>
-                    <div className="form-actions">
-                        <button type="submit" className="btn btn-primary" disabled={contactForm.processing}>
-                            <CheckCircle2 size={17} /> {contactForm.processing ? tu("Saving…") : tu("Save contact details")}
-                        </button>
-                    </div>
-                </form>
+                    );
+                })}
             </div>
 
-                        <form className="panel settings-card" onSubmit={saveBilling}>
-                            <div className="panel-head border-head">
-                                <div>
-                                    <h2>{tu("How you price your importers")}</h2>
-                                    <p>{tu("Bills can be quoted in cedis per CBM, or in dollars converted at the rate you actually buy at. A bill keeps the rate it was priced with, so changing your rate never moves an old bill.")}</p>
+            <form onSubmit={saveSettings} noValidate>
+                {tab === 'brand' && (
+                    <div role="tabpanel" id="company-panel-brand" aria-labelledby="company-tab-brand" className="settings-columns">
+                        <Card
+                            title={tu("Brand")}
+                            description={tu("Your logo and colour appear on what importers see.")}
+                            icon={<Building2 size={19} />}
+                        >
+                            <div className="form-grid" style={{ padding: '18px 20px 0' }}>
+                                <Field label={tu("Company logo")} error={settings.errors.logo_data} who="importers" hint={logoProcessing ? tu("Preparing a compact logo…") : tu("PNG, JPEG, WebP or GIF. Large images are reduced automatically.")}>
+                                    <input ref={logoInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={onLogoFile} disabled={logoProcessing} />
+                                </Field>
+                                <Field label={tu("Brand colour")} who="importers">
+                                    <input type="color" value={settings.data.brand_color} onChange={set('brand_color')} style={{ height: 42, width: '100%', border: '1px solid var(--line-strong)', borderRadius: 8, background: '#fff' }} />
+                                </Field>
+                                <div className="span-2 brand-chip" style={{ padding: '0 0 6px' }}>
+                                    {settings.data.logo_data ? <img className="company-logo-sm" src={settings.data.logo_data} alt={tu("logo preview")} /> : <span className="join-logo-fallback" style={{ background: settings.data.brand_color, width: 34, height: 34, fontSize: 16 }}>{company.name.split(' ').map(w => w[0]).slice(0, 2).join('')}</span>}
+                                    <strong style={{ color: settings.data.brand_color }}>{company.name}</strong>
                                 </div>
                             </div>
-                            <div className="form-grid">
-                                <FormField label={tu("You price in")} error={billingForm.errors.billing_style}>
-                                    <select value={billingForm.data.billing_style} onChange={e => billingForm.setData('billing_style', e.target.value)}>
-                                        <option value="cedis">{tu("Cedis per CBM")}</option>
-                                        <option value="usd">{tu("Dollars per CBM at your own rate")}</option>
-                                    </select>
-                                </FormField>
-                                {billingForm.data.billing_style === 'usd' && (
-                                    <FormField label={tu("Rate per CBM (USD)")} error={billingForm.errors.usd_rate_per_cbm} hint={tu("The figure you quote an importer, e.g. 180.")}>
-                                        <input type="number" step="0.01" min="0" value={billingForm.data.usd_rate_per_cbm} onChange={e => billingForm.setData('usd_rate_per_cbm', e.target.value)} />
-                                    </FormField>
-                                )}
-                                {/* Always visible, not only for dollar pricing: this is the
-                                    rate the owner can set once and forget, and it is what
-                                    turns any dollar figure on a bill into the cedis the
-                                    importer actually pays. */}
-                                <FormField label={tu("Your dollar rate (GHS per USD 1.00)")} error={billingForm.errors.ghs_per_usd} hint={billingForm.data.billing_style === 'usd' ? tu("Required when you price in dollars, e.g. 12.5. Each bill starts with it and keeps the rate it was priced with.") : tu("Optional, e.g. 12.5. Needed the moment any bill is worked out in dollars.")}>
-                                    <input type="number" step="0.0001" min="0" value={billingForm.data.ghs_per_usd} onChange={e => billingForm.setData('ghs_per_usd', e.target.value)} />
-                                </FormField>
-                            </div>
-                            <div className="form-actions">
-                                <button type="submit" className="btn btn-primary" disabled={billingForm.processing}>{tu("Save details")}</button>
-                            </div>
-                        </form>
-            <form className="panel settings-card" onSubmit={saveWorkflow}>
-                <div className="panel-head border-head">
-                    <div>
-                        <h2>{tu("Where you record cargo details")}</h2>
-                        <p>{tu("Weight and measurements are what a bill is worked out from. Say where your team records them and the screens follow.")}</p>
-                    </div>
-                </div>
-                <div className="form-grid">
-                    <FormField label={tu("Where cartons are weighed and measured")} className="span-2" error={workflowForm.errors.cargo_detail_stage}>
-                        <select value={workflowForm.data.cargo_detail_stage} onChange={e => workflowForm.setData('cargo_detail_stage', e.target.value)}>
-                            <option value="china">{tu("In China, at the receiving desk")}</option>
-                            <option value="ghana">{tu("In Ghana, when the cargo arrives")}</option>
-                            <option value="both">{tu("Both — China starts it, Ghana completes it")}</option>
-                        </select>
-                    </FormField>
-                </div>
-                <p className="form-note">
-                    {workflowForm.data.cargo_detail_stage === 'china'
-                        ? tu("The receiving desk asks for weight and measurements, as it does today.")
-                        : workflowForm.data.cargo_detail_stage === 'ghana'
-                            ? tu("Your China warehouse logs each carton and stops there. Your Ghana team weighs and measures it on arrival, and bills are prepared after that.")
-                            : tu("China records what it can, and Ghana fills in whatever is still missing.")}
-                </p>
-                <div className="form-actions">
-                    <button type="submit" className="btn btn-primary" disabled={workflowForm.processing}>{tu("Save details")}</button>
-                </div>
-            </form>
+                        </Card>
 
-            <form className="panel settings-card" onSubmit={saveBranding}>
-                <div className="panel-head border-head">
-                    <div><h2>{tu("Your branding & importer invite")}</h2><p>{tu("Your logo and colour appear to your importers; share one invite link to onboard them.")}</p></div>
-                </div>
-                <div className="form-grid" style={{ padding: '18px 20px 0' }}>
-                    <FormField label={tu("Company logo")} error={brandingForm.errors.logo_data} hint={logoProcessing ? tu("Preparing a compact logo…") : tu("PNG, JPEG, WebP or GIF. Large images are reduced before upload.")}>
-                        <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={onLogoFile} disabled={logoProcessing} />
-                    </FormField>
-                    <FormField label={tu("Brand colour")}>
-                        <input type="color" value={brandingForm.data.brand_color} onChange={event => brandingForm.setData('brand_color', event.target.value)} style={{ height: 42, width: '100%', border: '1px solid var(--line-strong)', borderRadius: 8, background: '#fff' }} />
-                    </FormField>
-                    <div className="span-2 brand-chip" style={{ padding: '0 0 6px' }}>
-                        {brandingForm.data.logo_data ? <img className="company-logo-sm" src={brandingForm.data.logo_data} alt={tu("logo preview")} /> : <span className="join-logo-fallback" style={{ background: brandingForm.data.brand_color, width: 34, height: 34, fontSize: 16 }}>{company.name.split(' ').map(w => w[0]).slice(0,2).join('')}</span>}
-                        <strong style={{ color: brandingForm.data.brand_color }}>{company.name}</strong>
-                    </div>
-                    <FormField label={tu("Importer invite link")} className="span-2">
-                        {importerInviteUrl ? (
-                            <div className="invite-link-control">
-                                <input readOnly value={importerInviteUrl} onFocus={e => e.target.select()} />
-                                <button type="button" className="btn btn-secondary" onClick={copyInvite}>{copied ? tu("Copied") : tu("Copy link")}</button>
-                                <a className="btn btn-whatsapp" href={whatsappInviteUrl} target="_blank" rel="noreferrer"><MessageCircle size={16} />{tu("Share on WhatsApp")}</a>
-                            </div>
-                        ) : (
-                            <p className="invite-empty">{tu("No active invite link. Generate one below — it stays valid for 24 hours.")}</p>
-                        )}
-                        <div className="invite-actions">
-                            <button type="button" className="btn btn-primary" onClick={() => router.post(route('company.invites.store'), {}, { preserveScroll: true }) }>
-                                <Plus size={16} />{' '}{tu("Generate new 24-hour link")}{' '}</button>
-                            <small>{importerInviteUrl ? tu("This link expires :value1 and can be shared with several people.", { value1: imInvites[0].remaining }) : tu("Each generated link is unique and expires 24 hours after you create it.")}</small>
-                        </div>
-                        {imInvites.length > 1 && (
-                            <div className="invite-list">
-                                <strong>{tu("Other active links")}</strong>
-                                {imInvites.slice(1).map(invite => (
-                                    <div className="invite-row" key={invite.token}>
-                                        <span title={invite.url} className="invite-row-url">{invite.url}</span>
-                                        <span className="invite-row-meta">{invite.remaining}{' '}{tu("· used")}{' '}{invite.uses}×</span>
-                                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(invite.url)}>{tu("Copy")}</button>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </FormField>
-                </div>
-                <div className="form-actions">
-                    <button type="submit" className="btn btn-primary" disabled={brandingForm.processing || logoProcessing}>
-                        <CheckCircle2 size={17} /> {logoProcessing ? tu("Preparing logo…") : (brandingForm.processing ? tu("Saving…") : tu("Save branding"))}
-                    </button>
-                </div>
-            </form>
-
-            <section className="panel settings-card paystack-setup-card">
-                <div className="panel-head border-head">
-                    <div><h2>{tu("Importer payments")}</h2><p>{tu("Connect the Ghana settlement account that should receive your importers’ shipping payments directly.")}</p></div>
-                    <WalletCards size={19} />
-                </div>
-                <div className="paystack-explainer">
-                    <ShieldCheck size={20}/><span><strong>{tu("No Spanhaul platform fee at launch")}</strong><small>{tu("The payment provider runs checkout and settles this company’s share to its verified settlement account. Spanhaul never stores the full bank account number.")}</small></span>
-                </div>
-                {company.paystack_connection_status === 'connected' && <div className="paystack-connected"><CheckCircle2 size={20}/><span><strong>{company.paystack_account_name}</strong><small>{company.paystack_bank_name}{' '}{tu("· account ending")}{' '}{company.paystack_account_last4} · {company.paystack_mode||'unknown'} mode{company.paystack_mode!==paystack.mode&&paystack.enabled?tu("· reconnect for the active mode"):''}</small></span></div>}
-                {!paystack.enabled ? <div className="paystack-coming-soon"><strong>{tu("Online payment onboarding is coming soon")}</strong><p>{tu("The platform payment account and its signed webhook must pass test mode before the bank-account connection opens. You can already confirm bills, share balances between China and Ghana, and send in-app payment reminders.")}</p></div> : <form className="form-body" onSubmit={event => { event.preventDefault(); paystackForm.post(route('company.paystack.connect'), { preserveScroll: true, onSuccess: () => paystackForm.reset('bank_code', 'account_number', 'confirm_account') }); }}>
-                    {paystack.error && <p className="form-error" role="alert">{paystack.error}</p>}
-                    <div className="form-grid">
-                        <FormField label={tu("Business name")} required error={paystackForm.errors.business_name}><input value={paystackForm.data.business_name} onChange={event=>paystackForm.setData('business_name',event.target.value)}/></FormField>
-                        <FormField label={tu("Settlement bank")} required error={paystackForm.errors.bank_code}><select value={paystackForm.data.bank_code} onChange={event=>paystackForm.setData('bank_code',event.target.value)}><option value="">{tu("Choose bank")}</option>{paystack.banks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></FormField>
-                        <FormField label={tu("Account number")} required error={paystackForm.errors.account_number} className="span-2"><input inputMode="numeric" autoComplete="off" value={paystackForm.data.account_number} onChange={event=>paystackForm.setData('account_number',event.target.value.replace(/\D/g,''))} placeholder={tu("Checked before saving")}/></FormField>
-                        <label className="checkbox-line span-2"><input type="checkbox" checked={paystackForm.data.confirm_account} onChange={event=>paystackForm.setData('confirm_account',event.target.checked)}/><span><strong>{tu("I have checked the bank and account number")}</strong><small>{tu("Future importer payments will settle to this account.")}</small></span></label>
-                    </div>
-                    {paystackForm.errors.confirm_account && <p className="form-error">{paystackForm.errors.confirm_account}</p>}
-                    <div className="form-actions"><button className="btn btn-primary" type="submit" disabled={paystackForm.processing}><ShieldCheck size={17}/>{tu("Verify and connect settlement")}</button></div>
-                </form>}
-            </section>
-
-            <section className="panel settings-card">
-                <div className="panel-head border-head">
-                    <div><h2>{tu("Your warehouses")}</h2><p>{tu("Where your staff receive cargo. Only active warehouses appear at the receiving desk.")}</p></div>
-                    <button type="button" className="btn btn-secondary" onClick={() => setAddingWarehouse(value => !value)}>
-                        <Plus size={17} />{tu("Add warehouse")}</button>
-                </div>
-
-                <div className="table-wrap">
-                    <table className="data-table">
-                        <thead>
-                            <tr><th>{tu("Warehouse")}</th><th>{tu("Location")}</th><th>{tu("Address")}</th><th>{tu("Status")}</th><th /></tr>
-                        </thead>
-                        <tbody>
-                            {warehouses.map(warehouse => (
-                                <tr key={warehouse.id}>
-                                    <td><div className="primary-cell"><strong>{warehouse.name}</strong><span>{warehouse.code}</span></div></td>
-                                    <td>{warehouse.city || '—'}</td>
-                                    <td className="muted-cell">{warehouse.address || tu("Not set")}</td>
-                                    <td>{warehouse.is_active ? tu("Active") : tu("Inactive")}</td>
-                                    <td>
-                                        <button
-                                            type="button"
-                                            className="btn btn-secondary btn-tiny"
-                                            onClick={() => (!warehouse.is_active || window.confirm(tu("Deactivate :warehouse_name? It will no longer be available for receiving until reactivated.", { warehouse_name: warehouse.name }))) && router.post(route('company.warehouses.toggle', warehouse.id))}
-                                        >
-                                            <Power size={15} /> {warehouse.is_active ? tu("Deactivate") : tu("Activate")}
+                        <Card
+                            title={tu("Importer invite link")}
+                            description={tu("Share one link so importers can create their accounts. Each link lasts 24 hours.")}
+                            icon={<MessageCircle size={19} />}
+                        >
+                            <div className="form-grid" style={{ padding: '18px 20px 0' }}>
+                                <div className="span-2">
+                                    {importerInviteUrl ? (
+                                        <div className="invite-link-control">
+                                            <input readOnly value={importerInviteUrl} onFocus={e => e.target.select()} aria-label={tu("Importer invite link")} />
+                                            <button type="button" className="btn btn-secondary" onClick={copyInvite}>{copied ? tu("Copied") : tu("Copy link")}</button>
+                                            <a className="btn btn-whatsapp" href={whatsappInviteUrl} target="_blank" rel="noreferrer"><MessageCircle size={16} />{tu("Share on WhatsApp")}</a>
+                                        </div>
+                                    ) : (
+                                        <p className="invite-empty">{tu("No active invite link. Generate one below.")}</p>
+                                    )}
+                                    <div className="invite-actions">
+                                        <button type="button" className="btn btn-primary" onClick={() => router.post(route('company.invites.store'), {}, { preserveScroll: true })}>
+                                            <Plus size={16} />{' '}{tu("Generate new 24-hour link")}
                                         </button>
-                                    </td>
-                                </tr>
-                            ))}
-                            {!warehouses.length && (
-                                <tr><td colSpan={5} className="muted-cell">{tu("No warehouses yet. Add one so staff can receive cargo against it.")}</td></tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                                        <small>{importerInviteUrl ? tu("This link expires :value1 and can be shared with several people.", { value1: imInvites[0].remaining }) : tu("Each generated link is unique and expires 24 hours after you create it.")}</small>
+                                    </div>
+                                    {imInvites.length > 1 && (
+                                        <div className="invite-list">
+                                            <strong>{tu("Other active links")}</strong>
+                                            {imInvites.slice(1).map(invite => (
+                                                <div className="invite-row" key={invite.token}>
+                                                    <span title={invite.url} className="invite-row-url">{invite.url}</span>
+                                                    <span className="invite-row-meta">{invite.remaining}{' '}{tu("· used")}{' '}{invite.uses}×</span>
+                                                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(invite.url)}>{tu("Copy")}</button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </Card>
 
-                {addingWarehouse && (
-                    <form className="settings-inline-form" onSubmit={addWarehouse}>
-                        <div className="form-grid">
-                            <FormField label={tu("Warehouse name")} required error={warehouseForm.errors.name}>
-                                <input value={warehouseForm.data.name} onChange={event => warehouseForm.setData('name', event.target.value)} placeholder={tu("Guangzhou Warehouse")} />
-                            </FormField>
-                            <FormField label={tu("City")} error={warehouseForm.errors.city}>
-                                <input value={warehouseForm.data.city} onChange={event => warehouseForm.setData('city', event.target.value)} placeholder={tu("Guangzhou")} />
-                            </FormField>
-                            <FormField label={tu("Country code")} required error={warehouseForm.errors.country_code}>
-                                <input maxLength={2} value={warehouseForm.data.country_code} onChange={event => warehouseForm.setData('country_code', event.target.value.toUpperCase())} placeholder={tu("CN")} />
-                            </FormField>
-                            <FormField label={tu("Timezone")} error={warehouseForm.errors.timezone}>
-                                <select value={warehouseForm.data.timezone} onChange={event => warehouseForm.setData('timezone', event.target.value)}>
-                                    <option value="Asia/Shanghai">{tu("Asia/Shanghai (China)")}</option>
-                                    <option value="Africa/Accra">{tu("Africa/Accra (Ghana)")}</option>
-                                </select>
-                            </FormField>
-                            <FormField label={tu("Street address")} error={warehouseForm.errors.address} className="span-2">
-                                <textarea rows={2} value={warehouseForm.data.address} onChange={event => warehouseForm.setData('address', event.target.value)} />
-                            </FormField>
-                        </div>
-                        <div className="form-actions">
-                            <button type="submit" className="btn btn-primary" disabled={warehouseForm.processing}>
-                                <Plus size={17} />{tu("Add warehouse")}</button>
-                        </div>
-                    </form>
+                        <Card
+                            title={tu("Contact details")}
+                            description={tu("Who importers reach for help. Blank fields are simply not shown.")}
+                            icon={<Phone size={19} />}
+                        >
+                            <div className="form-grid" style={{ padding: '18px 20px 0' }}>
+                                <Field label={tu("Contact name")} error={settings.errors.contact_name} tip={tu("Your own team's contact. Shown to your team only unless you fill in the support fields below.")}>
+                                    <input value={settings.data.contact_name} onChange={set('contact_name')} />
+                                </Field>
+                                <Field label={tu("Contact phone")} error={settings.errors.contact_phone} tip={tu("Used by your team for internal follow-up.")}>
+                                    <input value={settings.data.contact_phone} onChange={set('contact_phone')} inputMode="tel" />
+                                </Field>
+                                <Field label={tu("Contact email")} error={settings.errors.contact_email} tip={tu("Used by your team for internal follow-up.")}>
+                                    <input type="email" value={settings.data.contact_email} onChange={set('contact_email')} />
+                                </Field>
+                                <Field label={tu("Support phone")} error={settings.errors.support_phone} who="importers" tip={tu("Shown to importers on their tracking pages when they need help.")}>
+                                    <input value={settings.data.support_phone} onChange={set('support_phone')} inputMode="tel" />
+                                </Field>
+                                <Field label={tu("Support email")} error={settings.errors.support_email} who="importers" className="span-2" tip={tu("Shown to importers on their tracking pages when they need help.")}>
+                                    <input type="email" value={settings.data.support_email} onChange={set('support_email')} />
+                                </Field>
+                            </div>
+                        </Card>
+                    </div>
                 )}
-            </section>
+
+                {tab === 'warehouse' && (
+                    <div role="tabpanel" id="company-panel-warehouse" aria-labelledby="company-tab-warehouse" className="settings-columns">
+                        <Card
+                            title={tu("China warehouse address")}
+                            description={tu("Enter each part once. Spanhaul builds every importer's own shipping mark from it.")}
+                            icon={<MapPin size={19} />}
+                        >
+                            <div className="form-grid" style={{ padding: '18px 20px 0' }}>
+                                <Field label={tu("Receiver prefix")} required error={settings.errors.warehouse_receiver_prefix} who="importers" tip={tu("Two to ten letters or numbers, such as DCL. It starts every importer's shipping mark.")}>
+                                    <input
+                                        required
+                                        value={settings.data.warehouse_receiver_prefix}
+                                        onChange={event => settings.setData('warehouse_receiver_prefix', event.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10))}
+                                        placeholder={tu("DCL")}
+                                        maxLength={10}
+                                    />
+                                </Field>
+                                <Field label={tu("Warehouse contact number")} required error={settings.errors.china_warehouse_contact} who="importers" tip={tu("The number importers are told to call about their cargo in China.")}>
+                                    <input required value={settings.data.china_warehouse_contact} onChange={set('china_warehouse_contact')} placeholder="e.g. +86 138 0000 0000" inputMode="tel" />
+                                </Field>
+                                <Field label={tu("Physical warehouse address")} required error={settings.errors.china_warehouse_address} who="importers" className="span-2" tip={tu("Only the physical address. Do not type a name; Spanhaul adds each importer's name and number.")} hint={tu("Enter only the physical address. Do not type a name placeholder.")}>
+                                    <textarea required rows={4} value={settings.data.china_warehouse_address} onChange={set('china_warehouse_address')} placeholder={tu("Room or building Street and district City, province, China Postal code")} />
+                                </Field>
+                                <div className="span-2 personalized-address-preview">
+                                    <strong>{tu("What importers copy")}</strong>
+                                    <small>{tu("Each importer sees this layout with their own name, location and number.")}</small>
+                                    <pre>{sampleAddressBlock}</pre>
+                                </div>
+                                {missingWarehouseDetails && (
+                                    <div className="settings-warning span-2" style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                                        <AlertTriangle size={18} />
+                                        <div><strong>{tu("Complete the China warehouse details")}</strong><p>{tu("The importer copy block needs a receiver prefix, warehouse contact number and physical address.")}</p></div>
+                                    </div>
+                                )}
+                                <Field label={tu("Ghana office address")} error={settings.errors.ghana_office_address} who="importers" className="span-2" tip={tu("Where importers collect their goods in Ghana.")}>
+                                    <textarea rows={3} value={settings.data.ghana_office_address} onChange={set('ghana_office_address')} placeholder={tu("Where importers collect their goods in Ghana")} />
+                                </Field>
+                            </div>
+                        </Card>
+
+                        <section className="panel settings-card" onKeyDown={blockEnterSubmit}>
+                            <div className="panel-head border-head">
+                                <div><h2>{tu("Receiving warehouses")}</h2><p>{tu("Where your staff receive cargo. Only active warehouses appear at the receiving desk.")}</p></div>
+                                <button type="button" className="btn btn-secondary" onClick={() => setAddingWarehouse(value => !value)}>
+                                    <Plus size={17} />{tu("Add warehouse")}</button>
+                            </div>
+
+                            <div className="table-wrap">
+                                <table className="data-table">
+                                    <thead>
+                                        <tr><th>{tu("Warehouse")}</th><th>{tu("Location")}</th><th>{tu("Address")}</th><th>{tu("Status")}</th><th /></tr>
+                                    </thead>
+                                    <tbody>
+                                        {warehouses.map(warehouse => (
+                                            <tr key={warehouse.id}>
+                                                <td><div className="primary-cell"><strong>{warehouse.name}</strong><span>{warehouse.code}</span></div></td>
+                                                <td>{warehouse.city || '—'}</td>
+                                                <td className="muted-cell">{warehouse.address || tu("Not set")}</td>
+                                                <td>{warehouse.is_active ? tu("Active") : tu("Inactive")}</td>
+                                                <td>
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-secondary btn-tiny"
+                                                        onClick={() => (!warehouse.is_active || window.confirm(tu("Deactivate :warehouse_name? It will no longer be available for receiving until reactivated.", { warehouse_name: warehouse.name }))) && router.post(route('company.warehouses.toggle', warehouse.id))}
+                                                    >
+                                                        <Power size={15} /> {warehouse.is_active ? tu("Deactivate") : tu("Activate")}
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                        {!warehouses.length && (
+                                            <tr><td colSpan={5} className="muted-cell">{tu("No warehouses yet. Add one so staff can receive cargo against it.")}</td></tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {addingWarehouse && (
+                                <div className="settings-inline-form">
+                                    <div className="form-grid">
+                                        <Field label={tu("Warehouse name")} required error={warehouseForm.errors.name}>
+                                            <input value={warehouseForm.data.name} onChange={event => warehouseForm.setData('name', event.target.value)} placeholder={tu("Guangzhou Warehouse")} />
+                                        </Field>
+                                        <Field label={tu("City")} error={warehouseForm.errors.city}>
+                                            <input value={warehouseForm.data.city} onChange={event => warehouseForm.setData('city', event.target.value)} placeholder={tu("Guangzhou")} />
+                                        </Field>
+                                        <Field label={tu("Country code")} required error={warehouseForm.errors.country_code}>
+                                            <input maxLength={2} value={warehouseForm.data.country_code} onChange={event => warehouseForm.setData('country_code', event.target.value.toUpperCase())} placeholder={tu("CN")} />
+                                        </Field>
+                                        <Field label={tu("Timezone")} error={warehouseForm.errors.timezone}>
+                                            <select value={warehouseForm.data.timezone} onChange={event => warehouseForm.setData('timezone', event.target.value)}>
+                                                <option value="Asia/Shanghai">{tu("Asia/Shanghai (China)")}</option>
+                                                <option value="Africa/Accra">{tu("Africa/Accra (Ghana)")}</option>
+                                            </select>
+                                        </Field>
+                                        <Field label={tu("Street address")} error={warehouseForm.errors.address} className="span-2">
+                                            <textarea rows={2} value={warehouseForm.data.address} onChange={event => warehouseForm.setData('address', event.target.value)} />
+                                        </Field>
+                                    </div>
+                                    <div className="form-actions">
+                                        <button type="button" className="btn btn-primary" onClick={addWarehouse} disabled={warehouseForm.processing}>
+                                            <Plus size={17} />{tu("Add warehouse")}</button>
+                                    </div>
+                                </div>
+                            )}
+                        </section>
+                    </div>
+                )}
+
+                {tab === 'billing' && (
+                    <div role="tabpanel" id="company-panel-billing" aria-labelledby="company-tab-billing" className="settings-columns">
+                        <Card
+                            title={tu("Pricing")}
+                            description={tu("Bills are quoted in cedis per CBM, or in dollars converted at your own rate.")}
+                            icon={<WalletCards size={19} />}
+                        >
+                            <div className="form-grid" style={{ padding: '18px 20px 0' }}>
+                                <Field label={tu("Price in")} error={settings.errors.billing_style} tip={tu("Dollar pricing needs your dollar rate. Every bill is charged to the importer in cedis.")}>
+                                    <select value={settings.data.billing_style} onChange={set('billing_style')}>
+                                        <option value="cedis">{tu("Cedis per CBM")}</option>
+                                        <option value="usd">{tu("Dollars per CBM, converted")}</option>
+                                    </select>
+                                </Field>
+                                {settings.data.billing_style === 'usd' && (
+                                    <Field label={tu("Rate per CBM (USD)")} error={settings.errors.usd_rate_per_cbm} hint={tu("The figure you quote an importer, e.g. 180.")}>
+                                        <input type="number" step="0.01" min="0" value={settings.data.usd_rate_per_cbm} onChange={set('usd_rate_per_cbm')} />
+                                    </Field>
+                                )}
+                                <Field
+                                    label={tu("Your dollar rate (GHS per USD 1.00)")}
+                                    error={settings.errors.ghs_per_usd}
+                                    tip={tu("Turns any dollar figure into cedis. Each bill keeps the rate it was priced with, so changing this never moves an old bill.")}
+                                    hint={settings.data.billing_style === 'usd' ? tu("Required when you price in dollars, e.g. 12.5.") : tu("Optional, e.g. 12.5. Needed when any bill is worked out in dollars.")}
+                                >
+                                    <input type="number" step="0.0001" min="0" value={settings.data.ghs_per_usd} onChange={set('ghs_per_usd')} />
+                                </Field>
+                            </div>
+                        </Card>
+
+                        <Card
+                            title={tu("Measurements")}
+                            description={tu("Weight and size are what a bill is worked out from.")}
+                            icon={<Info size={19} />}
+                        >
+                            <div className="form-grid" style={{ padding: '18px 20px 0' }}>
+                                <Field label={tu("Where cartons are measured")} className="span-2" error={settings.errors.cargo_detail_stage} who="team" tip={tu("This sets which screens ask for weight and size.")}>
+                                    <select value={settings.data.cargo_detail_stage} onChange={set('cargo_detail_stage')}>
+                                        <option value="china">{tu("In China, at the receiving desk")}</option>
+                                        <option value="ghana">{tu("In Ghana, when the cargo arrives")}</option>
+                                        <option value="both">{tu("Both: China starts it, Ghana completes it")}</option>
+                                    </select>
+                                </Field>
+                            </div>
+                            <p className="form-note" style={{ padding: '10px 20px 18px' }}>
+                                {settings.data.cargo_detail_stage === 'china'
+                                    ? tu("The receiving desk in China asks for weight and size.")
+                                    : settings.data.cargo_detail_stage === 'ghana'
+                                        ? tu("China logs each carton only. Ghana weighs and measures it on arrival, and bills follow.")
+                                        : tu("China records what it can, and Ghana fills in whatever is still missing.")}
+                            </p>
+                        </Card>
+
+                        <Card
+                            title={tu("Charges on importer bills")}
+                            description={tu("Off by default. Turning one on adds a line to every new bill.")}
+                            icon={<ShieldCheck size={19} />}
+                        >
+                            <div style={{ padding: '4px 20px 12px' }}>
+                                <Switch
+                                    checked={settings.data.importer_bill_show_sms}
+                                    onChange={value => settings.setData('importer_bill_show_sms', value)}
+                                    label={tu("SMS cost")}
+                                    description={tu("Show what importers' messages cost, in cedis.")}
+                                    who="importers"
+                                    tip={tu("Each bill adds what your importers' own messages cost. Leave it off and you absorb that cost in your rates instead.")}
+                                />
+                                <Switch
+                                    checked={settings.data.importer_bill_show_platform_fee}
+                                    onChange={value => settings.setData('importer_bill_show_platform_fee', value)}
+                                    label={tu("Platform fee")}
+                                    description={tu("Pass the per-shipment platform fee on to importers.")}
+                                    who="importers"
+                                    tip={tu("The platform fee is your own cost by default. Turn this on to add it to importers' bills too.")}
+                                />
+                            </div>
+                        </Card>
+                    </div>
+                )}
+
+                {tab === 'payments' && (
+                    <div role="tabpanel" id="company-panel-payments" aria-labelledby="company-tab-payments" className="settings-columns">
+                        <Card
+                            title={tu("Mobile Money")}
+                            description={tu("Printed on importer bills under “How to pay”, until online payment is on.")}
+                            icon={<WalletCards size={19} />}
+                        >
+                            <div className="form-grid" style={{ padding: '18px 20px 0' }}>
+                                <Field label={tu("Mobile Money number")} error={settings.errors.momo_number} who="importers" tip={tu("Required once you add an account name.")}>
+                                    <input value={settings.data.momo_number} onChange={set('momo_number')} placeholder="e.g. 024 000 0000" inputMode="tel" />
+                                </Field>
+                                <Field label={tu("Account name")} error={settings.errors.momo_account_name} who="importers">
+                                    <input value={settings.data.momo_account_name} onChange={set('momo_account_name')} placeholder={tu("Name on the MoMo account")} />
+                                </Field>
+                            </div>
+                        </Card>
+
+                        <section className="panel settings-card paystack-setup-card" onKeyDown={blockEnterSubmit}>
+                            <div className="panel-head border-head">
+                                <div><h2>{tu("Online payment")}</h2><p>{tu("Connect a Ghana settlement account so importers pay you directly.")}</p></div>
+                                <ShieldCheck size={19} />
+                            </div>
+                            <div className="paystack-explainer">
+                                <ShieldCheck size={20} /><span><strong>{tu("No Spanhaul platform fee at launch")}</strong><small>{tu("The payment provider runs checkout and settles your share to your verified account. The full account number is never stored by Spanhaul.")}</small></span>
+                            </div>
+                            {company.paystack_connection_status === 'connected' && <div className="paystack-connected"><CheckCircle2 size={20} /><span><strong>{company.paystack_account_name}</strong><small>{company.paystack_bank_name}{' '}{tu("· account ending")}{' '}{company.paystack_account_last4} · {company.paystack_mode || 'unknown'} mode{company.paystack_mode !== paystack.mode && paystack.enabled ? tu("· reconnect for the active mode") : ''}</small></span></div>}
+                            {!paystack.enabled ? (
+                                <div className="paystack-coming-soon"><strong>{tu("Online payment onboarding is coming soon")}</strong><p>{tu("You can already confirm bills, share balances between China and Ghana, and send in-app payment reminders.")}</p></div>
+                            ) : (
+                                <div className="form-body">
+                                    {paystack.error && <p className="form-error" role="alert">{paystack.error}</p>}
+                                    <div className="form-grid">
+                                        <Field label={tu("Business name")} required error={paystackForm.errors.business_name}><input value={paystackForm.data.business_name} onChange={event => paystackForm.setData('business_name', event.target.value)} /></Field>
+                                        <Field label={tu("Settlement bank")} required error={paystackForm.errors.bank_code}><select value={paystackForm.data.bank_code} onChange={event => paystackForm.setData('bank_code', event.target.value)}><option value="">{tu("Choose bank")}</option>{paystack.banks.map(bank => <option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></Field>
+                                        <Field label={tu("Account number")} required error={paystackForm.errors.account_number} className="span-2"><input inputMode="numeric" autoComplete="off" value={paystackForm.data.account_number} onChange={event => paystackForm.setData('account_number', event.target.value.replace(/\D/g, ''))} placeholder={tu("Checked before saving")} /></Field>
+                                        <label className="checkbox-line span-2"><input type="checkbox" checked={paystackForm.data.confirm_account} onChange={event => paystackForm.setData('confirm_account', event.target.checked)} /><span><strong>{tu("I have checked the bank and account number")}</strong><small>{tu("Future importer payments will settle to this account.")}</small></span></label>
+                                    </div>
+                                    {paystackForm.errors.confirm_account && <p className="form-error">{paystackForm.errors.confirm_account}</p>}
+                                    <div className="form-actions"><button className="btn btn-primary" type="button" onClick={connectPaystack} disabled={paystackForm.processing}><ShieldCheck size={17} />{tu("Verify and connect settlement")}</button></div>
+                                </div>
+                            )}
+                        </section>
+                    </div>
+                )}
+
+                {/* One Save Changes bar for every settings tab. Warehouses and online payment save on their own buttons. */}
+                <div
+                    style={{
+                        position: 'sticky',
+                        bottom: 0,
+                        zIndex: 20,
+                        marginTop: 16,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 12,
+                        flexWrap: 'wrap',
+                        padding: '12px 18px',
+                        background: '#fff',
+                        border: '1px solid var(--line-strong, #E3E6EA)',
+                        borderRadius: 12,
+                        boxShadow: '0 -6px 18px rgba(22,50,79,.08)',
+                    }}
+                >
+                    <div role="status" aria-live="polite" style={{ fontSize: 13, color: errorCount ? '#B42318' : '#4B5259', display: 'flex', alignItems: 'center', gap: 8 }}>
+                        {errorCount
+                            ? <><AlertTriangle size={16} /><span>{firstError || tu("Some details need attention.")}</span></>
+                            : hasChanges
+                                ? <strong>{tu("You have unsaved changes")}</strong>
+                                : <span>{tu("All changes saved")}</span>}
+                    </div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                        <button type="button" className="btn btn-secondary" onClick={discardChanges} disabled={!hasChanges || settings.processing}>
+                            <Undo2 size={16} /> {tu("Discard")}
+                        </button>
+                        <button type="submit" className="btn btn-primary" disabled={!hasChanges || settings.processing || logoProcessing}>
+                            <CheckCircle2 size={17} /> {logoProcessing ? tu("Preparing logo…") : (settings.processing ? tu("Saving…") : tu("Save changes"))}
+                        </button>
+                    </div>
+                </div>
+            </form>
         </OperationsLayout>
     );
 }

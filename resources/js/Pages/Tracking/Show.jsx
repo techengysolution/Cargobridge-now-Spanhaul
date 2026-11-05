@@ -467,7 +467,7 @@ export default function Show({ query, searched, package: pkg, eta: etaPred = nul
                                                             {publicStatusLabel(item.status)}
                                                             {index === 0 && <span className="cb-now-pill">{t('tracking.current_pill', null, 'Current')}</span>}
                                                         </strong>
-                                                        <p>{item.note || item.location || t('tracking.timeline_note_fallback', null, 'Shipment update recorded')}</p>
+                                                        <p>{item.note ? tu(item.note) : (item.location || t('tracking.timeline_note_fallback', null, 'Shipment update recorded'))}</p>
                                                         <time dateTime={item.date || undefined}>
                                                             {formatWhen(item.date, true) || t('tracking.timestamp_pending', null, 'Timestamp pending')}
                                                         </time>

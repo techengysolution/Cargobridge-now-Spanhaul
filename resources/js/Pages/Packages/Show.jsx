@@ -481,7 +481,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                                     <strong>{humanStatus(item.new_status)}</strong>
                                     <small className="detail-timestamp">{new Date(item.created_at).toLocaleString()}</small>
                                     <em><MapPin size={13} />{item.location || tu("System")}</em>
-                                    {item.note && <p>{item.note}</p>}
+                                    {item.note && <p>{tu(item.note)}</p>}
                                 </section>
                             </div>
                         ))}

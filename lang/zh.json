@@ -3997,5 +3997,22 @@
     "ui.has_departed_china": "已离开中国",
     "ui.is_past_its_expected_arrival": "已超过预计到达时间",
     "ui.the_request_failed_check_your_connection_and_try_again": "请求失败。请检查网络连接后重试。",
-    "ui.overdue": "已逾期"
+    "ui.overdue": "已逾期",
+    "ui.customer_registration": "客户登记",
+    "ui.package_details_updated": "包裹信息已更新",
+    "ui.received_from_packing_list": "已从装箱单收货",
+    "ui.received_from_packing_list_awaiting_importer_match": "已从装箱单收货，等待匹配进口商",
+    "Where my packages are": "我的包裹位置",
+    "Bills and payments": "账单和付款",
+    "Loading dates": "装柜日期",
+    "Answers to my reports": "我的问题回复",
+    "Messages": "消息",
+    "Received in China, loaded, shipped, arrived in Ghana, delays.": "在中国收货、装柜、发运、抵达加纳、延误。",
+    "A new bill, a reminder, a payment we received, a refund.": "新账单、提醒、我们收到的付款、退款。",
+    "A loading date is published, or one is cancelled.": "装柜日期公布或取消。",
+    "When the office answers a problem you reported.": "办公室回复您报告的问题时。",
+    "Text message": "短信",
+    "In the app": "应用内",
+    "Email": "电子邮件",
+    "WhatsApp": "WhatsApp"
 }

@@ -69,6 +69,8 @@ const RV_CSS = `
 .rv-pill{min-height:48px;border-radius:12px;border:1px solid #D8D0C2;background:#fff;font-size:15px;font-weight:600;color:#4A5560;}
 .rv-pill[aria-pressed="true"]{background:#16324F;color:#fff;border-color:#16324F;}
 .rv-error{color:#A33A32;font-size:13px;}
+.rv-fields input,.rv-fields select,.rv-fields textarea{width:100%;min-width:0;box-sizing:border-box;}
+.rv-row2>*{min-width:0;}
 .rv-confirm-bar{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:50;max-width:800px;margin:0 auto;}
 .rv-confirm-bar button{width:100%;min-height:54px;justify-content:center;font-size:16px;border-radius:14px;box-shadow:0 10px 24px rgba(22,50,79,.25);}
 .matched-stack{padding-bottom:120px;}

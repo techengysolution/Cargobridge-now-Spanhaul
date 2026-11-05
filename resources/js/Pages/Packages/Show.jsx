@@ -1,13 +1,87 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle2, History, MapPin, Pencil, Tag, UserCheck, WalletCards, X } from 'lucide-react';
+import { ArrowLeft, Info, MapPin, Package, Pencil, Tag, UserCheck, X } from 'lucide-react';
 import PrintLink from '@/Components/PrintLink';
 import PdfLink from '@/Components/PdfLink';
-import { Avatar, MethodBadge, PackageStatusBadge, PageHeading, StatusBadge, humanStatus } from '@/Components/ProductUI';
+import { Avatar, MethodBadge, PackageStatusBadge, humanStatus } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import ImporterPicker from '@/Components/ImporterPicker';
 import { useState } from 'react';
 import { tu } from '@/Hooks/useI18n';
+
+/* Action-first layout for a phone on the warehouse floor: the tracking number
+   leads, the actions are one row of pills, the main step is pinned to the
+   bottom of the screen, and the financial and history detail is folded away. */
+const SHOW_CSS = `
+.sh-page{max-width:820px;margin:0 auto;}
+.sh-page.has-sticky{padding-bottom:120px;}
+.sh-head{display:flex;align-items:center;gap:12px;margin:4px 0 12px;}
+.sh-back{flex:0 0 auto;width:40px;height:40px;border-radius:999px;display:grid;place-items:center;background:#fff;border:1px solid #E4DDD1;color:#16324F;}
+.sh-titles{min-width:0;}
+.sh-track{margin:0;font-size:24px;line-height:1.2;font-weight:800;color:#16212A;overflow-wrap:anywhere;}
+.sh-internal{margin:2px 0 0;font-size:13px;color:#8B96A5;}
+.sh-pills{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.sh-pills::-webkit-scrollbar{display:none;}
+.sh-pill{flex:0 0 auto;height:40px !important;min-height:40px !important;padding:0 15px !important;border-radius:999px !important;font-size:14px !important;white-space:nowrap;}
+.sh-banner{background:#EEF5FB;border:1px solid #D6E6F4;border-radius:14px;padding:12px 14px;margin-bottom:12px;}
+.sh-banner.is-late{background:#F7E9E7;border-color:#E3C6C2;}
+.sh-tags{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.sh-eta{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.sh-eta-label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#4A5560;}
+.sh-banner.is-late .sh-eta-label{color:#A33A32;}
+.sh-eta strong{font-size:17px;color:#16212A;}
+.sh-info{margin-left:auto;width:30px;height:30px;border-radius:999px;border:1px solid #C9D6E3;background:#fff;display:grid;place-items:center;color:#16324F;}
+.sh-tip{margin-top:10px;padding:10px 12px;background:#fff;border-radius:10px;font-size:13px;color:#4A5560;line-height:1.5;}
+.sh-tip p{margin:0 0 4px;}
+.sh-tip-late{color:#A33A32;font-weight:600;}
+.sh-card{padding:14px 16px;margin-bottom:12px;}
+.sh-cust{display:flex;align-items:center;gap:10px;}
+.sh-cust>div{min-width:0;display:flex;flex-direction:column;}
+.sh-cust strong{font-size:16px;}
+.sh-cust span{font-size:13px;color:#6F767D;}
+.sh-cust .avatar{width:32px;height:32px;font-size:12px;flex:0 0 auto;}
+.sh-desc{margin:10px 0 0;font-size:13.5px;color:#4A5560;}
+.sh-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:12px;padding-top:12px;border-top:1px solid #EDE7DC;}
+.sh-fact span{display:block;font-size:11.5px;color:#8B96A5;}
+.sh-fact strong{display:block;font-size:14px;color:#16212A;font-weight:600;overflow-wrap:anywhere;}
+.sh-stamp{margin:10px 0 0;font-size:12px;color:#8B96A5;}
+.sh-collected{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin-bottom:12px;background:#f0faf5;border-color:#d7eee4;color:#2d6a4f;}
+.sh-collected>div{display:flex;flex-direction:column;gap:2px;font-size:13.5px;}
+.sh-acc{margin-bottom:12px;padding:0;}
+.sh-acc summary{list-style:none;cursor:pointer;min-height:52px;display:flex;align-items:center;padding:0 16px;font-weight:700;font-size:15px;color:#16212A;}
+.sh-acc summary::-webkit-details-marker{display:none;}
+.sh-acc summary em{margin-left:auto;font-style:normal;font-weight:600;color:#4A5560;font-size:14px;}
+.sh-acc summary::after{content:"";width:8px;height:8px;border-right:2px solid #6F767D;border-bottom:2px solid #6F767D;transform:rotate(45deg);margin:0 2px 0 12px;transition:transform .15s;}
+.sh-acc[open] summary::after{transform:rotate(-135deg);}
+.sh-acc-body{padding:0 16px 14px;}
+.sh-acc-note{margin:0 0 12px;font-size:13px;color:#6F767D;}
+.sh-bar{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:50;max-width:800px;margin:0 auto;}
+.sh-primary{width:100%;min-height:52px;justify-content:center;font-size:16px;border-radius:14px;box-shadow:0 10px 24px rgba(22,50,79,.25);}
+.sh-sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 20px);box-shadow:0 -10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:10px;max-height:82vh;overflow:auto;}
+.sh-sheet-head{display:flex;justify-content:space-between;align-items:center;}
+.sh-sheet-head strong{font-size:17px;}
+.sh-close{width:40px;height:40px;border-radius:999px;border:1px solid #E4DDD1;background:#fff;display:grid;place-items:center;}
+@media (max-width:680px){.sh-bar{bottom:calc(env(safe-area-inset-bottom,0px) + 84px);}.sh-track{font-size:22px;}}
+`;
+
+/* "21 Nov 2026" + "26 Nov 2026" -> "21–26 Nov" */
+function etaRange(min, max) {
+    const a = String(min || '').split(' ');
+    const b = String(max || '').split(' ');
+    if (a.length === 3 && b.length === 3 && a[1] === b[1] && a[2] === b[2]) {
+        return `${a[0]}–${b[0]} ${a[1]}`;
+    }
+    return [min, max].filter(Boolean).join(' – ');
+}
+
+function Fact({ label, value }) {
+    return (
+        <div className="sh-fact">
+            <span>{label}</span>
+            <strong>{value}</strong>
+        </div>
+    );
+}
 
 export default function Show({ package: pkg, warehouses = [], customers = [], eta = null, platformCost = null }) {
     const role = usePage().props.auth.user?.role;
@@ -88,85 +162,117 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
         });
     };
 
+    const [showTip, setShowTip] = useState(false);
+    const tracking = pkg.courier_tracking_number;
+    const customer = pkg.customer;
+    const isExpected = pkg.current_status === 'package_expected';
+    const isReady = pkg.current_status === 'ready_for_collection';
+    const showReceive = canManage && isExpected;
+    const showCollect = canCollect && isReady && !collected;
+    const stickyVisible = showReceive || showCollect;
+
     return (
         <OperationsLayout>
             <Head title={pkg.internal_package_id} />
-            <PageHeading
-                eyebrow={tu("Package details")}
-                title={pkg.internal_package_id}
-                description={pkg.courier_tracking_number}
-                actions={
-                    <div className="row-actions">
-                        {canManage && (
-                            <>
-                                <PrintLink href={route('documents.label', pkg.id)} icon={Tag}>{tu("Print carton label")}</PrintLink>
-                                <PdfLink href={route('documents.label.pdf', pkg.id)}>{tu("Download PDF")}</PdfLink>
-                            </>
-                        )}
-                        {canManage && (
-                            <button type="button" className="btn btn-secondary" onClick={() => setEditing(value => !value)}>
-                                {editing ? <X size={17} /> : <Pencil size={17} />} {editing ? tu("Cancel") : tu("Add or edit details")}
-                            </button>
-                        )}
-                        <Link className="btn btn-secondary" href={route('packages.index')}><ArrowLeft size={17} />{tu("Back")}</Link>
+            <style>{SHOW_CSS}</style>
+            <div className={`sh-page${stickyVisible ? ' has-sticky' : ''}`}>
+                <header className="sh-head">
+                    <Link className="sh-back" href={route('packages.index')} aria-label={tu("Back to packages")}>
+                        <ArrowLeft size={20} />
+                    </Link>
+                    <div className="sh-titles">
+                        {/* The courier's number is what staff read to each other; the
+                            internal ID is kept underneath for the office. */}
+                        <h1 className="sh-track">{tracking || pkg.internal_package_id}</h1>
+                        {tracking && <p className="sh-internal">{pkg.internal_package_id}</p>}
                     </div>
-                }
-            />
+                </header>
 
-            {/* Who collected the goods. The proof of delivery prints this, so a
-                handover that is not recorded here cannot be printed later. */}
-            {(collected || canCollect) && (
-                <div className="panel" style={{ marginBottom: 16 }}>
-                    <div className="panel-head border-head">
+                {canManage && (
+                    <div className="sh-pills" role="toolbar" aria-label={tu("Package actions")}>
+                        <PrintLink className="sh-pill" href={route('documents.label', pkg.id)} icon={Tag}>{tu("Print label")}</PrintLink>
+                        <PdfLink className="sh-pill" href={route('documents.label.pdf', pkg.id)}>{tu("PDF")}</PdfLink>
+                        <button type="button" className="btn btn-secondary sh-pill" aria-pressed={editing} onClick={() => setEditing(value => !value)}>
+                            {editing ? <X size={16} /> : <Pencil size={16} />} {editing ? tu("Cancel") : tu("Edit")}
+                        </button>
+                    </div>
+                )}
+
+                <div className={`sh-banner${eta?.is_delayed ? ' is-late' : ''}`}>
+                    <div className="sh-tags">
+                        <MethodBadge method={pkg.shipping_method} />
+                        <PackageStatusBadge status={pkg.current_status} />
+                    </div>
+                    {eta && (
+                        <div className="sh-eta">
+                            <span className="sh-eta-label">{eta.is_delayed ? tu("Delayed") : tu("ETA")}</span>
+                            <strong>{etaRange(eta.min_date, eta.max_date)}</strong>
+                            <button
+                                type="button"
+                                className="sh-info"
+                                aria-label={tu("How this ETA is worked out")}
+                                aria-expanded={showTip}
+                                onClick={() => setShowTip(value => !value)}
+                            >
+                                <Info size={15} />
+                            </button>
+                        </div>
+                    )}
+                    {eta && showTip && (
+                        <div className="sh-tip" role="note">
+                            <p>{tu("Predicted:")} {eta.avg_date} ({eta.min_date} – {eta.max_date})</p>
+                            <p>
+                                {eta.days_in_transit !== null ? tu(":eta_days_in_transit days in transit", { eta_days_in_transit: eta.days_in_transit }) : tu("Not yet departed")}
+                                {eta.departed_at ? ` · ${tu("Departed:")} ${new Date(eta.departed_at).toLocaleDateString()}` : ''}
+                            </p>
+                            <p>{tu("Confidence:")} {eta.confidence}</p>
+                            <p>
+                                {eta.source === 'historical'
+                                    ? `${tu("Based on your last")} ${eta.historical_count} ${eta.method} ${tu("shipments (avg")} ${eta.historical_avg} ${tu("days) — not generic")}`
+                                    : tu("Based on industry norms (air 5-9d, sea 32-42d) — will improve as you ship more")}
+                            </p>
+                            {eta.is_delayed && (
+                                <p className="sh-tip-late">{tu("Past max")} {eta.max_date} {tu("— auto alert will be sent")}</p>
+                            )}
+                        </div>
+                    )}
+                </div>
+
+                {collected && (
+                    <section className="panel sh-collected">
+                        <UserCheck size={18} />
                         <div>
-                            <h2>{tu("Collection")}</h2>
-                            <p>{tu("Who took the goods, and when. This is what the proof of delivery prints.")}</p>
+                            <strong>{tu("Collected by")} {pkg.collected_by_name}{pkg.collected_by_relation ? ` · ${pkg.collected_by_relation}` : ''}</strong>
+                            <span>{pkg.collected_by_phone} · {pkg.collected_at ? new Date(pkg.collected_at).toLocaleString() : '—'}</span>
+                        </div>
+                    </section>
+                )}
+
+                <section className="panel sh-card">
+                    <div className="sh-cust">
+                        <Avatar name={customer?.name || 'Unidentified'} tone="violet" size="sm" />
+                        <div>
+                            <strong>{customer?.name || pkg.shipping_mark || tu("Unidentified package")}</strong>
+                            <span>
+                                {customer
+                                    ? [customer.customer_code, customer.phone].filter(Boolean).join(' · ')
+                                    : (pkg.shipping_mark ? tu("Shipping mark — not found in system") : tu("Awaiting customer match"))}
+                            </span>
                         </div>
                     </div>
-                    <div style={{ padding: '14px 19px' }}>
-                        {collected ? (
-                            <div className="row-actions" style={{ alignItems: 'baseline', gap: 14 }}>
-                                <div>
-                                    <div className="eyebrow">{tu("Collected by")}</div>
-                                    <strong>{pkg.collected_by_name}</strong>
-                                    {pkg.collected_by_relation ? <span className="muted"> · {pkg.collected_by_relation}</span> : null}
-                                </div>
-                                <div>
-                                    <div className="eyebrow">{tu("Contact")}</div>
-                                    <span>{pkg.collected_by_phone}</span>
-                                </div>
-                                <div>
-                                    <div className="eyebrow">{tu("Collected at")}</div>
-                                    <span>{pkg.collected_at ? new Date(pkg.collected_at).toLocaleString() : '—'}</span>
-                                </div>
-                            </div>
-                        ) : collecting ? (
-                            <form onSubmit={recordCollection} className="row-actions" style={{ flexWrap: 'wrap', gap: 10 }}>
-                                {(collectionError) && (
-                                    <p className="bulk-error" role="alert" style={{ width: '100%' }}>
-                                        {collectionError}
-                                    </p>
-                                )}
-                                <FormField label={tu("Collected by — name")}>
-                                    <input value={collector.name} onChange={e => setCollector(c => ({ ...c, name: e.target.value }))} required />
-                                </FormField>
-                                <FormField label={tu("Phone")}>
-                                    <input value={collector.phone} onChange={e => setCollector(c => ({ ...c, phone: e.target.value }))} inputMode="tel" required />
-                                </FormField>
-                                <FormField label={tu("Relation (optional)")}>
-                                    <input value={collector.relation} onChange={e => setCollector(c => ({ ...c, relation: e.target.value }))} placeholder={tu("Wife, driver, staff…")} />
-                                </FormField>
-                                <div className="row-actions">
-                                    <button type="submit" className="btn btn-primary"><UserCheck size={17} />{' '}{tu("Record collection")}</button>
-                                    <button type="button" className="btn btn-secondary" onClick={() => setCollecting(false)}>{tu("Cancel")}</button>
-                                </div>
-                            </form>
-                        ) : (
-                            <button type="button" className="btn btn-primary" onClick={() => setCollecting(true)}><UserCheck size={17} />{' '}{tu("Mark as collected")}</button>
-                        )}
+                    {(pkg.description || pkg.supplier) && (
+                        <p className="sh-desc">{[pkg.description, pkg.supplier].filter(Boolean).join(' · ')}</p>
+                    )}
+                    <div className="sh-grid">
+                        <Fact label={tu("Weight")} value={pkg.actual_weight ? `${pkg.actual_weight} kg` : tu("Not recorded")} />
+                        <Fact label={tu("Dimensions")} value={pkg.length_cm ? `${pkg.length_cm} × ${pkg.width_cm} × ${pkg.height_cm} cm` : tu("Not recorded")} />
+                        <Fact label={tu("Quantity")} value={`${pkg.received_quantity || pkg.expected_quantity || '—'} ${pkg.quantity_unit || ''}`} />
+                        <Fact label={tu("Condition")} value={pkg.condition ? humanStatus(pkg.condition) : tu("Not inspected")} />
+                        <Fact label={tu("Location")} value={pkg.warehouse_location || '—'} />
+                        <Fact label={tu("Warehouse")} value={pkg.warehouse?.name || tu("Not received")} />
                     </div>
-                </div>
-            )}
+                    <p className="sh-stamp">{tu("Details recorded")}: {detailsStamp(pkg)}</p>
+                </section>
 
             {/* Packing-list receipts arrive with numbers only — flag what is
                 still missing so staff know to come back and finish it. */}
@@ -319,71 +425,17 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                 </section>
             )}
 
-            {eta && (
-                <div className="panel" style={{marginBottom:16, border: eta.is_delayed ? '1px solid #E3C6C2' : '1px solid #EDF1F6', background: eta.is_delayed ? '#F7E9E7' : '#f0f7ff', padding:14}}>
-                    <div style={{display:'flex', gap:10, alignItems:'center', flexWrap:'wrap'}}>
-                        <span style={{fontSize: 15, fontWeight:700, background: eta.is_delayed ? '#A33A32' : '#16324F', color:'#fff', borderRadius:6, padding:'4px 8px'}}>{eta.is_delayed ? tu("⚠ Delayed") : tu("AI ETA")}</span>
-                        <span style={{fontSize: 16}}><strong>{eta.method?.toUpperCase()}</strong> · {eta.days_in_transit !== null ? tu(":eta_days_in_transit days in transit", { eta_days_in_transit: eta.days_in_transit }) : tu("Not yet departed")}</span>
-                        <span style={{fontSize: 15, color:'#4A5560'}}>{tu("Predicted:")} {eta.avg_date}{' '}{tu("(range")}{' '}{eta.min_date} - {eta.max_date})</span>
-                        {eta.is_delayed && <span style={{fontSize: 14.5, color:'#A33A32', fontWeight:600}}>{tu("Past max")}{' '}{eta.max_date}{' '}{tu("— auto alert will be sent")}</span>}
-                    </div>
-                    <div style={{fontSize: 14.5, color:'#6F767D', marginTop:6, display:'flex', gap:12, flexWrap:'wrap'}}>
-                        {eta.departed_at && <span>{tu("Departed:")} {new Date(eta.departed_at).toLocaleDateString()}</span>}
-                        <span>{tu("Confidence:")} {eta.confidence}</span>
-                        {eta.source === 'historical' ? (
-                            <span style={{color:'#0a8f63', fontWeight:600}}>{tu("Based on your last")}{' '}{eta.historical_count} {eta.method}{' '}{tu("shipments (avg")}{' '}{eta.historical_avg}{' '}{tu("days) — not generic")}</span>
-                        ) : (
-                            <span>{tu("Based on industry norms (air 5-9d, sea 32-42d) — will improve as you ship more")}</span>
-                        )}
-                    </div>
-                </div>
-            )}
-
-            <div className="package-show-grid">
-                <section className="panel package-overview-card">
-                    <div className="show-status-line">
-                        <PackageStatusBadge status={pkg.current_status} />
-                        <MethodBadge method={pkg.shipping_method} />
-                    </div>
-                    <h2>{pkg.description || tu("Package")}</h2>
-
-                    <div className="drawer-section customer-summary">
-                        <Avatar name={pkg.customer?.name || 'Unidentified'} tone="violet" />
-                        <span>
-                            <small>{tu("Customer")}</small>
-                            <strong>{pkg.customer?.name || pkg.shipping_mark || tu("Unidentified package")}</strong>
-                            <em>{pkg.customer
-                                ? ((pkg.current_shipping_mark || pkg.customer.shipping_mark || pkg.customer.customer_code) + ' · ' + pkg.customer.customer_code + ' · ' + (pkg.customer.phone || ''))
-                                : (pkg.shipping_mark ? tu("Shipping mark — not found in system") : tu("Awaiting customer match"))}</em>
-                        </span>
-                    </div>
-
-                    <div className="info-grid show-info-grid">
-                        <div><span>{tu("Supplier")}</span><strong>{pkg.supplier || '—'}</strong></div>
-                        <div><span>{tu("Actual weight")}</span><strong>{pkg.actual_weight ? `${pkg.actual_weight} kg` : tu("Not recorded")}</strong></div>
-                        <div><span>{tu("Quantity")}</span><strong>{pkg.received_quantity || pkg.expected_quantity || '—'} {pkg.quantity_unit}</strong></div>
-                        <div><span>{tu("Dimensions")}</span><strong>{pkg.length_cm ? `${pkg.length_cm} × ${pkg.width_cm} × ${pkg.height_cm} cm` : tu("Not recorded")}</strong></div>
-                        <div><span>{tu("Condition")}</span><strong>{pkg.condition ? humanStatus(pkg.condition) : tu("Not inspected")}</strong></div>
-                        <div><span>{tu("Warehouse")}</span><strong>{pkg.warehouse?.name || tu("Not received")}</strong></div>
-                        <div><span>{tu("Storage location")}</span><strong>{pkg.warehouse_location || '—'}</strong></div>
-                        <div><span>{tu("Details recorded")}</span><strong>{detailsStamp(pkg)}</strong></div>
-                    </div>
-                </section>
-
-                {platformCost && (
-                    /* What this parcel costs the platform. Company admins (and
-                       the platform owner) only, per the owner's rule of
-                       28 September 2026: "Only shipping company admin and me."
-                       The numbers are the same ones the monthly statement is
-                       built from — nothing here is rounded for comfort. */
-                    <section className="panel" style={{ marginBottom: 16 }}>
-                        <div className="panel-head border-head">
-                            <div>
-                                <h2>{tu("Platform cost")}</h2>
-                                <p>{tu("What this package costs on the platform: its share of the shipment unit and the messages sent about it.")}</p>
-                            </div>
-                            <WalletCards size={19} />
-                        </div>
+            {platformCost && (
+                /* What this parcel costs the platform. Company admins and the
+                   platform owner only; folded away so warehouse staff are not
+                   looking at money while they receive cartons. */
+                <details className="panel sh-acc">
+                    <summary>
+                        <span>{tu("Platform cost")}</span>
+                        <em>{ghs(platformCost.total)}</em>
+                    </summary>
+                    <div className="sh-acc-body">
+                        <p className="sh-acc-note">{tu("What this package costs on the platform: its share of the shipment unit and the messages sent about it.")}</p>
                         <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                                 <span style={{ fontSize: 12, color: '#6F767D' }}>{tu("Share of the shipment unit")}</span>
@@ -406,21 +458,22 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                                 </small>
                             </div>
                         </div>
-                    </section>
-                )}
-
-                <section className="panel package-history-card">
-                    <div className="panel-head border-head">
-                        <div><h2>{tu("Status history")}</h2><p>{tu("Immutable operational record")}</p></div>
-                        <History size={19} />
                     </div>
+                </details>
+            )}
+
+            <details className="panel sh-acc">
+                <summary>
+                    <span>{tu("Status history")}</span>
+                    <em>{pkg.histories.length}</em>
+                </summary>
+                <div className="sh-acc-body">
                     <div className="status-timeline production-timeline">
                         {pkg.histories.map((item, index) => (
                             <div className={index === 0 ? 'current' : ''} key={item.id}>
                                 <span className="timeline-node">{index === 0 ? '✓' : ''}</span>
                                 <section>
                                     <strong>{humanStatus(item.new_status)}</strong>
-                                    {/* The smallest text on a package screen; on a phone it was 10.5px. */}
                                     <small className="detail-timestamp">{new Date(item.created_at).toLocaleString()}</small>
                                     <em><MapPin size={13} />{item.location || tu("System")}</em>
                                     {item.note && <p>{item.note}</p>}
@@ -428,7 +481,44 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                             </div>
                         ))}
                     </div>
-                </section>
+                </div>
+            </details>
+
+            {collecting && (
+                <form className="sh-sheet" onSubmit={recordCollection} aria-label={tu("Record collection")}>
+                    <div className="sh-sheet-head">
+                        <strong>{tu("Who took the goods?")}</strong>
+                        <button type="button" className="sh-close" aria-label={tu("Close")} onClick={() => setCollecting(false)}><X size={18} /></button>
+                    </div>
+                    {collectionError && <p className="bulk-error" role="alert">{collectionError}</p>}
+                    <FormField label={tu("Collected by — name")}>
+                        <input value={collector.name} onChange={e => setCollector(c => ({ ...c, name: e.target.value }))} required />
+                    </FormField>
+                    <FormField label={tu("Phone")}>
+                        <input value={collector.phone} onChange={e => setCollector(c => ({ ...c, phone: e.target.value }))} inputMode="tel" required />
+                    </FormField>
+                    <FormField label={tu("Relation (optional)")}>
+                        <input value={collector.relation} onChange={e => setCollector(c => ({ ...c, relation: e.target.value }))} placeholder={tu("Wife, driver, staff…")} />
+                    </FormField>
+                    <button type="submit" className="btn btn-primary sh-primary"><UserCheck size={17} /> {tu("Record collection")}</button>
+                </form>
+            )}
+
+            {!collecting && showReceive && (
+                <div className="sh-bar">
+                    <Link className="btn btn-primary sh-primary" href={route('receive.index', tracking ? { tracking } : {})}>
+                        <Package size={18} /> {tu("Receive package")}
+                    </Link>
+                </div>
+            )}
+
+            {!collecting && showCollect && (
+                <div className="sh-bar">
+                    <button type="button" className="btn btn-primary sh-primary" onClick={() => setCollecting(true)}>
+                        <UserCheck size={18} /> {tu("Mark as collected")}
+                    </button>
+                </div>
+            )}
             </div>
         </OperationsLayout>
     );

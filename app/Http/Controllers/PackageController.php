@@ -34,7 +34,7 @@ class PackageController extends Controller
             ->withQueryString()
             ->through(fn (Package $package): Package => $this->withCurrentShippingMark($package, $company));
 
-        $awaitingOwner = Package::whereNull('customer_id')->where('current_status', 'received_verified_china')->count();
+        $awaitingOwner = Package::whereNull('customer_id')->whereIn('current_status', ['received_verified_china', 'unidentified_package'])->count();
 
         // One grouped count feeds every status tab so staff see the totals
         // up front, the same way the awaiting-owner badge always has.

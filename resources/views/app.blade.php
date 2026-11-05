@@ -77,9 +77,9 @@
         <meta name="theme-color" content="#101B21">
         @if (config('marketing.ga_id'))
             <script async src="https://www.googletagmanager.com/gtag/js?id={{ config('marketing.ga_id') }}"></script>
-            <script>window.dataLayer=window.dataLayer||[];window.spanhaulTrack=function(n,d){window.dataLayer.push(Object.assign({event:n},d||{}))};function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','{{ config('marketing.ga_id') }}');</script>
+            <script nonce="{{ $cspNonce ?? '' }}">window.dataLayer=window.dataLayer||[];window.spanhaulTrack=function(n,d){window.dataLayer.push(Object.assign({event:n},d||{}))};function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','{{ config('marketing.ga_id') }}');</script>
         @else
-            <script>window.dataLayer=window.dataLayer||[];window.spanhaulTrack=function(n,d){window.dataLayer.push(Object.assign({event:n},d||{}))};</script>
+            <script nonce="{{ $cspNonce ?? '' }}">window.dataLayer=window.dataLayer||[];window.spanhaulTrack=function(n,d){window.dataLayer.push(Object.assign({event:n},d||{}))};</script>
         @endif
         <!-- Favicons + iOS home-screen icon. These live under /images/ because the
              deploy poller only syncs public/build, public/fonts and public/images
@@ -133,7 +133,7 @@
                         'addressCountry' => 'GH',
                     ],
                 ],
-            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
         @else
             <meta name="robots" content="noindex, nofollow">
         @endif
@@ -159,7 +159,7 @@
                 ->values()
                 ->all();
         @endphp
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             @php $i18nPayload = ['locale' => $i18nLocale, 'available' => $i18nAvailable, 'translations' => $i18nTranslations]; @endphp
             window.i18n = @json($i18nPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         </script>
@@ -184,7 +184,7 @@
              and on a slow connection waiting for every image first is the
              difference between Chrome offering "Install app" and only offering
              "Add to Home screen", which makes a shortcut rather than an app. --}}
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.register('{{ route('pwa.serviceworker') }}').catch(function () {});
             }
@@ -199,7 +199,7 @@
             <button id="pwa-install-btn" style="border:0;border-radius:8px;padding:9px 14px;background:#C08A22;color:#101B21;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;">{{ __('Install') }}</button>
             <button id="pwa-install-dismiss" aria-label="{{ __('Dismiss') }}" style="border:0;background:transparent;color:#9aa4b2;font-size:20px;line-height:1;cursor:pointer;padding:0 2px;">&times;</button>
         </div>
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             (function () {
                 var box = document.getElementById('pwa-install');
                 var btn = document.getElementById('pwa-install-btn');

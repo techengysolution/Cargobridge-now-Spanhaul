@@ -44,7 +44,6 @@ class OwnerCompanyIntegrationController extends Controller
                 'is_active' => $credential->is_active,
                 'webhook_url' => $credential->webhook_url,
                 'has_secret' => (bool) $credential->webhook_secret,
-                'secret_suffix' => $credential->webhook_secret ? substr((string) $credential->webhook_secret, -4) : null,
                 'last_delivery' => $credential->latestDelivery?->only(['id', 'status', 'attempt', 'http_status', 'error', 'created_at']),
             ]);
 

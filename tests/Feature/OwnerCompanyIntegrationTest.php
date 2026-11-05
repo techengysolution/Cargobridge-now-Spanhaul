@@ -97,7 +97,7 @@ class OwnerCompanyIntegrationTest extends TestCase
                 ->where('credentials.0.name', 'Main integration')
                 ->where('credentials.0.webhook_url', 'https://hooks.example.com/spanhaul')
                 ->where('credentials.0.has_secret', true)
-                ->where('credentials.0.secret_suffix', 'beef')
+                ->missing('credentials.0.secret_suffix')
                 ->where('credentials.0.last_delivery', null));
 
         // The plain secret must never leave the server, not even to its owner.

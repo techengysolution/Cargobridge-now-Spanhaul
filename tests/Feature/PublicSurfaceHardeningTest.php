@@ -145,6 +145,32 @@ class PublicSurfaceHardeningTest extends TestCase
             ->assertHeaderMissing('Content-Security-Policy');
     }
 
+    public function test_csp_script_policy_is_nonce_only_and_inline_scripts_carry_the_nonce(): void
+    {
+        $response = $this->get('https://'.$this->customerHost().'/')->assertOk();
+
+        $header = (string) $response->headers->get('Content-Security-Policy-Report-Only');
+        $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-([A-Za-z0-9+\\/=]+)'/", $header);
+        $this->assertStringNotContainsString("script-src 'self' 'unsafe-inline'", $header);
+        $this->assertStringNotContainsString('__CSP_NONCE__', $header);
+
+        preg_match("/'nonce-([A-Za-z0-9+\\/=]+)'/", $header, $m);
+        $nonce = $m[1];
+
+        $html = $response->getContent();
+        $this->assertStringContainsString('<script nonce="'.$nonce.'">', $html);
+        $this->assertDoesNotMatchRegularExpression('/<script>(?!\s*<\/script>)/', $html, 'no inline script without a nonce');
+    }
+
+    public function test_json_ld_block_cannot_close_its_own_script_element(): void
+    {
+        $html = (string) $this->get('https://'.$this->customerHost().'/')->assertOk()->getContent();
+
+        preg_match('/<script type="application\/ld\+json">(.*?)<\/script>/s', $html, $m);
+        $this->assertNotEmpty($m, 'JSON-LD block is present');
+        $this->assertStringNotContainsString('<', $m[1]);
+    }
+
     public function test_csp_report_endpoint_accepts_reports_without_csrf(): void
     {
         $this->post('/csp-report', [], ['Content-Type' => 'application/csp-report'])

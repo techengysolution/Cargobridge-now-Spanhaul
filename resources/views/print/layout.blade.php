@@ -173,7 +173,7 @@
 </head>
 <body>
 @yield('content')
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     // Staff can print from the page itself; the shortcut matches the browser's
     // own, and the button hides itself when printed.
     document.addEventListener('keydown', function (event) {

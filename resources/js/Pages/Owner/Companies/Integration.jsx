@@ -319,7 +319,7 @@ function CredentialCard({ company, credential }) {
                         </button>
                         <span style={{ marginLeft: 'auto', fontSize: 13, color: '#7a8698' }}>
                             {credential.has_secret
-                                ? <span>{tu("Secret")}: <code style={{ fontSize: 12.5 }}>whsec_••••{credential.secret_suffix}</code></span>
+                                ? <span>{tu("Secret")}: <code style={{ fontSize: 12.5 }}>whsec_••••••••</code></span>
                                 : tu("No secret yet — saving an endpoint generates one.")}
                         </span>
                     </>

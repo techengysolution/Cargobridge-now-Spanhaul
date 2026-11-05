@@ -74,6 +74,11 @@ function etaRange(min, max) {
     return [min, max].filter(Boolean).join(' – ');
 }
 
+/* 60.00 -> "60", 45.50 -> "45.5": short enough to stay on one line on a phone. */
+function cmValue(value) {
+    return String(Number(value));
+}
+
 function Fact({ label, value }) {
     return (
         <div className="sh-fact">
@@ -265,7 +270,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                     )}
                     <div className="sh-grid">
                         <Fact label={tu("Weight")} value={pkg.actual_weight ? `${pkg.actual_weight} kg` : tu("Not recorded")} />
-                        <Fact label={tu("Dimensions")} value={pkg.length_cm ? `${pkg.length_cm} × ${pkg.width_cm} × ${pkg.height_cm} cm` : tu("Not recorded")} />
+                        <Fact label={tu("Dimensions")} value={pkg.length_cm ? `${cmValue(pkg.length_cm)} × ${cmValue(pkg.width_cm)} × ${cmValue(pkg.height_cm)} cm` : tu("Not recorded")} />
                         <Fact label={tu("Quantity")} value={`${pkg.received_quantity || pkg.expected_quantity || '—'} ${pkg.quantity_unit || ''}`} />
                         <Fact label={tu("Condition")} value={pkg.condition ? humanStatus(pkg.condition) : tu("Not inspected")} />
                         <Fact label={tu("Location")} value={pkg.warehouse_location || '—'} />

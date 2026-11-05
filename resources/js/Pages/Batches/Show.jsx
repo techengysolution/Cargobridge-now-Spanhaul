@@ -194,8 +194,8 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                     .batch-phone-only{display:block}
                     .batch-singles-table{display:none}
                     .batch-singles-cards{display:block}
-                    .batch-page{padding-bottom:96px}
-                    .batch-advance-bar{display:flex;position:fixed;left:0;right:0;bottom:0;padding:10px 12px;background:#fff;border-top:1px solid #e5e0d6;z-index:30;gap:8px}
+                    .batch-page{padding-bottom:160px}
+                    .batch-advance-bar{display:flex;position:fixed;left:0;right:0;bottom:64px;padding:10px 12px;background:#fff;border-top:1px solid #e5e0d6;z-index:30;gap:8px}
                     .batch-phone-head{position:sticky;top:0;z-index:20;background:#f6f3ec;padding:10px 0 10px;border-bottom:1px solid #e5e0d6;margin-bottom:10px}
                 }
             `}</style>
@@ -341,7 +341,7 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                                         <p>{tu('Cartons of this importer that are not in a group.')}</p>
                                     </div>
                                 </div>
-                                <ul className="batch-singles-cards" style={{ listStyle: 'none', margin: 0, padding: 10, display: 'none', gap: 8 }} data-singles-cards>
+                                <ul className="batch-singles-cards" style={{ listStyle: 'none', margin: 0, padding: 10 }} data-singles-cards>
                                     {entry.singles.map(pkg => (
                                         <li key={pkg.id} style={{ border: '1px solid #e5e0d6', borderRadius: 12, padding: 12, marginBottom: 8, background: '#fff' }}>
                                             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>

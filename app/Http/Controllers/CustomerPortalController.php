@@ -30,6 +30,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Lang;
 use App\Support\PackageWording;
 use Illuminate\Support\Facades\Storage;
@@ -49,6 +50,48 @@ class CustomerPortalController extends Controller
 
     /** How long a six-digit code stays usable, and how many tries it gets. */
     private const CODE_MINUTES = 10;
+
+    /**
+     * Guesses are counted per PHONE NUMBER, not per session or per IP. A session
+     * counter resets when the cookie is dropped, and a per-IP limit is beaten by
+     * spreading requests across addresses. The number is hashed in the cache key.
+     */
+    private const LOCK_FAILURES = 10;
+
+    private const LOCK_SECONDS = 900;
+
+    private const SEND_LIMIT = 5;
+
+    private function attemptKey(string $digits, string $kind): string
+    {
+        return 'portal:'.$kind.':'.sha1($digits);
+    }
+
+    private function phoneLocked(string $digits): bool
+    {
+        return $digits !== '' && RateLimiter::tooManyAttempts($this->attemptKey($digits, 'fail'), self::LOCK_FAILURES);
+    }
+
+    private function phoneFailed(string $digits): void
+    {
+        if ($digits !== '') {
+            RateLimiter::hit($this->attemptKey($digits, 'fail'), self::LOCK_SECONDS);
+        }
+    }
+
+    private function phoneCleared(string $digits): void
+    {
+        if ($digits !== '') {
+            RateLimiter::clear($this->attemptKey($digits, 'fail'));
+        }
+    }
+
+    private function lockedMessage(string $digits): string
+    {
+        $minutes = max(1, (int) ceil(RateLimiter::availableIn($this->attemptKey($digits, 'fail')) / 60));
+
+        return __('Too many attempts for this number. Try again in :minutes minutes.', ['minutes' => $minutes]);
+    }
     private const CODE_ATTEMPTS = 5;
 
     /**
@@ -243,13 +286,20 @@ class CustomerPortalController extends Controller
         }
 
         $phone = (string) $pending['phone'];
+
+        if ($this->phoneLocked($phone)) {
+            return back()->withErrors(['code' => $this->lockedMessage($phone)]);
+        }
+
         $access = CustomerAccessCode::where('phone', $phone)->whereNull('used_at')->latest('created_at')->first();
 
         if (! $access || $access->expires_at->isPast() || $access->attempts >= self::CODE_ATTEMPTS || ! Hash::check($data['code'], $access->code_hash)) {
             $access?->increment('attempts');
+            $this->phoneFailed($phone);
 
             return back()->withErrors(['code' => 'That code is not right, or it has expired. Send a new one and try again.']);
         }
+        $this->phoneCleared($phone);
 
         $access->update(['used_at' => now()]);
 
@@ -358,6 +408,13 @@ class CustomerPortalController extends Controller
      */
     private function issuePhoneCode(Request $request, Company $company, ?Customer $customer, string $phone, string $purpose = 'sign-in'): void
     {
+        // Per-number send limit: a silent no-send, so a caller cannot tell a
+        // registered number from an unregistered one by hitting the limit.
+        if (RateLimiter::tooManyAttempts($this->attemptKey($phone, 'send'), self::SEND_LIMIT)) {
+            return;
+        }
+        RateLimiter::hit($this->attemptKey($phone, 'send'), self::LOCK_SECONDS);
+
         CustomerAccessCode::where('phone', $phone)->whereNull('used_at')->delete();
 
         $code = (string) random_int(100000, 999999);
@@ -539,14 +596,21 @@ class CustomerPortalController extends Controller
     {
         $data = $request->validate(['code' => ['required', 'digits:6']]);
         $phone = (string) $request->session()->get('otp_phone');
+
+        if ($this->phoneLocked($phone)) {
+            return back()->withErrors(['code' => $this->lockedMessage($phone)]);
+        }
+
         $access = CustomerAccessCode::where('phone', $phone)->whereNull('used_at')->latest('created_at')->first();
         if (! $access || $access->expires_at->isPast() || $access->attempts >= 5 || ! Hash::check($data['code'], $access->code_hash)) {
             if ($access) {
                 $access->increment('attempts');
             }
+            $this->phoneFailed($phone);
 
             return back()->withErrors(['code' => 'The code is incorrect or expired. Request a new code.']);
         }
+        $this->phoneCleared($phone);
         $customers = $this->customersForPhone($phone)->get();
 
         $access->update(['used_at' => now()]);
@@ -957,6 +1021,10 @@ class CustomerPortalController extends Controller
             return back()->withErrors(['pin' => 'For your security, confirm a code we sent to your phone before signing in on this device.']);
         }
 
+        if ($this->phoneLocked($phone)) {
+            return back()->withErrors(['pin' => $this->lockedMessage($phone)]);
+        }
+
         if ((int) $request->session()->get('pin_attempts', 0) >= 5) {
             return back()->withErrors(['pin' => 'Too many tries. Ask your shipping company to reset your PIN.']);
         }
@@ -966,10 +1034,12 @@ class CustomerPortalController extends Controller
 
         if (! $match) {
             $request->session()->increment('pin_attempts');
+            $this->phoneFailed($phone);
 
             return back()->withErrors(['pin' => 'That PIN is not right.']);
         }
 
+        $this->phoneCleared($phone);
         $request->session()->forget('pin_attempts');
         $request->session()->regenerate();
         $request->session()->put('customer_phone_digits', $phone);

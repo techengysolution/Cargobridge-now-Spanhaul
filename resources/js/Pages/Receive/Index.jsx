@@ -88,19 +88,20 @@ const RV_CSS = `
 .matched-stack{padding-bottom:120px;}
 @media (max-width:680px){.rv-confirm-bar{bottom:calc(env(safe-area-inset-bottom,0px) + 84px);}}
 .bulk-head-title{display:flex;flex-direction:column;gap:8px;position:relative;}
+.bulk-textarea-wrap{margin-bottom:14px;}
+.ai-assist-bar{margin-top:4px;}
 .bulk-head-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .receive-help-toggle{width:32px;height:32px;border-radius:50%;border:1px solid #CFC6B7;background:#fff;font-weight:700;color:#4A4A4A;cursor:pointer;}
 .receive-help-pop{position:absolute;top:100%;left:0;z-index:40;margin:6px 0 0;padding:12px 14px 12px 30px;background:#fff;border:1px solid #E2DACB;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);font-size:13px;min-width:260px;}
 .receive-help-pop li{margin:4px 0;}
-.bulk-sticky-footer{position:sticky;bottom:0;z-index:25;background:#fff;padding:10px 4px 4px;box-shadow:0 -8px 18px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:6px;}
+.bulk-sticky-footer{position:sticky;bottom:0;z-index:25;background:#fff;padding:8px 10px;box-shadow:0 -6px 14px rgba(0,0,0,.06);display:flex;}
+.bulk-sticky-footer .bulk-receive-all{width:100%;justify-content:center;min-height:46px;}
 /* On a phone the panel clips (overflow hidden), so the footer pinned to the panel and
    scrolled away. Let the panel show its overflow, and pin the footer above the bottom bar. */
 @media (max-width: 760px) {
   .bulk-clean-card.bulk-panel { overflow: visible; }
   .bulk-sticky-footer { bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
-.bulk-footer-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
-.status-rule-line{font-size:12px;color:#6B6B6B;display:flex;gap:6px;align-items:center;}
 `;
 
 const RV_CONDITIONS = [
@@ -866,15 +867,9 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                 </div>
                             )}
                             <div className="bulk-clean-footer bulk-sticky-footer">
-                                <div className="status-rule-line"><ShieldCheck size={12} /> {tu("Courier delivered ≠ warehouse verified. Confirm only when package in hand.")}</div>
-                                <div className="bulk-footer-row">
-                                    <span className="bulk-count-clean">
-                                        <strong>{pasted.length}</strong> {pasted.length === 1 ? tu("package ready") : tu("packages ready")}
-                                    </span>
-                                    <PrimaryButton onClick={submitBulk} disabled={bulkForm.processing || pasted.length === 0} icon={CheckCircle2}>
-                                        {bulkForm.processing ? tu("Receiving…") : tu("Receive all")}
-                                    </PrimaryButton>
-                                </div>
+                                <PrimaryButton onClick={submitBulk} disabled={bulkForm.processing || pasted.length === 0} icon={CheckCircle2} className="bulk-receive-all">
+                                    {bulkForm.processing ? tu("Receiving…") : tu("Receive all")}
+                                </PrimaryButton>
                             </div>
                         </div>
                     </div>

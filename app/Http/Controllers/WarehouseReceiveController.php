@@ -84,7 +84,8 @@ class WarehouseReceiveController extends Controller
             // Received packages with no owner yet — staff must chase these.
             'awaitingOwner' => Package::where('company_id', $companyId)
                 ->whereNull('customer_id')
-                ->where('current_status', 'received_verified_china')
+                // Lost & Found: unmatched cartons, whether logged at the rack or received without a match.
+                ->whereIn('current_status', ['received_verified_china', 'unidentified_package'])
                 ->with('warehouse')
                 ->latest('received_at')->limit(20)->get(),
         ]);

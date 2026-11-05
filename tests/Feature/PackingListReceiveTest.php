@@ -707,6 +707,37 @@ class PackingListReceiveTest extends TestCase
         $this->assertSame('received_verified_china', $package->current_status);
     }
 
+    /** Lost & Found: unmatched cartons, however they arrived. */
+    private function lostAndFoundCount(): int
+    {
+        return Package::where('company_id', $this->admin->company_id)
+            ->whereNull('customer_id')
+            ->whereIn('current_status', ['received_verified_china', 'unidentified_package'])
+            ->count();
+    }
+
+    public function test_unmatched_package_logged_with_wet_condition_lands_in_lost_and_found(): void
+    {
+        $warehouse = \App\Models\Warehouse::where('company_id', $this->admin->company_id)->firstOrFail();
+
+        $this->actingAs($this->admin)->post(route('receive.unidentified'), [
+            'courier_tracking_number' => 'LF-TEST-WET-1',
+            'warehouse_id' => $warehouse->id,
+            'actual_weight' => 1.2,
+            'warehouse_location' => 'LF-SHELF-1',
+            'shipping_mark' => 'LFTEST',
+            'condition' => 'wet',
+        ])->assertRedirect();
+
+        $package = Package::where('courier_tracking_number', 'LF-TEST-WET-1')->firstOrFail();
+        $this->assertSame('unidentified_package', $package->current_status);
+        $this->assertNull($package->customer_id);
+        $this->assertSame('wet', $package->condition);
+
+        $this->actingAs($this->admin)->get(route('receive.index'))
+            ->assertInertia(fn ($page) => $page->has('awaitingOwner', $this->lostAndFoundCount()));
+    }
+
     public function test_unregistered_no_mark_package_is_received_and_flagged_for_staff(): void
     {
         $this->pasteList($this->china, ['NO-MARK-1']);
@@ -718,11 +749,11 @@ class PackingListReceiveTest extends TestCase
         // Staff see it on the receiving desk and in the awaiting-owner filter.
         $this->actingAs($this->admin)->get(route('receive.index'))
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('awaitingOwner', 1));
+            ->assertInertia(fn ($page) => $page->has('awaitingOwner', $this->lostAndFoundCount()));
 
         $this->actingAs($this->admin)->get(route('packages.index', ['awaiting_owner' => 1]))
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->has('packages.data', 1)
+            ->assertInertia(fn ($page) => $page->has('packages.data', $this->lostAndFoundCount())
                 ->where('packages.data.0.courier_tracking_number', 'NO-MARK-1'));
     }
 

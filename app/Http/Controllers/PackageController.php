@@ -169,7 +169,7 @@ class PackageController extends Controller
             ->when($request->string('method')->toString(), fn ($query, $method) => $query->where('shipping_method', $method))
             ->when($request->boolean('awaiting_owner'), fn ($query) => $query
                 ->whereNull('customer_id')
-                ->where('current_status', 'received_verified_china'))
+                ->whereIn('current_status', ['received_verified_china', 'unidentified_package']))
             ->when($request->string('from')->toString(), fn ($query, $from) => $query->whereDate('created_at', '>=', $from))
             ->when($request->string('to')->toString(), fn ($query, $to) => $query->whereDate('created_at', '<=', $to));
     }

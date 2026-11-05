@@ -229,7 +229,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                         <Link className={filters.status === 'in_transit' ? 'active' : ''} href={route('packages.index', { status: 'in_transit' })}>{t('statuses.in_transit', null, 'In transit')}<b>{tabCounts.in_transit ?? 0}</b></Link>
                         <Link className={filters.status === 'arrived_ghana' ? 'active' : ''} href={route('packages.index', { status: 'arrived_ghana' })}>{t('statuses.arrived_ghana', null, 'Arrived Ghana')}<b>{tabCounts.arrived_ghana ?? 0}</b></Link>
                         <Link className={filters.status === 'delivered' ? 'active' : ''} href={route('packages.index', { status: 'delivered' })}>{packageStatusLabel('delivered')}<b>{tabCounts.delivered ?? 0}</b></Link>
-                        <Link className={filters.awaiting_owner ? 'active' : ''} href={route('packages.index', { awaiting_owner: 1 })}>{tu("Awaiting owner")}<b>{awaitingOwner}</b></Link>
+                        <Link className={filters.awaiting_owner ? 'active' : ''} href={route('packages.index', { awaiting_owner: 1 })}>{tu("Lost & Found")}<b>{awaitingOwner}</b></Link>
                     </div>
                     <div className="list-tools">
                         <form className="table-search" onSubmit={submit} role="search"><Search size={17} /><input aria-label={tu("Search packages")} value={search} onChange={event => setSearch(event.target.value)} placeholder={tu("Search packages")} /></form>

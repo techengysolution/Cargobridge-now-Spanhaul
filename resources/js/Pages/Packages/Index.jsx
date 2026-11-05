@@ -167,12 +167,12 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                     .pk-line3 { margin-top: 4px; font-size: 13px; color: #6F767D; }
                     .pk-check { width: 24px; height: 24px; margin-top: 2px; accent-color: #16324F; }
 
-                    .pk-float-bar { display: flex; position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 82px); z-index: 50; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; background: #16212A; color: #fff; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.28); }
-                    .pk-float-bar > strong { font-size: 14px; white-space: nowrap; margin-right: auto; }
-                    .pk-float-btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 11px; border-radius: 8px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+                    .pk-float-bar { display: flex; flex-wrap: wrap; position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 82px); z-index: 50; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; background: #16212A; color: #fff; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.28); }
+                    .pk-float-bar > strong { flex: 1 1 auto; font-size: 14px; white-space: nowrap; }
+                    .pk-float-btn { flex: 1 1 calc(50% - 4px); min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 42px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
                     .pk-float-btn.primary { background: #fff; color: #16212A; border-color: #fff; }
                     .pk-float-btn:disabled { opacity: .45; }
-                    .pk-float-x { width: 36px; height: 40px; border: 0; background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+                    .pk-float-x { flex: 0 0 36px; width: 36px; height: 36px; border: 0; background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
 
                     .pk-sheet-layer { display: block; position: fixed; inset: 0; z-index: 70; }
                     .pk-scrim { position: absolute; inset: 0; background: rgba(22,33,42,.45); }
@@ -182,7 +182,9 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                     .pk-sheet-note { font-size: 14px; color: #6F767D; margin: 0 0 12px; }
                     .pk-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 14px; font-weight: 600; color: #16212A; }
                     .pk-field select, .pk-field input { height: 46px; padding: 0 12px; border: 1px solid #DCD4C6; border-radius: 8px; background: #fff; font-size: 16px; font-weight: 500; }
-                    .pk-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+                    .pk-field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+                    .pk-field { min-width: 0; }
+                    .pk-field input[type=date] { width: 100%; min-width: 0; }
                     .pk-check-line { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 600; color: #16212A; }
                     .pk-check-line input { width: 20px; height: 20px; accent-color: #16324F; }
                     .pk-batch-item { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 50px; padding: 0 14px; margin-bottom: 8px; border: 1px solid #DCD4C6; border-radius: 10px; background: #fff; font-size: 15px; font-weight: 600; color: #16212A; text-align: left; }

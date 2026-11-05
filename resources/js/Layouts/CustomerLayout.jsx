@@ -62,7 +62,7 @@ export default function CustomerLayout({ children, onRegister, onProblem }) {
                     <div className="nav-group">
                         <div className="nav-label">{t('portal.nav_group_my_cargo', null, 'MY CARGO')}</div>
                         <Link className={route().current('customer.dashboard') ? 'active' : ''} href={route('customer.dashboard')}>
-                            <LayoutDashboard size={16} />{t('portal.shipments', null, 'My shipments')}
+                            <LayoutDashboard size={16} />{t('portal.dashboard', null, 'Dashboard')}
                         </Link>
                         <Link className={route().current('customer.packages.index') ? 'active' : ''} href={route('customer.packages.index')}>
                             <Package size={16} />{t('portal.all_packages', null, 'All packages')}

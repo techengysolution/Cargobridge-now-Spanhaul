@@ -13,6 +13,17 @@ import { tu } from '@/Hooks/useI18n';
 const money = (amount, currency) => `${currency} ${Number(amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 
+const DASH_CSS = `
+.dash-title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px;}
+.dash-info{width:28px;height:28px;border-radius:50%;border:1px solid #CFC6B7;background:#fff;color:#6B6B6B;display:inline-flex;align-items:center;justify-content:center;cursor:help;}
+.dash-unread{background:#A33A32;color:#fff;padding:3px 10px;border-radius:12px;font-size:13px;font-weight:600;}
+.dash-collapse>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;}
+.dash-collapse>summary::-webkit-details-marker{display:none;}
+.dash-collapse>summary::before{content:"\\25B6";font-size:11px;margin-right:8px;transition:transform .15s;}
+.dash-collapse[open]>summary::before{transform:rotate(90deg);}
+.dash-collapse>summary small{font-weight:400;color:#6B6B6B;}
+`;
+
 export default function Dashboard({ customer, companies, packages, loadingSchedules, metrics, updates = [], charges = [], consolidations = [], clearances = [], payments = [], statement = null, paystack = { enabled: false }, focus = null, recent = [], unreadCount = 0 }) {
     const activeCompany = focus ? companies.find(c => c.company_id === focus) : companies[0];
     const brandColor = activeCompany?.brand_color || '#16324F';
@@ -109,10 +120,20 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
     return (
         <CustomerLayout onRegister={() => setRegisterOpen(true)}>
             <Head title={tu("My shipments")} />
+            <style>{DASH_CSS}</style>
             <section className="customer-welcome">
                 <div>
                     <span className="eyebrow">{tu("MY SHIPMENTS")}</span>
                     <h1>{tu("Hello,")}{' '}{customer.name}</h1>
+                    <div className="dash-title-row">
+                        <button
+                            type="button"
+                            className="dash-info"
+                            aria-label={tu("About your updates")}
+                            title={`${tu("Every update lands here and by SMS. Shipment, bill and payment changes arrive in this portal and as text messages.")} ${paystack.enabled ? tu("Secure online payments are opening company by company.") : tu("Secure online payments are being prepared.")}`}
+                        ><CircleHelp size={15} /></button>
+                        {unreadCount > 0 && <span className="dash-unread">{unreadCount} {tu("new")}</span>}
+                    </div>
                     <p>{tu("Here’s the latest movement across your registered packages.")}</p>
                     {activeCompany && (
                         <div className="brand-chip customer-welcome-brand">
@@ -130,18 +151,6 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                 </div>
             </section>
 
-            <section className="customer-rollout-banner">
-                <MessageCircle size={19} />
-                <div>
-                    <strong>{tu("Every update lands here and by SMS")}{' '}{unreadCount > 0 && <span style={{ background: '#A33A32', color: '#fff', padding: '2px 8px', borderRadius: 12, fontSize: 14.5, marginLeft: 6 }}>{unreadCount} new</span>}</strong>
-                    <p>{tu("Shipment, bill and payment changes arrive in this portal and as text messages with tracking link ?q=TRACKING; WhatsApp adds itself automatically once the messaging channel is approved.")}</p>
-                </div>
-                <CreditCard size={19} />
-                <div>
-                    <strong>{paystack.enabled ? tu("Secure online payments are opening company by company") : tu("Secure online payments are being prepared")}</strong>
-                    <p>{tu("Your China and Ghana teams already share the same charge, paid amount and outstanding balance.")}</p>
-                </div>
-            </section>
 
             {/* Ready to collect is the one thing an importer must act on, so it
                 sits above everything else: where, when, what to bring, and the
@@ -185,7 +194,8 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                 </section>
             )}
 
-            <section className="customer-warehouse-card">
+            <details className="customer-warehouse-card dash-collapse">
+                <summary className="dash-collapse-head"><span>{tu("View China Warehouse Address")}</span><small>{tu("Tap to open and copy")}</small></summary>
                 <div className="customer-section-head"><div><h2>{tu("Where to send your goods")}</h2><p>{tu("Give this address to your supplier. Then register the tracking number here as soon as they ship.")}</p></div></div>
                 <div className="customer-warehouse-list">
                     {companies.filter(c => c.warehouse_address_block).map(company => (
@@ -196,9 +206,9 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                     ))}
                     {!companies.some(c => c.warehouse_address_block) && <p className="customer-warehouse-empty">{tu("Your shipping company has not published a complete warehouse address yet. Please contact them.")}</p>}
                 </div>
-            </section>
+            </details>
 
-            <section className="customer-metric-grid">
+            <section className="customer-metric-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
                 <div><span className="customer-metric-icon blue"><Box size={20} /></span><strong>{metrics.active}</strong><p>{tu("Active shipments")}</p></div>
                 <div><span className="customer-metric-icon amber"><Clock3 size={20} /></span><strong>{packages.filter(p => p.current_status === 'package_expected').length}</strong><p>{tu("Expected in China")}</p></div>
                 <div><span className="customer-metric-icon green"><MapPin size={20} /></span><strong>{metrics.ready}</strong><p>{tu("Ready for collection")}</p></div>

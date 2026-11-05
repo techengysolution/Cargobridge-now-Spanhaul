@@ -87,6 +87,14 @@ const RV_CSS = `
 .rv-confirm-bar button{width:100%;min-height:54px;justify-content:center;font-size:16px;border-radius:14px;box-shadow:0 10px 24px rgba(22,50,79,.25);}
 .matched-stack{padding-bottom:120px;}
 @media (max-width:680px){.rv-confirm-bar{bottom:calc(env(safe-area-inset-bottom,0px) + 84px);}}
+.bulk-head-title{display:flex;flex-direction:column;gap:8px;position:relative;}
+.bulk-head-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.receive-help-toggle{width:32px;height:32px;border-radius:50%;border:1px solid #CFC6B7;background:#fff;font-weight:700;color:#4A4A4A;cursor:pointer;}
+.receive-help-pop{position:absolute;top:100%;left:0;z-index:40;margin:6px 0 0;padding:12px 14px 12px 30px;background:#fff;border:1px solid #E2DACB;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);font-size:13px;min-width:260px;}
+.receive-help-pop li{margin:4px 0;}
+.bulk-sticky-footer{position:sticky;bottom:0;z-index:25;background:#fff;padding:10px 4px 4px;box-shadow:0 -8px 18px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:6px;}
+.bulk-footer-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
+.status-rule-line{font-size:12px;color:#6B6B6B;display:flex;gap:6px;align-items:center;}
 `;
 
 const RV_CONDITIONS = [
@@ -120,6 +128,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
     const [noteLoading, setNoteLoading] = useState(false);
     const noteInput = useRef(null);
     const [showExample, setShowExample] = useState(false);
+    const [showHelp, setShowHelp] = useState(false);
     const [scannedLabelPhoto, setScannedLabelPhoto] = useState(null);
     const [scannedLabelMethod, setScannedLabelMethod] = useState('');
     const [correcting, setCorrecting] = useState(null);
@@ -575,9 +584,34 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                     <div className="receive-main receive-primary">
                         <div className="panel bulk-clean-card bulk-panel">
                             <div className="bulk-clean-head">
-                                <div>
+                                <div className="bulk-head-title">
                                     <h2>{tu("Paste packing list")}</h2>
-                                    <p>{tu("One tracking number per line. Add shipping mark after space or tab.")}</p>
+                                    <div className="bulk-head-tools">
+                                        <button
+                                            type="button"
+                                            className="btn btn-primary btn-sm"
+                                            onClick={() => noteInput.current?.click()}
+                                            disabled={noteLoading}
+                                            data-photograph-page
+                                        >
+                                            <Camera size={14} /> {noteLoading ? tu("Reading the page…") : tu("Photograph a packing list")}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="receive-help-toggle"
+                                            onClick={() => setShowHelp(v => !v)}
+                                            aria-label={tu("How receiving works")}
+                                            aria-expanded={showHelp}
+                                            title={tu("How receiving works")}
+                                        >?</button>
+                                    </div>
+                                    {showHelp && (
+                                        <ol className="receive-help-pop">
+                                            <li><strong>{tu("Paste list")}</strong> {tu("From Excel or supplier")}</li>
+                                            <li><strong>{tu("Add mark")}</strong> {tu("C-0042 helps auto-match")}</li>
+                                            <li><strong>{tu("Receive")}</strong> {tu("Notify customers auto")}</li>
+                                        </ol>
+                                    )}
                                 </div>
                                 <FormField label={tu("Warehouse")} className="bulk-warehouse-select">
                                     <select value={bulkForm.data.warehouse_id} onChange={e => bulkForm.setData('warehouse_id', e.target.value)}>
@@ -589,24 +623,11 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                             <div className="bulk-textarea-wrap">
                                 <textarea
                                     className="bulk-textarea-clean bulk-textarea"
-                                    rows={10}
+                                    rows={16}
                                     value={bulkForm.data.tracking_numbers}
                                     onChange={e => bulkForm.setData({ ...bulkForm.data, tracking_numbers: e.target.value, page_rows: '' })}
-                                    placeholder={"YT893472501CN  C-0042\nCN000000000893472502  C-0007\nYT1234567890"}
+                                    placeholder={tu("One tracking number per line. Add shipping mark after space or tab.")}
                                 />
-                                <div className="bulk-textarea-help">
-                                    <span><Info size={12} /> {tu("Format: tracking + optional mark. Tabs from Excel work.")}</span>
-                                    <button type="button" className="text-button" onClick={() => setShowExample(v => !v)}>{showExample ? tu("Hide example") : tu("See example")}</button>
-                                    <button type="button" className="text-button" onClick={fillExample}>{tu("Fill example")}</button>
-                                </div>
-                                {showExample && (
-                                    <div className="bulk-example">
-                                        <code>{tu("YT893472501CN")} {"\t"} C-0042</code>
-                                        <code>{tu("CN000000000893472502")} {"\t"} C-0007</code>
-                                        <code>{tu("YT1234567890123")} {"\t"} {tu("DCL(AMA-ACCRA-021)")}</code>
-                                        <small>{tu("Copy two columns from Excel, or paste messy text and use AI Parse.")}</small>
-                                    </div>
-                                )}
                             </div>
 
                             <div className="ai-assist-bar">
@@ -628,15 +649,6 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                         style={{ display: 'none' }}
                                         data-note-input
                                     />
-                                    <button
-                                        type="button"
-                                        className="btn btn-secondary btn-sm"
-                                        onClick={() => noteInput.current?.click()}
-                                        disabled={noteLoading}
-                                        data-photograph-page
-                                    >
-                                        <Camera size={14} /> {noteLoading ? tu("Reading the page…") : tu("Photograph a packing list")}
-                                    </button>
                                     {aiPreview && (
                                         <button type="button" className="btn btn-primary btn-sm" onClick={applyAiResults}>
                                             <Check size={14} /> {tu("Apply")}
@@ -847,31 +859,20 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                     </button>
                                 </div>
                             )}
-                            <div className="bulk-clean-footer">
-                                <span className="bulk-count-clean">
-                                    <strong>{pasted.length}</strong> {pasted.length === 1 ? tu("package ready") : tu("packages ready")}
-                                </span>
-                                <PrimaryButton onClick={submitBulk} disabled={bulkForm.processing || pasted.length === 0} icon={CheckCircle2}>
-                                    {bulkForm.processing ? tu("Receiving…") : tu("Receive all")}
-                                </PrimaryButton>
+                            <div className="bulk-clean-footer bulk-sticky-footer">
+                                <div className="status-rule-line"><ShieldCheck size={12} /> {tu("Courier delivered ≠ warehouse verified. Confirm only when package in hand.")}</div>
+                                <div className="bulk-footer-row">
+                                    <span className="bulk-count-clean">
+                                        <strong>{pasted.length}</strong> {pasted.length === 1 ? tu("package ready") : tu("packages ready")}
+                                    </span>
+                                    <PrimaryButton onClick={submitBulk} disabled={bulkForm.processing || pasted.length === 0} icon={CheckCircle2}>
+                                        {bulkForm.processing ? tu("Receiving…") : tu("Receive all")}
+                                    </PrimaryButton>
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    <aside className="receive-aside-clean receive-aside">
-                        <div className="panel checklist-clean receive-checklist">
-                            <h3>{tu("How it works")}</h3>
-                            <ol>
-                                <li><span>1</span><div><strong>{tu("Paste list")}</strong><small>{tu("From Excel or supplier")}</small></div></li>
-                                <li><span>2</span><div><strong>{tu("Add mark")}</strong><small>{tu("C-0042 helps auto-match")}</small></div></li>
-                                <li><span>3</span><div><strong>{tu("Receive")}</strong><small>{tu("Notify customers auto")}</small></div></li>
-                            </ol>
-                        </div>
-                        <div className="help-note-clean help-note">
-                            <ShieldCheck size={16} />
-                            <div><strong>{tu("Status rule")}</strong><p>{tu("Courier delivered ≠ warehouse verified. Confirm only when package in hand.")}</p></div>
-                        </div>
-                    </aside>
                 </div>
             )}
 

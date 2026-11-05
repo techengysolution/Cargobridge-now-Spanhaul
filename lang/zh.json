@@ -3861,5 +3861,11 @@
     "ui.open_customs_worklist": "打开清关工作列表",
     "ui.shipments_still_moving_or_open_at_the_port": "仍在途或在港口待处理的批次",
     "ui.summary": "概览",
-    "ui.waiting_to_be_cleared": "等待清关"
+    "ui.waiting_to_be_cleared": "等待清关",
+    "ui.about_your_updates": "关于您的更新",
+    "ui.every_update_lands_here_and_by_sms_shipment_bill_and_pay": "每条更新都会显示在这里，并通过短信发送。货运、账单和付款变动会在此门户显示，并以短信形式通知。",
+    "ui.tap_to_open_and_copy": "点击展开并复制",
+    "ui.view_china_warehouse_address": "查看中国仓库地址",
+    "ui.how_receiving_works": "收货流程说明",
+    "portal.dashboard": "仪表盘"
 }

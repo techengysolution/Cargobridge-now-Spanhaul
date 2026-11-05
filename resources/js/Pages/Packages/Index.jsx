@@ -33,6 +33,8 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
     const canManage = role === 'company_admin' || role === 'china_warehouse';
     const [search, setSearch] = useState(filters.search || '');
     const [menuId, setMenuId] = useState(null);
+    const [openCards, setOpenCards] = useState([]);
+    const toggleCard = id => setOpenCards(list => (list.includes(id) ? list.filter(x => x !== id) : [...list, id]));
     const [menuPos, setMenuPos] = useState({ x: 0, y: 0 });
     const [assignFor, setAssignFor] = useState(null);
     const [detailsFor, setDetailsFor] = useState(null);
@@ -148,7 +150,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                 .pk-mobile-bar, .pk-float-bar, .pk-sheet-layer { display: none; }
                 @media (max-width: 680px) {
                     .pk-desktop-tools { display: none !important; }
-                    .pk-mobile-bar { display: flex; gap: 8px; align-items: center; padding: 12px 14px; background: #fff; border-bottom: 1px solid var(--line, #E4DDD1); }
+                    .pk-mobile-bar { display: flex; gap: 8px; align-items: center; padding: 12px 14px; background: #fff; border-bottom: 1px solid var(--line, #E4DDD1); position: sticky; top: 64px; z-index: 20; }
                     .pk-m-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 1px solid #DCD4C6; border-radius: 10px; background: #FAF8F4; }
                     .pk-m-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font-size: 16px; }
                     .pk-m-search input:focus { outline: 0; }
@@ -166,6 +168,10 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                     .pk-line2 { margin-top: 6px; font-size: 14px; line-height: 1.35; color: #3E464E; overflow-wrap: anywhere; }
                     .pk-line3 { margin-top: 4px; font-size: 13px; color: #6F767D; }
                     .pk-check { width: 24px; height: 24px; margin-top: 2px; accent-color: #16324F; }
+                    .pk-expand { margin-top: 8px; min-height: 36px; padding: 0 10px; border: 1px solid #DCD4C6; border-radius: 8px; background: #fff; color: #16324F; font-size: 13px; font-weight: 600; }
+                    .pk-details { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid #EEE8DC; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: 13px; }
+                    .pk-details dt { color: #6F767D; font-size: 12px; }
+                    .pk-details dd { margin: 0; color: #16212A; overflow-wrap: anywhere; }
 
                     .pk-float-bar { display: flex; flex-wrap: wrap; position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 82px); z-index: 50; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; background: #16212A; color: #fff; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.28); }
                     .pk-float-bar > strong { flex: 1 1 auto; font-size: 14px; white-space: nowrap; }
@@ -397,6 +403,20 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                                     </div>
                                     <div className="pk-line2">{line2 || tu("No mark")}</div>
                                     <div className="pk-line3">{weight} • {dateOnly(pkg.created_at)}{!pkg.courier_tracking_number && <> • {tu("Internal ID")} {pkg.internal_package_id}</>}</div>
+                                    <button
+                                        type="button"
+                                        className="pk-expand"
+                                        aria-expanded={openCards.includes(pkg.id)}
+                                        onClick={event => { event.stopPropagation(); toggleCard(pkg.id); }}
+                                    >{openCards.includes(pkg.id) ? tu("Hide details") : tu("Details")}</button>
+                                    {openCards.includes(pkg.id) && (
+                                        <dl className="pk-details" onClick={event => event.stopPropagation()}>
+                                            <div><dt>{tu("Description")}</dt><dd>{pkg.description || '—'}</dd></div>
+                                            <div><dt>{tu("Method")}</dt><dd><MethodBadge method={pkg.shipping_method} /></dd></div>
+                                            <div><dt>{tu("Received")}</dt><dd>{dateOnly(pkg.received_at)}</dd></div>
+                                            <div><dt>{tu("Warehouse")}</dt><dd>{pkg.warehouse_location || pkg.warehouse?.name || '—'}</dd></div>
+                                        </dl>
+                                    )}
                                 </div>
                                 {canManage && (
                                     <input

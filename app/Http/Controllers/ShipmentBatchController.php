@@ -736,7 +736,10 @@ class ShipmentBatchController extends Controller
             && (! in_array($shipmentBatch->status, $chinaStages, true) || ! in_array($next, $chinaStages, true))) {
             abort(403, 'Ghana operations must handle the remaining shipment stages.');
         }
-        if ($user->isGhanaOperationsStaff()
+        // Ghana may record a departed batch's arrival directly. That one move is
+        // allowed; every other China-stage change stays with China.
+        $ghanaArrival = $shipmentBatch->status === 'departed_china' && $next === 'arrived_ghana';
+        if ($user->isGhanaOperationsStaff() && ! $ghanaArrival
             && (! in_array($shipmentBatch->status, $ghanaStages, true) || ! in_array($next, $ghanaStages, true))) {
             abort(403, 'China operations must complete departure before Ghana can update this shipment.');
         }

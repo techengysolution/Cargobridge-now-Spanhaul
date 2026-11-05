@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Notification;
 use App\Models\Package;
+use App\Models\StatusHistory;
 use App\Models\ShipmentBatch;
 use App\Http\Middleware\UsePortalIdentity;
 use App\Services\EtaPredictionService;
@@ -51,8 +52,32 @@ class DashboardController extends Controller
                     'arrival_date' => $arrival?->format('d M Y'),
                     'days_until' => $hours !== null ? (int) ceil(max(0, $hours) / 24) : null,
                     'arriving_soon' => $hours !== null && $hours >= 0 && $hours <= 48,
+                    // Delayed: the promised arrival has passed and the batch has not arrived.
+                    // This list only holds batches not yet arrived, so the status check is implicit.
+                    'delayed' => $arrival !== null && $arrival->lt($now),
+                    // The one quick action on the desk: a departed batch can be marked arrived.
+                    'can_mark_arrived' => $batch->status === 'departed_china',
                 ];
             })->all();
+    }
+
+    /**
+     * Figures for the Ghana desk's bento tiles. Each is a count or a sum over
+     * stored data; nothing is estimated.
+     */
+    private function ghanaBento(int $companyId): array
+    {
+        return [
+            'loaded_today' => StatusHistory::where('company_id', $companyId)
+                ->where('new_status', 'loaded_for_shipment')
+                ->whereDate('created_at', today())->count(),
+            'in_transit_weight_kg' => round((float) Package::where('company_id', $companyId)
+                ->whereHas('batch', fn ($q) => $q->whereIn('status', ['departed_china', 'in_transit']))
+                ->sum('actual_weight'), 1),
+            'awaiting_action' => Package::where('company_id', $companyId)
+                ->whereIn('current_status', ['unidentified_package', 'discrepancy_reported', 'damaged_package'])
+                ->count(),
+        ];
     }
 
     public function __invoke(Request $request): Response|RedirectResponse
@@ -113,6 +138,7 @@ class DashboardController extends Controller
         }
         if ($user->isGhanaOperationsStaff()) {
             $common['expectedArrivals'] = $this->expectedArrivals();
+            $common['bento'] = $this->ghanaBento($companyId);
             return Inertia::render('Staff/GhanaDashboard', $common);
         }
         return Inertia::render('Dashboard', $common);

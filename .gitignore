@@ -45,3 +45,6 @@ Thumbs.db
 # Harness build output — rebuilt by the check itself (check-all.mjs does it)
 preview/*/dist/
 preview/node_modules/
+
+# Built frontend: generated on the server by ~/deploy/auto-deploy.sh (npm run build), not versioned
+/public/build

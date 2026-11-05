@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToCompany;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CompanySubscription extends Model
 {
+    use BelongsToCompany;
+
     protected $fillable = ['company_id', 'plan', 'currency', 'amount', 'billing_cycle', 'billing_start', 'renews_on', 'is_active', 'notes'];
 
     protected function casts(): array

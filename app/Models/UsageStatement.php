@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToCompany;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class UsageStatement extends Model
 {
+    use BelongsToCompany;
+
     protected $fillable = [
         'company_id', 'period_start', 'period_end', 'shipments', 'packages_count', 'consolidations_count',
         'sms_count', 'sms_free_count', 'whatsapp_count',

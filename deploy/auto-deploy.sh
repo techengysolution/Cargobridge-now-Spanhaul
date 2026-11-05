@@ -86,7 +86,10 @@ done
 git fetch origin main -q 2>>"$LOG" || { log "fetch failed"; exit 1; }
 LOCAL=$(git rev-parse HEAD)
 REMOTE=$(git rev-parse origin/main)
-[ "$LOCAL" = "$REMOTE" ] && exit 0
+MARK="$HOME/deploy/.deployed-commit"
+# Done when the last successful deploy is the remote head. Comparing only HEAD with
+# origin/main misses commits made on this server, which are never deployed.
+if [ "$(cat "$MARK" 2>/dev/null)" = "$REMOTE" ]; then exit 0; fi
 
 BADFILE="$HOME/deploy/.last-bad-commit"
 if [ -f "$BADFILE" ] && [ "$(cat "$BADFILE")" = "$REMOTE" ]; then
@@ -122,6 +125,16 @@ if [ -f composer.json ] && [ -n "$COMPOSER" ] && [ -f "$COMPOSER" ]; then
     "$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction -q >>"$LOG" 2>&1 || { if [ -f vendor/autoload.php ]; then log "composer failed but vendor present"; else rollback "composer"; fi; }
 fi
 
+# Frontend build on the server (Node 20 in ~/tools/node). Built output is
+# not in git, so every deploy builds it from the commit just checked out.
+export PATH="$HOME/tools/node/bin:$PATH"
+if [ -x "$HOME/tools/node/bin/node" ] && [ -f package.json ]; then
+    npm ci --no-audit --no-fund --prefer-offline >>"$LOG" 2>&1 || rollback "npm ci"
+    npm run build >>"$LOG" 2>&1 || rollback "vite build"
+    log "frontend built $(node -v) $(ls public/build/assets | wc -l) assets"
+else
+    log "no node on server; using committed/previous build"
+fi
 [ -f public/build/manifest.json ] || rollback "manifest missing"
 "$PHP" artisan config:cache >>"$LOG" 2>&1 || rollback "config:cache"
 "$PHP" artisan migrate --force >>"$LOG" 2>&1 || rollback "migrate"
@@ -206,4 +219,5 @@ done
 
 cp "$APP/deploy/auto-deploy.sh" "$HOME/deploy/auto-deploy.sh" 2>/dev/null
 rm -f "$BADFILE"
+echo "$REMOTE" > "$MARK"
 log "deploy done $(git rev-parse --short HEAD)"

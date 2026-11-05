@@ -24,9 +24,9 @@ const STAGES = [
 ];
 
 const BENTO_CSS = `
-.gh-bento { --bg:#F6F7F9; --card:#FFFFFF; --line:#E6E8EC; --ink:#111827; --muted:#6B7280; --accent:#4F46E5; --ok:#15803D; --warn:#B45309; --late:#B91C1C; --transit:#1D4ED8; background: var(--bg); color: var(--ink); padding: 16px; border-radius: 16px; margin: -4px; }
-.gh-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-.gh-tile { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+.gh-bento { --bg:#F7F9FC; --card:#FFFFFF; --line:#E2E8F0; --ink:#111827; --muted:#6B7280; --accent:#3B82F6; --ok:#15803D; --warn:#B45309; --late:#B91C1C; --transit:#1D4ED8; background: var(--bg); color: var(--ink); padding: 16px; border-radius: 16px; margin: -4px; }
+.gh-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.gh-tile { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; min-width: 0; box-shadow: 0 2px 4px rgba(0,0,0,.02); }
 .gh-tile h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .gh-big { font-size: 28px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .gh-sub { font-size: 13px; color: var(--muted); margin: 2px 0 0; }
@@ -54,6 +54,10 @@ const BENTO_CSS = `
 .gh-kpi-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
 .gh-empty { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
 .gh-table-wrap { overflow-x: auto; }
+@media (min-width: 680px) {
+  .gh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gh-span-4 { grid-column: 1 / -1; }
+}
 @media (min-width: 760px) {
   .gh-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .gh-span-2 { grid-column: span 2; }

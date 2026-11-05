@@ -27,6 +27,8 @@ use Tests\TestCase;
  */
 class OwnerCredentialManagementTest extends TestCase
 {
+    use \Tests\Concerns\ResolvesExampleHostsPublicly;
+
     use RefreshDatabase;
 
     protected function setUp(): void

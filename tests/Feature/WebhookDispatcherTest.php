@@ -29,6 +29,8 @@ use Tests\TestCase;
  */
 class WebhookDispatcherTest extends TestCase
 {
+    use \Tests\Concerns\ResolvesExampleHostsPublicly;
+
     use RefreshDatabase;
 
     protected function setUp(): void

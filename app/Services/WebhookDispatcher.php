@@ -152,7 +152,14 @@ class WebhookDispatcher
         }
 
         try {
+            $pinned = static::pinnedAddress($url);
+            if ($pinned === null) {
+                throw new \RuntimeException('endpoint address could not be verified');
+            }
+
             $response = Http::timeout(10)
+                ->withoutRedirecting()
+                ->withOptions(['curl' => [CURLOPT_RESOLVE => [static::resolveEntry($url, $pinned)]]])
                 ->withHeaders($headers)
                 ->withBody($body, 'application/json')
                 ->post($url);
@@ -266,13 +273,145 @@ class WebhookDispatcher
             $host = substr($host, 1, -1); // strip IPv6 brackets
         }
 
-        if (filter_var($host, FILTER_VALIDATE_IP) !== false
-            && filter_var($host, FILTER_VALIDATE_IP, \FILTER_FLAG_NO_PRIV_RANGE | \FILTER_FLAG_NO_RES_RANGE) === false
-        ) {
-            return 'endpoint ip is not routable';
+        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            return static::isInternalAddress($host) ? 'endpoint ip is not routable' : null;
+        }
+
+        $addresses = static::resolveHost($host);
+
+        if ($addresses === []) {
+            return 'endpoint host does not resolve';
+        }
+
+        foreach ($addresses as $address) {
+            if (static::isInternalAddress($address)) {
+                return 'endpoint resolves to a private or internal address';
+            }
         }
 
         return null;
+    }
+
+    /**
+     * The address the request is sent to. Every address the name resolves to is
+     * checked, and only a public one is returned; the request is pinned to it so
+     * a second DNS answer cannot move the call somewhere internal.
+     */
+    public static function pinnedAddress(string $url): ?string
+    {
+        if (static::endpointError($url) !== null) {
+            return null;
+        }
+
+        $host = strtolower((string) parse_url(trim($url), PHP_URL_HOST));
+        $host = trim($host, '[]');
+
+        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            return $host;
+        }
+
+        foreach (static::resolveHost($host) as $address) {
+            if (! static::isInternalAddress($address)) {
+                return $address;
+            }
+        }
+
+        return null;
+    }
+
+    /** The curl RESOLVE entry that pins the request's host to one address. */
+    public static function resolveEntry(string $url, string $address): string
+    {
+        $port = parse_url(trim($url), PHP_URL_PORT) ?: 443;
+        $host = strtolower((string) parse_url(trim($url), PHP_URL_HOST));
+
+        return $host.':'.$port.':'.(str_contains($address, ':') ? "[{$address}]" : $address);
+    }
+
+    /** Test seam for name resolution. Production leaves this null and resolves for real. */
+    public static ?\Closure $resolver = null;
+
+    /** IPv4 and IPv6 addresses a host name resolves to. */
+    private static function resolveHost(string $host): array
+    {
+        if (static::$resolver !== null) {
+            return (static::$resolver)($host);
+        }
+
+        $addresses = [];
+
+        foreach ((array) gethostbynamel($host) as $ipv4) {
+            $addresses[] = $ipv4;
+        }
+
+        foreach ((array) @dns_get_record($host, DNS_AAAA) as $record) {
+            if (! empty($record['ipv6'])) {
+                $addresses[] = $record['ipv6'];
+            }
+        }
+
+        return array_values(array_unique($addresses));
+    }
+
+    /**
+     * True for any address a webhook must never reach: loopback, private,
+     * link-local (which includes cloud metadata at 169.254.169.254), shared
+     * carrier-grade NAT, reserved, unspecified and multicast ranges.
+     */
+    public static function isInternalAddress(string $address): bool
+    {
+        $bin = @inet_pton($address);
+        if ($bin === false) {
+            return true; // not an address we can reason about: refuse it
+        }
+
+        if (strlen($bin) === 4) {
+            foreach ([
+                ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8],
+                ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16],
+                ['198.18.0.0', 15], ['224.0.0.0', 4], ['240.0.0.0', 4],
+            ] as [$net, $bits]) {
+                if (static::inCidr($bin, $net, $bits)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        foreach ([
+            ['::', 128], ['::1', 128], ['::ffff:0:0', 96], ['64:ff9b::', 96], ['100::', 64],
+            ['fc00::', 7], ['fe80::', 10], ['ff00::', 8], ['2001:db8::', 32],
+        ] as [$net, $bits]) {
+            if (static::inCidr($bin, $net, $bits)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function inCidr(string $bin, string $net, int $bits): bool
+    {
+        $netBin = inet_pton($net);
+        if ($netBin === false || strlen($netBin) !== strlen($bin)) {
+            return false;
+        }
+
+        $fullBytes = intdiv($bits, 8);
+        $remainder = $bits % 8;
+
+        if (substr($bin, 0, $fullBytes) !== substr($netBin, 0, $fullBytes)) {
+            return false;
+        }
+
+        if ($remainder === 0) {
+            return true;
+        }
+
+        $mask = (0xFF << (8 - $remainder)) & 0xFF;
+
+        return (ord($bin[$fullBytes]) & $mask) === (ord($netBin[$fullBytes]) & $mask);
     }
 
     /**

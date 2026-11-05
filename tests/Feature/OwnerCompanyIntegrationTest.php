@@ -27,6 +27,8 @@ use Tests\TestCase;
  */
 class OwnerCompanyIntegrationTest extends TestCase
 {
+    use \Tests\Concerns\ResolvesExampleHostsPublicly;
+
     use RefreshDatabase;
 
     protected function setUp(): void

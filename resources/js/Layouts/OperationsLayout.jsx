@@ -154,7 +154,7 @@ export default function OperationsLayout({ children }) {
         router.visit(route('packages.index', { search: tracking }));
     };
 
-    return <div className="app-shell control-tower">
+    return <div className="app-shell">
         {sidebarOpen && <div className="sidebar-scrim" onClick={() => setSidebarOpen(false)}/>} 
         <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}>
             <div className="sidebar-head"><Logo/><button type="button" className="icon-btn sidebar-close" aria-label={t('staff.close_nav', null, 'Close navigation')} title={t('staff.close_nav', null, 'Close navigation')} onClick={() => setSidebarOpen(false)}><X size={20}/></button></div>

@@ -71,11 +71,18 @@ const RV_CSS = `
 .rv-error{color:#A33A32;font-size:13px;}
 .rv-fields input,.rv-fields select,.rv-fields textarea{width:100%;min-width:0;box-sizing:border-box;}
 .rv-row2>*{min-width:0;}
-.rv-sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;margin:0;padding:14px 16px 130px;box-shadow:0 -10px 30px rgba(0,0,0,.2);background:#fff;}
-.rv-sheet .rv-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.rv-sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:80vh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;margin:0;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);box-shadow:0 -10px 30px rgba(0,0,0,.2);background:#fff;}
+.rv-sheet-body{flex:1 1 auto;min-height:0;overflow:auto;padding-bottom:12px;}
+.rv-sheet-foot{flex:0 0 auto;padding-top:10px;border-top:1px solid #EDE7DC;}
+.rv-sheet-foot button{width:100%;min-height:54px;justify-content:center;font-size:16px;border-radius:14px;}
+.rv-sheet .rv-fields{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;}
+.rv-sheet .rv-mark input{width:100%;min-width:0;}
+.rv-sheet .rv-pills{grid-template-columns:repeat(3,1fr);}
+.rv-sheet .rv-pill{min-height:44px;font-size:14px;}
+@media (max-width:680px){.rv-sheet{bottom:calc(env(safe-area-inset-bottom,0px) + 72px);max-height:calc(100vh - 72px - 110px);}}
 .rv-sheet .span-2{grid-column:span 2;}
 .rv-helper{font-size:13px;color:#6F767D;margin:-6px 0 0;}
-.rv-track{font-size:22px;font-weight:800;color:#16212A;overflow-wrap:anywhere;margin:2px 0 10px;}
+.rv-track{font-size:20px;font-weight:800;color:#16212A;overflow-wrap:anywhere;margin:2px 0 10px;}
 .rv-confirm-bar{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:50;max-width:800px;margin:0 auto;}
 .rv-confirm-bar button{width:100%;min-height:54px;justify-content:center;font-size:16px;border-radius:14px;box-shadow:0 10px 24px rgba(22,50,79,.25);}
 .matched-stack{padding-bottom:120px;}
@@ -480,8 +487,8 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                 <div className="panel owner-alert-clean">
                     <div className="owner-alert-icon"><AlertTriangle size={18} /></div>
                     <div className="owner-alert-copy">
-                        <strong>{awaitingOwner.length} {awaitingOwner.length === 1 ? tu("package needs owner") : tu("packages need owner")}</strong>
-                        <p>{tu("Arrived but no importer matched. Assign by shipping mark.")}</p>
+                        <strong>{tu("Lost & Found")}: {awaitingOwner.length} {awaitingOwner.length === 1 ? tu("package needs an importer") : tu("packages need an importer")}</strong>
+                        <p>{tu("Unmatched packages wait here until an importer is named.")}</p>
                     </div>
                     <Link className="btn btn-secondary btn-sm" href={route('packages.index', { awaiting_owner: 1 })}>{tu("Review and match")}</Link>
                 </div>
@@ -1230,6 +1237,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                             )}
 
                             <form onSubmit={saveUnknown} className="panel unknown-clean-card rv-sheet">
+                                <div className="rv-sheet-body">
                                 <div className="unknown-clean-head">
                                     <span className="unknown-icon"><AlertTriangle size={22} /></span>
                                     <div><span className="eyebrow eyebrow-danger">{tu("Package not found")}</span><h2>{tu("Log Unmatched Package")}</h2><div className="rv-track">{tracking}</div><p>{tu("No expected package found for")} <strong>{tracking}</strong> {suggestions.length>0 && <span style={{color:'#6F767D'}}>— {tu("check suggestions above first")}</span>}</p></div>
@@ -1252,7 +1260,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                     <FormField label={tu("Storage location")} required error={unknownForm.errors.warehouse_location}>
                                         <input value={unknownForm.data.warehouse_location} onChange={e => unknownForm.setData('warehouse_location', e.target.value)} />
                                     </FormField>
-                                    <FormField label={tu("Shipping mark")} error={unknownForm.errors.shipping_mark}>
+                                    <FormField label={tu("Shipping mark")} className="span-2 rv-mark" error={unknownForm.errors.shipping_mark}>
                                         <div style={{display:'flex', gap:8}}>
                                             <input style={{flex:1}} value={unknownForm.data.shipping_mark} onChange={e => unknownForm.setData('shipping_mark', e.target.value)} placeholder={tu("e.g. C-0042")} />
                                             <MarkCamera onDetected={(mark) => unknownForm.setData('shipping_mark', mark)} />
@@ -1260,7 +1268,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                     </FormField>
                                     <FormField
                                         label={tu("Assign to Importer (Optional)")} className="span-2"
-                                        hint={tu("Optional — leave empty to save to the exceptions queue and match it later.")}
+                                        hint={tu("Leave blank to put in the Lost & Found queue")}
                                         error={unknownForm.errors.customer_id}
                                     >
                                         <ImporterPicker
@@ -1270,7 +1278,6 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                             onChange={id => unknownForm.setData('customer_id', id)}
                                         />
                                     </FormField>
-                                    <small className="rv-helper span-2">{tu("Leave blank to put in the Lost & Found queue")}</small>
                                     <div className="span-2"><span className="rv-label">{tu("Condition")}</span>
                                         <div className="rv-pills" role="group" aria-label={tu("Condition")}>
                                             {RV_CONDITIONS.map(c => (
@@ -1282,7 +1289,8 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                         <input value={unknownForm.data.description} onChange={e => unknownForm.setData('description', e.target.value)} placeholder={tu("Sealed brown carton")} />
                                     </FormField>
                                 </div>
-                                <div className="rv-confirm-bar"><PrimaryButton type="submit" icon={AlertTriangle}>{tu("Log Unmatched Package")}</PrimaryButton></div>
+                                </div>
+                                <div className="rv-sheet-foot"><PrimaryButton type="submit" icon={AlertTriangle}>{tu("Log Unmatched Package")}</PrimaryButton></div>
                             </form>
                         </>
                     )}

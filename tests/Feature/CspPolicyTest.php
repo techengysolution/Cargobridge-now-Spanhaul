@@ -20,6 +20,11 @@ class CspPolicyTest extends TestCase
         $this->assertStringNotContainsString("'unsafe-eval'", $policy);
     }
 
+    public function test_the_label_photo_preview_can_load(): void
+    {
+        $this->assertStringContainsString("img-src 'self' data: blob:", (string) config('security.csp.policy'));
+    }
+
     public function test_pages_send_the_policy_with_the_worker_allowance(): void
     {
         $response = $this->get('/login');

@@ -24,7 +24,8 @@ return [
             // two the label scanner fails once the policy is enforced.
             "worker-src 'self' blob:",
             "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com",
+            // blob: is the photo preview of a label the user just took in the scanner.
+            "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com",
             "font-src 'self' data:",
             "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
             "form-action 'self'",

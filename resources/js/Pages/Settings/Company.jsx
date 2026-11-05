@@ -225,9 +225,9 @@ function Switch({ checked, onChange, label, description, tip, who }) {
     );
 }
 
-function Card({ title, description, icon, children, footer, className = '' }) {
+function Card({ title, description, icon, children, footer, className = '', style }) {
     return (
-        <section className={`panel settings-card ${className}`}>
+        <section className={`panel settings-card ${className}`} style={style}>
             <div className="panel-head border-head">
                 <div><h2>{title}</h2>{description && <p>{description}</p>}</div>
                 {icon}
@@ -358,6 +358,14 @@ export default function Company({ company, warehouses = [], invites = [], invite
     return (
         <OperationsLayout>
             <Head title={tu("Company settings")} />
+            <style>{`
+                .company-settings-form { padding-bottom: 112px; }
+                .company-save-bar { position: sticky; bottom: 0; }
+                /* The staff bottom navigation is 72px tall up to 880px wide: keep the bar clear of it. */
+                @media (max-width: 880px) {
+                    .company-save-bar { bottom: calc(env(safe-area-inset-bottom, 0px) + 80px); }
+                }
+            `}</style>
             <PageHeading
                 eyebrow={tu("Your company")}
                 title={tu("Company settings")}
@@ -395,7 +403,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
                 })}
             </div>
 
-            <form onSubmit={saveSettings} noValidate>
+            <form className="company-settings-form" onSubmit={saveSettings} noValidate>
                 {tab === 'brand' && (
                     <div role="tabpanel" id="company-panel-brand" aria-labelledby="company-tab-brand" className="settings-columns">
                         <Card
@@ -621,6 +629,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
                         </Card>
 
                         <Card
+                            style={{ alignSelf: 'start' }}
                             title={tu("Measurements")}
                             description={tu("Weight and size are what a bill is worked out from.")}
                             icon={<Info size={19} />}
@@ -717,9 +726,8 @@ export default function Company({ company, warehouses = [], invites = [], invite
 
                 {/* One Save Changes bar for every settings tab. Warehouses and online payment save on their own buttons. */}
                 <div
+                    className="company-save-bar"
                     style={{
-                        position: 'sticky',
-                        bottom: 0,
                         zIndex: 20,
                         marginTop: 16,
                         display: 'flex',

@@ -3,6 +3,7 @@ import CartonPriceNote from '@/Components/CartonPriceNote';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
+    ArrowLeft,
     ArrowRight,
     Bot,
     Boxes,
@@ -49,6 +50,37 @@ const FIELD_LABELS = {
 };
 
 const humanField = field => field.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+/* Scan & Confirm: once a package is matched, the screen is one package.
+   Fields are compact, condition is pills, and confirm is pinned to the thumb. */
+const RV_CSS = `
+.rv-topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:10px 4px;background:#EFE8DC;}
+.rv-cancel{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:999px;border:1px solid #E4DDD1;background:#fff;color:#16324F;font-weight:600;font-size:14px;text-decoration:none;flex:0 0 auto;}
+.rv-topbar-title{min-width:0;display:flex;flex-direction:column;}
+.rv-topbar-title small{font-size:11px;color:#6F767D;text-transform:uppercase;letter-spacing:.05em;}
+.rv-topbar-title strong{font-size:17px;overflow-wrap:anywhere;color:#16212A;}
+.rv-fields{display:flex;flex-direction:column;gap:12px;}
+.rv-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.rv-label{font-size:13px;color:#4A5560;font-weight:600;display:block;margin-bottom:6px;}
+.rv-dims-row{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px;align-items:center;}
+.rv-dims-row input{min-width:0;width:100%;text-align:center;}
+.rv-dims-row span{color:#6F767D;}
+.rv-pills{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+.rv-pill{min-height:48px;border-radius:12px;border:1px solid #D8D0C2;background:#fff;font-size:15px;font-weight:600;color:#4A5560;}
+.rv-pill[aria-pressed="true"]{background:#16324F;color:#fff;border-color:#16324F;}
+.rv-error{color:#A33A32;font-size:13px;}
+.rv-confirm-bar{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:50;max-width:800px;margin:0 auto;}
+.rv-confirm-bar button{width:100%;min-height:54px;justify-content:center;font-size:16px;border-radius:14px;box-shadow:0 10px 24px rgba(22,50,79,.25);}
+.matched-stack{padding-bottom:120px;}
+@media (max-width:680px){.rv-confirm-bar{bottom:calc(env(safe-area-inset-bottom,0px) + 84px);}}
+`;
+
+const RV_CONDITIONS = [
+    { value: 'good', label: 'Good' },
+    { value: 'damaged', label: 'Damaged' },
+    { value: 'incomplete', label: 'Incomplete' },
+    { value: 'prohibited_hold', label: 'Hold' },
+];
 
 export default function Index({ tracking, matchedPackage, group = null, searched, suggestions = [], warehouses, awaitingOwner = [], importers = [] }) {
     const { bulk_result: bulkResult, just_verified: justVerified } = usePage().props;
@@ -411,15 +443,19 @@ export default function Index({ tracking, matchedPackage, group = null, searched
         });
     };
 
+    const [noteOpen, setNoteOpen] = useState(false);
+    const matchedMode = Boolean(searched && matchedPackage);
+
     return (
         <OperationsLayout>
             <Head title={tu("Fast warehouse receive")} />
-            <PageHeading
+            <style>{RV_CSS}</style>
+            {!matchedMode && <PageHeading
                 eyebrow={tu("China warehouse")}
                 title={tu("Fast warehouse receive")}
                 description={tu("Clear a whole day's arrivals quickly, or verify one package in detail.")}
                 actions={<div className="warehouse-chip"><Warehouse size={16} /><span><strong>{warehouses[0]?.name || tu("Configure warehouse")}</strong><small>{tu("Receiving desk")}</small></span></div>}
-            />
+            />}
 
             <OfflineQueuePanel queue={queue} />
 
@@ -508,7 +544,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                 </section>
             )}
 
-            <div className="receive-tabs">
+            {!matchedMode && <div className="receive-tabs">
                 <button type="button" className={activeTab === 'bulk' ? 'active' : ''} onClick={() => setActiveTab('bulk')}>
                     <ClipboardList size={16} /> {tu("Bulk receive")}
                     {pasted.length > 0 && <b>{pasted.length}</b>}
@@ -516,7 +552,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                 <button type="button" className={activeTab === 'single' ? 'active' : ''} onClick={() => setActiveTab('single')}>
                     <ScanLine size={16} /> {tu("Single package")}
                 </button>
-            </div>
+            </div>}
 
             {activeTab === 'bulk' && (
                 <div className="receive-layout-clean receive-layout">
@@ -825,7 +861,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
 
             {activeTab === 'single' && (
                 <div className="single-layout">
-                    <div className="panel scan-clean-card scan-panel">
+                    {!matchedMode && <div className="panel scan-clean-card scan-panel">
                         <div className="scan-clean-head">
                             <span className="scan-symbol"><ScanLine size={20} /></span>
                             <div><h2>{tu("Verify one package")}</h2><p>{tu("Enter Chinese domestic courier number or scan the sticker")}</p></div>
@@ -904,7 +940,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                 </div>
                             )}
                         </div>
-                    </div>
+                    </div>}
 
                     {/* Everything a search produces — the match, the near-miss list, the
                         idle card — starts here. On a phone this is below the fold, so the
@@ -922,9 +958,13 @@ export default function Index({ tracking, matchedPackage, group = null, searched
 
                     {searched && matchedPackage && (
                         <form onSubmit={receive} className="matched-stack">
+                            <div className="rv-topbar">
+                                <Link href={route('receive.index')} className="rv-cancel"><ArrowLeft size={18} /> {tu("Cancel scan")}</Link>
+                                <div className="rv-topbar-title"><small>{tu("Receiving")}</small><strong>{matchedPackage.courier_tracking_number || matchedPackage.internal_package_id}</strong></div>
+                            </div>
                             <div className="match-banner">
                                 <CheckCircle2 size={18} />
-                                <span><strong>{tu("Package matched")}</strong><small>{tu("Expected for")} {matchedPackage.customer?.name}</small></span>
+                                <span><strong>{tu("Package matched")}</strong><small>{matchedPackage.customer ? `${tu("Expected for")} ${matchedPackage.customer.name}` : tu("No importer assigned yet")}</small></span>
                             </div>
 
                             {/* A verification that did not save must never look like one that did.
@@ -946,7 +986,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                             )}
                             <div className="panel package-match-card">
                                 <div className="match-head">
-                                    <div><span className="eyebrow">{tu("Expected package")}</span><h2>{matchedPackage.description}</h2><p>{matchedPackage.internal_package_id} · {matchedPackage.courier_tracking_number}</p></div>
+                                    <div><span className="eyebrow">{tu("Package")}</span><h2>{matchedPackage.description}</h2><p>{matchedPackage.internal_package_id} · {matchedPackage.courier_tracking_number}</p></div>
                                     <PackageStatusBadge status={matchedPackage.current_status} />
                                 </div>
                                 <div className="matched-details">
@@ -973,37 +1013,57 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                                                 {detailsInGhana && (
                                     <p className="form-note">{tu("Your company records weight and measurements when the cargo reaches Ghana. Receive the carton here with its tracking number; the details are recorded later on the Cargo details page.")}</p>
                                 )}
-<div className="form-grid measurement-grid">
+<div className="rv-fields">
                                     <FormField label={tu("China warehouse")} required error={matchedForm.errors.warehouse_id}>
                                         <select value={matchedForm.data.warehouse_id} onChange={e => matchedForm.setData('warehouse_id', e.target.value)}>
                                             {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
                                         </select>
                                     </FormField>
-                                    {!detailsInGhana && <><FormField label={tu("Actual weight (kg)")} required error={matchedForm.errors.actual_weight}>
-                                        <input type="number" step="0.01" value={matchedForm.data.actual_weight} onChange={e => matchedForm.setData('actual_weight', e.target.value)} />
-                                    </FormField></>}
-                                    {!detailsInGhana && <><FormField label={tu("Quantity received")} required error={matchedForm.errors.received_quantity}>
-                                        <input type="number" min="1" value={matchedForm.data.received_quantity} onChange={e => matchedForm.setData('received_quantity', e.target.value)} />
-                                    </FormField></>}
-                                    {!detailsInGhana && <><FormField label={tu("Length (cm)")}><input type="number" step="0.1" value={matchedForm.data.length_cm} onChange={e => matchedForm.setData('length_cm', e.target.value)} /></FormField></>}
-                                    {!detailsInGhana && <><FormField label={tu("Width (cm)")}><input type="number" step="0.1" value={matchedForm.data.width_cm} onChange={e => matchedForm.setData('width_cm', e.target.value)} /></FormField></>}
-                                    {!detailsInGhana && <><FormField label={tu("Height (cm)")}><input type="number" step="0.1" value={matchedForm.data.height_cm} onChange={e => matchedForm.setData('height_cm', e.target.value)} /></FormField></>}
-                                    {!detailsInGhana && <><FormField label={tu("Storage location")} required error={matchedForm.errors.warehouse_location}>
-                                        <input value={matchedForm.data.warehouse_location} onChange={e => matchedForm.setData('warehouse_location', e.target.value)} placeholder={tu("e.g. A-04")} />
-                                    </FormField></>}
-                                    {!detailsInGhana && <><FormField label={tu("Condition")} required error={matchedForm.errors.condition}>
-                                        <select value={matchedForm.data.condition} onChange={e => matchedForm.setData('condition', e.target.value)}>
-                                            <option value="good">{tu("Good condition")}</option>
-                                            <option value="damaged">{tu("Damaged")}</option>
-                                            <option value="incomplete">{tu("Incomplete")}</option>
-                                            <option value="prohibited_hold">{tu("Prohibited / hold")}</option>
-                                        </select>
-                                    </FormField></>}
-                                    <FormField label={tu("Internal note")} className="span-2">
-                                        <textarea value={matchedForm.data.internal_notes} onChange={e => matchedForm.setData('internal_notes', e.target.value)} placeholder={tu("Optional warehouse note")} />
-                                    </FormField>
+                                    {!detailsInGhana && <>
+                                        <div className="rv-row2">
+                                            <FormField label={tu("Weight (kg)")} required error={matchedForm.errors.actual_weight}>
+                                                <input type="number" inputMode="decimal" step="0.01" value={matchedForm.data.actual_weight} onChange={e => matchedForm.setData('actual_weight', e.target.value)} />
+                                            </FormField>
+                                            <FormField label={tu("Qty")} required error={matchedForm.errors.received_quantity}>
+                                                <input type="number" inputMode="numeric" min="1" value={matchedForm.data.received_quantity} onChange={e => matchedForm.setData('received_quantity', e.target.value)} />
+                                            </FormField>
+                                        </div>
+                                        <div>
+                                            <span className="rv-label">{tu("Dimensions (cm)")}</span>
+                                            <div className="rv-dims-row">
+                                                <input type="number" inputMode="decimal" step="0.1" aria-label={tu("Length (cm)")} placeholder="L" value={matchedForm.data.length_cm} onChange={e => matchedForm.setData('length_cm', e.target.value)} />
+                                                <span>×</span>
+                                                <input type="number" inputMode="decimal" step="0.1" aria-label={tu("Width (cm)")} placeholder="W" value={matchedForm.data.width_cm} onChange={e => matchedForm.setData('width_cm', e.target.value)} />
+                                                <span>×</span>
+                                                <input type="number" inputMode="decimal" step="0.1" aria-label={tu("Height (cm)")} placeholder="H" value={matchedForm.data.height_cm} onChange={e => matchedForm.setData('height_cm', e.target.value)} />
+                                            </div>
+                                        </div>
+                                        <FormField label={tu("Storage location")} required error={matchedForm.errors.warehouse_location}>
+                                            <input value={matchedForm.data.warehouse_location} onChange={e => matchedForm.setData('warehouse_location', e.target.value)} placeholder={tu("e.g. A-04")} />
+                                        </FormField>
+                                        <div>
+                                            <span className="rv-label">{tu("Condition")} *</span>
+                                            <div className="rv-pills" role="group" aria-label={tu("Condition")}>
+                                                {RV_CONDITIONS.map(c => (
+                                                    <button key={c.value} type="button" className="rv-pill" aria-pressed={matchedForm.data.condition === c.value} onClick={() => matchedForm.setData('condition', c.value)}>{tu(c.label)}</button>
+                                                ))}
+                                            </div>
+                                            {matchedForm.errors.condition && <small className="rv-error">{matchedForm.errors.condition}</small>}
+                                        </div>
+                                    </>}
+                                    <div>
+                                        {noteOpen || matchedForm.data.internal_notes ? (
+                                            <FormField label={tu("Internal note")}>
+                                                <textarea value={matchedForm.data.internal_notes} onChange={e => matchedForm.setData('internal_notes', e.target.value)} placeholder={tu("Optional warehouse note")} />
+                                            </FormField>
+                                        ) : (
+                                            <button type="button" className="text-button" onClick={() => setNoteOpen(true)}>+ {tu("Add note")}</button>
+                                        )}
+                                    </div>
                                 </div>
-                                <div className="form-actions"><PrimaryButton type="submit" icon={CheckCircle2}>{tu("Confirm warehouse receipt")}</PrimaryButton></div>
+                                <div className="rv-confirm-bar">
+                                    <PrimaryButton type="submit" icon={CheckCircle2}>{tu("Confirm warehouse receipt")}</PrimaryButton>
+                                </div>
                             </div>
                         </form>
                     )}

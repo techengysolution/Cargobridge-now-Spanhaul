@@ -150,6 +150,9 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                 .pk-mobile-bar, .pk-float-bar, .pk-sheet-layer { display: none; }
                 @media (max-width: 680px) {
                     .pk-desktop-tools { display: none !important; }
+                    /* The list panel clips its content (overflow: hidden). A sticky bar inside a clipping
+                       panel pins to the panel, not the screen, and it covered the first card. */
+                    .list-panel { overflow: visible; }
                     .pk-mobile-bar { display: flex; gap: 8px; align-items: center; padding: 12px 14px; background: #fff; border-bottom: 1px solid var(--line, #E4DDD1); position: sticky; top: 64px; z-index: 20; }
                     .pk-m-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 1px solid #DCD4C6; border-radius: 10px; background: #FAF8F4; }
                     .pk-m-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font-size: 16px; }

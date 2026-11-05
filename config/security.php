@@ -19,7 +19,10 @@ return [
         'report_only' => filter_var(env('CSP_REPORT_ONLY', true), FILTER_VALIDATE_BOOLEAN),
         'policy' => implode('; ', [
             "default-src 'self'",
-            "script-src 'self' 'nonce-__CSP_NONCE__' https://www.googletagmanager.com",
+            "script-src 'self' 'nonce-__CSP_NONCE__' 'wasm-unsafe-eval' https://www.googletagmanager.com",
+            // OCR (Tesseract) runs in a blob: worker and compiles WebAssembly. Without these
+            // two the label scanner fails once the policy is enforced.
+            "worker-src 'self' blob:",
             "style-src 'self' 'unsafe-inline'",
             "img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com",
             "font-src 'self' data:",

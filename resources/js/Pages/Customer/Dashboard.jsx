@@ -135,6 +135,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                         {unreadCount > 0 && <span className="dash-unread">{unreadCount} {tu("new")}</span>}
                     </div>
                     <p>{tu("Here’s the latest movement across your registered packages.")}</p>
+                    <p className="dash-note">{tu("Every update lands here and by SMS. Shipment, bill and payment changes arrive in this portal and as text messages.")}</p>
                     {activeCompany && (
                         <div className="brand-chip customer-welcome-brand">
                             {activeCompany.logo_data ? <img className="company-logo-sm" src={activeCompany.logo_data} alt="" /> : <span className="customer-header-logo-fallback" style={{ background: brandColor }}>{activeCompany.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()}</span>}

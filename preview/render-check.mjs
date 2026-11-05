@@ -528,15 +528,24 @@ await renderPage('/resources/js/Pages/Settings/Company.jsx', {
     paystack: { enabled: false, mode: 'disabled', connected: false, subaccount_code: null, bank_name: null, account_name: null, account_last4: null, connected_at: null },
 });
 assert('company settings page renders', q('.settings-card').length >= 2);
-assert('settings page warns when no China address is set', q('.settings-warning').length === 1);
-assert('company can manage its own warehouses', q('.data-table').length >= 1 && text().includes('Guangzhou Warehouse'));
 assert('company invite uses the customer tracking host', [...q('input')].some(input => input.value === 'https://track.example.com/join/1'));
 assert('company can share the public invite on WhatsApp', [...q('a')].some(link => link.textContent.includes('Share on WhatsApp') && link.href.startsWith('https://wa.me/')));
+/* The settings page is split into tabs. Click through them the way a person does. */
+const clickTab = async label => {
+    const button = [...q('button')].find(b => b.textContent.trim() === label);
+    if (!button) return false;
+    await act(async () => { button.click(); });
+    return true;
+};
+assert('the warehouses tab can be opened', await clickTab('Warehouses & Address'));
+assert('settings page warns when no China address is set', q('.settings-warning').length === 1);
+assert('company can manage its own warehouses', q('.data-table').length >= 1 && text().includes('Guangzhou Warehouse'));
 assert('company settings preview the structured personalized address block', text().includes('Mark: GCC(AMA-ACCRA-001)') && q('.personalized-address-preview pre').length === 1);
 assert('internal pages no longer pin a rollout banner (13 Sep: audit row 15)', q('.rollout-banner').length === 0 && !text().includes('Automatic WhatsApp updates are coming soon'));
 /* Wording moved to the generic form on 25 Sep (no vendor names on user-facing
    screens); the behaviour being checked is unchanged — the settlement
    onboarding controls stay hidden while the integration is off. */
+assert('the payments tab can be opened', await clickTab('Payments'));
 assert('disabled online payment cannot expose settlement onboarding controls', text().includes('Online payment onboarding is coming soon') && !text().includes('Verify and connect settlement'));
 
 await renderPage('/resources/js/Pages/Customers/Index.jsx', {
@@ -768,7 +777,7 @@ await renderPage('/resources/js/Pages/Packages/Show.jsx', {
     },
     warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'CAN-01', city: 'Guangzhou' }],
 });
-assert('package page still renders', q('.package-overview-card').length === 1);
+assert('package page still renders its header card', q('.sh-card').length >= 1 && text().includes('CGH-260825-001'));
 assert('package page warns when physical details are missing', q('.detail-incomplete').length === 1);
 
 let copiedWarehouseBlock = '';

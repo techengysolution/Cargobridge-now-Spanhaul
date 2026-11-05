@@ -62,6 +62,21 @@ class DashboardController extends Controller
     }
 
     /**
+     * Figures for the China desk's bento tiles. Stored counts and sums only.
+     */
+    private function chinaBento(int $companyId): array
+    {
+        return [
+            'loaded_today' => StatusHistory::where('company_id', $companyId)
+                ->where('new_status', 'loaded_for_shipment')
+                ->whereDate('created_at', today())->count(),
+            'pending_weight_kg' => round((float) Package::where('company_id', $companyId)
+                ->where('current_status', 'received_verified_china')
+                ->sum('actual_weight'), 1),
+        ];
+    }
+
+    /**
      * Figures for the Ghana desk's bento tiles. Each is a count or a sum over
      * stored data; nothing is estimated.
      */
@@ -134,6 +149,7 @@ class DashboardController extends Controller
         ];
 
         if ($user->isChinaWarehouseStaff()) {
+            $common['bento'] = $this->chinaBento($companyId);
             return Inertia::render('Staff/ChinaDashboard', $common);
         }
         if ($user->isGhanaOperationsStaff()) {

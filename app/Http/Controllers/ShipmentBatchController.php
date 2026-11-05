@@ -303,6 +303,41 @@ class ShipmentBatchController extends Controller
     }
 
     /**
+     * Take several loose cartons off a shipment in one action.
+     *
+     * Only cartons that are actually on THIS shipment are touched; any other id
+     * is ignored, so the request cannot move cargo from another shipment.
+     */
+    public function detachPackages(Request $request, ShipmentBatch $shipmentBatch): RedirectResponse
+    {
+        abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
+        abort_if($shipmentBatch->status === 'closed', 422, 'A closed shipment cannot be changed.');
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:500'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $packages = Package::query()
+            ->whereIn('id', $data['ids'])
+            ->where('shipment_batch_id', $shipmentBatch->id)
+            ->get();
+
+        foreach ($packages as $package) {
+            $package->update(['shipment_batch_id' => null]);
+
+            $this->activity->record('shipment.package_removed', $shipmentBatch,
+                "Removed {$package->internal_package_id} ({$package->courier_tracking_number}) from {$shipmentBatch->reference}.",
+                companyId: $shipmentBatch->company_id);
+        }
+
+        return back()->with('success', __(':count packages taken off :reference.', [
+            'count' => $packages->count(),
+            'reference' => $shipmentBatch->reference,
+        ]));
+    }
+
+    /**
      * Take a whole consolidated group off a shipment, in one action.
      *
      * Only the cartons that are actually on THIS shipment move; if two cartons

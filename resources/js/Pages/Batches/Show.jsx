@@ -138,12 +138,24 @@ function PrintMenu({ documents }) {
 }
 
 const CARGO_STATUSES = ['open_for_assignment', 'scheduled', 'loading'];
+const PAGE = 20;
+
+function packageMatches(pkg, q) {
+    if (!q) return true;
+    return [pkg.tracking, pkg.internal_id, pkg.mark, pkg.description]
+        .filter(Boolean).join(' ').toLowerCase().includes(q);
+}
 
 export default function BatchShow({ batch, cargo, leadMeasure, canManage, addableGroups = [], documents }) {
     const { flash } = usePage().props;
     const [busy, setBusy] = useState(false);
     const [groupsOpen, setGroupsOpen] = useState(() => typeof window !== 'undefined' && window.location.hash === '#add-groups' && addableGroups.length > 0);
     const [noGroupsNote, setNoGroupsNote] = useState(false);
+    const [query, setQuery] = useState('');
+    const [tab, setTab] = useState('all');
+    const [openImporters, setOpenImporters] = useState({});
+    const [shownPer, setShownPer] = useState({});
+    const [picked, setPicked] = useState([]);
 
     /* The row menu's "Add a group" opens this page with #add-groups. Inertia
        renders after the browser has already looked for that anchor, so the jump
@@ -156,6 +168,7 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
 
     if (!batch) return null;
     const canAddCargo = CARGO_STATUSES.includes(batch.status);
+    const q = query.trim().toLowerCase();
 
     const totals = cargo?.totals || { packages: 0, cartons: 0, weight: 0, cbm: 0 };
 
@@ -169,6 +182,19 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
         if (!window.confirm(`${tu('Take group')} ${group.reference} ${tu('off this shipment? All its cartons stay in the warehouse and can be added again.')}`)) return;
         setBusy(true);
         router.delete(route('batches.groups.detach', [batch.id, group.id]), { preserveScroll: true, onFinish: () => setBusy(false) });
+    };
+
+    const togglePick = id => setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
+
+    const takeOffPicked = () => {
+        if (picked.length === 0) return;
+        if (!window.confirm(`${tu('Take off')} ${picked.length} ${tu('packages from this shipment? They stay in the warehouse and can be added again.')}`)) return;
+        setBusy(true);
+        router.post(route('batches.packages.detachMany', batch.id), { ids: picked }, {
+            preserveScroll: true,
+            onSuccess: () => setPicked([]),
+            onFinish: () => setBusy(false),
+        });
     };
 
     /* A whole group whose cartons the importer said travel differently. The
@@ -309,87 +335,151 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                     </div>
                 )}
 
-                {cargo?.importers?.map(entry => (
-                    <section key={entry.customer.id} className="cargo-importer" data-cargo-importer={entry.customer.code || entry.customer.name} style={{ marginTop: 14 }}>
-                        <div className="panel-head">
-                            <div>
-                                <h3 style={{ margin: 0 }}>
-                                    {entry.customer.name}
-                                    {entry.customer.code ? ` (${entry.customer.code})` : ''}
-                                </h3>
-                                <p>
-                                    {entry.packages_count} {tu('packages')} · {entry.cartons} {tu('cartons')} ·{' '}
-                                    {Number(entry.cbm || 0).toFixed(3)} CBM · {Number(entry.weight || 0).toFixed(2)} kg
-                                    {entry.customer.phone ? ` · ${entry.customer.phone}` : ''}
-                                </p>
-                            </div>
-                        </div>
-
-                        {entry.groups.map(group => (
-                            <GroupCard
-                                key={group.id}
-                                group={group}
-                                canManage={canManage}
-                                removing={busy}
-                                onRemoveGroup={takeOffGroup}
-                                onRemoveCarton={takeOffCarton}
-                            />
+                <div className="batch-cargo-tools" style={{ marginTop: 12, display: 'grid', gap: 8 }}>
+                    <input
+                        type="search"
+                        value={query}
+                        onChange={e => setQuery(e.target.value)}
+                        placeholder={tu('Search tracking no., importer or mark')}
+                        aria-label={tu('Search this shipment')}
+                        style={{ width: '100%', minHeight: 44, padding: '10px 12px', border: '1px solid #d9d3c7', borderRadius: 10, fontSize: 15, background: '#fff', boxSizing: 'border-box' }}
+                    />
+                    <div role="tablist" aria-label={tu('Show')} style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {[['all', tu('All')], ['singles', tu('Singles')], ['groups', tu('Consolidated groups')]].map(([key, label]) => (
+                            <button
+                                key={key}
+                                type="button"
+                                role="tab"
+                                aria-selected={tab === key}
+                                onClick={() => setTab(key)}
+                                style={{ minHeight: 40, padding: '8px 14px', borderRadius: 999, border: '1px solid #d9d3c7', background: tab === key ? '#16324f' : '#fff', color: tab === key ? '#fff' : '#1f2a37', fontSize: 14, cursor: 'pointer' }}
+                            >
+                                {label}
+                            </button>
                         ))}
+                    </div>
+                </div>
 
-                        {entry.singles.length > 0 && (
-                            <div className="panel" style={{ marginTop: 10 }} data-cargo-group="singles">
-                                <div className="panel-head border-head">
-                                    <div>
-                                        <h3 style={{ margin: 0 }}>{tu('Singles')}</h3>
-                                        <p>{tu('Cartons of this importer that are not in a group.')}</p>
-                                    </div>
-                                </div>
-                                <ul className="batch-singles-cards" style={{ listStyle: 'none', margin: 0, padding: 10 }} data-singles-cards>
-                                    {entry.singles.map(pkg => (
-                                        <li key={pkg.id} style={{ border: '1px solid #e5e0d6', borderRadius: 12, padding: 12, marginBottom: 8, background: '#fff' }}>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                                                <strong style={{ wordBreak: 'break-all' }}>{pkg.tracking || pkg.internal_id}</strong>
-                                                <span style={{ fontSize: 12, color: '#6F767D', whiteSpace: 'nowrap' }}>{pkg.cartons} {tu('ctn')}</span>
-                                            </div>
-                                            <div style={{ fontSize: 13, color: '#4d5b70', marginTop: 4 }}>
-                                                {pkg.mark || '—'} • {pkg.description || '—'}
-                                            </div>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, fontSize: 12.5, color: '#6F767D' }}>
-                                                <span>{Number(pkg.weight || 0).toFixed(2)} kg • {Number(pkg.cbm || 0).toFixed(3)} CBM</span>
-                                                {canManage && (
-                                                    <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => takeOffCarton(pkg)} style={{ minHeight: 40 }}>
-                                                        {tu('Take off')}
-                                                    </button>
-                                                )}
-                                            </div>
-                                        </li>
+                {cargo?.importers?.map(entry => {
+                    const importerKey = entry.customer.id;
+                    const importerMatch = !q || `${entry.customer.name} ${entry.customer.code || ''}`.toLowerCase().includes(q);
+                    const singles = (tab === 'groups' ? [] : entry.singles).filter(pkg => importerMatch || packageMatches(pkg, q));
+                    const groups = tab === 'singles' ? [] : entry.groups.filter(group => importerMatch || String(group.reference || '').toLowerCase().includes(q));
+                    if (singles.length + groups.length === 0 && (q || tab !== 'all')) return null;
+
+                    const isOpen = !!openImporters[importerKey] || !!q;
+                    const shown = shownPer[importerKey] || PAGE;
+
+                    return (
+                        <section
+                            key={importerKey}
+                            className="cargo-importer"
+                            data-cargo-importer={entry.customer.code || entry.customer.name}
+                            style={{ marginTop: 14, border: '1px solid #e5e0d6', borderRadius: 12, background: '#fff', overflow: 'hidden' }}
+                        >
+                            <button
+                                type="button"
+                                aria-expanded={isOpen}
+                                onClick={() => setOpenImporters(o => ({ ...o, [importerKey]: !isOpen }))}
+                                style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '14px', minHeight: 56, background: 'none', border: 0, textAlign: 'left', cursor: 'pointer', color: '#1f2a37' }}
+                            >
+                                <span style={{ minWidth: 0 }}>
+                                    <strong style={{ display: 'block', fontSize: 16 }}>
+                                        {entry.customer.name}{entry.customer.code ? ` (${entry.customer.code})` : ''}
+                                    </strong>
+                                    <span style={{ fontSize: 13, color: '#6F767D' }}>
+                                        {entry.packages_count} {tu('packages')} · {entry.cartons} {tu('cartons')}
+                                    </span>
+                                </span>
+                                <ChevronDown size={18} style={{ flexShrink: 0, transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
+                            </button>
+
+                            {isOpen && (
+                                <div style={{ borderTop: '1px solid #e5e0d6', padding: 10 }}>
+                                    {groups.map(group => (
+                                        <GroupCard
+                                            key={group.id}
+                                            group={group}
+                                            canManage={canManage}
+                                            removing={busy}
+                                            onRemoveGroup={takeOffGroup}
+                                            onRemoveCarton={takeOffCarton}
+                                        />
                                     ))}
-                                </ul>
-                                <div className="table-wrap batch-singles-table">
-                                    <table className="data-table" data-cargo-table="singles">
-                                        <thead>
-                                            <tr>
-                                                <th>{tu('Carton')}</th>
-                                                <th>{tu('Mark')}</th>
-                                                <th>{tu('Description')}</th>
-                                                <th className="num">{tu('Ctns')}</th>
-                                                <th className="num">{tu('Weight')}</th>
-                                                <th className="num">{tu('CBM')}</th>
-                                                <th>{tu('Status')}</th>
-                                                {canManage && <th />}
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {entry.singles.map(pkg => (
-                                                <CartonRow key={pkg.id} pkg={pkg} canManage={canManage} removing={busy} onRemove={takeOffCarton} />
-                                            ))}
-                                        </tbody>
-                                    </table>
+
+                                    {singles.length > 0 && (
+                                        <>
+                                            <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.4, color: '#6F767D', margin: '6px 2px' }}>
+                                                {tu('Singles')} · {singles.length}
+                                            </div>
+                                            <ul style={{ listStyle: 'none', margin: 0, padding: 0 }} data-singles-cards>
+                                                {singles.slice(0, shown).map(pkg => (
+                                                    <li key={pkg.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', border: '1px solid #e5e0d6', borderRadius: 12, padding: 12, marginBottom: 8, background: '#fff' }}>
+                                                        {canManage && (
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={picked.includes(pkg.id)}
+                                                                onChange={() => togglePick(pkg.id)}
+                                                                aria-label={`${tu('Select')} ${pkg.tracking || pkg.internal_id}`}
+                                                                style={{ width: 22, height: 22, marginTop: 2, flexShrink: 0 }}
+                                                            />
+                                                        )}
+                                                        <div style={{ minWidth: 0, flex: 1 }}>
+                                                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                                                                <strong style={{ wordBreak: 'break-all' }}>{pkg.tracking || pkg.internal_id}</strong>
+                                                                <span style={{ fontSize: 12, color: '#6F767D', whiteSpace: 'nowrap' }}>{pkg.cartons} {tu('ctn')}</span>
+                                                            </div>
+                                                            <div style={{ fontSize: 13, color: '#4d5b70', marginTop: 4 }}>
+                                                                {pkg.mark || '—'} • {pkg.description || '—'}
+                                                            </div>
+                                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, fontSize: 12.5, color: '#6F767D', gap: 8 }}>
+                                                                <span>{Number(pkg.weight || 0).toFixed(2)} kg • {Number(pkg.cbm || 0).toFixed(3)} CBM</span>
+                                                                {canManage && (
+                                                                    <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => takeOffCarton(pkg)} style={{ minHeight: 40 }}>
+                                                                        {tu('Take off')}
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                            {singles.length > shown && (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-secondary"
+                                                    onClick={() => setShownPer(s => ({ ...s, [importerKey]: shown + PAGE }))}
+                                                    style={{ width: '100%', minHeight: 44, marginTop: 6 }}
+                                                >
+                                                    {tu('Load more packages')} ({singles.length - shown} {tu('left')})
+                                                </button>
+                                            )}
+                                        </>
+                                    )}
                                 </div>
-                            </div>
-                        )}
-                    </section>
-                ))}
+                            )}
+                        </section>
+                    );
+                })}
+
+                {canManage && picked.length > 0 && (
+                    <div
+                        className="batch-bulk-bar"
+                        role="region"
+                        aria-label={tu('Selected packages')}
+                        style={{ position: 'fixed', left: 12, right: 12, bottom: 128, zIndex: 35, background: '#16324f', color: '#fff', borderRadius: 14, padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, boxShadow: '0 8px 24px rgba(0,0,0,.25)' }}
+                    >
+                        <strong>{picked.length} {tu('selected')}</strong>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                            <button type="button" onClick={() => setPicked([])} style={{ background: 'transparent', color: '#fff', border: '1px solid rgba(255,255,255,.4)', borderRadius: 10, minHeight: 44, padding: '0 12px' }}>
+                                {tu('Clear')}
+                            </button>
+                            <button type="button" disabled={busy} onClick={takeOffPicked} style={{ background: '#fff', color: '#b42318', border: 0, borderRadius: 10, minHeight: 44, padding: '0 14px', fontWeight: 600 }}>
+                                {tu('Take off selected packages')}
+                            </button>
+                        </div>
+                    </div>
+                )}
 
                 {cargo?.unclaimed?.length > 0 && (
                     <section style={{ marginTop: 14 }} data-cargo-importer="unclaimed">

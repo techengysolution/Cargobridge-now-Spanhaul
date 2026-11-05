@@ -485,6 +485,7 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/shipments/{shipmentBatch}/groups/{consolidation}', [ShipmentBatchController::class, 'attachConsolidation'])->name('batches.groups.attach');
                 Route::delete('/shipments/{shipmentBatch}/groups/{consolidation}', [ShipmentBatchController::class, 'detachConsolidation'])->name('batches.groups.detach');
                 Route::delete('/shipments/{shipmentBatch}/packages/{package}', [ShipmentBatchController::class, 'detachPackage'])->name('batches.packages.detach');
+                Route::post('/shipments/{shipmentBatch}/packages/detach', [ShipmentBatchController::class, 'detachPackages'])->name('batches.packages.detachMany');
                 Route::post('/consolidations/{consolidation}/shipment', [ConsolidationController::class, 'attachToBatch'])->name('consolidations.shipment.attach');
                 Route::post('/shipments/{shipmentBatch}/attach', [ShipmentBatchController::class, 'attach'])->name('batches.attach');
                 // The picker on the Shipments page asks this as the desk types,

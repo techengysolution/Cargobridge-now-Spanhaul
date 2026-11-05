@@ -387,4 +387,20 @@ class BatchConsolidationTest extends TestCase
                 ->where('shipment.unchosen', 1)
                 ->where('shipment.can_assign', true));
     }
+
+    public function test_bulk_take_off_removes_only_the_ticked_cartons_on_this_shipment(): void
+    {
+        $batch = $this->batch('air', 'loading');
+        $ticked = $this->package(['shipment_batch_id' => $batch->id]);
+        $kept = $this->package(['shipment_batch_id' => $batch->id]);
+        $elsewhere = $this->package();
+
+        $this->actingAs($this->admin)
+            ->post(route('batches.packages.detachMany', $batch), ['ids' => [$ticked->id, $elsewhere->id]])
+            ->assertSessionHas('success');
+
+        $this->assertNull($ticked->fresh()->shipment_batch_id);
+        $this->assertSame($batch->id, $kept->fresh()->shipment_batch_id, 'an unticked carton stays on the shipment');
+        $this->assertNull($elsewhere->fresh()->shipment_batch_id, 'a carton that was never on this shipment is not moved');
+    }
 }

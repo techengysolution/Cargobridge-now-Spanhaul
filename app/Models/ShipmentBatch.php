@@ -11,6 +11,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class ShipmentBatch extends Model
 {
     /** The one true shipment vocabulary, in workflow order. */
+    /** Cargo may only be added or taken off while the shipment has not left China. */
+    public const CARGO_STATUSES = ['open_for_assignment', 'scheduled', 'loading'];
+
     public const STATUSES = [
         'draft',
         'open_for_assignment',

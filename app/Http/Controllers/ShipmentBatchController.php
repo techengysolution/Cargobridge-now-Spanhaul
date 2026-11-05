@@ -194,6 +194,9 @@ class ShipmentBatchController extends Controller
     {
         abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
         abort_unless($consolidation->company_id === $request->user()->company_id, 403);
+        if (! in_array($shipmentBatch->status, ShipmentBatch::CARGO_STATUSES, true)) {
+            return back()->withErrors(['group' => __('Cargo can only be added while the shipment is open, scheduled or loading.')]);
+        }
 
         $packages = $consolidation->packages()->get();
 
@@ -366,6 +369,7 @@ class ShipmentBatchController extends Controller
     {
         abort_unless($shipmentBatch->company_id === $request->user()->company_id, 403);
         abort_if($shipmentBatch->status === 'closed', 422, 'A closed shipment can no longer take cargo.');
+        abort_unless(in_array($shipmentBatch->status, ShipmentBatch::CARGO_STATUSES, true), 422, 'Cargo can only be added while the shipment is open, scheduled or loading.');
 
         $data = $request->validate([
             'ids' => ['sometimes', 'array', 'min:1', 'max:500'],

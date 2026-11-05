@@ -28,6 +28,7 @@ function phoneViewport() {
 const ALL_BATCH_STATUSES = ['draft', 'open_for_assignment', 'scheduled', 'loading', 'loaded', 'departed_china', 'in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed'];
 const CHINA_BATCH_STATUSES = ['draft', 'open_for_assignment', 'scheduled', 'loading', 'loaded', 'departed_china', 'in_transit'];
 const GHANA_BATCH_STATUSES = ['in_transit', 'arrived_ghana', 'customs_clearance', 'released', 'closed'];
+const CARGO_STATUSES = ['open_for_assignment', 'scheduled', 'loading'];
 
 export default function Index({ batches, platformCosts = {} }) {
     const ghs = v => `GHS ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -211,7 +212,7 @@ export default function Index({ batches, platformCosts = {} }) {
         if (!id || !canManage) return;
         const target = batches.data.find(b => String(b.id) === id);
         window.history.replaceState({}, '', window.location.pathname);
-        if (target) openPicker(target);
+        if (target && CARGO_STATUSES.includes(target.status)) openPicker(target);
     }, []);
 
     const openMenu = (e, id) => { e.preventDefault(); e.stopPropagation(); setMenuId(c => c === id ? null : id); };
@@ -576,9 +577,9 @@ function BatchRowMenu({ batch, open, onToggle, close, openPicker, openEdit, setT
                     onClick={e => e.stopPropagation()}
                 >
                     <Link href={route('batches.show', batch.id)} onClick={close}><Package size={15} />{tu("Open shipment")}</Link>
-                    {canManage && <button type="button" onClick={() => openPicker(batch)}><PackagePlus size={15} />{tu("Add packages")}</button>}
+                    {canManage && CARGO_STATUSES.includes(batch.status) && <button type="button" onClick={() => openPicker(batch)}><PackagePlus size={15} />{tu("Add packages")}</button>}
                     {canManage && <button type="button" onClick={() => openEdit(batch)}><Pencil size={15} />{tu("Edit shipment")}</button>}
-                    {canManage && batch.status !== 'closed' && (
+                    {canManage && CARGO_STATUSES.includes(batch.status) && (
                         <Link href={`${route('batches.show', batch.id)}#add-groups`} onClick={close}><Boxes size={15} />{tu("Add a group")}</Link>
                     )}
                     <div role="separator" style={{ height: 1, background: '#e8e3d9', margin: '6px 0' }} />

@@ -137,6 +137,8 @@ function PrintMenu({ documents }) {
     );
 }
 
+const CARGO_STATUSES = ['open_for_assignment', 'scheduled', 'loading'];
+
 export default function BatchShow({ batch, cargo, leadMeasure, canManage, addableGroups = [], documents }) {
     const { flash } = usePage().props;
     const [busy, setBusy] = useState(false);
@@ -153,6 +155,7 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
     }, []);
 
     if (!batch) return null;
+    const canAddCargo = CARGO_STATUSES.includes(batch.status);
 
     const totals = cargo?.totals || { packages: 0, cartons: 0, weight: 0, cbm: 0 };
 
@@ -212,7 +215,7 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                     {totals.packages} {tu('pkg')} • {totals.cartons} {tu('ctns')} • {Number(totals.cbm).toFixed(3)} CBM • {Number(totals.weight).toFixed(2)} kg
                 </div>
                 <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-                    {canManage && batch.status !== 'closed' && (
+                    {canManage && canAddCargo && (
                         <Link className="btn btn-secondary btn-sm" href={route('batches.index', { add: batch.id })} style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>
                             <Package size={15} /> {tu('Add packages')}
                         </Link>
@@ -239,7 +242,7 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                 description={`${batch.origin} → ${batch.destination}`}
                 actions={
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                        {canManage && batch.status !== 'closed' && (
+                        {canManage && canAddCargo && (
                             <button
                                 type="button"
                                 className="btn btn-primary"
@@ -416,7 +419,7 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                 )}
             </div>
 
-            {canManage && (
+            {canManage && canAddCargo && (
                 <div className="panel" data-add-groups id="add-groups" style={{ scrollMarginTop: 12 }}>
                     <div className="panel-head border-head" style={{ alignItems: 'center' }}>
                         <h2 style={{ margin: 0 }}>{tu('Consolidated groups')}</h2>

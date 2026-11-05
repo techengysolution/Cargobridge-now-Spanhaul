@@ -200,7 +200,7 @@ class BatchGroupStatusTest extends TestCase
     public function test_adding_items_updates_the_numbers_the_batch_shows(): void
     {
         $this->withoutSeededBatches();
-        $batch = $this->batchWithCartons([2]);
+        $batch = $this->batchWithCartons([2], 'open_for_assignment');
         $waiting = Package::create([
             'company_id' => $this->customer->company_id,
             'customer_id' => $this->customer->id,

@@ -206,6 +206,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                 .mobile-card-list { gap: 16px; }
                 .pk-card { border-radius: 16px; }
                 @media (min-width: 681px) {
+                    .table-wrap:has(.mobile-card-list) .data-table, .table-wrap:has(+ .mobile-card-list) .data-table { display: none !important; }
                     .mobile-card-list { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
                 }
                 @media (min-width: 1024px) {

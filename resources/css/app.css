@@ -3231,3 +3231,24 @@ tr.row-selected { background: var(--blue-soft); }
 .schedule-hero-add { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 0; background: #16324F; color: #fff; font-weight: 600; margin-top: 6px; }
 @media (min-width: 681px) { .schedule-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (min-width: 1024px) { .schedule-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+
+/* Bills & consolidations, Bento pass: info tooltip, segmented filter, card grid. */
+.bill-head-actions { display: inline-flex; align-items: center; gap: 10px; }
+.bill-info { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #DCD4C6; color: #16324F; background: #fff; cursor: help; }
+.bill-pills { display: inline-flex; gap: 4px; padding: 4px; margin: 12px; background: #F1EEE7; border-radius: 12px; }
+.bill-pills button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: #4A5560; font-weight: 600; }
+.bill-pills button.on { background: #fff; color: #16212A; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.bill-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; padding: 0 12px 12px; }
+.bill-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid #E4DDD1; border-radius: 16px; background: #fff; cursor: pointer; }
+.bill-card:hover { border-color: #C9D3E0; }
+.bill-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.bill-card-top strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bill-card-mid { display: flex; flex-direction: column; min-width: 0; }
+.bill-card-mid span { font-weight: 600; color: #16212A; overflow-wrap: anywhere; }
+.bill-card-mid small { color: #6F767D; }
+.bill-card-bot { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; color: #3E464E; font-size: 14px; }
+.bill-card-bot strong { margin-left: auto; color: #16212A; }
+.bill-card-os { color: #B42318; font-weight: 600; }
+.bill-card-ship { color: #6F767D; }
+@media (min-width: 681px) { .bill-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (min-width: 1024px) { .bill-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }

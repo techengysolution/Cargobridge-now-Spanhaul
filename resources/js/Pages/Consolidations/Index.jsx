@@ -1,7 +1,7 @@
 import { tu } from '@/Hooks/useI18n';
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Boxes, Sparkles, Check, AlertTriangle, Package, Calculator, Truck, X } from 'lucide-react';
+import { Boxes, Sparkles, Check, AlertTriangle, Package, Calculator, Truck, X, Info } from 'lucide-react';
 import Pagination from '@/Components/Pagination';
 import { MethodBadge, PageHeading, SecondaryButton, StatusBadge } from '@/Components/ProductUI';
 import { useState } from 'react';
@@ -85,11 +85,13 @@ export default function Index({ consolidations, filters, unassignedCount = 0, ca
             <PageHeading
                 eyebrow={tu("Shared China–Ghana finance")}
                 title={tu("Bills & consolidations")}
-                description={tu("Group one importer's packages into one bill. China and Ghana teams see the same confirmed charge, paid amount and outstanding balance; authorised Ghana staff and administrators manage reminders.")}
                 actions={
-                    <button type="button" className="btn btn-primary btn-sm" onClick={fetchSuggestions} disabled={loading} style={{display:'inline-flex', alignItems:'center', gap:6}}>
+                    <span className="bill-head-actions">
+                    <span className="bill-info" title={tu("Group one importer's packages into one bill. China and Ghana teams see the same confirmed charge, paid amount and outstanding balance; authorised Ghana staff and administrators manage reminders.")} aria-label={tu("Group one importer's packages into one bill. China and Ghana teams see the same confirmed charge, paid amount and outstanding balance; authorised Ghana staff and administrators manage reminders.")} tabIndex={0}><Info size={16} /></span>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={fetchSuggestions} disabled={loading} style={{display:'inline-flex', alignItems:'center', gap:6}}>
                         <Sparkles size={14} /> {loading ? tu('Analyzing…') : tu('AI Suggest Groups')}
                     </button>
+                    </span>
                 }
             />
 
@@ -171,97 +173,48 @@ export default function Index({ consolidations, filters, unassignedCount = 0, ca
 
             <div className="panel list-panel">
                 <div className="filter-bar">
-                    <select
-                        value={filters.status || ''}
-                        onChange={(event) => router.get(route('consolidations.index'), { status: event.target.value || undefined, shipment: filters.shipment || undefined }, { preserveState: true })}
-                        aria-label={tu("Filter by status")}
-                    >
-                        <option value="">{tu("Draft and confirmed")}</option>
-                        <option value="draft">{tu("Draft")}</option>
-                        <option value="confirmed">{tu("Confirmed")}</option>
-                    </select>
+                    <div className="bill-pills" role="group" aria-label={tu("Filter by status")}>
+                        {[['', tu("All")], ['draft', tu("Draft")], ['confirmed', tu("Confirmed")]].map(([value, label]) => (
+                            <button key={value || 'all'} type="button" className={(filters.status || '') === value ? 'on' : ''} aria-pressed={(filters.status || '') === value} onClick={() => router.get(route('consolidations.index'), { status: value || undefined, shipment: filters.shipment || undefined }, { preserveState: true })}>{label}</button>
+                        ))}
+                    </div>
                     {(filters.status || filters.shipment) && (
                         <button type="button" className="filter-chip" onClick={() => router.get(route('consolidations.index'))}>{tu("Clear filter")}</button>
                     )}
                 </div>
 
                 <div className="table-wrap">
-                    <table className="data-table">
-                        <thead>
-                            <tr>
-                                <th>{tu("Reference")}</th>
-                                <th>{tu("Importer")}</th>
-                                <th>{tu("Packages")}</th>
-                                <th className="num">{tu("Volume (CBM)")}</th>
-                                <th className="num">{tu("Rate / CBM")}</th>
-                                <th className="num">{tu("Charge")}</th>
-                                <th className="num">{tu("Paid")}</th>
-                                <th className="num">{tu("Outstanding")}</th>
-                                <th>{tu("Bill status")}</th>
-                                <th>{tu("Shipment")}</th>
-                                <th />
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {consolidations.data.map((consolidation) => (
-                                <tr
-                                    key={consolidation.id}
-                                    data-shipment-state={consolidation.shipment_state}
-                                    onClick={() => router.visit(route('consolidations.show', consolidation.id))}
-                                >
-                                    <td><strong>{consolidation.reference}</strong></td>
-                                    <td>
-                                        <div className="primary-cell">
-                                            <strong>{consolidation.customer?.name || '—'}</strong>
-                                            <span>{consolidation.customer?.customer_code}</span>
-                                        </div>
-                                    </td>
-                                    <td>{consolidation.packages_count}</td>
-                                    <td className="num">{Number(consolidation.total_cbm).toFixed(3)}</td>
-                                    <td className="num">{consolidation.rate_per_cbm !== null ? money(consolidation.rate_per_cbm, consolidation.currency) : '—'}</td>
-                                    <td className="num"><strong>{money(consolidation.charge_amount, consolidation.currency)}</strong></td>
-                                    <td className="num">{consolidation.status === 'confirmed' ? money(consolidation.amount_paid, consolidation.currency) : '—'}</td>
-                                    <td className="num">{consolidation.status === 'confirmed' ? money(consolidation.outstanding_amount, consolidation.currency) : '—'}</td>
-                                    <td><StatusBadge status={consolidation.status === 'confirmed' ? consolidation.bill_status : 'draft'} /></td>
-                                    <td>
-                                        {/* Where the group is, and the one action
-                                            that moves it — on the row, not three
-                                            screens away. */}
-                                        <div className="primary-cell" style={{ gap: 6 }}>
-                                            {consolidation.shipment_state === 'all' && (
-                                                <Link
-                                                    className="text-button"
-                                                    href={route('batches.show', consolidation.on_shipments[0].id)}
-                                                    onClick={event => event.stopPropagation()}
-                                                >
-                                                    <Truck size={14} /> {tu("On :reference", { reference: consolidation.on_shipments[0].reference })}
-                                                </Link>
-                                            )}
-                                            {consolidation.shipment_state === 'partly' && (
-                                                <span className="muted-cell">
-                                                    {tu("Partly loaded — :count carton(s) still to load", { count: consolidation.unchosen_count })}
-                                                </span>
-                                            )}
-                                            {consolidation.shipment_state === 'none' && (
-                                                <span className="muted-cell">{tu("Not on a shipment yet")}</span>
-                                            )}
-                                            {canAssign && consolidation.shipment_state !== 'all' && (
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-secondary btn-sm"
-                                                    data-add-group-to-shipment
-                                                    onClick={(event) => { event.stopPropagation(); openShipmentDialog(consolidation); }}
-                                                >
-                                                    <Truck size={14} /> {tu("Add to shipment")}
-                                                </button>
-                                            )}
-                                        </div>
-                                    </td>
-                                    <td>›</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                    <div className="bill-grid">
+                    {consolidations.data.map((c) => (
+                        <article
+                            key={c.id}
+                            className="bill-card"
+                            data-shipment-state={c.shipment_state}
+                            role="link"
+                            tabIndex={0}
+                            onClick={() => router.visit(route('consolidations.show', c.id))}
+                            onKeyDown={e => { if (e.key === 'Enter') router.visit(route('consolidations.show', c.id)); }}
+                        >
+                            <div className="bill-card-top">
+                                <strong>{c.reference}</strong>
+                                <StatusBadge status={c.status === 'confirmed' ? c.bill_status : 'draft'} />
+                            </div>
+                            <div className="bill-card-mid">
+                                <span>{c.customer?.name || '—'}</span>
+                                <small>{c.customer?.customer_code}</small>
+                            </div>
+                            <div className="bill-card-bot">
+                                <span>{c.packages_count} {tu("pkg")}</span>
+                                <span>{Number(c.total_cbm).toFixed(3)} CBM</span>
+                                <strong>{money(c.charge_amount, c.currency)}</strong>
+                            </div>
+                            {c.status === 'confirmed' && <small className="bill-card-os">{tu("Outstanding")}: {money(c.outstanding_amount, c.currency)}</small>}
+                            <small className="bill-card-ship">
+                                {c.shipment_state === 'all' ? tu("On :reference", { reference: c.on_shipments[0].reference }) : c.shipment_state === 'partly' ? tu("Partly loaded — :count carton(s) still to load", { count: c.unchosen_count }) : tu("Not on a shipment yet")}
+                            </small>
+                        </article>
+                    ))}
+                    </div>
 
                     {!consolidations.data.length && (
                         <div className="empty-state">

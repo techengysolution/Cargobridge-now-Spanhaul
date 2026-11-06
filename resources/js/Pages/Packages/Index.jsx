@@ -148,8 +148,11 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
             <Head title={tu("Packages")} />
             <style>{`
                 .pk-mobile-bar, .pk-float-bar, .pk-sheet-layer { display: none; }
+                .list-tabs.pk-desktop-tools, .filter-bar.pk-desktop-tools, .active-filter-line.pk-desktop-tools { display: none !important; }
                 @media (max-width: 680px) {
                     .pk-desktop-tools { display: none !important; }
+                }
+                @media (min-width: 0px) {
                     /* The list panel clips its content (overflow: hidden). A sticky bar inside a clipping
                        panel pins to the panel, not the screen, and it covered the first card. */
                     .list-panel { overflow: visible; }
@@ -199,6 +202,14 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                     .pk-batch-item { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 50px; padding: 0 14px; margin-bottom: 8px; border: 1px solid #DCD4C6; border-radius: 10px; background: #fff; font-size: 15px; font-weight: 600; color: #16212A; text-align: left; }
                     .pk-batch-item.on { border-color: #16324F; background: #F3F6FA; box-shadow: inset 0 0 0 1px #16324F; }
                     .pk-sheet-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+                }
+                .mobile-card-list { gap: 16px; }
+                .pk-card { border-radius: 16px; }
+                @media (min-width: 681px) {
+                    .mobile-card-list { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                }
+                @media (min-width: 1024px) {
+                    .mobile-card-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
                 }
             `}</style>
             <PageHeading

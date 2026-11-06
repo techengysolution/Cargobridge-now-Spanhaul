@@ -24,6 +24,17 @@ const DASH_CSS = `
 .dash-collapse>summary small{font-weight:400;color:#6B6B6B;}
 `;
 
+const BH_CSS = `
+.bh-cust-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.bh-cust-grid > * { grid-column: 1 / -1; min-width: 0; }
+.bh-cust-grid > details.customer-warehouse-card { border: 1px solid #E2E8F0; border-radius: 16px; padding: 20px; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.02); }
+.bh-cust-grid > section { border-radius: 16px; }
+@media (min-width: 1024px) {
+  .bh-cust-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bh-cust-grid > .customer-metric-grid, .bh-cust-grid > .customer-loading-section { grid-column: span 2; }
+}
+`;
+
 export default function Dashboard({ customer, companies, packages, loadingSchedules, metrics, updates = [], charges = [], consolidations = [], clearances = [], payments = [], statement = null, paystack = { enabled: false }, focus = null, recent = [], unreadCount = 0 }) {
     const activeCompany = focus ? companies.find(c => c.company_id === focus) : companies[0];
     const brandColor = activeCompany?.brand_color || '#16324F';
@@ -121,6 +132,8 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
         <CustomerLayout onRegister={() => setRegisterOpen(true)}>
             <Head title={tu("My shipments")} />
             <style>{DASH_CSS}</style>
+            <div className="bh-cust-grid">
+                <style>{BH_CSS}</style>
             <section className="customer-welcome">
                 <div>
                     <span className="eyebrow">{tu("MY SHIPMENTS")}</span>
@@ -195,7 +208,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                 </section>
             )}
 
-            <details className="customer-warehouse-card dash-collapse">
+            <details className="customer-warehouse-card dash-collapse" open>
                 <summary className="dash-collapse-head"><span>{tu("View China Warehouse Address")}</span><small>{tu("Tap to open and copy")}</small></summary>
                 <div className="customer-section-head"><div><h2>{tu("Where to send your goods")}</h2><p>{tu("Give this address to your supplier. Then register the tracking number here as soon as they ship.")}</p></div></div>
                 <div className="customer-warehouse-list">
@@ -625,6 +638,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                     </figure>
                 </div>
             )}
+            </div>
         </CustomerLayout>
     );
 }

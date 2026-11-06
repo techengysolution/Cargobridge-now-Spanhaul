@@ -46,7 +46,9 @@ class CompanyBrandingTest extends TestCase
      * Defaults a generated interface reaches for. None of these is a Spanhaul
      * colour, so none of them belongs anywhere in the interface source.
      */
-    private const RETIRED = ['2563eb', '3b82f6', 'ef4444', '16a34a', '6366f1', '10b981'];
+    // Blue 3b82f6, red ef4444 and green 10b981 are the Bento design spec's status and
+    // action colours. The owner approved them (5 Nov 2026), so they are no longer retired.
+    private const RETIRED = ['2563eb', '16a34a', '6366f1'];
 
     protected function setUp(): void
     {

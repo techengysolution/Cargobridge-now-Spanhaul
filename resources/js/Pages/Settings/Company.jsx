@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import InputError from '@/Components/InputError';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, Building2, CheckCircle2, Info, MapPin, MessageCircle, Phone, Plus, Power, ShieldCheck, Undo2, WalletCards } from 'lucide-react';
 import { PageHeading } from '@/Components/ProductUI';
 import { cloneElement, useId, useRef, useState } from 'react';
@@ -15,6 +15,13 @@ const TABS = [
     { id: 'billing', label: 'Pricing & Billing' },
     { id: 'payments', label: 'Payments' },
 ];
+
+const TILE_SUB = {
+    brand: 'Company contact details and logo',
+    warehouse: 'Warehouses and where goods arrive',
+    billing: 'Pricing and billing rules',
+    payments: 'Online payment setup',
+};
 
 // Which tab owns each field of the single Save Changes form. Used to jump to
 // the tab that holds a validation error.
@@ -373,34 +380,40 @@ export default function Company({ company, warehouses = [], invites = [], invite
                 actions={<div className="warehouse-chip"><Building2 size={16} /><span><strong>{company.name}</strong><small>{tu("Administrator access")}</small></span></div>}
             />
 
-            <div role="tablist" aria-label={tu("Company settings sections")} style={{ display: 'flex', gap: 4, flexWrap: 'wrap', borderBottom: '1px solid var(--line-strong, #E3E6EA)', margin: '4px 0 16px' }}>
-                {TABS.map(item => {
-                    const active = tab === item.id;
-                    return (
-                        <button
-                            key={item.id}
-                            type="button"
-                            role="tab"
-                            id={`company-tab-${item.id}`}
-                            aria-selected={active}
-                            aria-controls={`company-panel-${item.id}`}
-                            onClick={() => setTab(item.id)}
-                            style={{
-                                border: 0,
-                                background: 'none',
-                                padding: '10px 14px',
-                                cursor: 'pointer',
-                                fontSize: 14,
-                                fontWeight: active ? 700 : 500,
-                                color: active ? '#16324F' : '#6F767D',
-                                borderBottom: active ? '2px solid #16324F' : '2px solid transparent',
-                                marginBottom: -1,
-                            }}
-                        >
-                            {tu(item.label)}
-                        </button>
-                    );
-                })}
+            <style>{`
+                .settings-hub { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 4px 0 16px; }
+                .settings-hub-tabs { display: contents; }
+                .settings-tile { display: flex; flex-direction: column; gap: 6px; text-align: left; background: #fff; border: 1px solid #E2E8F0; border-radius: 16px; padding: 16px; min-height: 96px; cursor: pointer; font: inherit; color: #0F172A; text-decoration: none; box-shadow: 0 2px 4px rgba(0,0,0,.02); }
+                .settings-tile.is-active { border-color: #3B82F6; box-shadow: 0 0 0 1px #3B82F6; }
+                .settings-tile-title { font-size: 15px; font-weight: 700; }
+                .settings-tile-sub { font-size: 13px; color: #64748B; line-height: 1.35; }
+                @media (min-width: 1024px) { .settings-hub { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+            `}</style>
+            <div className="settings-hub">
+                <div role="tablist" aria-label={tu("Company settings sections")} className="settings-hub-tabs">
+                    {TABS.map(item => {
+                        const active = tab === item.id;
+                        return (
+                            <button
+                                key={item.id}
+                                type="button"
+                                role="tab"
+                                id={`company-tab-${item.id}`}
+                                aria-selected={active}
+                                aria-controls={`company-panel-${item.id}`}
+                                onClick={() => setTab(item.id)}
+                                className={`settings-tile${active ? ' is-active' : ''}`}
+                            >
+                                <span className="settings-tile-title">{tu(item.label)}</span>
+                                <span className="settings-tile-sub">{tu(TILE_SUB[item.id])}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+                <Link className="settings-tile" href={route('team.index')}>
+                    <span className="settings-tile-title">{tu("Team & Permissions")}</span>
+                    <span className="settings-tile-sub">{tu("Staff accounts and what each can do")}</span>
+                </Link>
             </div>
 
             <form className="company-settings-form" onSubmit={saveSettings} noValidate>

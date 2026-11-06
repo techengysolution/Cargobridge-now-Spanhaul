@@ -229,6 +229,47 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                 }
             `}</style>
             <div className="batch-page">
+            {/* Spec: Route & Progress hero, then Manifest Summary. */}
+            <style>{`
+                .bh-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin: 0 0 16px; }
+                .bh-tile { background: #fff; border: 1px solid #E2E8F0; border-radius: 16px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,.02); min-width: 0; }
+                .bh-title { margin: 0 0 12px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #64748B; }
+                .bh-route { font-size: 24px; font-weight: 700; color: #0F172A; line-height: 1.2; overflow-wrap: anywhere; }
+                .bh-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+                .bh-step { font-size: 12px; color: #64748B; line-height: 1.3; }
+                .bh-step i { display: block; height: 6px; border-radius: 4px; background: #E2E8F0; margin-bottom: 6px; }
+                .bh-step.done i { background: #10B981; }
+                .bh-step.now i { background: #3B82F6; }
+                .bh-step.now { color: #0F172A; font-weight: 600; }
+                .bh-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+                .bh-fig { background: #F7F9FC; border-radius: 12px; padding: 12px; }
+                .bh-fig strong { display: block; font-size: 20px; color: #0F172A; }
+                .bh-fig span { font-size: 12px; color: #64748B; }
+                @media (min-width: 900px) { .bh-grid { grid-template-columns: 2fr 1fr; } }
+            `}</style>
+            <div className="bh-grid">
+                <section className="bh-tile">
+                    <h2 className="bh-title">{tu('Route & progress')}</h2>
+                    <div className="bh-route">{batch.origin} → {batch.destination}</div>
+                    <div className="bh-steps">
+                        {[['departed_china', tu('Departed China')], ['in_transit', tu('In transit')], ['arrived_ghana', tu('Arrived Ghana')], ['customs_clearance', tu('Customs')]].map(([key, label], i, all) => {
+                            const reached = batch.status === 'closed' ? all.length : all.findIndex(([k]) => k === batch.status);
+                            const cls = i < reached ? 'done' : i === reached ? 'now' : '';
+                            return <div key={key} className={`bh-step ${cls}`}><i />{label}</div>;
+                        })}
+                    </div>
+                </section>
+                <section className="bh-tile">
+                    <h2 className="bh-title">{tu('Manifest summary')}</h2>
+                    <div className="bh-figs">
+                        <div className="bh-fig"><strong>{totals.packages}</strong><span>{tu('Packages')}</span></div>
+                        <div className="bh-fig"><strong>{Number(totals.weight).toFixed(2)} kg</strong><span>{tu('Total weight')}</span></div>
+                        <div className="bh-fig"><strong>{Number(totals.cbm).toFixed(3)}</strong><span>{tu('Total CBM')}</span></div>
+                        <div className="bh-fig"><strong>{totals.cartons}</strong><span>{tu('Cartons')}</span></div>
+                    </div>
+                    <PrintMenu documents={documents} />
+                </section>
+            </div>
             <div className="batch-phone-only batch-phone-head">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                     <div style={{ minWidth: 0 }}>

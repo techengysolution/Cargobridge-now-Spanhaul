@@ -4037,5 +4037,15 @@
     "staff.china.today": "今日数据",
     "ui.customs_desk": "清关台",
     "ui.no_package_activity_yet": "暂无包裹活动。",
-    "ui.pipeline": "流程概览"
+    "ui.pipeline": "流程概览",
+    "ui.company_contact_details_and_logo": "公司联系方式与标识",
+    "ui.warehouses_and_where_goods_arrive": "仓库及货物送达地点",
+    "ui.pricing_and_billing_rules": "定价与计费规则",
+    "ui.online_payment_setup": "在线收款设置",
+    "ui.team_permissions": "团队与权限",
+    "ui.staff_accounts_and_what_each_can_do": "员工账户及各自权限",
+    "ui.route_progress": "路线与进度",
+    "ui.manifest_summary": "装载清单摘要",
+    "ui.total_weight": "总重量",
+    "ui.total_cbm": "总立方数"
 }

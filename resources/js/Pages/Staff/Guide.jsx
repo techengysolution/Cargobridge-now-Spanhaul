@@ -91,6 +91,10 @@ export default function Guide() {
                         <div><strong>{tu("Camera blocked?")}</strong> {t('guide.help.camera', null, 'Tap Reset permissions → Scan label again → Allow. Or use Upload photo — scans barcode without camera.')}</div>
                         <div><strong>{tu("No owner?")}</strong> {t('guide.help.owner', null, 'Go to Packages → Awaiting owner → Match to importer by name on carton.')}</div>
                         <div><strong>{tu("Where is package?")}</strong> {t('guide.help.where', null, 'Top search → tracking number → full timeline. Copy link to send customer.')}</div>
+                        <div><strong>{tu("When do customers get messages?")}</strong> {tu("Each status change sends an SMS in the customer's language: Expected, Received in China, Shipped, Arrived Ghana, Ready for collection, Collected. One message per customer per update, even for several packages.")}</div>
+                        <div><strong>{tu("A message failed?")}</strong> {tu("Open Messages, tap the card and press Retry. Tapping twice does not send a duplicate.")}</div>
+                        <div><strong>{tu("Bulk receive?")}</strong> {tu("Paste many tracking numbers at once. Each customer gets one message with all their packages.")}</div>
+                        <div><strong>{tu("How long does shipping take?")}</strong> {tu("Sea takes 45 to 50 days, air 5 to 9 days. The app learns the average from your real shipments.")}</div>
                     </div>
                 </section>
             )}

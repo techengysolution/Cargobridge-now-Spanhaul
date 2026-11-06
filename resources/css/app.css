@@ -3252,3 +3252,45 @@ tr.row-selected { background: var(--blue-soft); }
 .bill-card-ship { color: #6F767D; }
 @media (min-width: 681px) { .bill-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (min-width: 1024px) { .bill-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+
+/* Usage & billing, Bento pass: hero total, 2-column counts, rebate bar, short lists, collapsed reference. */
+.ub-hero { display: flex; flex-direction: column; gap: 6px; padding: 18px; margin-bottom: 12px; border-radius: 16px; background: #16324F; color: #fff; }
+.ub-eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+.ub-total { font-size: 36px; line-height: 1.1; font-weight: 700; }
+.ub-sub { font-size: 14px; color: #6F767D; }
+.ub-hero .ub-sub { color: rgba(255,255,255,.8); }
+.ub-chip { align-self: flex-start; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: rgba(255,255,255,.14); color: #fff; }
+.ub-chip.amber { background: #F4B740; color: #16212A; }
+.ub-chip.green { background: #DDF3E8; color: #0c8058; }
+.ub-stats { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+.ub-tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px; border: 1px solid #E4DDD1; border-radius: 16px; background: #fff; }
+.ub-tile.wide { grid-column: 1 / -1; }
+.ub-tile strong { font-size: 22px; }
+.ub-tile p { margin: 0; color: #3E464E; font-size: 13.5px; }
+.ub-tile small { color: #6F767D; font-size: 12.5px; }
+.ub-rebate { display: flex; flex-direction: column; gap: 8px; padding: 14px; margin-bottom: 12px; border: 1px solid #E4DDD1; border-radius: 16px; background: #fff; }
+.ub-rebate-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ub-rebate .ub-eyebrow { color: #6F767D; opacity: 1; }
+.ub-bar { height: 10px; border-radius: 999px; background: #EEE8DC; overflow: hidden; }
+.ub-bar span { display: block; height: 100%; background: #16324F; border-radius: 999px; }
+.ub-rebate-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 13.5px; color: #3E464E; }
+.ub-block { margin-bottom: 12px; padding: 12px; border: 1px solid #E4DDD1; border-radius: 16px; background: #fff; }
+.ub-block-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.ub-block-head h2 { margin: 0; font-size: 16px; }
+.ub-link { border: 0; background: transparent; color: #16324F; font-weight: 600; min-height: 36px; padding: 0 6px; }
+.ub-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid #EEE8DC; }
+.ub-row:first-of-type { border-top: 0; }
+.ub-row > div:first-child { display: flex; flex-direction: column; min-width: 0; }
+.ub-row small { color: #6F767D; }
+.ub-row-end { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.ub-topup { align-items: flex-start; }
+.ub-topup .ub-link { padding: 0; }
+.ub-accordion { margin-top: 4px; border: 1px solid #E4DDD1; border-radius: 16px; background: #fff; }
+.ub-accordion summary { padding: 14px; font-weight: 600; cursor: pointer; min-height: 44px; }
+.ub-accordion-body { padding: 0 14px 14px; color: #3E464E; font-size: 14px; }
+.ub-accordion-body h3 { font-size: 14px; margin: 14px 0 6px; }
+.ub-accordion-body p { margin: 0 0 8px; }
+.ub-prices { display: grid; gap: 8px; }
+.ub-prices div { display: flex; justify-content: space-between; gap: 10px; }
+.ub-prices span { color: #6F767D; text-align: right; }
+@media (min-width: 681px) { .ub-stats { grid-template-columns: repeat(3, minmax(0,1fr)); } .ub-tile.wide { grid-column: auto; } }

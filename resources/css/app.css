@@ -3337,3 +3337,38 @@ tr.row-selected { background: var(--blue-soft); }
 .rp-age.overdue { border-color: #E3C6C2; background: #F7E9E7; }
 .rp-age.overdue strong { color: #B42318; }
 @media (min-width: 681px) { .rp-stats { grid-template-columns: repeat(3, minmax(0,1fr)); } .rp-tile.wide { grid-column: auto; } .rp-ageing { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+
+/* Customer messages, Bento pass: thin status strip, compact tiles, one-line preview, clean tracking links. */
+.msg-help { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid #DCD4C6; background: #fff; color: #16324F; }
+.msg-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; margin-bottom: 12px; border: 1px solid #E4DDD1; border-radius: 16px; background: #fff; font-size: 14.5px; color: #3E464E; }
+.msg-hero strong { color: #16212A; }
+.msg-hero .bad strong { color: #B42318; }
+.msg-dot { color: #B9B1A2; }
+.msg-live { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: #E6F1EB; color: #0c8058; font-weight: 700; font-size: 13px; }
+.msg-live i { width: 8px; height: 8px; border-radius: 50%; background: #1E8A63; }
+.msg-live.test { background: #F8F0DD; color: #8A6116; }
+.msg-live.test i { background: #C08A22; }
+.msg-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
+.msg-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px; border: 1px solid #E4DDD1; border-radius: 16px; background: #fff; cursor: pointer; }
+.msg-card:hover { border-color: #C9D3E0; }
+.msg-card.failed { border-color: #E3C6C2; background: #FFFBFA; }
+.msg-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.msg-top strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg-mid { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: #4A5560; }
+.msg-mid small { color: #6F767D; }
+.msg-preview { margin: 0; font-size: 14px; color: #3E464E; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg-full { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: #FAF8F4; font-size: 14.5px; line-height: 1.45; color: #16212A; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 9px; background: #16324F; color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; white-space: pre; }
+.msg-pkg { font-size: 13px; color: #16324F; font-weight: 600; }
+.msg-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 0; }
+.msg-foot:empty { display: none; }
+.msg-link-hint { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: #16324F; font-weight: 600; }
+.msg-retry { margin-left: auto; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 9px; border: 1px solid #DCD4C6; background: #fff; color: #16324F; font-weight: 600; font-size: 13.5px; }
+.msg-empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px; border: 1px solid #E4DDD1; border-radius: 16px; background: #fff; color: #6F767D; }
+.msg-empty h3 { margin: 0; font-size: 16px; color: #16212A; }
+.msg-empty p { margin: 0; }
+.msg-pager { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; padding: 8px; border: 1px solid #EEE8DC; border-radius: 14px; background: #fff; }
+.msg-pager a { min-width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; border-radius: 8px; color: #4A5560; text-decoration: none; font-size: 13.5px; font-weight: 600; }
+.msg-pager a.on { background: #16324F; color: #fff; }
+@media (min-width: 681px) { .msg-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (min-width: 1024px) { .msg-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }

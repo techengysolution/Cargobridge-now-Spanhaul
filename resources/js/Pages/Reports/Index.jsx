@@ -1,38 +1,48 @@
 import { tu } from '@/Hooks/useI18n';
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link } from '@inertiajs/react';
-import { AlertTriangle, ArrowDownToLine, Boxes, Download, TrendingUp, Users, WalletCards } from 'lucide-react';
+import { AlertTriangle, ArrowDownToLine, Info, TrendingUp, Users, WalletCards } from 'lucide-react';
 import { PageHeading } from '@/Components/ProductUI';
 
 /**
  * The shipping company's own books.
  *
  * Four questions an owner asks: how much moved, how much was billed, how much
- * came in, and who still owes — and for how long. Every figure is counted from
+ * came in, and who still owes, and for how long. Every figure is counted from
  * the records the office already keeps, so nothing here is typed in twice.
  *
  * Money is shown in one currency: adding cedis to dollars would produce a
  * number that is simply wrong, so where an account has used more than one the
  * page says so instead.
+ *
+ * Bento layout: the outstanding amount is the hero, the rest are short tiles and
+ * lists, and the explanations live in (i) tooltips rather than paragraphs.
  */
 export default function Index({ company, months, periodChoices, currency, currenciesExcluded = [], series = [], summary, balances = [], ageing = [] }) {
     const money = value => `${currency} ${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const moved = series.reduce((carry, month) => ({ packages: carry.packages + month.packages, cartons: carry.cartons + month.cartons, cbm: carry.cbm + month.cbm, weight: carry.weight + month.weight }), { packages: 0, cartons: 0, cbm: 0, weight: 0 });
 
-    // Bars are drawn from the same numbers as the table, so the two can never
+    // Bars are drawn from the same numbers as the list, so the two can never
     // disagree. The tallest billed month sets the scale.
     const peak = Math.max(1, ...series.map(month => Math.max(month.billed, month.collected)));
+    // The volume card shows the three most recent months, newest last.
+    const recent = series.slice(-3);
+
+    const explainer = tu(":company_name — volume, billing, collections and outstanding balances, counted from the records in this system. Age is counted from when each bill was issued. CSV export contains every importer with an outstanding balance, for your bookkeeper.", { company_name: company.name });
 
     return <OperationsLayout>
         <Head title={tu("Reports")} />
         <PageHeading eyebrow={tu("Your books")} title={tu("Reports")}
-            description={tu(":company_name — volume, billing, collections and outstanding balances, counted from the records in this system.", { company_name: company.name })}
-            actions={<a className="btn btn-secondary" href={route('reports.export')}><ArrowDownToLine size={17} />{tu("Export importer balances (CSV)")}</a>} />
+            actions={
+                <span className="rp-head-actions">
+                    <span className="bill-info" title={explainer} aria-label={explainer} tabIndex={0}><Info size={16} /></span>
+                    <a className="rp-icon-btn" href={route('reports.export')} aria-label={tu("Export importer balances (CSV)")} title={tu("Export importer balances (CSV)")}><ArrowDownToLine size={18} /></a>
+                </span>
+            } />
 
-        <div className="report-period">
-            <span>{tu("Period")}:</span>
+        <div className="rp-periods" role="group" aria-label={tu("Period")}>
             {periodChoices.map(choice => (
-                <Link key={choice} className={`report-period-choice ${choice === months ? 'active' : ''}`} href={route('reports.index', { months: choice })}>
+                <Link key={choice} className={choice === months ? 'on' : ''} aria-current={choice === months ? 'page' : undefined} href={route('reports.index', { months: choice })}>
                     {choice} {tu("months")}
                 </Link>
             ))}
@@ -40,120 +50,83 @@ export default function Index({ company, months, periodChoices, currency, curren
 
         {currenciesExcluded.length > 0 && (
             <div className="usage-note amber">
-                <strong>{tu("More than one currency on this account.")}</strong>{' '}{tu("These figures cover")}{' '}{currency}{' '}{tu("only. Consolidations in")}{' '}{currenciesExcluded.join(', ')}{' '}{tu("are counted separately and never added to")}{' '}{currency} {tu("totals.")} </div>
+                <strong>{tu("More than one currency on this account.")}</strong>{' '}{tu("These figures cover")}{' '}{currency}{' '}{tu("only. Consolidations in")}{' '}{currenciesExcluded.join(', ')}{' '}{tu("are counted separately and never added to")}{' '}{currency} {tu("totals.")}
+            </div>
         )}
 
-        <div className="report-cards">
-            <div className="report-card"><span className="report-icon"><WalletCards size={18} /></span><span>{tu("Billed — all time")}</span><strong>{money(summary.billed)}</strong><small>{tu("Confirmed bills raised on importers")}</small></div>
-            <div className="report-card"><span className="report-icon"><TrendingUp size={18} /></span><span>{tu("Collected — all time")}</span><strong>{money(summary.collected)}</strong><small>{tu("Received against bills, net of refunds")}</small></div>
-            <div className="report-card outstanding"><span className="report-icon"><AlertTriangle size={18} /></span><span>{tu("Outstanding now")}</span><strong>{money(summary.outstanding)}</strong><small>{tu("Still to collect")}</small></div>
-            <div className="report-card"><span className="report-icon"><Users size={18} /></span><span>{tu("Importers owing")}</span><strong>{summary.importersOwing}</strong><small>{tu("With an unpaid balance")}</small></div>
+        {/* Hero: what is owed now. */}
+        <section className="rp-hero">
+            <span className="rp-hero-icon"><AlertTriangle size={20} /></span>
+            <div>
+                <span className="rp-eyebrow">{tu("Outstanding now")}</span>
+                <strong className="rp-hero-amount">{money(summary.outstanding)}</strong>
+                <small>{tu("Still to collect")}</small>
+            </div>
+        </section>
+
+        <div className="rp-stats">
+            <div className="rp-tile"><span className="rp-eyebrow"><WalletCards size={14} /> {tu("Billed — all time")}</span><strong>{money(summary.billed)}</strong></div>
+            <div className="rp-tile"><span className="rp-eyebrow"><TrendingUp size={14} /> {tu("Collected — all time")}</span><strong>{money(summary.collected)}</strong></div>
+            <div className="rp-tile wide"><span className="rp-eyebrow"><Users size={14} /> {tu("Importers owing")}</span><strong>{summary.importersOwing}</strong></div>
         </div>
 
-        <section className="panel">
-            <div className="panel-head border-head">
-                <div>
-                    <h2>{tu("Volume — last")} {months} {tu("months")}</h2>
-                    <p>{tu("Cargo read into the warehouse in China. Counted by the day it was received.")}</p>
+        {/* Volume: the three most recent months, as a short list. */}
+        <section className="rp-block">
+            <div className="rp-block-head">
+                <h2>{tu("Volume")}</h2>
+                <span className="rp-muted">{[`${moved.packages} ${tu("packages")}`, `${moved.cartons} ${tu("cartons")}`].join(' · ')}</span>
+            </div>
+            {recent.map(month => (
+                <div key={month.period} className="rp-row">
+                    <strong>{month.label}</strong>
+                    <span>{month.packages} {tu("packages")}</span>
+                    <span>{month.cartons} {tu("cartons")}</span>
                 </div>
-                <span className="report-total">{[`${moved.packages} ${tu("packages")}`, `${moved.cartons} ${tu("cartons")}`, moved.cbm > 0 ? `${moved.cbm.toFixed(3)} CBM` : null, `${moved.weight.toFixed(2)} kg`].filter(Boolean).join(" · ")}</span>
-            </div>
-            <div className="table-wrap">
-                <table className="data-table">
-                    <thead><tr><th>{tu("Month")}</th><th className="num">{tu("Packages")}</th><th className="num">{tu("Cartons")}</th><th className="num">CBM</th><th className="num">{tu("Weight (kg)")}</th></tr></thead>
-                    <tbody>
-                        {series.map(month => <tr key={month.period}>
-                            <td><strong>{month.label}</strong></td>
-                            <td className="num">{month.packages}</td>
-                            <td className="num">{month.cartons}</td>
-                            <td className="num">{month.cbm > 0 ? month.cbm.toFixed(3) : '—'}</td>
-                            <td className="num">{month.weight.toFixed(2)}</td>
-                        </tr>)}
-                    </tbody>
-                </table>
-            </div>
+            ))}
         </section>
 
-        <section className="panel">
-            <div className="panel-head border-head">
-                <div>
-                    <h2>{tu("Billing and collections — last")} {months} {tu("months")}</h2>
-                    <p>{tu("Each row is a month of billing: what was billed then, and how much of it has come in since — cash, mobile money, transfer or online checkout. It rises as older bills are paid.")}</p>
+        {/* Billing and collections: each month as a row with two bars. */}
+        <section className="rp-block">
+            <div className="rp-block-head"><h2>{tu("Billed vs collected")}</h2><span className="rp-legend"><i className="billed" /> {tu("Billed")} <i className="collected" /> {tu("Collected")}</span></div>
+            {series.map(month => (
+                <div key={month.period} className="rp-bill-row">
+                    <div className="rp-bill-top">
+                        <strong>{month.label}</strong>
+                        <span>{money(month.billed)} · {money(month.collected)}</span>
+                    </div>
+                    <div className="report-bars" aria-hidden="true">
+                        <span className="bar billed" style={{ width: `${Math.round((month.billed / peak) * 100)}%` }} />
+                        <span className="bar collected" style={{ width: `${Math.round((month.collected / peak) * 100)}%` }} />
+                    </div>
                 </div>
-            </div>
-            <div className="table-wrap">
-                <table className="data-table">
-                    <thead><tr><th>{tu("Month")}</th><th className="num">{tu("Bills")}</th><th className="num">{tu("Billed")}</th><th className="num">{tu("Collected")}</th><th style={{ width: '24%' }}>{tu("Billed vs collected")}</th></tr></thead>
-                    <tbody>
-                        {series.map(month => <tr key={month.period}>
-                            <td><strong>{month.label}</strong></td>
-                            <td className="num">{month.bills}</td>
-                            <td className="num">{money(month.billed)}</td>
-                            <td className="num">{money(month.collected)}</td>
-                            <td>
-                                <div className="report-bars" aria-hidden="true">
-                                    <span className="bar billed" style={{ width: `${Math.round((month.billed / peak) * 100)}%` }} />
-                                    <span className="bar collected" style={{ width: `${Math.round((month.collected / peak) * 100)}%` }} />
-                                </div>
-                            </td>
-                        </tr>)}
-                    </tbody>
-                    <tfoot>
-                        <tr>
-                            <td>{tu("Total")}</td>
-                            <td className="num">{series.reduce((n, m) => n + m.bills, 0)}</td>
-                            <td className="num">{money(series.reduce((n, m) => n + m.billed, 0))}</td>
-                            <td className="num">{money(series.reduce((n, m) => n + m.collected, 0))}</td>
-                            <td><span className="report-legend"><i className="billed" /> {tu("Billed")} <i className="collected" /> {tu("Collected")}</span></td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
+            ))}
         </section>
 
-        <section className="panel">
-            <div className="panel-head border-head">
-                <div>
-                    <h2>{tu("Who owes us, and for how long")}</h2>
-                    <p>{tu("Importers with money outstanding, largest debt first. Age is counted from when the bill was issued.")}</p>
-                </div>
-            </div>
-            {balances.length ? <div className="table-wrap">
-                <table className="data-table">
-                    <thead><tr><th>{tu("Importer")}</th><th>{tu("Shipping mark")}</th><th className="num">{tu("Bills")}</th><th className="num">{tu("Billed")}</th><th className="num">{tu("Paid")}</th><th className="num">{tu("Outstanding")}</th><th className="num">{tu("Oldest unpaid")}</th></tr></thead>
-                    <tbody>
-                        {balances.map(row => <tr key={row.customer_id}>
-                            <td><strong>{row.name}</strong><small className="muted-cell">{row.customer_code}{row.phone ? ` · ${row.phone}` : ''}</small></td>
-                            <td>{row.shipping_mark || '—'}</td>
-                            <td className="num">{row.bills}</td>
-                            <td className="num">{money(row.billed)}</td>
-                            <td className="num">{money(row.paid)}</td>
-                            <td className="num"><strong>{money(row.outstanding)}</strong></td>
-                            <td className="num">{row.oldest_days === null ? '—' : `${row.oldest_days} ${tu("days")}`}</td>
-                        </tr>)}
-                    </tbody>
-                </table>
-            </div> : <p className="muted-cell">{tu("Nothing is outstanding. Every confirmed bill has been paid in full.")}</p>}
+        {/* Who owes us: one card per importer, largest debt first. */}
+        <section className="rp-block">
+            <div className="rp-block-head"><h2>{tu("Who owes us")}</h2></div>
+            {balances.length ? balances.map(row => (
+                <article key={row.customer_id} className="rp-owe">
+                    <div className="rp-owe-top">
+                        <strong>{row.name}</strong>
+                        <span className="rp-owe-amount">{money(row.outstanding)}</span>
+                    </div>
+                    <small className="rp-muted">{row.shipping_mark || row.customer_code}{row.oldest_days !== null ? ` · ${row.oldest_days} ${tu("days")}` : ''}</small>
+                    {row.phone && <a className="rp-call" href={`tel:${row.phone}`}>{tu("Call")} · {row.phone}</a>}
+                </article>
+            )) : <p className="rp-muted">{tu("Nothing is outstanding. Every confirmed bill has been paid in full.")}</p>}
         </section>
 
-        <section className="panel">
-            <div className="panel-head border-head">
-                <div>
-                    <h2>{tu("Ageing of outstanding money")}</h2>
-                    <p>{tu("How long the unpaid money has been waiting. The oldest band is the one that needs a phone call.")}</p>
-                </div>
-            </div>
-            <div className="ageing-grid">
-                {ageing.map(bucket => <div key={bucket.bucket} className={`ageing-card ${bucket.bucket === 'Over 90 days' && bucket.amount > 0 ? 'overdue' : ''}`}>
+        {/* Ageing: short tiles, the oldest band flagged. */}
+        <section className="rp-block">
+            <div className="rp-block-head"><h2>{tu("Ageing")}</h2></div>
+            <div className="rp-ageing">
+                {ageing.map(bucket => <div key={bucket.bucket} className={`rp-age ${bucket.bucket === 'Over 90 days' && bucket.amount > 0 ? 'overdue' : ''}`}>
                     <span>{bucket.bucket}</span>
                     <strong>{money(bucket.amount)}</strong>
                     <small>{bucket.bills} {tu("bill(s)")} · {bucket.importers} {tu("importer(s)")}</small>
                 </div>)}
             </div>
         </section>
-
-        <p className="report-foot">
-            <Download size={14} /> {tu("The CSV export contains every importer with an outstanding balance, for your bookkeeper.")}
-        </p>
     </OperationsLayout>;
 }

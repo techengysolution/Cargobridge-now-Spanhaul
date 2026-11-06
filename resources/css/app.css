@@ -3294,3 +3294,45 @@ tr.row-selected { background: var(--blue-soft); }
 .ub-prices div { display: flex; justify-content: space-between; gap: 10px; }
 .ub-prices span { color: #6F767D; text-align: right; }
 @media (min-width: 681px) { .ub-stats { grid-template-columns: repeat(3, minmax(0,1fr)); } .ub-tile.wide { grid-column: auto; } }
+
+/* Reports, Bento pass: amber outstanding hero, short stats, lists, debtor cards, ageing tiles. */
+.rp-head-actions { display: inline-flex; align-items: center; gap: 8px; }
+.rp-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid #DCD4C6; background: #fff; color: #16212A; }
+.rp-periods { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin-bottom: 12px; background: #F1EEE7; border-radius: 12px; }
+.rp-periods a { min-height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 9px; color: #4A5560; font-weight: 600; text-decoration: none; }
+.rp-periods a.on { background: #fff; color: #16212A; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.rp-hero { display: flex; align-items: center; gap: 14px; padding: 16px; margin-bottom: 12px; border-radius: 16px; background: #FFF6E0; border: 2px solid #F4B740; }
+.rp-hero-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: #F4B740; color: #16212A; flex: 0 0 auto; }
+.rp-hero-amount { display: block; font-size: 30px; line-height: 1.1; color: #16212A; }
+.rp-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: #6F767D; }
+.rp-hero small, .rp-muted { color: #6F767D; font-size: 13px; }
+.rp-stats { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+.rp-tile { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px; border: 1px solid #E4DDD1; border-radius: 16px; background: #fff; }
+.rp-tile.wide { grid-column: 1 / -1; }
+.rp-tile strong { font-size: 20px; }
+.rp-block { margin-bottom: 12px; padding: 12px; border: 1px solid #E4DDD1; border-radius: 16px; background: #fff; }
+.rp-block-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.rp-block-head h2 { margin: 0; font-size: 16px; }
+.rp-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: #6F767D; }
+.rp-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.rp-legend i.billed { background: #16324F; }
+.rp-legend i.collected { background: #0c8058; }
+.rp-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 10px; padding: 9px 0; border-top: 1px solid #EEE8DC; font-size: 14px; }
+.rp-row:first-of-type { border-top: 0; }
+.rp-bill-row { padding: 9px 0; border-top: 1px solid #EEE8DC; }
+.rp-bill-row:first-of-type { border-top: 0; }
+.rp-bill-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; margin-bottom: 6px; }
+.rp-bill-top span { color: #3E464E; }
+.rp-owe { display: flex; flex-direction: column; gap: 4px; padding: 12px; margin-bottom: 8px; border: 1px solid #E4DDD1; border-radius: 14px; }
+.rp-owe-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; }
+.rp-owe-top strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-owe-amount { color: #B42318; font-weight: 700; white-space: nowrap; }
+.rp-call { align-self: flex-start; margin-top: 4px; min-height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 9px; background: #16324F; color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; }
+.rp-ageing { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.rp-age { display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px solid #E4DDD1; border-radius: 12px; min-width: 0; }
+.rp-age span { font-size: 12.5px; color: #6F767D; }
+.rp-age strong { font-size: 17px; }
+.rp-age small { font-size: 12px; color: #6F767D; }
+.rp-age.overdue { border-color: #E3C6C2; background: #F7E9E7; }
+.rp-age.overdue strong { color: #B42318; }
+@media (min-width: 681px) { .rp-stats { grid-template-columns: repeat(3, minmax(0,1fr)); } .rp-tile.wide { grid-column: auto; } .rp-ageing { grid-template-columns: repeat(4, minmax(0,1fr)); } }

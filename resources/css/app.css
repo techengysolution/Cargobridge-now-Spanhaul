@@ -3214,3 +3214,11 @@ tr.row-selected { background: var(--blue-soft); }
 .company-login-initials { width:56px; height:56px; border-radius:12px; display:grid; place-items:center; background:var(--login-accent, #16324F); color:#fff; font-weight:800; font-size:20px; animation: company-mark-in .9s ease-out both; }
 @keyframes company-mark-in { from { opacity:0; transform:translateY(8px) scale(.94); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion: reduce) { .company-login-mark img, .company-login-mark strong, .company-login-initials { animation:none; } }
+
+/* Bento navigation: the drawer shows tiles instead of a long list. */
+.bento-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.bento-tile { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 84px; padding: 12px; border-radius: 14px; background: #1E293B; border: 1px solid rgba(255,255,255,.08); color: #9aa9bc; text-decoration: none; }
+.bento-tile strong { font-size: 14px; font-weight: 600; line-height: 1.2; color: #fff; }
+.bento-tile.hero { grid-column: 1 / -1; flex-direction: row; align-items: center; min-height: 72px; }
+.bento-tile.util { min-height: 64px; flex-direction: row; align-items: center; }
+.bento-tile.active { background: #1E4265; border-color: #60a5fa; box-shadow: inset 0 0 0 1px #60a5fa; color: #fff; }

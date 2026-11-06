@@ -219,8 +219,10 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                 .pk-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
                 .pk-top .pk-check { flex: 0 0 22px; width: 22px; height: 22px; margin: 0; accent-color: #16324F; }
                 .pk-top .pk-track { flex: 1 1 auto; min-width: 0; font-size: 16px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-                .pk-status-small { flex: 0 1 auto; min-width: 0; max-width: 55%; }
-                .pk-status-small > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                .pk-status-small { flex: 0 1 auto; min-width: 0; max-width: 55%; overflow: hidden; display: flex; }
+                .pk-status-small * { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                .pk-top .pk-menu-btn { flex-shrink: 0; }
+                .pk-top .pk-track { min-width: 0; }
                 .pk-menu-btn { flex: 0 0 34px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #DCD4C6; border-radius: 8px; background: #fff; color: #16212A; }
                 .pk-card .pk-line2, .pk-card .pk-line3 { margin: 0; }
                 .pk-card .pk-line3 { font-size: 13px; }

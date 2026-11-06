@@ -3088,6 +3088,8 @@ tr.row-selected { background: var(--blue-soft); }
 .batch-card-status { min-width: 0; overflow: hidden; }
 .batch-card-status .status { max-width: 100%; white-space: normal; line-height: 1.2; }
 .batch-card-top .batch-card-menu { margin-left: 0; flex: 0 0 auto; }
+.batch-card-route > * { flex-shrink: 0; }
+.batch-card-route strong { flex: 1 1 auto; min-width: 0; font-size: 15px !important; overflow-wrap: anywhere; }
 @media (min-width: 681px) { .batch-cards { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (min-width: 1024px) { .batch-cards { grid-template-columns: repeat(3, minmax(0,1fr)); } }
 @media (min-width: 1440px) { .batch-cards { grid-template-columns: repeat(4, minmax(0,1fr)); } }

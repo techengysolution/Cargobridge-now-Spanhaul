@@ -245,7 +245,7 @@ export default function Index({ batches, platformCosts = {} }) {
             <div className="panel list-panel">
                 <div className="panel-head border-head"><div><h2>{tu("Shipment batches")}</h2><p>{batches.total} {tu("total records")}</p></div></div>
 
-                {isPhone && (
+                {(
                     <ul className="batch-cards">
                         {batches.data.map(batch => (
                             <li
@@ -262,7 +262,24 @@ export default function Index({ batches, platformCosts = {} }) {
                                     >
                                         {batch.reference}
                                     </Link>
-                                    <StatusBadge status={batch.status} />
+                                    <span className="batch-card-status"><StatusBadge status={batch.status} /></span>
+                                    <BatchRowMenu
+                                        batch={batch}
+                                        open={menuId === batch.id}
+                                        onToggle={e => openMenu(e, batch.id)}
+                                        close={() => setMenuId(null)}
+                                        openPicker={openPicker}
+                                        openEdit={openEdit}
+                                        setTrailFor={setTrailFor}
+                                        setStatusFor={setStatusFor}
+                                        setTargetStatus={setTargetStatus}
+                                        setCorrectionReason={setCorrectionReason}
+                                        remove={remove}
+                                        canManage={canManage}
+                                        canChangeBatchStatus={canChangeBatchStatus}
+                                        canAdvanceBatch={canAdvanceBatch}
+                                        className="batch-card-menu"
+                                    />
                                 </div>
                                 <div className="batch-card-route" style={{ alignItems: 'center' }}>
                                     <MethodBadge method={batch.shipping_method} />
@@ -307,23 +324,6 @@ export default function Index({ batches, platformCosts = {} }) {
                                             {tu("Advance stage")}
                                         </button>
                                     )}
-                                    <BatchRowMenu
-                                        batch={batch}
-                                        open={menuId === batch.id}
-                                        onToggle={e => openMenu(e, batch.id)}
-                                        close={() => setMenuId(null)}
-                                        openPicker={openPicker}
-                                        openEdit={openEdit}
-                                        setTrailFor={setTrailFor}
-                                        setStatusFor={setStatusFor}
-                                        setTargetStatus={setTargetStatus}
-                                        setCorrectionReason={setCorrectionReason}
-                                        remove={remove}
-                                        canManage={canManage}
-                                        canChangeBatchStatus={canChangeBatchStatus}
-                                        canAdvanceBatch={canAdvanceBatch}
-                                        className="batch-card-menu"
-                                    />
                                 </div>
                                 {batch.estimated_arrival_at && (
                                     <small className="batch-card-eta">{tu("Estimated arrival")}: {new Date(batch.estimated_arrival_at).toLocaleDateString()}</small>
@@ -333,7 +333,7 @@ export default function Index({ batches, platformCosts = {} }) {
                     </ul>
                 )}
 
-                {!isPhone && (
+                {false && (
                 <div className="table-wrap">
                     <table className="data-table">
                         <thead><tr><th>{tu("Batch")}</th><th>{tu("Method")}</th><th>{tu("Route")}</th><th>{tu("Packages")}</th><th>{tu("Load")}</th><th>{tu("Platform cost")}</th><th>{tu("Estimated arrival")}</th><th>{tu("Status")}</th><th /></tr></thead>

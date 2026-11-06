@@ -203,14 +203,30 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                     .pk-batch-item.on { border-color: #16324F; background: #F3F6FA; box-shadow: inset 0 0 0 1px #16324F; }
                     .pk-sheet-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
                 }
-                .mobile-card-list { gap: 16px; }
-                .pk-card { border-radius: 16px; }
+                .mobile-card-list { gap: 12px; }
+                .pk-card { border-radius: 16px; position: relative; cursor: pointer; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; }
+                .pk-card:hover { border-color: #C9D3E0; }
                 @media (min-width: 681px) {
                     .table-wrap:has(.mobile-card-list) .data-table, .table-wrap:has(+ .mobile-card-list) .data-table { display: none !important; }
                     .mobile-card-list { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
                 }
                 @media (min-width: 1024px) {
                     .mobile-card-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+                }
+                @media (min-width: 1440px) {
+                    .mobile-card-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+                }
+                .pk-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+                .pk-top .pk-check { flex: 0 0 22px; width: 22px; height: 22px; margin: 0; accent-color: #16324F; }
+                .pk-top .pk-track { flex: 1 1 auto; min-width: 0; font-size: 16px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                .pk-status-small { flex: 0 1 auto; min-width: 0; max-width: 55%; }
+                .pk-status-small > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                .pk-menu-btn { flex: 0 0 34px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #DCD4C6; border-radius: 8px; background: #fff; color: #16212A; }
+                .pk-card .pk-line2, .pk-card .pk-line3 { margin: 0; }
+                .pk-card .pk-line3 { font-size: 13px; }
+                .pk-card .pk-expand, .pk-card .pk-details { display: none; }
+                @media (min-width: 681px) {
+                    .pk-float-bar { left: 50%; right: auto; bottom: 16px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); border-radius: 16px; box-shadow: 0 12px 28px rgba(15,23,42,.25); }
                 }
             `}</style>
             <PageHeading
@@ -407,41 +423,35 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                         const importer = pkg.customer?.name || pkg.shipping_mark || tu("Unidentified");
                         const mark = pkg.current_shipping_mark || pkg.customer?.shipping_mark || pkg.shipping_mark;
                         const location = pkg.warehouse_location || pkg.warehouse?.name;
-                        const line2 = [importer, mark, location].filter(Boolean).join(' • ');
+                        const line2 = [importer, mark].filter(Boolean).join(' • ');
                         const weight = pkg.actual_weight ? `${Number(pkg.actual_weight).toFixed(2)}kg` : tu("Weight pending");
                         return (
                             <div key={pkg.id} className={`pk-card${isSelected ? ' is-selected' : ''}`} onClick={() => router.visit(route('packages.show', pkg.id))}>
-                                <div className="pk-card-body">
-                                    <div className="pk-line1">
-                                        <strong className="pk-track">{pkg.courier_tracking_number || pkg.internal_package_id}</strong>
-                                        <PackageStatusBadge status={pkg.current_status} />
-                                    </div>
-                                    <div className="pk-line2">{line2 || tu("No mark")}</div>
-                                    <div className="pk-line3">{weight} • {dateOnly(pkg.created_at)}{!pkg.courier_tracking_number && <> • {tu("Internal ID")} {pkg.internal_package_id}</>}</div>
-                                    <button
-                                        type="button"
-                                        className="pk-expand"
-                                        aria-expanded={openCards.includes(pkg.id)}
-                                        onClick={event => { event.stopPropagation(); toggleCard(pkg.id); }}
-                                    >{openCards.includes(pkg.id) ? tu("Hide details") : tu("Details")}</button>
-                                    {openCards.includes(pkg.id) && (
-                                        <dl className="pk-details" onClick={event => event.stopPropagation()}>
-                                            <div><dt>{tu("Description")}</dt><dd>{pkg.description || '—'}</dd></div>
-                                            <div><dt>{tu("Method")}</dt><dd><MethodBadge method={pkg.shipping_method} /></dd></div>
-                                            <div><dt>{tu("Received")}</dt><dd>{dateOnly(pkg.received_at)}</dd></div>
-                                            <div><dt>{tu("Warehouse")}</dt><dd>{pkg.warehouse_location || pkg.warehouse?.name || '—'}</dd></div>
-                                        </dl>
+                                <div className="pk-top">
+                                    {canManage && (
+                                        <input
+                                            type="checkbox"
+                                            className="pk-check"
+                                            aria-label={tu("Select :value1", { value1: pkg.courier_tracking_number || pkg.internal_package_id })}
+                                            checked={isSelected}
+                                            onClick={event => event.stopPropagation()}
+                                            onChange={event => toggle(pkg.id, i, event.nativeEvent.shiftKey)}
+                                        />
                                     )}
+                                    <strong className="pk-track">{pkg.courier_tracking_number || pkg.internal_package_id}</strong>
+                                    <span className="pk-status-small"><PackageStatusBadge status={pkg.current_status} /></span>
+                                    <button type="button" className="pk-menu-btn" aria-label={tu("Package actions")} aria-expanded={menuId === pkg.id} onClick={event => openMenu(event, pkg.id)}>
+                                        <MoreVertical size={16} />
+                                    </button>
                                 </div>
-                                {canManage && (
-                                    <input
-                                        type="checkbox"
-                                        className="pk-check"
-                                        aria-label={tu("Select :value1", { value1: pkg.courier_tracking_number || pkg.internal_package_id })}
-                                        checked={isSelected}
-                                        onClick={event => event.stopPropagation()}
-                                        onChange={event => toggle(pkg.id, i, event.nativeEvent.shiftKey)}
-                                    />
+                                <div className="pk-line2">{line2 || tu("No mark")}</div>
+                                <div className="pk-line3">{[weight, dateOnly(pkg.created_at), location].filter(Boolean).join(' • ')}</div>
+                                {menuId === pkg.id && (
+                                    <div className="row-menu" style={{ top: menuPos.y, left: menuPos.x }} onClick={event => event.stopPropagation()}>
+                                        <button type="button" onClick={() => router.visit(route('packages.show', pkg.id))}><MoreHorizontal size={15} />{tu("Open details")}</button>
+                                        {canManage && <button type="button" onClick={() => { setSelected([pkg.id]); setAllMatching(false); setMenuId(null); setSheet('batch'); }}><Plane size={15} />{tu("Assign to batch")}</button>}
+                                        <button type="button" onClick={() => { window.open(`${route('documents.packages-labels')}?ids[]=${pkg.id}`, '_blank', 'noopener'); setMenuId(null); }}><Printer size={15} />{tu("Print label")}</button>
+                                    </div>
                                 )}
                             </div>
                         );

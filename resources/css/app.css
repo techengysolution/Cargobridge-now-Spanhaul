@@ -3233,7 +3233,8 @@ tr.row-selected { background: var(--blue-soft); }
 @media (min-width: 1024px) { .schedule-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }
 
 /* Bills & consolidations, Bento pass: info tooltip, segmented filter, card grid. */
-.bill-head-actions { display: inline-flex; align-items: center; gap: 10px; }
+.bill-head-actions { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; max-width: 100%; }
+.bill-head-actions .btn { width: auto; max-width: 100%; white-space: normal; }
 .bill-info { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #DCD4C6; color: #16324F; background: #fff; cursor: help; }
 .bill-pills { display: inline-flex; gap: 4px; padding: 4px; margin: 12px; background: #F1EEE7; border-radius: 12px; }
 .bill-pills button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: #4A5560; font-weight: 600; }

@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, router, useForm } from '@inertiajs/react';
-import { KeyRound, Power, ShieldCheck, UserPlus, Users, X } from 'lucide-react';
+import { KeyRound, MoreVertical, Power, ShieldCheck, UserPlus, Users, X } from 'lucide-react';
 import { Avatar, PageHeading, PrimaryButton } from '@/Components/ProductUI';
 import FormField from '@/Components/FormField';
 import PasswordInput from '@/Components/PasswordInput';
@@ -24,6 +24,7 @@ const ROLE_HINT = {
 export default function Team({ team, staffLimit, ownId }) {
     const [open, setOpen] = useState(false);
     const [resetFor, setResetFor] = useState(null);
+    const [menuId, setMenuId] = useState(null);
 
     const form = useForm({ name: '', email: '', phone: '', role: 'ghana_operations', password: '' });
 
@@ -42,6 +43,26 @@ export default function Team({ team, staffLimit, ownId }) {
                 actions={<PrimaryButton icon={UserPlus} onClick={() => setOpen(true)}>{tu("Add staff")}</PrimaryButton>}
             />
 
+            <style>{`
+                .team-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; padding: 12px; }
+                .team-tile { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid #E4DDD1; border-radius: 16px; background: #fff; }
+                .team-tile.row-muted { opacity: .65; }
+                .team-tile-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+                .team-name { flex: 1 1 0; min-width: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                .team-status { flex: 0 0 auto; font-size: 12.5px; }
+                .team-menu-btn { flex: 0 0 34px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #DCD4C6; border-radius: 8px; background: #fff; color: #16212A; }
+                .team-menu { position: absolute; right: 12px; top: 46px; z-index: 30; min-width: 190px; padding: 6px; background: #fff; border: 1px solid #DCD4C6; border-radius: 10px; box-shadow: 0 10px 24px rgba(0,0,0,.12); display: flex; flex-direction: column; gap: 2px; }
+                .team-menu button { display: flex; align-items: center; gap: 8px; padding: 10px; border: 0; background: transparent; border-radius: 8px; font-size: 14px; color: #16212A; text-align: left; }
+                .team-menu button:hover { background: #F4F1EA; }
+                .team-menu button.danger { color: #B42318; }
+                .team-mid { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+                .team-email { color: #3E464E; font-size: 13.5px; overflow-wrap: anywhere; }
+                .team-hint { color: #6F767D; font-size: 12.5px; line-height: 1.35; }
+                @media (min-width: 681px) { .team-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+                @media (min-width: 1024px) { .team-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+                @media (min-width: 1440px) { .team-grid { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+            `}</style>
+
             <div className="customer-stats">
                 <div><strong>{team.filter(u => u.is_active).length}</strong><span>{tu("Active staff")}</span></div>
                 <div><strong>{team.length}</strong><span>{tu("Total accounts")}</span></div>
@@ -52,42 +73,39 @@ export default function Team({ team, staffLimit, ownId }) {
                 <div className="list-tabs simple-tools">
                     <div><h2>{tu("Staff accounts")}</h2><p>{tu("Each person signs in with their own email and password.")}</p></div>
                 </div>
-                <div className="table-wrap">
-                    <table className="data-table customer-table">
-                        <thead><tr><th>{tu("Staff member")}</th><th>{tu("Role")}</th><th>{tu("What they can do")}</th><th>{tu("Status")}</th><th /></tr></thead>
-                        <tbody>
-                            {team.map(user => (
-                                <tr key={user.id} className={user.is_active ? '' : 'row-muted'}>
-                                    <td>
-                                        <div className="person-cell">
-                                            <Avatar name={user.name} tone="blue" size="sm" />
-                                            <span><strong>{user.name}{user.id === ownId ? tu("(you)") : ''}</strong><small>{user.email}</small></span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <select
-                                            className="role-select"
-                                            value={user.role}
-                                            disabled={user.id === ownId}
-                                            onChange={event => router.put(route('team.update', user.id), { role: event.target.value })}
-                                        >
-                                            {Object.entries(ROLE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                                        </select>
-                                    </td>
-                                    <td className="muted-cell">{ROLE_HINT[user.role]}</td>
-                                    <td><span className="active-customer"><i />{user.is_active ? tu("Active") : tu("Suspended")}</span></td>
-                                    <td>
-                                        {user.id !== ownId && (<>
-                                            <button type="button" className="btn btn-secondary btn-tiny" onClick={() => setResetFor(user)}><KeyRound size={14} />{tu("Reset password")}</button>
-                                            <button type="button" className={`btn btn-secondary btn-tiny ${user.is_active ? 'danger-ghost' : ''}`} onClick={() => (!user.is_active || window.confirm(tu("Suspend :user_name? They will be unable to sign in until reactivated.", { user_name: user.name }))) && router.post(route('team.toggle', user.id))}>
-                                                <Power size={14} /> {user.is_active ? tu("Suspend") : tu("Reactivate")}
-                                            </button>
-                                        </>)}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                <div className="team-grid">
+                    {team.map(user => (
+                        <div key={user.id} className={`team-tile${user.is_active ? '' : ' row-muted'}`}>
+                            <div className="team-tile-top">
+                                <strong className="team-name">{user.name}{user.id === ownId ? tu("(you)") : ''}</strong>
+                                <span className="active-customer team-status"><i />{user.is_active ? tu("Active") : tu("Suspended")}</span>
+                                {user.id !== ownId && (
+                                    <button type="button" className="team-menu-btn" aria-label={tu("Staff actions")} aria-expanded={menuId === user.id} onClick={() => setMenuId(menuId === user.id ? null : user.id)}>
+                                        <MoreVertical size={16} />
+                                    </button>
+                                )}
+                                {menuId === user.id && (
+                                    <div className="team-menu" onClick={() => setMenuId(null)}>
+                                        <button type="button" onClick={() => setResetFor(user)}><KeyRound size={14} />{tu("Reset password")}</button>
+                                        <button type="button" className={user.is_active ? 'danger' : ''} onClick={() => (!user.is_active || window.confirm(tu("Suspend :user_name? They will be unable to sign in until reactivated.", { user_name: user.name }))) && router.post(route('team.toggle', user.id))}><Power size={14} />{user.is_active ? tu("Suspend") : tu("Reactivate")}</button>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="team-mid">
+                                <span className="team-email">{user.email}</span>
+                                <select
+                                    className="role-select"
+                                    value={user.role}
+                                    disabled={user.id === ownId}
+                                    aria-label={tu("Role")}
+                                    onChange={event => router.put(route('team.update', user.id), { role: event.target.value })}
+                                >
+                                    {Object.entries(ROLE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                </select>
+                            </div>
+                            <small className="team-hint">{ROLE_HINT[user.role]}</small>
+                        </div>
+                    ))}
                 </div>
             </div>
 

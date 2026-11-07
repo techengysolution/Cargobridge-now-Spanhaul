@@ -9,7 +9,35 @@
     identifier the warehouse and the importer's supplier both work with.
 --}}
 @section('content')
-@php $chunks = collect($labels)->chunk(4); @endphp
+{{-- Compact sheet: three labels across, twelve to a sheet. The first sheet
+     also carries the company header (and the group label when there is one),
+     so it takes fewer rows. Every sheet fills top to bottom before the next
+     begins, so no sheet holds a single stray label. --}}
+@php
+    $allLabels = collect($labels)->values();
+    $firstCapacity = ($groupLabel ?? null) ? 6 : 9;
+    $chunks = collect([$allLabels->take($firstCapacity)])
+        ->concat($allLabels->slice($firstCapacity)->chunk(12))
+        ->filter(fn ($page) => $page->isNotEmpty())
+        ->values();
+@endphp
+<style>
+    .label-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3mm; margin-top: 3mm; }
+    .label { min-height: 57mm; padding: 2.6mm 3mm; gap: 1mm; border-width: 1px; border-radius: 4px; }
+    .label .top { padding-bottom: 1mm; }
+    .label .co { font-size: 9px; gap: 4px; }
+    .label .co .sq { width: 13px; height: 13px; }
+    .label .to { font-size: 8px; line-height: 1.25; }
+    .label .mark { font-size: 13px; line-height: 1.15; }
+    .label .grid { font-size: 8.6px; gap: .6mm 2mm; }
+    .label .grid .k { font-size: 7.4px; }
+    .label .bc { margin-top: auto; }
+    .label .bc svg { width: 40mm; height: 11mm; margin: 0 auto; }
+    .label .bc .val { font-size: 9px; }
+    .label .group-chip { font-size: 7.6px; margin-bottom: .5mm; }
+    .label .addr { font-size: 7.6px; padding-top: .8mm; line-height: 1.25; }
+    @media print { .label-grid { gap: 2.5mm; } }
+</style>
 
 @foreach ($chunks as $pageIndex => $pageLabels)
     <div class="sheet">

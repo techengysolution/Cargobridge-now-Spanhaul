@@ -799,19 +799,20 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                                 ))}
                                             </div>
                                         ) : (
-                                            <table className="ai-table">
-                                                <thead><tr><th>{tu("Tracking")}</th><th>{tu("Mark")}</th><th>{tu("Customer")}</th><th>{tu("Confidence")}</th></tr></thead>
-                                                <tbody>
-                                                    {aiPreview.rows.slice(0, 20).map((row, idx) => (
-                                                        <tr key={idx} className={row.already_exists ? 'row-exists' : row.confidence}>
-                                                            <td><code>{row.tracking}</code></td>
-                                                            <td>{row.mark || '—'}</td>
-                                                            <td>{row.suggested_customer ? <><strong>{row.suggested_customer.name}</strong> <small>({row.suggested_customer.code})</small></> : '—'}</td>
-                                                            <td><span className={`confidence-badge ${row.confidence}`}>{row.confidence}</span></td>
-                                                        </tr>
-                                                    ))}
-                                                </tbody>
-                                            </table>
+                                            <div className="ai-tiles" data-ai-list="preview">
+                                                {aiPreview.rows.slice(0, 20).map((row, idx) => (
+                                                    <article key={idx} className={`ai-tile ${row.already_exists ? 'row-exists' : row.confidence}`}>
+                                                        <div className="ai-tile-top">
+                                                            <code>{row.tracking}</code>
+                                                            <span className={`confidence-badge ${row.confidence}`}>{row.confidence}</span>
+                                                        </div>
+                                                        <div className="ai-tile-bot">
+                                                            <span>{row.mark || '—'}</span>
+                                                            <span>{row.suggested_customer ? <><strong>{row.suggested_customer.name}</strong> <small>({row.suggested_customer.code})</small></> : '—'}</span>
+                                                        </div>
+                                                    </article>
+                                                ))}
+                                            </div>
                                         )}
                                         {aiPreview.rows.length > (aiPreview.source === 'photo' ? 40 : 20) && (
                                             <div className="ai-more">+ {aiPreview.rows.length - (aiPreview.source === 'photo' ? 40 : 20)} {tu("more rows")}</div>

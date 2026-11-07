@@ -12,7 +12,7 @@ const PACKAGE_STATUSES = [
 ];
 const EXCEPTION_STATUSES = ['unidentified_package', 'discrepancy_reported', 'damaged_package'];
 const BULK_STATUS_OPTIONS = [
-    ['received_verified_china', 'Received & verified'],
+    ['received_verified_china', 'Received'],
     ['loaded_for_shipment', 'Loaded'],
     ['departed_china', 'Departed China'],
     ['in_transit', 'In transit / shipped'],
@@ -251,21 +251,25 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                     .pk-float-bar { left: 50%; right: auto; bottom: 16px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); border-radius: 16px; box-shadow: 0 12px 28px rgba(15,23,42,.25); }
                 }
                 @media (max-width: 680px) {
-                    /* Card: tracking number always fully visible; status moves to its own line. */
-                    .pk-top { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 8px; row-gap: 6px; align-items: start; }
-                    .pk-top .pk-check { grid-column: 1; grid-row: 1; }
-                    .pk-top .pk-track { grid-column: 2; grid-row: 1; flex: none; width: auto; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; font-size: 16px; line-height: 1.3; }
-                    .pk-status-small { grid-column: 2; grid-row: 2; max-width: 100%; justify-self: start; }
-                    .pk-top .pk-menu-btn { grid-column: 3; grid-row: 1 / span 2; }
-                    /* Floating bar: light surface, two buttons side by side, clear gap above the bottom nav. */
-                    .pk-float-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; gap: 8px; padding: 10px; background: #fff; color: #16212A; border: 1px solid #DCD4C6; box-shadow: 0 10px 24px rgba(15, 23, 42, .22); bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
-                    .pk-float-bar > strong { grid-column: 1 / span 2; grid-row: 1; font-size: 14px; color: #16212A; }
-                    .pk-float-x { grid-column: 3; grid-row: 1; width: 36px; height: 36px; color: #16212A; }
-                    .pk-float-btn { grid-row: 2; flex: none; width: 100%; height: 44px; font-size: 14px; border: 1px solid #16212A; background: #fff; color: #16212A; }
-                    .pk-float-btn.primary { background: #16212A; color: #fff; border-color: #16212A; }
-                    .pk-float-btn:first-of-type { grid-column: 1; }
-                    .pk-float-btn:nth-of-type(2) { grid-column: 2; }
+                    .mobile-card-list { gap: 8px; }
+                    /* Card: one tight block. Tracking on the left, status on the right, wraps only if it must. */
+                    .pk-card { display: block; padding: 10px 12px; gap: 0; }
+                    .pk-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+                    .pk-top .pk-check { flex: 0 0 22px; }
+                    .pk-top .pk-track { flex: 1 1 auto; min-width: 0; width: auto; font-size: 16px; line-height: 1.25; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+                    .pk-status-small { flex: 0 0 auto; max-width: 100%; overflow: visible; }
+                    .pk-top .pk-menu-btn { flex: 0 0 32px; width: 32px; height: 32px; }
+                    /* Importer, mark, weight and date run on one line. */
+                    .pk-card .pk-line2 { display: inline; margin: 4px 0 0; font-size: 13px; color: #3E464E; }
+                    .pk-card .pk-line3 { display: inline; margin: 0; font-size: 13px; color: #6F767D; }
+                    .pk-card .pk-line3::before { content: ' • '; }
                 }
+                /* Floating action bar: one thin horizontal row, light toolbar, clear of the bottom nav. */
+                .pk-float-bar { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; padding: 6px; background: #fff; color: #16212A; border: 1px solid #DCD4C6; border-radius: 12px; box-shadow: 0 6px 16px rgba(15, 23, 42, .18); bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
+                .pk-float-bar > strong { flex: 0 0 auto; font-size: 13px; padding: 0 6px; color: #16212A; white-space: nowrap; }
+                .pk-float-btn { flex: 1 1 0; min-width: 0; height: 36px; padding: 0 8px; gap: 4px; font-size: 13px; border: 1px solid #16212A; background: #fff; color: #16212A; border-radius: 8px; }
+                .pk-float-btn.primary { background: #16212A; color: #fff; border-color: #16212A; }
+                .pk-float-x { flex: 0 0 32px; width: 32px; height: 32px; color: #16212A; }
             `}</style>
             <PageHeading
                 eyebrow={tu("Inventory")}

@@ -43,19 +43,19 @@ function LoadFigures({ cbm, weight, leadMeasure }) {
 
 function CartonRow({ pkg, canManage, onRemove, removing }) {
     return (
-        <tr>
-            <td>
+        <article className="bs-tile">
+            <div>
                 <strong>{pkg.internal_id}</strong>
                 <small style={{ display: 'block', color: '#6F767D' }}>{pkg.tracking}</small>
-            </td>
-            <td>{pkg.mark || '—'}</td>
-            <td>{pkg.description || '—'}</td>
-            <td className="num">{pkg.cartons}</td>
-            <td className="num">{pkg.weight !== null ? `${Number(pkg.weight).toFixed(2)} kg` : '—'}</td>
-            <td className="num">{Number(pkg.cbm || 0).toFixed(3)}</td>
-            <td><PackageStatusBadge status={pkg.status} /></td>
+            </div>
+            <div>{pkg.mark || '—'}</div>
+            <div>{pkg.description || '—'}</div>
+            <div className="bs-num">{pkg.cartons}</div>
+            <div className="bs-num">{pkg.weight !== null ? `${Number(pkg.weight).toFixed(2)} kg` : '—'}</div>
+            <div className="bs-num">{Number(pkg.cbm || 0).toFixed(3)}</div>
+            <div><PackageStatusBadge status={pkg.status} /></div>
             {canManage && (
-                <td className="num">
+                <div className="bs-num">
                     <button
                         type="button"
                         className="icon-btn"
@@ -66,9 +66,9 @@ function CartonRow({ pkg, canManage, onRemove, removing }) {
                     >
                         <PackageMinus size={16} />
                     </button>
-                </td>
+                </div>
             )}
-        </tr>
+        </article>
     );
 }
 
@@ -97,27 +97,11 @@ function GroupCard({ group, canManage, onRemoveGroup, onRemoveCarton, removing }
                     </button>
                 )}
             </div>
-            <div className="table-wrap">
-                <table className="data-table" data-cargo-table="group">
-                    <thead>
-                        <tr>
-                            <th>{tu('Carton')}</th>
-                            <th>{tu('Mark')}</th>
-                            <th>{tu('Description')}</th>
-                            <th className="num">{tu('Ctns')}</th>
-                            <th className="num">{tu('Weight')}</th>
-                            <th className="num">{tu('CBM')}</th>
-                            <th>{tu('Status')}</th>
-                            {canManage && <th />}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {group.packages.map(pkg => (
-                            <CartonRow key={pkg.id} pkg={pkg} canManage={canManage} removing={removing} onRemove={onRemoveCarton} />
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+            <div className="bs-list" data-cargo-table="group">
+                    {group.packages.map(pkg => (
+                        <CartonRow key={pkg.id} pkg={pkg} canManage={canManage} removing={removing} onRemove={onRemoveCarton} />
+                    ))}
+                </div>
         </div>
     );
 }
@@ -527,23 +511,16 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                         <div className="panel-head"><div><h3 style={{ margin: 0 }}>{tu('Unclaimed')}</h3><p>{tu('Cartons on this shipment with no importer attached yet.')}</p></div></div>
                         {cargo.unclaimed.map(entry => (
                             <div key="unclaimed" className="panel" style={{ marginTop: 10 }}>
-                                <div className="table-wrap">
-                                    <table className="data-table">
-                                        <thead>
-                                            <tr><th>{tu('Carton')}</th><th>{tu('Mark')}</th><th>{tu('Description')}</th><th className="num">{tu('Ctns')}</th></tr>
-                                        </thead>
-                                        <tbody>
+                                <div className="bs-list">
                                             {entry.singles.map(pkg => (
-                                                <tr key={pkg.id}>
-                                                    <td><strong>{pkg.internal_id}</strong><small style={{ display: 'block', color: '#6F767D' }}>{pkg.tracking}</small></td>
-                                                    <td>{pkg.mark || '—'}</td>
-                                                    <td>{pkg.description || '—'}</td>
-                                                    <td className="num">{pkg.cartons}</td>
-                                                </tr>
+                                                <article key={pkg.id} className="bs-tile">
+                                                    <div><strong>{pkg.internal_id}</strong><small style={{ display: 'block', color: '#6F767D' }}>{pkg.tracking}</small></div>
+                                                    <div>{pkg.mark || '—'}</div>
+                                                    <div>{pkg.description || '—'}</div>
+                                                    <div className="bs-num">{pkg.cartons}</div>
+                                                </article>
                                             ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                        </div>
                             </div>
                         ))}
                     </section>
@@ -567,44 +544,28 @@ export default function BatchShow({ batch, cargo, leadMeasure, canManage, addabl
                         )}
                     </div>
                     {groupsOpen && addableGroups.length > 0 && (
-                    <div className="table-wrap">
-                        <table className="data-table">
-                            <thead>
-                                <tr>
-                                    <th>{tu('Group')}</th>
-                                    <th>{tu('Importer')}</th>
-                                    <th className="num">{tu('Packages')}</th>
-                                    <th className="num">{tu('Cartons')}</th>
-                                    <th className="num">{tu('CBM')}</th>
-                                    <th className="num">{tu('Weight')}</th>
-                                    <th>{tu('Stated method')}</th>
-                                    <th />
-                                </tr>
-                            </thead>
-                            <tbody>
+                    <div className="bs-list">
                                 {addableGroups.map(group => (
-                                    <tr key={group.id} data-group-agrees={group.agrees === false ? 'no' : 'yes'}>
-                                        <td><strong>{group.reference}</strong></td>
-                                        <td>{group.customer}{group.customer_code ? ` (${group.customer_code})` : ''}</td>
-                                        <td className="num">{group.packages_count}</td>
-                                        <td className="num">{group.cartons}</td>
-                                        <td className="num">{Number(group.cbm || 0).toFixed(3)}</td>
-                                        <td className="num">{Number(group.weight || 0).toFixed(2)}</td>
-                                        <td>
-                                            {group.agrees === false
-                                                ? <span className="picker-flag" data-stated-other>{tu('Importer says :method', { method: String(group.declared_method || '').toUpperCase() })}</span>
-                                                : <span className="muted-cell">{String(group.declared_method || '').toUpperCase()}</span>}
-                                        </td>
-                                        <td className="num">
+                                    <article key={group.id} className="bs-tile" data-group-agrees={group.agrees === false ? 'no' : 'yes'}>
+                                        <div className="bs-top">
+                                            <strong>{group.reference}</strong>
                                             <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => addGroup(group)}>
                                                 {group.agrees === false ? tu('Load anyway') : tu('Add to shipment')}
                                             </button>
-                                        </td>
-                                    </tr>
+                                        </div>
+                                        <div className="bs-mid">{group.customer}{group.customer_code ? ` (${group.customer_code})` : ''}</div>
+                                        <div className="bs-bot">
+                                            <span>{group.packages_count} {tu('Packages')}</span>
+                                            <span>{group.cartons} {tu('Cartons')}</span>
+                                            <span>{Number(group.cbm || 0).toFixed(3)} CBM</span>
+                                            <span>{Number(group.weight || 0).toFixed(2)} kg</span>
+                                            {group.agrees === false
+                                                ? <span className="picker-flag" data-stated-other>{tu('Importer says :method', { method: String(group.declared_method || '').toUpperCase() })}</span>
+                                                : <span>{String(group.declared_method || '').toUpperCase()}</span>}
+                                        </div>
+                                    </article>
                                 ))}
-                            </tbody>
-                        </table>
-                    </div>
+                            </div>
                     )}
                 </div>
             )}

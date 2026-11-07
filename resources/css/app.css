@@ -3393,3 +3393,15 @@ tr.row-selected { background: var(--blue-soft); }
 @media (min-width: 681px) { .cust-tiles { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (min-width: 1024px) { .cust-tiles { grid-template-columns: repeat(3, minmax(0,1fr)); } }
 @media (min-width: 1440px) { .cust-tiles { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+
+/* Batch detail, Bento pass: cargo and group lists as tiles. */
+.bs-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; padding: 10px; }
+.bs-tile { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px; border: 1px solid #E4DDD1; border-radius: 14px; background: #fff; }
+.bs-tile > div, .bs-tile > span { min-width: 0; }
+.bs-tile small { display: block; color: #6F767D; }
+.bs-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.bs-mid { color: #3E464E; font-size: 14px; overflow-wrap: anywhere; }
+.bs-bot { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: #6F767D; }
+.bs-num { font-size: 13.5px; color: #3E464E; }
+@media (min-width: 681px) { .bs-list { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (min-width: 1024px) { .bs-list { grid-template-columns: repeat(3, minmax(0,1fr)); } }

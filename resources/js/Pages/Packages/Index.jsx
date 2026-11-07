@@ -251,17 +251,17 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                     .pk-float-bar { left: 50%; right: auto; bottom: 16px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); border-radius: 16px; box-shadow: 0 12px 28px rgba(15,23,42,.25); }
                 }
                 @media (max-width: 680px) {
-                    .mobile-card-list { gap: 8px; }
-                    /* Card: one tight block. Tracking on the left, status on the right, wraps only if it must. */
-                    .pk-card { display: block; padding: 10px 12px; gap: 0; }
-                    .pk-top { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
-                    .pk-top .pk-check { flex: 0 0 22px; }
-                    .pk-top .pk-track { flex: 0 1 auto; min-width: 0; width: auto; font-size: 16px; line-height: 1.25; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-                    .pk-status-small { flex: 0 0 auto; max-width: 58%; overflow: visible; }
-                    .pk-top .pk-menu-btn { flex: 0 0 32px; width: 32px; height: 32px; margin-left: auto; }
-                    /* Importer, mark, weight and date run on one line. */
-                    .pk-card .pk-line2 { display: inline; margin: 4px 0 0; font-size: 13px; color: #3E464E; }
-                    .pk-card .pk-line3 { display: inline; margin: 0; font-size: 13px; color: #6F767D; }
+                    .mobile-card-list { gap: 6px; }
+                    /* Card: two rows. Row 1 = checkbox, tracking, status, menu. Row 2 = importer, mark, weight, date on one line. */
+                    .pk-card { display: block; padding: 8px 12px; gap: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+                    .pk-top { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; }
+                    .pk-top .pk-check { flex: 0 0 18px; width: 18px; height: 18px; }
+                    .pk-top .pk-track { flex: 1 1 auto; min-width: 0; width: auto; font-size: 15px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                    .pk-status-small { flex: 0 0 auto; max-width: 50%; overflow: hidden; }
+                    .pk-status-small .status { padding: 2px 6px; font-size: 10px; line-height: 1.3; }
+                    .pk-top .pk-menu-btn { flex: 0 0 26px; width: 26px; height: 26px; }
+                    .pk-card .pk-line2 { display: inline; margin: 2px 0 0; font-size: 12.5px; color: #3E464E; }
+                    .pk-card .pk-line3 { display: inline; margin: 0; font-size: 12.5px; color: #6F767D; }
                     .pk-card .pk-line3::before { content: ' • '; }
                 }
                 /* Floating action bar: one thin horizontal row, light toolbar, clear of the bottom nav. */

@@ -5,8 +5,13 @@ import { Logo } from '@/Components/ProductUI';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowRight, Eye, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
 import { tu } from '@/Hooks/useI18n';
+import { useEffect } from 'react';
 
 export default function Login({ status, canResetPassword, company = null }) {
+    // Every sign-out lands here, so the packages selection is dropped on logout.
+    useEffect(() => {
+        try { sessionStorage.removeItem('packages.selectedIds'); } catch (error) { /* storage unavailable */ }
+    }, []);
     const { data, setData, errors } = useForm({ email: '', password: '', remember: false });
     const csrf = typeof document !== 'undefined'
         ? (document.querySelector('meta[name="csrf-token"]')?.content || '')

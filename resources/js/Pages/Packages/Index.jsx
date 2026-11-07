@@ -250,6 +250,22 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                 @media (min-width: 681px) {
                     .pk-float-bar { left: 50%; right: auto; bottom: 16px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); border-radius: 16px; box-shadow: 0 12px 28px rgba(15,23,42,.25); }
                 }
+                @media (max-width: 680px) {
+                    /* Card: tracking number always fully visible; status moves to its own line. */
+                    .pk-top { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 8px; row-gap: 6px; align-items: start; }
+                    .pk-top .pk-check { grid-column: 1; grid-row: 1; }
+                    .pk-top .pk-track { grid-column: 2; grid-row: 1; flex: none; width: auto; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; font-size: 16px; line-height: 1.3; }
+                    .pk-status-small { grid-column: 2; grid-row: 2; max-width: 100%; justify-self: start; }
+                    .pk-top .pk-menu-btn { grid-column: 3; grid-row: 1 / span 2; }
+                    /* Floating bar: light surface, two buttons side by side, clear gap above the bottom nav. */
+                    .pk-float-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; gap: 8px; padding: 10px; background: #fff; color: #16212A; border: 1px solid #DCD4C6; box-shadow: 0 10px 24px rgba(15, 23, 42, .22); bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
+                    .pk-float-bar > strong { grid-column: 1 / span 2; grid-row: 1; font-size: 14px; color: #16212A; }
+                    .pk-float-x { grid-column: 3; grid-row: 1; width: 36px; height: 36px; color: #16212A; }
+                    .pk-float-btn { grid-row: 2; flex: none; width: 100%; height: 44px; font-size: 14px; border: 1px solid #16212A; background: #fff; color: #16212A; }
+                    .pk-float-btn.primary { background: #16212A; color: #fff; border-color: #16212A; }
+                    .pk-float-btn:first-of-type { grid-column: 1; }
+                    .pk-float-btn:nth-of-type(2) { grid-column: 2; }
+                }
             `}</style>
             <PageHeading
                 eyebrow={tu("Inventory")}

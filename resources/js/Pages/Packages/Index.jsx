@@ -254,11 +254,11 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                     .mobile-card-list { gap: 8px; }
                     /* Card: one tight block. Tracking on the left, status on the right, wraps only if it must. */
                     .pk-card { display: block; padding: 10px 12px; gap: 0; }
-                    .pk-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+                    .pk-top { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
                     .pk-top .pk-check { flex: 0 0 22px; }
-                    .pk-top .pk-track { flex: 1 1 auto; min-width: 0; width: auto; font-size: 16px; line-height: 1.25; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-                    .pk-status-small { flex: 0 0 auto; max-width: 100%; overflow: visible; }
-                    .pk-top .pk-menu-btn { flex: 0 0 32px; width: 32px; height: 32px; }
+                    .pk-top .pk-track { flex: 0 1 auto; min-width: 0; width: auto; font-size: 16px; line-height: 1.25; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+                    .pk-status-small { flex: 0 0 auto; max-width: 58%; overflow: visible; }
+                    .pk-top .pk-menu-btn { flex: 0 0 32px; width: 32px; height: 32px; margin-left: auto; }
                     /* Importer, mark, weight and date run on one line. */
                     .pk-card .pk-line2 { display: inline; margin: 4px 0 0; font-size: 13px; color: #3E464E; }
                     .pk-card .pk-line3 { display: inline; margin: 0; font-size: 13px; color: #6F767D; }

@@ -3405,3 +3405,11 @@ tr.row-selected { background: var(--blue-soft); }
 .bs-num { font-size: 13.5px; color: #3E464E; }
 @media (min-width: 681px) { .bs-list { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (min-width: 1024px) { .bs-list { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+
+/* Bill detail, Bento pass: shipments and packages as tiles. */
+.bill-tiles { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; padding: 10px; }
+.bill-tile { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid #E4DDD1; border-radius: 14px; background: #fff; }
+.bill-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.bill-tile-bot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; color: #6F767D; }
+@media (min-width: 681px) { .bill-tiles { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (min-width: 1024px) { .bill-tiles { grid-template-columns: repeat(3, minmax(0,1fr)); } }

@@ -135,26 +135,21 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                 </div>
 
                 {shipment.batches.length > 0 && (
-                    <div className="table-wrap">
-                        <table className="data-table">
-                            <thead>
-                                <tr><th>{tu("On shipment")}</th><th>{tu("Mode")}</th><th>{tu("Status")}</th><th /></tr>
-                            </thead>
-                            <tbody>
-                                {shipment.batches.map(batch => (
-                                    <tr key={batch.id}>
-                                        <td><strong>{batch.reference}</strong></td>
-                                        <td>{batch.shipping_method === 'sea' ? tu('Sea') : tu('Air')}</td>
-                                        <td><StatusBadge status={batch.status} /></td>
-                                        <td className="num">
-                                            <Link className="btn btn-secondary btn-sm" href={route('batches.show', batch.id)}>
-                                                <Truck size={14} /> {tu("Open shipment")}
-                                            </Link>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                    <div className="bill-tiles" data-bill-list="shipments">
+                        {shipment.batches.map(batch => (
+                            <article key={batch.id} className="bill-tile">
+                                <div className="bill-tile-top">
+                                    <strong>{batch.reference}</strong>
+                                    <Link className="btn btn-secondary btn-sm" href={route('batches.show', batch.id)}>
+                                        <Truck size={14} /> {tu("Open shipment")}
+                                    </Link>
+                                </div>
+                                <div className="bill-tile-bot">
+                                    <span>{batch.shipping_method === 'sea' ? tu('Sea') : tu('Air')}</span>
+                                    <StatusBadge status={batch.status} />
+                                </div>
+                            </article>
+                        ))}
                     </div>
                 )}
 
@@ -352,50 +347,31 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
                             </article>
                         ))}
                     </div>
-                    <div className="table-wrap consolidation-member-table">
-                        <table className="data-table report-table">
-                            <thead>
-                                <tr>
-                                    <th>{tu("Tracking no.")}</th>
-                                    <th>{tu("Mark")}</th>
-                                    <th>{tu("Cartons")}</th>
-                                    <th>{tu("Dimensions (cm)")}</th>
-                                    <th className="num">CBM</th>
-                                    <th>{tu("Status")}</th>
-                                    {canPrice && <th />}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {packages.map((pkg) => (
-                                    <tr key={pkg.id}>
-                                        <td>
-                                            <div className="primary-cell">
-                                                <strong>{pkg.courier_tracking_number}</strong>
-                                                <span>{pkg.internal_package_id}</span>
-                                            </div>
-                                        </td>
-                                        <td>{pkg.shipping_mark || '—'}</td>
-                                        <td>{pkg.received_quantity || pkg.expected_quantity || '—'}</td>
-                                        <td>
-                                            {pkg.length_cm
-                                                ? `${pkg.length_cm} × ${pkg.width_cm} × ${pkg.height_cm}`
-                                                : tu("not measured")}
-                                        </td>
-                                        <td className="num">{Number(pkg.cbm || 0).toFixed(3)}</td>
-                                        <td><PackageStatusBadge status={pkg.current_status} /></td>
-                                        {canPrice && <td>
-                                            <button
-                                                type="button"
-                                                className="preview-account"
-                                                title={tu("Remove from this group")}
-                                                onClick={() => window.confirm(tu("Remove :pkg_courier_tracking_number from this consolidation?", { pkg_courier_tracking_number: pkg.courier_tracking_number })) && router.post(route('consolidations.packages.remove', [consolidation.id, pkg.id]))}
-                                            >
-                                                <X size={13} />{tu("Remove")} </button>
-                                        </td>}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                    <div className="bill-tiles consolidation-member-table" data-bill-list="packages">
+                        {packages.map((pkg) => (
+                            <article key={pkg.id} className="bill-tile">
+                                <div className="bill-tile-top">
+                                    <div className="primary-cell">
+                                        <strong>{pkg.courier_tracking_number}</strong>
+                                        <span>{pkg.internal_package_id}</span>
+                                    </div>
+                                    {canPrice && <button
+                                        type="button"
+                                        className="preview-account"
+                                        title={tu("Remove from this group")}
+                                        onClick={() => window.confirm(tu("Remove :pkg_courier_tracking_number from this consolidation?", { pkg_courier_tracking_number: pkg.courier_tracking_number })) && router.post(route('consolidations.packages.remove', [consolidation.id, pkg.id]))}
+                                    >
+                                        <X size={13} />{tu("Remove")} </button>}
+                                </div>
+                                <div className="bill-tile-bot">
+                                    <span>{pkg.shipping_mark || '—'}</span>
+                                    <span>{tu("Cartons")}: {pkg.received_quantity || pkg.expected_quantity || '—'}</span>
+                                    <span>{pkg.length_cm ? `${pkg.length_cm} × ${pkg.width_cm} × ${pkg.height_cm} cm` : tu("not measured")}</span>
+                                    <span>{Number(pkg.cbm || 0).toFixed(3)} CBM</span>
+                                    <PackageStatusBadge status={pkg.current_status} />
+                                </div>
+                            </article>
+                        ))}
                         {!packages.length && (
                             <div className="empty-state">
                                 <Boxes size={28} />

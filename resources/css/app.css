@@ -3372,3 +3372,24 @@ tr.row-selected { background: var(--blue-soft); }
 .msg-pager a.on { background: #16324F; color: #fff; }
 @media (min-width: 681px) { .msg-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (min-width: 1024px) { .msg-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+
+/* Customers, Bento pass: one tile grid on every size; the old phone card list is retired. */
+.cust-tiles ~ .mobile-card-list { display: none !important; }
+.cust-tiles { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; padding: 12px; }
+.cust-tile { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid #E4DDD1; border-radius: 16px; background: #fff; }
+.cust-tile.row-muted { opacity: .65; }
+.cust-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cust-top .cust-name { flex: 1 1 0; min-width: 0; font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cust-status { flex: 0 0 auto; font-size: 12.5px; }
+.cust-mid { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13.5px; color: #3E464E; }
+.cust-mid strong { color: #16212A; }
+.cust-bot { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: #6F767D; }
+.cust-bot .channel-cell { display: inline-flex; align-items: center; gap: 5px; }
+.team-menu-btn { flex: 0 0 34px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #DCD4C6; border-radius: 8px; background: #fff; color: #16212A; }
+.team-menu { position: absolute; right: 12px; top: 46px; z-index: 30; min-width: 190px; padding: 6px; background: #fff; border: 1px solid #DCD4C6; border-radius: 10px; box-shadow: 0 10px 24px rgba(0,0,0,.12); display: flex; flex-direction: column; gap: 2px; }
+.team-menu button { display: flex; align-items: center; gap: 8px; padding: 10px; border: 0; background: transparent; border-radius: 8px; font-size: 14px; color: #16212A; text-align: left; }
+.team-menu button:hover { background: #F4F1EA; }
+.team-menu button.danger { color: #B42318; }
+@media (min-width: 681px) { .cust-tiles { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (min-width: 1024px) { .cust-tiles { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (min-width: 1440px) { .cust-tiles { grid-template-columns: repeat(4, minmax(0,1fr)); } }

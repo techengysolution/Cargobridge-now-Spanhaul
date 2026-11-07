@@ -1,4 +1,5 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
+import { MoreVertical } from 'lucide-react';
 import { Head, router, useForm } from '@inertiajs/react';
 import { Check, Eye, KeyRound, Mail, MessageCircle, Pencil, Plus, Power, Search, Smartphone, X } from 'lucide-react';
 import { Avatar, PageHeading, PrimaryButton, SecondaryButton } from '@/Components/ProductUI';
@@ -9,6 +10,7 @@ import { tu } from '@/Hooks/useI18n';
 const blank = { name: '', location: '', phone: '', whatsapp_number: '', email: '', preferred_channels: ['sms'], communication_consent: true };
 
 export default function Index({ customers, filters }) {
+    const [menuId, setMenuId] = useState(null);
     const [createOpen, setCreateOpen] = useState(false);
     const [editing, setEditing] = useState(null);
     const [pinFor, setPinFor] = useState(null);
@@ -135,52 +137,41 @@ export default function Index({ customers, filters }) {
                     </div>
                 </div>
 
-                <div className="table-wrap">
-                    <table className="data-table customer-table">
-                        <thead>
-                            <tr><th>{tu("Customer")}</th><th>{tu("Contact")}</th><th>{tu("Preferred channel")}</th><th>{tu("Packages")}</th><th>{tu("Status")}</th><th /></tr>
-                        </thead>
-                        <tbody>
-                            {customers.data.map((customer, index) => (
-                                <tr key={customer.id} className={customer.is_active ? '' : 'row-muted'}>
-                                    <td>
-                                        <div className="person-cell">
-                                            <Avatar name={customer.name} tone={index % 2 ? 'blue' : 'violet'} />
-                                            <span><strong>{customer.name}</strong><small>{customer.shipping_mark || customer.customer_code}{customer.shipping_mark ? ` · ${customer.customer_code}` : ''}</small></span>
-                                        </div>
-                                    </td>
-                                    <td><div className="primary-cell"><strong>{customer.phone}</strong><span>{customer.location || tu("Location not recorded")} · {customer.email || tu("No email")}</span></div></td>
-                                    <td>
-                                        <span className="channel-cell">
-                                            {customer.preferred_channels?.includes('sms') && <Smartphone size={15} />}
-                                            {customer.preferred_channels?.includes('whatsapp') && <MessageCircle size={15} />}
-                                            {customer.preferred_channels?.includes('email') && <Mail size={15} />}
-                                            {customer.preferred_channels?.join(' + ')}
-                                        </span>
-                                    </td>
-                                    <td>{customer.packages_count}</td>
-                                    <td><span className="active-customer"><i />{customer.is_active ? tu("Active") : tu("Inactive")}</span></td>
-                                    <td>
-                                        <div className="row-actions">
-                                            <button type="button" className="btn btn-secondary btn-tiny" onClick={() => router.post(route('customers.preview', customer.id))} title={tu("Preview importer portal for training")}>
-                                                <Eye size={14} /> {tu("Preview")} </button>
-                                            <button type="button" className="btn btn-secondary btn-tiny" onClick={() => { setPinFor(customer); setPinValue(''); }}>
-                                                <KeyRound size={14} />{' '}{tu("Set PIN")}{' '}</button>
-                                            <button type="button" className="btn btn-secondary btn-tiny" onClick={() => openEdit(customer)}>
-                                                <Pencil size={14} /> {tu("Edit")} </button>
-                                            <button
-                                                type="button"
-                                                className={`btn btn-secondary btn-tiny ${customer.is_active ? 'danger-ghost' : ''}`}
-                                                onClick={() => (!customer.is_active || window.confirm(tu("Deactivate :customer_name? They will be unable to open their customer portal until reactivated.", { customer_name: customer.name }))) && router.post(route('customers.toggle', customer.id))}
-                                            >
-                                                <Power size={14} /> {customer.is_active ? tu("Deactivate") : tu("Reactivate")}
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                <div className="cust-tiles">
+                    {customers.data.map((customer, index) => (
+                        <div key={customer.id} className={`cust-tile${customer.is_active ? '' : ' row-muted'}`}>
+                            <div className="cust-top">
+                                <Avatar name={customer.name} tone={index % 2 ? 'blue' : 'violet'} />
+                                <strong className="cust-name">{customer.name}</strong>
+                                <span className="active-customer cust-status"><i />{customer.is_active ? tu("Active") : tu("Inactive")}</span>
+                                <button type="button" className="team-menu-btn" aria-label={tu("Customer actions")} aria-expanded={menuId === customer.id} onClick={() => setMenuId(menuId === customer.id ? null : customer.id)}>
+                                    <MoreVertical size={16} />
+                                </button>
+                                {menuId === customer.id && (
+                                    <div className="team-menu" onClick={() => setMenuId(null)}>
+                                        <button type="button" onClick={() => router.post(route('customers.preview', customer.id))}><Eye size={14} />{tu("Preview")}</button>
+                                        <button type="button" onClick={() => { setPinFor(customer); setPinValue(''); }}><KeyRound size={14} />{tu("Set PIN")}</button>
+                                        <button type="button" onClick={() => openEdit(customer)}><Pencil size={14} />{tu("Edit")}</button>
+                                        <button type="button" className={customer.is_active ? 'danger' : ''} onClick={() => (!customer.is_active || window.confirm(tu("Deactivate :customer_name? They will be unable to open their customer portal until reactivated.", { customer_name: customer.name }))) && router.post(route('customers.toggle', customer.id))}><Power size={14} />{customer.is_active ? tu("Deactivate") : tu("Reactivate")}</button>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="cust-mid">
+                                <span>{customer.shipping_mark || customer.customer_code}{customer.shipping_mark ? ` · ${customer.customer_code}` : ''}</span>
+                                <strong>{customer.phone}</strong>
+                            </div>
+                            <div className="cust-bot">
+                                <span className="channel-cell">
+                                    {customer.preferred_channels?.includes('sms') && <Smartphone size={14} />}
+                                    {customer.preferred_channels?.includes('whatsapp') && <MessageCircle size={14} />}
+                                    {customer.preferred_channels?.includes('email') && <Mail size={14} />}
+                                    {customer.preferred_channels?.join(' + ') || '—'}
+                                </span>
+                                <span>{customer.packages_count} {tu("packages")}</span>
+                                <span>{customer.location || tu("Location not recorded")}</span>
+                            </div>
+                        </div>
+                    ))}
                 </div>
 
                 <div className="mobile-card-list" style={{ gap: 6, marginTop: 12 }}>

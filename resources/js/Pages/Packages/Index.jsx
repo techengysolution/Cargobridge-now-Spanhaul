@@ -38,7 +38,26 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
     const [menuPos, setMenuPos] = useState({ x: 0, y: 0 });
     const [assignFor, setAssignFor] = useState(null);
     const [detailsFor, setDetailsFor] = useState(null);
-    const [selected, setSelected] = useState([]);
+    // The selection survives a trip to a package and back: it is kept in
+    // sessionStorage and restored on load. It is cleared only by the Clear
+    // buttons, by a completed bulk action, or when the tab closes.
+    const SELECTED_KEY = 'packages.selectedIds';
+    const [selected, setSelected] = useState(() => {
+        try {
+            const saved = JSON.parse(sessionStorage.getItem(SELECTED_KEY) || '[]');
+            return Array.isArray(saved) ? saved : [];
+        } catch (error) {
+            return [];
+        }
+    });
+    useEffect(() => {
+        try {
+            if (selected.length) sessionStorage.setItem(SELECTED_KEY, JSON.stringify(selected));
+            else sessionStorage.removeItem(SELECTED_KEY);
+        } catch (error) {
+            // Storage unavailable: the selection still works for this page view.
+        }
+    }, [selected]);
     const [bulkStatus, setBulkStatus] = useState('loaded_for_shipment');
     /* Collection records WHO took the goods, because the proof of delivery
        prints it. The fields only exist for the "Collected" option — every

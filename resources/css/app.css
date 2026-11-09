@@ -3503,3 +3503,6 @@ tr.row-selected { background: var(--blue-soft); }
 .gh-pk-top strong { overflow-wrap: anywhere; min-width: 0; }
 .gh-pk-desc { color: #6F767D; font-size: 13px; overflow-wrap: anywhere; }
 .gh-pk-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #3E464E; flex-wrap: wrap; }
+
+/* Pre-alert field: fit inside the modal margins instead of 100% plus margin. */
+@media (max-width: 680px) { .prealert-modal .prealert-field { width: auto; } }

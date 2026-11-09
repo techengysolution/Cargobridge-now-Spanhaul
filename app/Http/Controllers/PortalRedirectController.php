@@ -114,14 +114,11 @@ class PortalRedirectController extends Controller
      * a link written then — in a chat, in an email, in a search result — still
      * works. Anything else is a 404, for the same reason as above.
      */
-    public function customerHost(Request $request): RedirectResponse
+    public function customerHost(Request $request): never
     {
-        $path = trim($request->path(), '/');
-        $public = (string) config('portals.legacy_domain');
-
-        abort_unless($this->hostServes($public, $path), 404);
-
-        return $this->permanentTo($request, $public, $path);
+        // The tracking host does not send people to the website. Owner decision: a
+        // tracking link must never land on the public site. Website paths are a 404 here.
+        abort(404);
     }
 
     /**

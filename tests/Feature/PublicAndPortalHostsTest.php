@@ -125,21 +125,15 @@ class PublicAndPortalHostsTest extends TestCase
         }
     }
 
-    public function test_the_tracking_host_forwards_a_website_path_to_the_website(): void
+    public function test_the_tracking_host_never_sends_anyone_to_the_website(): void
     {
         $portal = $this->portalHost();
-        $service = $this->publicHost();
 
         foreach (['pricing', 'faq', 'about', 'how-it-works', 'calculator', 'schedule', 'contact', 'privacy', 'terms', 'sitemap.xml'] as $path) {
-            $this->get('https://'.$portal.'/'.$path)
-                ->assertStatus(301, "/{$path} moved to the website and must forward")
-                ->assertRedirect('https://'.$service.'/'.$path);
+            $response = $this->get('https://'.$portal.'/'.$path);
+            $this->assertSame(404, $response->getStatusCode(), "/{$path} must not forward from the tracking host");
+            $this->assertStringNotContainsString($this->publicHost(), (string) $response->headers->get('location'));
         }
-
-        // A query string survives, because campaign links carry one.
-        $this->get('https://'.$portal.'/pricing?utm_source=whatsapp')
-            ->assertStatus(301)
-            ->assertRedirect('https://'.$service.'/pricing?utm_source=whatsapp');
     }
 
     public function test_neither_public_host_invents_a_page_nobody_serves(): void
@@ -154,8 +148,8 @@ class PublicAndPortalHostsTest extends TestCase
         // serves the portal, and the website is one hop away.
         $response = $this->get('https://'.$this->portalHost().'/pricing');
 
-        $this->assertNotSame(200, $response->getStatusCode());
-        $this->assertStringContainsString($this->publicHost(), (string) $response->headers->get('location'));
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertStringNotContainsString($this->publicHost(), (string) $response->headers->get('location'));
     }
 
     public function test_the_shared_link_map_points_each_name_at_its_own_host(): void

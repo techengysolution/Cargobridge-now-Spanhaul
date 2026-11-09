@@ -69,18 +69,18 @@ function DetailRow({ row }) {
     );
 
     return <tr>
-        <td>
+        <td data-label={tu("Package")}>
             <strong>{row.internal_package_id}</strong>
             <small className="cell-note">{row.courier_tracking_number}{row.shipping_mark ? ` · ${row.shipping_mark}` : ''}</small>
         </td>
-        <td>
+        <td data-label={tu("Importer")}>
             {row.importer || <span className="muted">—</span>}
             {row.customer_code ? <small className="cell-note">{row.customer_code}</small> : null}
         </td>
-        <td className="num">{row.arrived_days_ago === null ? '—' : `${row.arrived_days_ago} ${tu("days")}`}</td>
-        <td className="num" style={{ width: '5.5rem' }}>{field('received_quantity', tu("Cartons"))}</td>
-        <td className="num" style={{ width: '6.5rem' }}>{field('actual_weight', tu("Actual weight (kg)"))}</td>
-        <td className="num" style={{ width: '15rem' }}>
+        <td data-label={tu("Arrived")} className="num">{row.arrived_days_ago === null ? '—' : `${row.arrived_days_ago} ${tu("days")}`}</td>
+        <td data-label={tu("Cartons")} className="num" style={{ width: '5.5rem' }}>{field('received_quantity', tu("Cartons"))}</td>
+        <td data-label={tu("Actual weight (kg)")} className="num" style={{ width: '6.5rem' }}>{field('actual_weight', tu("Actual weight (kg)"))}</td>
+        <td data-label={tu("Length (cm)")} className="num" style={{ width: '15rem' }}>
             <div className="detail-measures">
                 {field('length_cm', tu("Length (cm)"), { placeholder: 'L' })}
                 {field('width_cm', tu("Width (cm)"), { placeholder: 'W' })}
@@ -88,13 +88,13 @@ function DetailRow({ row }) {
             </div>
             {errors.length_cm || errors.width_cm || errors.height_cm ? <small className="field-error">{errors.length_cm || errors.width_cm || errors.height_cm}</small> : null}
         </td>
-        <td className="num">{volume === null ? <span className="muted">—</span> : `${volume.toFixed(3)} CBM`}</td>
+        <td data-label={CBM} className="num">{volume === null ? <span className="muted">—</span> : `${volume.toFixed(3)} CBM`}</td>
         {/* What the importer pays for this carton, beside the numbers that
             decide it — so a mistyped measurement is caught here, not on the
             bill weeks later. */}
-        <td className="num" style={{ width: '11rem' }}><CartonPriceNote price={row.price} compact /></td>
-        <td style={{ width: '8rem' }}>{field('warehouse_location', tu("Location"))}</td>
-        <td style={{ width: '9rem' }}>
+        <td data-label={tu("Importer's price")} className="num" style={{ width: '11rem' }}><CartonPriceNote price={row.price} compact /></td>
+        <td data-label={tu("Location")} style={{ width: '8rem' }}>{field('warehouse_location', tu("Location"))}</td>
+        <td data-label={tu("Photos")} style={{ width: '9rem' }}>
             <div className="detail-photo">
                 <label className="btn btn-secondary">
                     <Camera size={14} /> {uploading ? '…' : tu("Add photo")}
@@ -161,7 +161,7 @@ export default function Details({ company, rows = [], waiting = 0, arrived = 0 }
                     ? tu("No cartons have arrived in Ghana yet. This list fills itself as cargo arrives.")
                     : tu("Every arrived carton has its details recorded. Nothing is waiting.")}</p>
                 : <div className="table-wrap">
-                    <table className="data-table">
+                    <table className="data-table details-table">
                         <thead>
                             <tr>
                                 <th>{tu("Package")}</th>

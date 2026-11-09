@@ -3506,3 +3506,13 @@ tr.row-selected { background: var(--blue-soft); }
 
 /* Pre-alert field: fit inside the modal margins instead of 100% plus margin. */
 @media (max-width: 680px) { .prealert-modal .prealert-field { width: auto; } }
+
+/* Package details (cargo entry), Bento pass: each carton as a card on phones. */
+@media (max-width: 680px) {
+  .details-table thead { display: none; }
+  .details-table, .details-table tbody, .details-table tr, .details-table td { display: block; width: 100% !important; }
+  .details-table tr { border: 1px solid #E4DDD1; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
+  .details-table td { border: 0; padding: 4px 0; text-align: left !important; min-width: 0; }
+  .details-table td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; color: #6F767D; margin-bottom: 2px; }
+  .details-table td .input { width: 100%; box-sizing: border-box; min-height: 42px; font-size: 16px; }
+}

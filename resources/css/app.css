@@ -3445,3 +3445,11 @@ tr.row-selected { background: var(--blue-soft); }
   /* The Packages search and filter row sits tight under the title. */
   .panel:has(.pk-m-search) { padding: 8px !important; margin-top: 0; }
 }
+
+/* Phones: page header actions sit in one slim row that scrolls sideways,
+   instead of a 2-column grid of tall buttons. Desktop is unchanged. */
+@media (max-width: 680px) {
+  .page-actions { width: 100%; display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .page-actions::-webkit-scrollbar { display: none; }
+  .page-actions .btn { flex: 0 0 auto; width: auto; min-width: 0; height: 36px; min-height: 36px; padding: 6px 12px; font-size: 13px; line-height: 1.2; justify-content: center; white-space: nowrap; }
+}

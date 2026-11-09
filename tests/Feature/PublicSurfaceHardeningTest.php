@@ -65,7 +65,7 @@ class PublicSurfaceHardeningTest extends TestCase
         $pages = [
             'https://'.config('portals.legacy_domain').'/',
             'https://'.config('portals.legacy_domain').'/pricing',
-            'https://'.$this->customerHost().'/',
+            'https://'.$this->customerHost().'/track',
         ];
 
         foreach ($pages as $url) {
@@ -138,7 +138,7 @@ class PublicSurfaceHardeningTest extends TestCase
 
     public function test_csp_header_ships_report_only_with_a_sink(): void
     {
-        $this->get('https://'.$this->customerHost().'/')
+        $this->get('https://'.$this->customerHost().'/track')
             ->assertOk()
             ->assertHeaderContains('Content-Security-Policy-Report-Only', "default-src 'self'")
             ->assertHeaderContains('Content-Security-Policy-Report-Only', 'report-uri')
@@ -147,7 +147,7 @@ class PublicSurfaceHardeningTest extends TestCase
 
     public function test_csp_script_policy_is_nonce_only_and_inline_scripts_carry_the_nonce(): void
     {
-        $response = $this->get('https://'.$this->customerHost().'/')->assertOk();
+        $response = $this->get('https://'.$this->customerHost().'/track')->assertOk();
 
         $header = (string) $response->headers->get('Content-Security-Policy-Report-Only');
         $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-([A-Za-z0-9+\\/=]+)'/", $header);
@@ -171,7 +171,7 @@ class PublicSurfaceHardeningTest extends TestCase
 
     public function test_json_ld_block_cannot_close_its_own_script_element(): void
     {
-        $html = (string) $this->get('https://'.$this->customerHost().'/')->assertOk()->getContent();
+        $html = (string) $this->get('https://'.$this->customerHost().'/track')->assertOk()->getContent();
 
         preg_match('/<script type="application\/ld\+json">(.*?)<\/script>/s', $html, $m);
         $this->assertNotEmpty($m, 'JSON-LD block is present');

@@ -190,7 +190,7 @@ class LocalizationTest extends TestCase
 
     public function test_the_dictionary_handed_to_the_browser_is_the_active_language(): void
     {
-        $props = $this->pageProps($this->get($this->customerHost().'/?lang=zh')->assertOk()->getContent());
+        $props = $this->pageProps($this->get($this->customerHost().'/track?lang=zh')->assertOk()->getContent());
 
         $this->assertSame('查询包裹', $props['i18n']['translations']['tracking.submit']);
         $this->assertSame('运输中', $props['i18n']['translations']['statuses.in_transit']);
@@ -201,7 +201,7 @@ class LocalizationTest extends TestCase
 
     public function test_inertia_shares_the_active_locale_and_the_language_list(): void
     {
-        $this->get($this->customerHost().'/?lang=zh')
+        $this->get($this->customerHost().'/track?lang=zh')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('i18n.locale', 'zh')
@@ -212,7 +212,7 @@ class LocalizationTest extends TestCase
 
     public function test_translation_never_exposes_internal_route_names_on_the_public_host(): void
     {
-        $body = $this->get($this->customerHost().'/?lang=zh')->assertOk()->getContent();
+        $body = $this->get($this->customerHost().'/track?lang=zh')->assertOk()->getContent();
         $props = $this->pageProps($body);
 
         $this->assertArrayNotHasKey('routes', $props, 'the dictionary must not smuggle in a route table');

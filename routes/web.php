@@ -131,7 +131,10 @@ Route::post('/csp-report', function (\Illuminate\Http\Request $request) {
 // Customer tracking and passwordless portal live on their own simple subdomain.
 Route::domain($customerDomain)->group(function () {
     Route::get('/health', SystemHealthController::class)->name('tracking.health');
-    Route::get('/', [TrackingController::class, 'show'])->middleware('throttle:120,1')->name('tracking.home');
+    // Customers open the tracking host to sign in. The public tracking search lives on /track
+    // (route name unchanged, so every link to it follows the path).
+    Route::get('/', fn () => redirect('/login'))->name('tracking.root');
+    Route::get('/track', [TrackingController::class, 'show'])->middleware('throttle:120,1')->name('tracking.home');
     Route::get('/track/{token?}', [TrackingController::class, 'show'])->middleware('throttle:120,1')->name('tracking.show');
     // Slice 8: the embeddable "Track My Cargo" widget — same controller,
     // the page drops the site chrome via the `embed` prop.

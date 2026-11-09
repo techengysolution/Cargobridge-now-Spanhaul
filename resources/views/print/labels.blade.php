@@ -9,13 +9,15 @@
     identifier the warehouse and the importer's supplier both work with.
 --}}
 @section('content')
-{{-- Compact sheet: three labels across, twelve to a sheet. The first sheet
+{{-- Compact sheet: three labels across, twelve to a sheet (also the first sheet without a group label). The first sheet
      also carries the company header (and the group label when there is one),
      so it takes fewer rows. Every sheet fills top to bottom before the next
      begins, so no sheet holds a single stray label. --}}
 @php
     $allLabels = collect($labels)->values();
-    $firstCapacity = ($groupLabel ?? null) ? 6 : 9;
+    // Four rows fit on the first sheet beside the company header (measured: last row ends
+    // about 1036px of a 1123px sheet). With a group label the header takes two rows, so six.
+    $firstCapacity = ($groupLabel ?? null) ? 6 : 12;
     $chunks = collect([$allLabels->take($firstCapacity)])
         ->concat($allLabels->slice($firstCapacity)->chunk(12))
         ->filter(fn ($page) => $page->isNotEmpty())

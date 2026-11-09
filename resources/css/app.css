@@ -3484,3 +3484,8 @@ tr.row-selected { background: var(--blue-soft); }
   .prealert-modal .modal-footer { position: sticky; bottom: 0; z-index: 2; background: #fff; padding: 12px 16px; border-top: 1px solid var(--line); }
   .prealert-modal .modal-footer .btn { flex: 1 1 0; justify-content: center; min-height: 46px; }
 }
+
+/* Importer documents, Bento pass: phone spacing. */
+@media (max-width: 680px) {
+  .customer-back-text { display: none; }
+}

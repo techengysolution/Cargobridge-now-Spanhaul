@@ -58,7 +58,7 @@ export default function Documents({ companies = [], selected = null, statement =
 
             <div className="customer-page-head">
                 <div>
-                    <Link className="customer-back" href={route('customer.dashboard')}>{tu("Back to my shipments")}</Link>
+                    <Link className="customer-back" href={route('customer.dashboard')} aria-label={tu("Back to my shipments")}><ArrowLeft size={15} /><span className="customer-back-text">{tu("Back to my shipments")}</span></Link>
                     <h1>{tu("Documents & receipts")}</h1>
                     <p>{tu("Your account with each shipping company, and every piece of paper that goes with it. Choose a period, then print it or download it — you do not need to ask the office.")}</p>
                 </div>

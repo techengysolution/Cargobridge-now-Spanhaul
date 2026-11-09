@@ -75,8 +75,8 @@ export default function Team({ team, staffLimit, ownId }) {
                 </div>
                 <div className="team-grid">
                     {team.map(user => (
-                        <div key={user.id} className={`team-tile${user.is_active ? '' : ' row-muted'}`}>
-                            <div className="team-tile-top">
+                        <div key={user.id} title={ROLE_HINT[user.role]} className={`team-tile${user.is_active ? '' : ' row-muted'}`}>
+                            <div className="team-row1">
                                 <strong className="team-name">{user.name}{user.id === ownId ? tu("(you)") : ''}</strong>
                                 <span className="active-customer team-status"><i />{user.is_active ? tu("Active") : tu("Suspended")}</span>
                                 {user.id !== ownId && (
@@ -91,7 +91,7 @@ export default function Team({ team, staffLimit, ownId }) {
                                     </div>
                                 )}
                             </div>
-                            <div className="team-mid">
+                            <div className="team-row2">
                                 <span className="team-email">{user.email}</span>
                                 <select
                                     className="role-select"
@@ -103,7 +103,6 @@ export default function Team({ team, staffLimit, ownId }) {
                                     {Object.entries(ROLE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                                 </select>
                             </div>
-                            <small className="team-hint">{ROLE_HINT[user.role]}</small>
                         </div>
                     ))}
                 </div>

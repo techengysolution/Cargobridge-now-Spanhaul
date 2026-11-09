@@ -3489,3 +3489,9 @@ tr.row-selected { background: var(--blue-soft); }
 @media (max-width: 680px) {
   .customer-back-text { display: none; }
 }
+
+/* Pre-alert modal on phones: body content inset to the header's 16px; header and footer keep their own padding. */
+@media (max-width: 680px) {
+  .prealert-modal > :not(.modal-head):not(.modal-footer) { margin-left: 16px; margin-right: 16px; }
+  .prealert-modal > .modal-head { padding-left: 16px; padding-right: 16px; }
+}

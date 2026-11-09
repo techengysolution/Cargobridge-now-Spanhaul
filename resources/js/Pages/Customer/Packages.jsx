@@ -59,7 +59,7 @@ export default function Packages({ packages, filters, facets, report = null }) {
 
             <div className="customer-page-head">
                 <div>
-                    <Link className="customer-back" href={route('customer.dashboard')}><ArrowLeft size={15} />{tu("Back to my shipments")}</Link>
+                    <Link className="customer-back" href={route('customer.dashboard')} aria-label={tu("Back to my shipments")}><ArrowLeft size={15} /><span className="customer-back-text">{tu("Back to my shipments")}</span></Link>
                     <h1>{tu("All packages")}</h1>
                     <p>{tu("Every package in your account, with the journey each one has made.")}</p>
                 </div>
@@ -457,17 +457,17 @@ function PreAlertDialog({ facets, onClose }) {
     return (
         <div className="modal-layer">
             <div className="modal-scrim" onClick={onClose} />
-            <form className="modal" role="dialog" aria-modal="true" aria-label={tu("Pre-alert a list")} onSubmit={submit}>
+            <form className="modal prealert-modal" role="dialog" aria-modal="true" aria-label={tu("Pre-alert a list")} onSubmit={submit}>
                 <div className="modal-head">
                     <div>
-                        <span className="eyebrow">{rows.length} {tu("number(s) pasted")}</span>
+                        
                         <h2>{tu("Pre-alert a list")}</h2>
-                        <p>{tu("Paste the courier tracking numbers for your cartons. The list becomes a table — say what is in each carton, how many, how heavy, and how it travels. We answer every number.")}</p>
+                        <p>{tu("Paste one tracking number per line.")}</p>
                     </div>
                     <button type="button" className="icon-btn" aria-label={tu("Close")} onClick={onClose}><X size={20} /></button>
                 </div>
 
-                <FormField label={tu("Tracking numbers")} required error={form.errors.numbers} hint={tu("One per line. Columns from a sheet work too — item, cartons, weight, air or sea.")}>
+                <FormField className="prealert-field" label={tu("Tracking numbers")} required error={form.errors.numbers} hint={tu("One per line. Columns from a sheet work too — item, cartons, weight, air or sea.")}>
                     <textarea
                         rows={rows.length > 0 ? 4 : 7}
                         value={form.data.numbers}

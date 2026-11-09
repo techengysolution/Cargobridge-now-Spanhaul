@@ -333,32 +333,31 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                             holds the date range and the receipts (owner's item D). */}
                         <Link className="customer-doc-link" href={route('customer.documents.index', { customer_id: statement.customer?.id })}><Receipt size={14} />{' '}{tu("Choose a period")}</Link>
                     </div>
-                    <table className="customer-statement-table">
-                        <thead><tr><th>{tu("Date")}</th><th>{tu("What it was")}</th><th>{tu("Charged")}</th><th>{tu("Paid")}</th><th>{tu("Balance")}</th></tr></thead>
-                        <tbody>
-                            {statement.rows.map((row, index) => (
-                                <tr key={index}>
-                                    <td>{row.at ? new Date(row.at).toLocaleDateString() : '—'}</td>
-                                    <td>
-                                        {row.description}
+                    <div className="cs-list" data-statement-list>
+                        {statement.rows.map((row, index) => (
+                            <article key={index} className="cs-tile">
+                                <div className="cs-top">
+                                    <div className="cs-what">
+                                        <strong>{row.description}</strong>
+                                        <span className="cs-date">{row.at ? new Date(row.at).toLocaleDateString() : '—'}</span>
                                         {row.note ? <small className="cell-note">{row.note}</small> : null}
                                         {row.link ? <a className="customer-doc-link" href={row.link} target="_blank" rel="noreferrer noopener"><Download size={12} /> {tu("Receipt")}</a> : null}
-                                    </td>
-                                    <td className="num">{row.debit !== null ? money(row.debit, row.currency) : ''}</td>
-                                    <td className="num">{row.credit !== null ? money(row.credit, row.currency) : ''}</td>
-                                    <td className="num">{money(row.balance, row.currency)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                        <tfoot>
-                            {Object.entries(statement.totals || {}).map(([currency, figures]) => (
-                                <tr key={currency}>
-                                    <td colSpan={2}>{tu("Billed")} {money(figures.billed, currency)}{' '}{tu("· paid")}{' '}{money(figures.paid, currency)}</td>
-                                    <td colSpan={3} className="num">{tu("Outstanding")} {money(figures.outstanding, currency)}</td>
-                                </tr>
-                            ))}
-                        </tfoot>
-                    </table>
+                                    </div>
+                                    <div className="cs-balance"><span>{tu("Balance")}</span><strong>{money(row.balance, row.currency)}</strong></div>
+                                </div>
+                                <div className="cs-amounts">
+                                    <span><small>{tu("Charged")}</small>{row.debit !== null ? money(row.debit, row.currency) : ''}</span>
+                                    <span><small>{tu("Paid")}</small>{row.credit !== null ? money(row.credit, row.currency) : ''}</span>
+                                </div>
+                            </article>
+                        ))}
+                        {Object.entries(statement.totals || {}).map(([currency, figures]) => (
+                            <div key={currency} className="cs-totals">
+                                <span>{tu("Billed")} {money(figures.billed, currency)}{' '}{tu("· paid")}{' '}{money(figures.paid, currency)}</span>
+                                <strong>{tu("Outstanding")} {money(figures.outstanding, currency)}</strong>
+                            </div>
+                        ))}
+                    </div>
                     {statement.row_count > statement.rows.length && <p className="cell-note">{tu("Showing the")}{' '}{statement.rows.length}{' '}{tu("most recent movements of")}{' '}{statement.row_count}{' '}{tu("— the downloaded statement has them all.")}</p>}
                     {payments.length > 0 && (
                         <div className="customer-payment-list">

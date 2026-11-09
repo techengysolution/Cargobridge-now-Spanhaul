@@ -14,14 +14,39 @@
      so it takes fewer rows. Every sheet fills top to bottom before the next
      begins, so no sheet holds a single stray label. --}}
 @php
+    // Sheets hold at most twelve labels. The first sheet also carries the company header,
+    // so with a group label it holds six. Labels are then split evenly across the sheets
+    // needed (13 becomes 7 + 6, not 12 + 1), so no sheet is left nearly empty.
     $allLabels = collect($labels)->values();
-    // Four rows fit on the first sheet beside the company header (measured: last row ends
-    // about 1036px of a 1123px sheet). With a group label the header takes two rows, so six.
     $firstCapacity = ($groupLabel ?? null) ? 6 : 12;
-    $chunks = collect([$allLabels->take($firstCapacity)])
-        ->concat($allLabels->slice($firstCapacity)->chunk(12))
-        ->filter(fn ($page) => $page->isNotEmpty())
-        ->values();
+    $total = $allLabels->count();
+    $sheetCount = $total <= $firstCapacity ? 1 : 1 + (int) ceil(($total - $firstCapacity) / 12);
+    $sizes = [];
+    if ($sheetCount === 1) {
+        $sizes = [$total];
+    } else {
+        // Even split of everything across sheets, with the first sheet capped at its capacity.
+        $perSheet = (int) ceil($total / $sheetCount);
+        $perSheet = min($perSheet, 12);
+        $first = min($firstCapacity, $perSheet);
+        $rest = $total - $first;
+        $others = $sheetCount - 1;
+        $sizes = [$first];
+        for ($i = 0; $i < $others; $i++) {
+            $left = $others - $i;
+            $take = (int) ceil($rest / $left);
+            $sizes[] = $take;
+            $rest -= $take;
+        }
+    }
+    $chunks = collect();
+    $offset = 0;
+    foreach ($sizes as $size) {
+        if ($size > 0) {
+            $chunks->push($allLabels->slice($offset, $size)->values());
+        }
+        $offset += $size;
+    }
 @endphp
 <style>
     .label-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3mm; margin-top: 3mm; }

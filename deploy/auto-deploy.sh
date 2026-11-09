@@ -121,16 +121,36 @@ log "deploy start ${LOCAL:0:7} -> ${REMOTE:0:7}"
 
 git reset --hard origin/main -q >>"$LOG" 2>&1 || { log "pull failed"; exit 1; }
 
-if [ -f composer.json ] && [ -n "$COMPOSER" ] && [ -f "$COMPOSER" ]; then
-    "$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction -q >>"$LOG" 2>&1 || { if [ -f vendor/autoload.php ]; then log "composer failed but vendor present"; else rollback "composer"; fi; }
+COMPOSER_HASH=$(sha256sum composer.lock 2>/dev/null | cut -d' ' -f1)
+if [ -f composer.json ] && [ -n "$COMPOSER" ] && [ -f "$COMPOSER" ] && { [ ! -f vendor/autoload.php ] || [ "$(cat "$HOME/deploy/.composer-lock-hash" 2>/dev/null)" != "$COMPOSER_HASH" ]; }; then
+    if "$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction -q >>"$LOG" 2>&1; then
+        echo "$COMPOSER_HASH" > "$HOME/deploy/.composer-lock-hash"
+    elif [ -f vendor/autoload.php ]; then
+        log "composer failed but vendor present"
+    else
+        rollback "composer"
+    fi
 fi
 
 # Frontend build on the server (Node 20 in ~/tools/node). Built output is
 # not in git, so every deploy builds it from the commit just checked out.
 export PATH="$HOME/tools/node/bin:$PATH"
 if [ -x "$HOME/tools/node/bin/node" ] && [ -f package.json ]; then
-    npm ci --no-audit --no-fund --prefer-offline >>"$LOG" 2>&1 || rollback "npm ci"
-    npm run build >>"$LOG" 2>&1 || rollback "vite build"
+    NPM_HASH=$(sha256sum package-lock.json 2>/dev/null | cut -d' ' -f1)
+    if [ ! -d node_modules ] || [ "$(cat "$HOME/deploy/.npm-lock-hash" 2>/dev/null)" != "$NPM_HASH" ]; then
+        npm ci --no-audit --no-fund --prefer-offline >>"$LOG" 2>&1 || rollback "npm ci"
+        echo "$NPM_HASH" > "$HOME/deploy/.npm-lock-hash"
+    fi
+    # Rebuild only if something the frontend is built from has changed since the last deploy.
+    FE_BASE=$(cat "$MARK" 2>/dev/null || echo "$LOCAL")
+    if ! FE_CHANGED=$(git diff --name-only "$FE_BASE" HEAD -- resources public/images package.json package-lock.json vite.config.js tailwind.config.js postcss.config.js 2>/dev/null); then
+        FE_CHANGED="unknown"
+    fi
+    if [ ! -f public/build/manifest.json ] || [ -n "$FE_CHANGED" ]; then
+        npm run build >>"$LOG" 2>&1 || rollback "vite build"
+    else
+        log "frontend unchanged since ${FE_BASE:0:7}; build skipped"
+    fi
     log "frontend built $(node -v) $(ls public/build/assets | wc -l) assets"
 else
     log "no node on server; using committed/previous build"

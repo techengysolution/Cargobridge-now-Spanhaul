@@ -88,7 +88,7 @@ function DetailRow({ row }) {
             </div>
             {errors.length_cm || errors.width_cm || errors.height_cm ? <small className="field-error">{errors.length_cm || errors.width_cm || errors.height_cm}</small> : null}
         </td>
-        <td data-label={CBM} className="num">{volume === null ? <span className="muted">—</span> : `${volume.toFixed(3)} CBM`}</td>
+        <td data-label="CBM" className="num">{volume === null ? <span className="muted">—</span> : `${volume.toFixed(3)} CBM`}</td>
         {/* What the importer pays for this carton, beside the numbers that
             decide it — so a mistyped measurement is caught here, not on the
             bill weeks later. */}

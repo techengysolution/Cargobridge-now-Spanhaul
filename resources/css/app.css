@@ -3516,3 +3516,9 @@ tr.row-selected { background: var(--blue-soft); }
   .details-table td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; color: #6F767D; margin-bottom: 2px; }
   .details-table td .input { width: 100%; box-sizing: border-box; min-height: 42px; font-size: 16px; }
 }
+
+/* Cargo details on phones: border-box so cards, cells and inputs fit the screen. */
+@media (max-width: 680px) {
+  .details-table, .details-table tr, .details-table td, .details-table td * { box-sizing: border-box; min-width: 0 !important; max-width: 100%; }
+  .details-table td .detail-measures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+}

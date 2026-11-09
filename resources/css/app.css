@@ -3424,3 +3424,12 @@ tr.row-selected { background: var(--blue-soft); }
 .ai-tile-bot small { color: #6F767D; }
 @media (min-width: 681px) { .ai-tiles { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (min-width: 1024px) { .ai-tiles { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+
+/* Customer estimate, Bento pass: the price breakdown as stacked rows. */
+.est-lines { display: flex; flex-direction: column; background: #fff; border: 1px solid #E4DDD1; border-radius: 14px; padding: 4px 14px; }
+.est-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid #F0ECE3; min-width: 0; }
+.est-line:last-child { border-bottom: 0; }
+.est-label { min-width: 0; color: #3E464E; font-size: 14.5px; }
+.est-val { text-align: right; min-width: 0; font-variant-numeric: tabular-nums; font-size: 14.5px; color: #16212A; overflow-wrap: anywhere; }
+.est-line .cell-note { display: block; color: #6F767D; font-size: 12.5px; }
+@media (max-width: 480px) { .est-line { flex-direction: column; gap: 2px; } .est-val { text-align: left; } }

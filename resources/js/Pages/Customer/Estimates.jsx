@@ -154,46 +154,46 @@ export default function Estimates({ companies = [] }) {
                     </div>
                 )}
 
-                <table className="customer-estimate-table">
-                    <tbody>
+                <div className="est-lines" data-estimate-lines>
+                    
                         {method === 'sea' ? (
                             // Sea is billed on the CBM, exactly as this company's own
                             // bills are — a volumetric kilo has no meaning here.
-                            <tr><td><strong>{tu("Charged on")}</strong></td><td className="num"><strong>{number(cubic, 3)} CBM</strong></td></tr>
+                            <div className="est-line"><span className="est-label"><strong>{tu("Charged on")}</strong></span><span className="est-val"><strong>{number(cubic, 3)} CBM</strong></span></div>
                         ) : (
                             <>
-                                <tr><td>{tu("Volume weight")}</td><td className="num">{number(volumetric)} kg</td></tr>
-                                <tr><td>{tu("Actual weight")}</td><td className="num">{number(kilos)} kg</td></tr>
-                                <tr><td><strong>{tu("Charged on")}</strong></td><td className="num"><strong>{number(chargeable)} kg — {byVolume ? tu("the volume") : tu("the weight")}</strong></td></tr>
+                                <div className="est-line"><span className="est-label">{tu("Volume weight")}</span><span className="est-val">{number(volumetric)} kg</span></div>
+                                <div className="est-line"><span className="est-label">{tu("Actual weight")}</span><span className="est-val">{number(kilos)} kg</span></div>
+                                <div className="est-line"><span className="est-label"><strong>{tu("Charged on")}</strong></span><span className="est-val"><strong>{number(chargeable)} kg — {byVolume ? tu("the volume") : tu("the weight")}</strong></span></div>
                             </>
                         )}
-                        <tr>
-                            <td>{method === 'sea' ? tu("Sea freight, per CBM") : tu("Air freight, per kg")}</td>
-                            <td className="num">{ratePublished ? `${money(freightRate, 'US$')} × ${method === 'sea' ? number(cubic, 3) : number(chargeable)}` : tu("rate not published yet")}</td>
-                        </tr>
-                        {method === 'sea' && <tr><td>{tu("Actual weight")}</td><td className="num">{number(kilos)} kg <small className="cell-note">{tu("not charged on — sea is priced by volume")}</small></td></tr>}
-                        <tr>
-                            <td>{tu("Freight")}</td>
-                            <td className="num">{freightGhs !== null ? money(freightGhs) : freightUsd !== null ? money(freightUsd, 'US$') : '—'}</td>
-                        </tr>
+                        <div className="est-line">
+                            <span className="est-label">{method === 'sea' ? tu("Sea freight, per CBM") : tu("Air freight, per kg")}</span>
+                            <span className="est-val">{ratePublished ? `${money(freightRate, 'US$')} × ${method === 'sea' ? number(cubic, 3) : number(chargeable)}` : tu("rate not published yet")}</span>
+                        </div>
+                        {method === 'sea' && <div className="est-line"><span className="est-label">{tu("Actual weight")}</span><span className="est-val">{number(kilos)} kg <small className="cell-note">{tu("not charged on — sea is priced by volume")}</small></span></div>}
+                        <div className="est-line">
+                            <span className="est-label">{tu("Freight")}</span>
+                            <span className="est-val">{freightGhs !== null ? money(freightGhs) : freightUsd !== null ? money(freightUsd, 'US$') : '—'}</span>
+                        </div>
                         {dutyLines.map(line => (
-                            <tr key={line.key}>
-                                <td>{line.label} <small className="cell-note">{number(line.percent)}%</small></td>
-                                <td className="num">{line.amount !== null ? money(line.amount) : '—'}</td>
-                            </tr>
+                            <div className="est-line" key={line.key}>
+                                <span className="est-label">{line.label} <small className="cell-note">{number(line.percent)}%</small></span>
+                                <span className="est-val">{line.amount !== null ? money(line.amount) : '—'}</span>
+                            </div>
                         ))}
                         {dutyLines.length === 0 && (
-                            <tr><td>{tu("Duties and levies")}</td><td className="num">{tu("percentages not published yet")}</td></tr>
+                            <div className="est-line"><span className="est-label">{tu("Duties and levies")}</span><span className="est-val">{tu("percentages not published yet")}</span></div>
                         )}
-                        <tr><td>{tu("Value the duties are worked out on")}</td><td className="num">{cifGhs !== null ? money(cifGhs) : '—'}</td></tr>
-                    </tbody>
+                        <div className="est-line"><span className="est-label">{tu("Value the duties are worked out on")}</span><span className="est-val">{cifGhs !== null ? money(cifGhs) : '—'}</span></div>
+                    
                     <tfoot>
-                        <tr>
-                            <td>{tu("Plan for, in cedis")}</td>
-                            <td className="num"><strong>{landing !== null ? money(landing) : tu("rates missing")}</strong></td>
-                        </tr>
+                        <div className="est-line">
+                            <span className="est-label">{tu("Plan for, in cedis")}</span>
+                            <span className="est-val"><strong>{landing !== null ? money(landing) : tu("rates missing")}</strong></span>
+                        </div>
                     </tfoot>
-                </table>
+                </div>
 
                 {cedisPerUsd > 0 && <p className="cell-note">{tu("Cedi rate used:")} GHS {number(cedisPerUsd)} = US$1{rates.updated_at ? ` · ${tu("rates published")} ${new Date(rates.updated_at).toLocaleDateString()}` : ''}</p>}
 

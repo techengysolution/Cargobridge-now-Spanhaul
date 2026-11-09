@@ -3522,3 +3522,11 @@ tr.row-selected { background: var(--blue-soft); }
   .details-table, .details-table tr, .details-table td, .details-table td * { box-sizing: border-box; min-width: 0 !important; max-width: 100%; }
   .details-table td .detail-measures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 }
+
+/* Customers, Bento pass: two-line dense cards (name row, one muted details line). */
+.cust-tiles { gap: 8px; padding: 8px; }
+.cust-tile { padding: 9px 12px; gap: 4px; border-radius: 12px; }
+.cust-row1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cust-initials { width: 26px; height: 26px; border-radius: 50%; background: #EEF2F7; color: #16324F; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 26px; }
+.cust-line { font-size: 12.5px; color: #6F767D; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cust-line span + span::before { content: "•"; margin: 0 6px; }

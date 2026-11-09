@@ -128,7 +128,7 @@ export default function Index({ customers, filters }) {
 
             <div className="panel list-panel">
                 <div className="list-tabs simple-tools">
-                    <div><h2>{tu("Customer directory")}</h2><p>{tu("Contact and notification preferences")}</p></div>
+                    <div><h2>{tu("Customer directory")}</h2></div>
                     <div className="list-tools">
                         <form className="table-search" role="search" onSubmit={event => { event.preventDefault(); router.get(route('customers.index'), { search }); }}>
                             <Search size={17} />
@@ -140,8 +140,8 @@ export default function Index({ customers, filters }) {
                 <div className="cust-tiles">
                     {customers.data.map((customer, index) => (
                         <div key={customer.id} className={`cust-tile${customer.is_active ? '' : ' row-muted'}`}>
-                            <div className="cust-top">
-                                <Avatar name={customer.name} tone={index % 2 ? 'blue' : 'violet'} />
+                            <div className="cust-row1">
+                                <span className="cust-initials" aria-hidden="true">{(customer.name || '?').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()}</span>
                                 <strong className="cust-name">{customer.name}</strong>
                                 <span className="active-customer cust-status"><i />{customer.is_active ? tu("Active") : tu("Inactive")}</span>
                                 <button type="button" className="team-menu-btn" aria-label={tu("Customer actions")} aria-expanded={menuId === customer.id} onClick={() => setMenuId(menuId === customer.id ? null : customer.id)}>
@@ -156,19 +156,10 @@ export default function Index({ customers, filters }) {
                                     </div>
                                 )}
                             </div>
-                            <div className="cust-mid">
-                                <span>{customer.shipping_mark || customer.customer_code}{customer.shipping_mark ? ` · ${customer.customer_code}` : ''}</span>
-                                <strong>{customer.phone}</strong>
-                            </div>
-                            <div className="cust-bot">
-                                <span className="channel-cell">
-                                    {customer.preferred_channels?.includes('sms') && <Smartphone size={14} />}
-                                    {customer.preferred_channels?.includes('whatsapp') && <MessageCircle size={14} />}
-                                    {customer.preferred_channels?.includes('email') && <Mail size={14} />}
-                                    {customer.preferred_channels?.join(' + ') || '—'}
-                                </span>
-                                <span>{customer.packages_count} {tu("packages")}</span>
-                                <span>{customer.location || tu("Location not recorded")}</span>
+                            <div className="cust-line">
+                                {[customer.phone, customer.shipping_mark || customer.customer_code, `${customer.packages_count} ${tu("packages")}`, customer.location]
+                                    .filter(Boolean)
+                                    .map((value, i) => <span key={i}>{value}</span>)}
                             </div>
                         </div>
                     ))}

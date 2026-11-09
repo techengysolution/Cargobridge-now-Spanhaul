@@ -3495,3 +3495,11 @@ tr.row-selected { background: var(--blue-soft); }
   .prealert-modal > :not(.modal-head):not(.modal-footer) { margin-left: 16px; margin-right: 16px; }
   .prealert-modal > .modal-head { padding-left: 16px; padding-right: 16px; }
 }
+
+/* Ghana dashboard, Bento pass: recent packages as tiles on phones. */
+.gh-pk-list { display: flex; flex-direction: column; gap: 8px; }
+.gh-pk-tile { min-width: 0; padding: 10px 12px; border: 1px solid #E4DDD1; border-radius: 12px; background: #fff; display: flex; flex-direction: column; gap: 4px; }
+.gh-pk-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
+.gh-pk-top strong { overflow-wrap: anywhere; min-width: 0; }
+.gh-pk-desc { color: #6F767D; font-size: 13px; overflow-wrap: anywhere; }
+.gh-pk-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #3E464E; flex-wrap: wrap; }

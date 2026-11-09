@@ -213,21 +213,21 @@ export default function GhanaDashboard({ metrics, bento = {}, recentPackages = [
                         <Link className="gh-sub" href={route('packages.index')}>{tu("All packages")} <ChevronRight size={14} /></Link>
                     </div>
                     <div className="gh-table-wrap">
-                        <table className="ct-table">
-                            <thead>
-                                <tr><th>{tu("Package")}</th><th>{tu("Customer")}</th><th>{tu("Status")}</th><th className="ct-num">{tu("Updated")}</th></tr>
-                            </thead>
-                            <tbody>
-                                {recentPackages.slice(0, 6).map(pkg => (
-                                    <tr key={pkg.id}>
-                                        <td><strong className="ct-mono">{pkg.internal_id}</strong><small>{pkg.description}</small></td>
-                                        <td>{pkg.customer}</td>
-                                        <td><PackageStatusBadge status={pkg.status} /></td>
-                                        <td className="ct-num ct-muted">{pkg.updated_at}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                        <div className="gh-pk-list">
+                            {recentPackages.slice(0, 6).map(pkg => (
+                                <article key={pkg.id} className="gh-pk-tile">
+                                    <div className="gh-pk-top">
+                                        <strong className="ct-mono">{pkg.internal_id}</strong>
+                                        <PackageStatusBadge status={pkg.status} />
+                                    </div>
+                                    {pkg.description ? <small className="gh-pk-desc">{pkg.description}</small> : null}
+                                    <div className="gh-pk-meta">
+                                        <span>{pkg.customer}</span>
+                                        <span className="ct-muted">{pkg.updated_at}</span>
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
                     </div>
                     {!recentPackages.length && <div className="empty-state"><Package size={30} /><p>{tu("No package activity.")}</p></div>}
                 </section>

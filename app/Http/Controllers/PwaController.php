@@ -69,6 +69,11 @@ class PwaController extends Controller
                 'short_name' => 'Tracking',
                 'description' => 'Live visibility of your China–Ghana cargo, from the China warehouse to collection in Ghana.',
                 'icons' => '',
+                // Opens the sign-in, not "/". "/" is the public tracking page, and a
+                // customer whose session ended (or whose app was resumed) landed on
+                // it instead of the sign-in. A signed-in importer opening /login is
+                // sent straight to their portal, so this costs them nothing.
+                'start_url' => '/login',
             ],
             'staff' => [
                 'name' => 'Spanhaul Staff',

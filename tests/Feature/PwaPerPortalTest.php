@@ -95,7 +95,7 @@ class PwaPerPortalTest extends TestCase
                costs a signed-in staff member nothing (they are sent straight to
                the dashboard) and removes the hop entirely. Either way it must be
                an address on this lane's own host and inside its own scope. */
-            $expected = $lane === 'staff' ? '/login' : '/';
+            $expected = in_array($lane, ['staff', 'tracking'], true) ? '/login' : '/';
             $this->assertSame($expected, $manifest['start_url'], "{$lane}'s app must start on its own address");
             $this->assertSame('/', $manifest['scope'], "{$lane}'s app must stay on its own address");
             $this->assertStringStartsWith('/', $manifest['start_url'], 'a start_url must be inside the scope');

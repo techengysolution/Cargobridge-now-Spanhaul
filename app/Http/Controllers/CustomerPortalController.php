@@ -484,8 +484,15 @@ class CustomerPortalController extends Controller
             : "{$brand} sign-in code: {$code}. It expires in 10 minutes.";
     }
 
-    public function login(): Response
+    public function login(): Response|\Illuminate\Http\RedirectResponse
     {
+        // Already signed in (the installed app opens here): go straight to the portal.
+        // If the session no longer matches a live account, the middleware clears it
+        // and sends them back here signed out, so this cannot loop.
+        if (request()->session()->get('customer_phone_digits')) {
+            return redirect()->route('customer.dashboard');
+        }
+
         return Inertia::render('Customer/Auth/Login', [
             'status' => session('status'),
             'whatsappLive' => $this->whatsappIsLive(),

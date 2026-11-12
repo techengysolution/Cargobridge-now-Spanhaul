@@ -117,7 +117,7 @@ class PwaController extends Controller
             'display' => 'standalone',
             'orientation' => 'portrait',
             'background_color' => '#0B1728',
-            'theme_color' => '#0B1728',
+            'theme_color' => '#16324F',
             'lang' => 'en',
             'categories' => ['business', 'shopping'],
             'icons' => [
@@ -164,7 +164,7 @@ class PwaController extends Controller
             'display' => 'standalone',
             'orientation' => 'portrait',
             'background_color' => '#0B1728',
-            'theme_color' => $company->brand_color ?: '#0B1728',
+            'theme_color' => $company->brand_color ?: '#16324F',
             'lang' => 'en',
             'categories' => ['business'],
             'icons' => [

@@ -247,6 +247,15 @@ function Card({ title, description, icon, children, footer, className = '', styl
 
 /* ---------- page ---------- */
 
+// Contrast of a colour used as text on white (WCAG). Below 4.5 the warning shows.
+function brandContrastOnWhite(hex) {
+    if (!/^#[0-9A-Fa-f]{6}$/.test(hex || '')) return null;
+    const lin = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map(v => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+    const luminance = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    return 1.05 / (luminance + 0.05);
+}
+
 export default function Company({ company, warehouses = [], invites = [], inviteUrl = null, paystack = { enabled: false, mode: 'disabled', banks: [] } }) {
     const [tab, setTab] = useState('brand');
     const [addingWarehouse, setAddingWarehouse] = useState(false);
@@ -430,6 +439,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                 </Field>
                                 <Field label={tu("Brand colour")} who="importers">
                                     <input type="color" value={settings.data.brand_color} onChange={set('brand_color')} style={{ height: 42, width: '100%', border: '1px solid var(--line-strong)', borderRadius: 8, background: '#fff' }} />
+                                    {(() => { const ratio = brandContrastOnWhite(settings.data.brand_color); return ratio !== null && ratio < 4.5 ? <p role="status" style={{ margin: '6px 0 0', color: '#9A3412', fontSize: 13.5 }}>{tu("This colour is too pale for text on white. Importers may find the company name hard to read. Choose a darker colour.")}</p> : null; })()}
                                 </Field>
                                 <div className="span-2 brand-chip" style={{ padding: '0 0 6px' }}>
                                     {settings.data.logo_data ? <img className="company-logo-sm" src={settings.data.logo_data} alt={tu("logo preview")} /> : <span className="join-logo-fallback" style={{ background: settings.data.brand_color, width: 34, height: 34, fontSize: 16 }}>{company.name.split(' ').map(w => w[0]).slice(0, 2).join('')}</span>}

@@ -152,7 +152,7 @@ class CompanySettingsController extends Controller
             'billing_style' => ['sometimes', Rule::in(Company::BILLING_STYLES)],
             'usd_rate_per_cbm' => ['nullable', 'numeric', 'gt:0', 'max:999999'],
             'ghs_per_usd' => ['nullable', 'numeric', 'gt:0', 'max:1000'],
-            'brand_color' => ['nullable', 'string', 'max:20'],
+            'brand_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             // MEDIUMTEXT safely holds this bounded payload. The browser also
             // scales new uploads well below the limit before submitting them.
             'logo_data' => [
@@ -165,6 +165,7 @@ class CompanySettingsController extends Controller
             // Pricing in dollars without a rate produces bills that cannot be
             // totalled in cedis — which is what every importer is charged in.
             'ghs_per_usd.required' => 'Set your dollar rate (GHS per USD 1.00) before pricing in dollars. Every bill is charged to the importer in cedis.',
+            'brand_color.regex' => 'Choose a colour from the picker.',
             'logo_data.max' => 'The logo is still too large. Choose a smaller image and try again.',
             'logo_data.regex' => 'Choose a PNG, JPEG, WebP or GIF image for the company logo.',
         ]);

@@ -437,9 +437,8 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                 <Field label={tu("Company logo")} error={settings.errors.logo_data} who="importers" hint={logoProcessing ? tu("Preparing a compact logo…") : tu("PNG, JPEG, WebP or GIF. Large images are reduced automatically.")}>
                                     <input ref={logoInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={onLogoFile} disabled={logoProcessing} />
                                 </Field>
-                                <Field label={tu("Brand colour")} who="importers">
+                                <Field label={tu("Brand colour")} who="importers" hint={(() => { const ratio = brandContrastOnWhite(settings.data.brand_color); return ratio !== null && ratio < 4.5 ? <span role="status" style={{ color: '#9A3412' }}>{tu("This colour is too pale for text on white. Importers may find the company name hard to read. Choose a darker colour.")}</span> : undefined; })()}>
                                     <input type="color" value={settings.data.brand_color} onChange={set('brand_color')} style={{ height: 42, width: '100%', border: '1px solid var(--line-strong)', borderRadius: 8, background: '#fff' }} />
-                                    {(() => { const ratio = brandContrastOnWhite(settings.data.brand_color); return ratio !== null && ratio < 4.5 ? <p role="status" style={{ margin: '6px 0 0', color: '#9A3412', fontSize: 13.5 }}>{tu("This colour is too pale for text on white. Importers may find the company name hard to read. Choose a darker colour.")}</p> : null; })()}
                                 </Field>
                                 <div className="span-2 brand-chip" style={{ padding: '0 0 6px' }}>
                                     {settings.data.logo_data ? <img className="company-logo-sm" src={settings.data.logo_data} alt={tu("logo preview")} /> : <span className="join-logo-fallback" style={{ background: settings.data.brand_color, width: 34, height: 34, fontSize: 16 }}>{company.name.split(' ').map(w => w[0]).slice(0, 2).join('')}</span>}

@@ -205,7 +205,7 @@ class ConsolidationController extends Controller
 
         return Inertia::render('Consolidations/Show', [
             'consolidation' => $consolidation->load(['customer:id,name,customer_code,phone,email', 'creator:id,name', 'billSender:id,name']),
-            'packages' => $consolidation->packages()->orderBy('courier_tracking_number')->get(),
+            'packages' => $consolidation->packages()->orderBy('courier_tracking_number')->get()->each->append('cbm'),
             'computedCbm' => $consolidation->computedCbm(),
             'computedCharge' => $consolidation->computedCharge(),
             'settlement' => [

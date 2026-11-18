@@ -75,12 +75,11 @@ export default function Show({ consolidation, packages, computedCbm, computedCha
             if (!window.confirm(question.trim())) return;
         }
 
-        shipmentForm
-            .transform(data => (insist ? { ...data, insist: true } : data))
-            .post(route('consolidations.shipment.attach', consolidation.id), {
-                preserveScroll: true,
-                onFinish: () => shipmentForm.transform({}),
-            });
+        shipmentForm.transform(data => (insist ? { ...data, insist: true } : data));
+        shipmentForm.post(route('consolidations.shipment.attach', consolidation.id), {
+            preserveScroll: true,
+            onFinish: () => shipmentForm.transform(data => data),
+        });
     };
 
     const previewPaid = Number(finance.data.amount_paid || 0);

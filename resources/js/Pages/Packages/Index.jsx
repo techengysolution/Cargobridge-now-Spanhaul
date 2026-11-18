@@ -202,7 +202,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                     .pk-float-bar > strong { flex: 1 1 auto; font-size: 14px; white-space: nowrap; }
                     .pk-float-btn { flex: 1 1 calc(50% - 4px); min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 42px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
                     .pk-float-btn.primary { background: #fff; color: #16212A; border-color: #fff; }
-                    .pk-float-btn:disabled { opacity: .45; }
+                    .pk-float-btn:disabled { opacity: .45; } .pk-float-btn.pk-float-icon { flex: 0 0 42px; width: 42px; padding: 0; }
                     .pk-float-x { flex: 0 0 36px; width: 36px; height: 36px; border: 0; background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
 
                     .pk-sheet-layer { display: block; position: fixed; inset: 0; z-index: 70; }
@@ -268,7 +268,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                 .pk-float-bar { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; padding: 6px; background: #fff; color: #16212A; border: 1px solid #DCD4C6; border-radius: 12px; box-shadow: 0 6px 16px rgba(15, 23, 42, .18); bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
                 .pk-float-bar > strong { flex: 0 0 auto; font-size: 13px; padding: 0 6px; color: #16212A; white-space: nowrap; }
                 .pk-float-btn { flex: 1 1 0; min-width: 0; height: 36px; padding: 0 8px; gap: 4px; font-size: 13px; border: 1px solid #16212A; background: #fff; color: #16212A; border-radius: 8px; }
-                .pk-float-btn.primary { background: #16212A; color: #fff; border-color: #16212A; }
+                .pk-float-btn.primary { background: #16212A; color: #fff; border-color: #16212A; } .pk-float-btn.pk-float-icon { flex: 0 0 42px; width: 42px; padding: 0; }
                 .pk-float-x { flex: 0 0 32px; width: 32px; height: 32px; color: #16212A; }
             `}</style>
             <PageHeading
@@ -508,6 +508,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                 <div className="pk-float-bar" role="region" aria-label={tu("Selected packages")}>
                     <strong>{tu(":value1 selected", { value1: selected.length })}</strong>
                     <button type="button" className="pk-float-btn primary" onClick={() => setSheet('batch')}><Plane size={16} />{tu("Assign to batch")}</button>
+                    <button type="button" className="pk-float-btn pk-float-icon" aria-label={tu("Group as one")} title={tu("Group as one")} disabled={allMatching} onClick={() => router.post(route('consolidations.store'), { ids: selected })}><Boxes size={16} /></button>
                     <button type="button" className="pk-float-btn" onClick={printLabels} disabled={allMatching}><Printer size={16} />{tu("Print labels")}</button>
                     <button type="button" className="pk-float-x" aria-label={tu("Clear selection")} onClick={() => setSelected([])}><X size={18} /></button>
                 </div>

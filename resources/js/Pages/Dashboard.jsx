@@ -33,7 +33,11 @@ function EtaTile({ etaStats = [] }) {
     );
 }
 
-export default function Dashboard({ metrics, recentPackages = [], activeBatches = [], etaStats = [], warnings = [] }) {
+function money(amount, currency) {
+    return new Intl.NumberFormat('en-GB', { style: 'currency', currency, minimumFractionDigits: 2 }).format(amount);
+}
+
+export default function Dashboard({ metrics, recentPackages = [], activeBatches = [], etaStats = [], warnings = [], outstanding = null }) {
     const { locale } = i18nState();
     const today = new Date().toLocaleDateString(locale === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     const needs = metrics.needs_attention ?? 0;
@@ -78,6 +82,24 @@ export default function Dashboard({ metrics, recentPackages = [], activeBatches 
                         </div>
                     )}
                 </BentoTile>
+
+                {/* 1b. Money still owed (company administrators only). Same figure as Reports. */}
+                {outstanding !== null && (
+                    <BentoTile title={tu("Outstanding balance")} tone={outstanding.length ? 'amber' : ''} span={2}>
+                        {outstanding.length ? outstanding.map(row => (
+                            <div className="bn-row" key={row.currency}>
+                                <span className="bn-dot bn-dot-amber" />
+                                <span className="bn-row-main"><strong>{money(row.amount, row.currency)}</strong> {tu(":count importer(s) owe you", { count: row.importers })}</span>
+                            </div>
+                        )) : (
+                            <div className="bn-row">
+                                <span className="bn-dot bn-dot-green" />
+                                <span>{tu("Nothing owed right now.")}</span>
+                            </div>
+                        )}
+                        <Link className="bn-link" href={route('reports.index')}>{tu("Open reports")}</Link>
+                    </BentoTile>
+                )}
 
                 {/* 2. Quick actions. */}
                 <BentoTile title={tu("Quick actions")} span={2}>

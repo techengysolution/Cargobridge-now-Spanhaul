@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Consolidation;
 use App\Models\Notification;
 use App\Models\Package;
 use App\Models\StatusHistory;
@@ -95,6 +96,26 @@ class DashboardController extends Controller
         ];
     }
 
+    /**
+     * Money still owed to the company, per currency: the same sum the Reports
+     * page shows as "Outstanding now" (charge minus paid, on every bill that
+     * is not a draft). Only shown to company administrators.
+     */
+    private function outstandingBalances(int $companyId): array
+    {
+        return Consolidation::query()
+            ->where('company_id', $companyId)
+            ->where('status', '!=', 'draft')
+            ->selectRaw('currency, coalesce(sum(coalesce(charge_amount, total_cbm * coalesce(rate_per_cbm, 0)) - amount_paid), 0) as total')
+            ->selectRaw('count(distinct case when coalesce(charge_amount, total_cbm * coalesce(rate_per_cbm, 0)) - amount_paid > 0.009 then customer_id end) as importers')
+            ->groupBy('currency')
+            ->get()
+            ->map(fn ($row) => ['currency' => $row->currency, 'amount' => round((float) $row->total, 2), 'importers' => (int) $row->importers])
+            ->filter(fn (array $row) => $row['amount'] > 0.009)
+            ->values()
+            ->all();
+    }
+
     public function __invoke(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
@@ -147,6 +168,8 @@ class DashboardController extends Controller
                 ->addSelect(ShipmentBatchController::cartonCountSelect())
                 ->whereNotIn('status', ['closed', 'cancelled'])->latest()->limit(4)->get(),
         ];
+
+        $common['outstanding'] = $user->isCompanyAdmin() && $company ? $this->outstandingBalances($companyId) : null;
 
         if ($user->isChinaWarehouseStaff()) {
             $common['bento'] = $this->chinaBento($companyId);

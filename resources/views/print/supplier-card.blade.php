@@ -3,19 +3,25 @@
 {{--
     The card an importer sends to their supplier.
 
-    Owner's item H (26 September 2026): *"A printable card with the importer's
-    own shipping mark, the China address and the phone number, ready to send to
-    their supplier."*
-
-    It is deliberately one page with one job: the shipping mark big enough to
-    copy, and the address a supplier needs to write on a carton in China. The
-    mark is what the warehouse matches cargo by when a tracking number is
-    missing or unreadable, so it is printed at the size of a carton label, not
-    as a line of small print.
+    Supports either a single China warehouse address (Air & Sea), separate
+    Air and Sea China warehouse addresses on one sheet (?method=all), or a
+    dedicated Air-only (?method=air) / Sea-only (?method=sea) card file.
 --}}
 @php
     $mark = $customer->currentShippingMark($company);
-    $block = $company->personalizedWarehouseAddress($customer);
+    $method = $method ?? 'all';
+    $separateSea = $company->hasSeparateSeaWarehouse();
+    $airBlock = $company->personalizedWarehouseAddress($customer, 'air');
+    $seaBlock = $separateSea ? $company->personalizedWarehouseAddress($customer, 'sea') : '';
+    $singleBlock = $method === 'sea' && $separateSea ? $seaBlock : $airBlock;
+    $singleContact = $method === 'sea' && $separateSea
+        ? $company->chinaContactForMethod('sea')
+        : $company->chinaContactForMethod('air');
+    $modeLabel = match ($method) {
+        'air' => 'Air cargo warehouse',
+        'sea' => 'Sea cargo warehouse',
+        default => $separateSea ? 'Air & Sea warehouses' : 'Air & Sea cargo',
+    };
 @endphp
 
 @section('content')
@@ -37,7 +43,8 @@
             </div>
         </div>
         <div class="right">
-            <b>Supplier card</b><br>
+            <b>{{ $documentTitle ?? 'Supplier card' }}</b><br>
+            <span>{{ $modeLabel }}</span><br>
             Sent {{ $documentDate->format('d M Y') }}<br>
             <span style="font-size:9.6px">Send this to whoever ships your goods in China.</span>
         </div>
@@ -45,9 +52,25 @@
 
     <div class="title">
         <div>
-            <h1>How to send my goods</h1>
+            <h1>
+                @if ($method === 'air')
+                    How to send my Air cargo
+                @elseif ($method === 'sea')
+                    How to send my Sea cargo
+                @else
+                    How to send my goods
+                @endif
+            </h1>
             <div style="font-size:11.5px;color:var(--muted);margin-top:3px">
-                Give this page to your supplier. Every parcel must carry the mark below and go to the address on it.
+                @if ($method === 'air' && $separateSea)
+                    Send <b>Air cargo only</b> to the China address below. Every parcel must carry the shipping mark.
+                @elseif ($method === 'sea' && $separateSea)
+                    Send <b>Sea cargo only</b> to the China address below. Every parcel must carry the shipping mark.
+                @elseif ($separateSea)
+                    Give this page to your supplier. Use the <b>Air warehouse</b> for Air shipments and the <b>Sea warehouse</b> for Sea shipments.
+                @else
+                    Give this page to your supplier. Every parcel must carry the mark below and go to the address on it.
+                @endif
             </div>
         </div>
         <div class="ref">
@@ -69,19 +92,32 @@
         </div>
     </div>
 
-    <div class="panels">
-        <div class="panel">
-            <h2>Send the goods here (China)</h2>
-            @if ($block)
-                <pre class="mono" style="white-space:pre-wrap;font-size:12.6px;line-height:1.65;margin-top:4px">{{ $block }}</pre>
-            @else
-                <div style="color:var(--muted);margin-top:4px">Your shipping company has not published its China warehouse address yet. Please contact them before instructing a supplier.</div>
-            @endif
-            @if ($company->china_warehouse_contact)
-                <div class="row" style="margin-top:5mm"><span class="k">Warehouse receiver</span><span class="v mono">{{ $company->china_warehouse_contact }}</span></div>
-            @endif
+    @if ($method === 'all' && $separateSea)
+        <div class="panels" style="margin-bottom:8mm">
+            <div class="panel">
+                <h2>Air cargo warehouse (China)</h2>
+                @if ($airBlock)
+                    <pre class="mono" style="white-space:pre-wrap;font-size:12.2px;line-height:1.65;margin-top:4px">{{ $airBlock }}</pre>
+                @else
+                    <div style="color:var(--muted);margin-top:4px">Air warehouse address not published yet.</div>
+                @endif
+                @if ($company->chinaContactForMethod('air'))
+                    <div class="row" style="margin-top:5mm"><span class="k">Air receiver</span><span class="v mono">{{ $company->chinaContactForMethod('air') }}</span></div>
+                @endif
+            </div>
+            <div class="panel">
+                <h2>Sea cargo warehouse (China)</h2>
+                @if ($seaBlock)
+                    <pre class="mono" style="white-space:pre-wrap;font-size:12.2px;line-height:1.65;margin-top:4px">{{ $seaBlock }}</pre>
+                @else
+                    <div style="color:var(--muted);margin-top:4px">Sea warehouse address not published yet.</div>
+                @endif
+                @if ($company->chinaContactForMethod('sea'))
+                    <div class="row" style="margin-top:5mm"><span class="k">Sea receiver</span><span class="v mono">{{ $company->chinaContactForMethod('sea') }}</span></div>
+                @endif
+            </div>
         </div>
-        <div class="panel">
+        <div class="panel" style="margin-bottom:8mm">
             <h2>Whose cargo this is</h2>
             <div class="big">{{ $customer->name }}</div>
             <div class="row"><span class="k">Importer code</span><span class="v mono">{{ $customer->customer_code ?: '—' }}</span></div>
@@ -92,18 +128,51 @@
             @endif
             <div class="row"><span class="k">Questions</span><span class="v">{{ $company->support_phone ?: ($company->support_email ?: 'Contact your shipping company') }}</span></div>
         </div>
-    </div>
+    @else
+        <div class="panels">
+            <div class="panel">
+                <h2>
+                    @if ($method === 'air' && $separateSea)
+                        Send Air cargo here (China)
+                    @elseif ($method === 'sea' && $separateSea)
+                        Send Sea cargo here (China)
+                    @else
+                        Send the goods here (China)
+                    @endif
+                </h2>
+                @if ($singleBlock)
+                    <pre class="mono" style="white-space:pre-wrap;font-size:12.6px;line-height:1.65;margin-top:4px">{{ $singleBlock }}</pre>
+                @else
+                    <div style="color:var(--muted);margin-top:4px">Your shipping company has not published its China warehouse address yet. Please contact them before instructing a supplier.</div>
+                @endif
+                @if ($singleContact)
+                    <div class="row" style="margin-top:5mm"><span class="k">Warehouse receiver</span><span class="v mono">{{ $singleContact }}</span></div>
+                @endif
+            </div>
+            <div class="panel">
+                <h2>Whose cargo this is</h2>
+                <div class="big">{{ $customer->name }}</div>
+                <div class="row"><span class="k">Importer code</span><span class="v mono">{{ $customer->customer_code ?: '—' }}</span></div>
+                <div class="row"><span class="k">Shipping mark</span><span class="v mono">{{ $mark ?: '—' }}</span></div>
+                <div class="row"><span class="k">Phone</span><span class="v">{{ $customer->phone ?: '—' }}</span></div>
+                @if ($customer->location)
+                    <div class="row"><span class="k">Location</span><span class="v">{{ $customer->location }}</span></div>
+                @endif
+                <div class="row"><span class="k">Questions</span><span class="v">{{ $company->support_phone ?: ($company->support_email ?: 'Contact your shipping company') }}</span></div>
+            </div>
+        </div>
+    @endif
 
     <div class="note">
         <b>What happens next.</b>
-        Your supplier sends the goods to the China address above. When the warehouse receives them they scan the
+        Your supplier sends the goods to the matching China address above. When the warehouse receives them they scan the
         tracking number on each parcel and match it to you by this shipping mark — that is why the mark has to be on
         the carton, not only on the paperwork. Your portal then shows each parcel, its weight, its photos and its
         journey to Ghana, and you are told as it moves.
     </div>
 
     <div class="foot">
-        <span>{{ $company->name }} · supplier card for {{ $customer->name }} ({{ $customer->customer_code ?: 'no code' }})</span>
+        <span>{{ $company->name }} · {{ strtolower($documentTitle ?? 'supplier card') }} for {{ $customer->name }} ({{ $customer->customer_code ?: 'no code' }})</span>
         <span>Prepared {{ $documentDate->format('d M Y, H:i') }}</span>
     </div>
 </div>

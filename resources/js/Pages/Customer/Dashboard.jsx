@@ -212,13 +212,55 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                 <summary className="dash-collapse-head"><span>{tu("View China Warehouse Address")}</span><small>{tu("Tap to open and copy")}</small></summary>
                 <div className="customer-section-head"><div><h2>{tu("Where to send your goods")}</h2><p>{tu("Give this address to your supplier. Then register the tracking number here as soon as they ship.")}</p></div></div>
                 <div className="customer-warehouse-list">
-                    {companies.filter(c => c.warehouse_address_block).map(company => (
-                        <div className="customer-warehouse-row" key={company.company_id}>
-                            <div><strong>{company.name}</strong><p className="customer-mark-line">{tu("Your personalized China warehouse details — send this entire block to your supplier and put the mark on every carton.")}</p><pre className="customer-address-block">{company.warehouse_address_block}</pre>{company.support_phone && <small>{tu("Questions:")} {company.support_phone}</small>}</div>
-                            <button type="button" onClick={async () => { if (await copyText(company.warehouse_address_block)) { setCopied(company.company_id); setTimeout(() => setCopied(null), 2000); } }}>{copied === company.company_id ? tu("Copied") : tu("Copy full address")}</button>
-                        </div>
-                    ))}
-                    {!companies.some(c => c.warehouse_address_block) && <p className="customer-warehouse-empty">{tu("Your shipping company has not published a complete warehouse address yet. Please contact them.")}</p>}
+                    {companies.filter(c => c.warehouse_address_block || c.sea_warehouse_address_block).map(company => {
+                        const blocks = company.warehouse_addresses?.length
+                            ? company.warehouse_addresses
+                            : [{ method: 'both', label: tu('China warehouse (Air & Sea)'), block: company.warehouse_address_block }];
+                        const separate = company.has_separate_sea_warehouse && blocks.length > 1;
+                        return (
+                            <div className="customer-warehouse-company" key={company.company_id}>
+                                {blocks.map(entry => {
+                                    const copyKey = `${company.company_id}-${entry.method}`;
+                                    const isAir = entry.method === 'air';
+                                    const isSea = entry.method === 'sea';
+                                    const copyLabel = isAir ? tu("Copy Air address") : isSea ? tu("Copy Sea address") : tu("Copy full address");
+                                    return (
+                                        <div className="customer-warehouse-row" key={copyKey}>
+                                            <div>
+                                                <div className="customer-warehouse-heading">
+                                                    <strong>{company.name}</strong>
+                                                    <span className={`method-pill method-${entry.method}`}>
+                                                        {isAir ? <Plane size={13} /> : isSea ? <Ship size={13} /> : <MapPin size={13} />}
+                                                        {entry.label}
+                                                    </span>
+                                                </div>
+                                                <p className="customer-mark-line">
+                                                    {isAir && separate
+                                                        ? tu("Send Air cargo only to this China warehouse. Put your shipping mark on every carton.")
+                                                        : isSea && separate
+                                                            ? tu("Send Sea cargo only to this China warehouse. Put your shipping mark on every carton.")
+                                                            : tu("Your personalized China warehouse details — send this entire block to your supplier and put the mark on every carton.")}
+                                                </p>
+                                                <pre className="customer-address-block">{entry.block}</pre>
+                                                <div className="customer-warehouse-meta">
+                                                    {company.support_phone && <small>{tu("Questions:")} {company.support_phone}</small>}
+                                                    {separate && (
+                                                        <a className="customer-card-link" href={route('customer.documents.supplier-card', { customer_id: company.customer_id, method: entry.method })} target="_blank" rel="noreferrer noopener">
+                                                            <FileText size={14} /> {isAir ? tu("Air supplier card") : tu("Sea supplier card")}
+                                                        </a>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <button type="button" onClick={async () => { if (await copyText(entry.block)) { setCopied(copyKey); setTimeout(() => setCopied(null), 2000); } }}>
+                                                {copied === copyKey ? tu("Copied") : copyLabel}
+                                            </button>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        );
+                    })}
+                    {!companies.some(c => c.warehouse_address_block || c.sea_warehouse_address_block) && <p className="customer-warehouse-empty">{tu("Your shipping company has not published a complete warehouse address yet. Please contact them.")}</p>}
                 </div>
             </details>
 
@@ -547,6 +589,17 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                                         <button type="button" className={register.data.shipping_method === 'air' ? 'selected' : ''} onClick={() => register.setData('shipping_method', 'air')}><Plane size={19} />{tu("Air")}</button>
                                         <button type="button" className={register.data.shipping_method === 'sea' ? 'selected' : ''} onClick={() => register.setData('shipping_method', 'sea')}><Ship size={19} />{tu("Sea")}</button>
                                     </div>
+                                    {(() => {
+                                        const selectedCo = companies.find(c => String(c.customer_id) === String(register.data.customer_id)) || activeCompany;
+                                        if (!selectedCo?.has_separate_sea_warehouse) return null;
+                                        const addr = register.data.shipping_method === 'sea' ? selectedCo.china_sea_warehouse_address : selectedCo.china_warehouse_address;
+                                        if (!addr) return null;
+                                        return (
+                                            <small style={{ color: '#16324F', fontSize: 13.5, marginTop: 6, display: 'block', lineHeight: 1.45 }}>
+                                                <strong>{register.data.shipping_method === 'sea' ? tu("Sea warehouse:") : tu("Air warehouse:")}</strong> {addr}
+                                            </small>
+                                        );
+                                    })()}
                                 </FormField>
                             </div>
                         </div>

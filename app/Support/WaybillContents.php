@@ -56,8 +56,11 @@ class WaybillContents
             ->unique()
             ->values();
 
+        $cargoMethod = $consolidation->cargoMethod();
+        $chinaAddress = $company->chinaAddressForMethod($cargoMethod);
+        $chinaContact = $company->chinaContactForMethod($cargoMethod);
         $origin = $batches->pluck('origin')->filter()->unique()->first()
-            ?: ($company->china_warehouse_address ? 'China warehouse' : null);
+            ?: ($chinaAddress !== '' ? 'China warehouse' : null);
 
         return [
             'company' => $company,
@@ -68,7 +71,7 @@ class WaybillContents
                air cargo by weight (CargoMeasure; the owner's rule of 29 September
                2026). Derived here, in the contents the office and the importer
                both print, so no door can present the same consignment differently. */
-            'cargoMethod' => $consolidation->cargoMethod(),
+            'cargoMethod' => $cargoMethod,
             'totals' => PackageTotals::of($packages),
             'batches' => $batches,
             'documentNumber' => 'WB-'.$consolidation->reference,
@@ -76,8 +79,8 @@ class WaybillContents
                address nobody typed is a waybill that gets a load refused. */
             'shipper' => [
                 'name' => $company->name,
-                'address' => $company->china_warehouse_address,
-                'contact' => $company->china_warehouse_contact ?: $company->support_phone,
+                'address' => $chinaAddress !== '' ? $chinaAddress : null,
+                'contact' => $chinaContact ?: $company->support_phone,
             ],
             'consignee' => [
                 'name' => $customer?->name ?: 'Unclaimed cargo',

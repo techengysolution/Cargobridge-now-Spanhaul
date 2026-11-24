@@ -11,7 +11,17 @@ class Warehouse extends Model
 {
     use BelongsToCompany, HasFactory;
 
-    protected $fillable = ['company_id', 'name', 'code', 'country_code', 'city', 'address', 'timezone', 'is_active'];
-    protected function casts(): array { return ['is_active' => 'boolean']; }
-    public function company(): BelongsTo { return $this->belongsTo(Company::class); }
+    public const SHIPPING_METHODS = ['both', 'air', 'sea'];
+
+    protected $fillable = ['company_id', 'name', 'code', 'country_code', 'city', 'address', 'shipping_method', 'timezone', 'is_active'];
+
+    protected function casts(): array
+    {
+        return ['is_active' => 'boolean'];
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
 }

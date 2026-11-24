@@ -25,6 +25,10 @@ export default function Edit({ company }) {
         support_phone: company.support_phone || '',
         ghana_office_address: company.ghana_office_address || '',
         china_warehouse_address: company.china_warehouse_address || '',
+        china_warehouse_contact: company.china_warehouse_contact || '',
+        has_separate_sea_warehouse: !!company.has_separate_sea_warehouse,
+        china_sea_warehouse_address: company.china_sea_warehouse_address || '',
+        china_sea_warehouse_contact: company.china_sea_warehouse_contact || '',
         plan: company.plan || 'pilot',
         staff_limit: company.staff_limit ?? 10,
     });
@@ -137,9 +141,33 @@ export default function Edit({ company }) {
                             <FormField label={tu("Ghana office address")} className="span-2" error={form.errors.ghana_office_address}>
                                 <textarea rows="3" value={form.data.ghana_office_address} onChange={(event) => form.setData('ghana_office_address', event.target.value)} />
                             </FormField>
-                            <FormField label={tu("China warehouse address")} className="span-2" error={form.errors.china_warehouse_address}>
+                            <FormField label={form.data.has_separate_sea_warehouse ? tu("China Air warehouse contact") : tu("China warehouse contact")} error={form.errors.china_warehouse_contact}>
+                                <input value={form.data.china_warehouse_contact} onChange={(event) => form.setData('china_warehouse_contact', event.target.value)} placeholder="+86 138 0000 0000" />
+                            </FormField>
+                            <FormField label={tu("Separate Sea warehouse")} className="span-2">
+                                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer', paddingTop: 4 }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={form.data.has_separate_sea_warehouse}
+                                        onChange={(event) => form.setData('has_separate_sea_warehouse', event.target.checked)}
+                                        style={{ width: 18, height: 18 }}
+                                    />
+                                    <span>{tu("Use a separate China warehouse address for Sea shipments")}</span>
+                                </label>
+                            </FormField>
+                            <FormField label={form.data.has_separate_sea_warehouse ? tu("China Air warehouse address") : tu("China warehouse address")} className="span-2" error={form.errors.china_warehouse_address}>
                                 <textarea rows="3" value={form.data.china_warehouse_address} onChange={(event) => form.setData('china_warehouse_address', event.target.value)} />
                             </FormField>
+                            {form.data.has_separate_sea_warehouse && (
+                                <>
+                                    <FormField label={tu("China Sea warehouse contact")} error={form.errors.china_sea_warehouse_contact}>
+                                        <input value={form.data.china_sea_warehouse_contact} onChange={(event) => form.setData('china_sea_warehouse_contact', event.target.value)} placeholder={form.data.china_warehouse_contact || '+86 138 0000 5678'} />
+                                    </FormField>
+                                    <FormField label={tu("China Sea warehouse address")} required className="span-2" error={form.errors.china_sea_warehouse_address}>
+                                        <textarea rows="3" value={form.data.china_sea_warehouse_address} onChange={(event) => form.setData('china_sea_warehouse_address', event.target.value)} />
+                                    </FormField>
+                                </>
+                            )}
                         </div>
                     </div>
                 </section>

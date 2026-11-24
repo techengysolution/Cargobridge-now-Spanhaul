@@ -1,6 +1,6 @@
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import { Head, Link, router } from '@inertiajs/react';
-import { CalendarDays, Download, FileSpreadsheet, FileText, IdCard, Printer, Receipt, WalletCards } from 'lucide-react';
+import { CalendarDays, Download, FileSpreadsheet, FileText, IdCard, Plane, Printer, Receipt, Ship, WalletCards } from 'lucide-react';
 import { tu } from '@/Hooks/useI18n';
 import { useState } from 'react';
 
@@ -127,9 +127,23 @@ export default function Documents({ companies = [], selected = null, statement =
                     <a className="customer-doc-link customer-download" href={route('customer.documents.receipts.csv', params)}>
                         <FileSpreadsheet size={16} /><span>{tu("Payment receipts (spreadsheet)")}<small>{tu("The same payments as a CSV file.")}</small></span>
                     </a>
-                    <a className="customer-doc-link customer-download" href={route('customer.documents.supplier-card', { customer_id: active?.customer_id })} target="_blank" rel="noreferrer noopener">
-                        <IdCard size={16} /><span>{tu("Card for your supplier")}<small>{tu("Your shipping mark, the China address and the phone number, on one page.")}</small></span>
-                    </a>
+                    {active?.has_separate_sea_warehouse ? (
+                        <>
+                            <a className="customer-doc-link customer-download" href={route('customer.documents.supplier-card', { customer_id: active?.customer_id, method: 'air' })} target="_blank" rel="noreferrer noopener">
+                                <Plane size={16} /><span>{tu("Air warehouse card for supplier")}<small>{tu("Dedicated China Air warehouse address, receiver phone and your shipping mark.")}</small></span>
+                            </a>
+                            <a className="customer-doc-link customer-download" href={route('customer.documents.supplier-card', { customer_id: active?.customer_id, method: 'sea' })} target="_blank" rel="noreferrer noopener">
+                                <Ship size={16} /><span>{tu("Sea warehouse card for supplier")}<small>{tu("Dedicated China Sea warehouse address, receiver phone and your shipping mark.")}</small></span>
+                            </a>
+                            <a className="customer-doc-link customer-download" href={route('customer.documents.supplier-card', { customer_id: active?.customer_id })} target="_blank" rel="noreferrer noopener">
+                                <IdCard size={16} /><span>{tu("Combined Air & Sea supplier card")}<small>{tu("Both China warehouse addresses and your shipping mark on one sheet.")}</small></span>
+                            </a>
+                        </>
+                    ) : (
+                        <a className="customer-doc-link customer-download" href={route('customer.documents.supplier-card', { customer_id: active?.customer_id })} target="_blank" rel="noreferrer noopener">
+                            <IdCard size={16} /><span>{tu("Card for your supplier")}<small>{tu("Your shipping mark, the China address and the phone number, on one page.")}</small></span>
+                        </a>
+                    )}
                 </div>
             </section>
 

@@ -12,11 +12,11 @@ class Company extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'contact_name', 'contact_email', 'contact_phone', 'logo_path', 'brand_color', 'logo_data', 'support_email', 'support_phone', 'momo_number', 'momo_account_name', 'importer_bill_show_sms', 'importer_bill_show_platform_fee', 'ghana_office_address', 'china_warehouse_address', 'warehouse_receiver_prefix', 'cargo_detail_stage', 'billing_style', 'usd_rate_per_cbm', 'ghs_per_usd', 'china_warehouse_contact', 'timezone', 'status', 'plan', 'staff_limit', 'activated_at', 'suspended_at', 'settings', 'paystack_subaccount_code', 'paystack_business_name', 'paystack_bank_code', 'paystack_bank_name', 'paystack_account_name', 'paystack_account_last4', 'paystack_connection_status', 'paystack_mode', 'paystack_connected_at'];
+    protected $fillable = ['name', 'slug', 'contact_name', 'contact_email', 'contact_phone', 'logo_path', 'brand_color', 'logo_data', 'support_email', 'support_phone', 'momo_number', 'momo_account_name', 'importer_bill_show_sms', 'importer_bill_show_platform_fee', 'ghana_office_address', 'china_warehouse_address', 'warehouse_receiver_prefix', 'cargo_detail_stage', 'billing_style', 'usd_rate_per_cbm', 'ghs_per_usd', 'china_warehouse_contact', 'has_separate_sea_warehouse', 'china_sea_warehouse_address', 'china_sea_warehouse_contact', 'timezone', 'status', 'plan', 'staff_limit', 'activated_at', 'suspended_at', 'settings', 'paystack_subaccount_code', 'paystack_business_name', 'paystack_bank_code', 'paystack_bank_name', 'paystack_account_name', 'paystack_account_last4', 'paystack_connection_status', 'paystack_mode', 'paystack_connected_at'];
 
     protected function casts(): array
     {
-        return ['settings' => 'array', 'cargo_detail_stage' => 'string', 'billing_style' => 'string', 'usd_rate_per_cbm' => 'decimal:2', 'ghs_per_usd' => 'decimal:4', 'activated_at' => 'datetime', 'suspended_at' => 'datetime', 'paystack_connected_at' => 'datetime'];
+        return ['has_separate_sea_warehouse' => 'boolean', 'settings' => 'array', 'cargo_detail_stage' => 'string', 'billing_style' => 'string', 'usd_rate_per_cbm' => 'decimal:2', 'ghs_per_usd' => 'decimal:4', 'activated_at' => 'datetime', 'suspended_at' => 'datetime', 'paystack_connected_at' => 'datetime'];
     }
 
     protected static function booted(): void
@@ -76,11 +76,38 @@ class Company extends Model
             ->all();
     }
 
+    public function hasSeparateSeaWarehouse(): bool
+    {
+        return (bool) $this->has_separate_sea_warehouse
+            && trim((string) $this->china_sea_warehouse_address) !== '';
+    }
+
+    public function chinaAddressForMethod(string $method = 'air'): string
+    {
+        if ($method === 'sea' && $this->hasSeparateSeaWarehouse()) {
+            return trim((string) $this->china_sea_warehouse_address);
+        }
+
+        return trim((string) $this->china_warehouse_address);
+    }
+
+    public function chinaContactForMethod(string $method = 'air'): ?string
+    {
+        if ($method === 'sea' && $this->hasSeparateSeaWarehouse()) {
+            return filled($this->china_sea_warehouse_contact)
+                ? $this->china_sea_warehouse_contact
+                : $this->china_warehouse_contact;
+        }
+
+        return $this->china_warehouse_contact;
+    }
+
     /** Build the exact warehouse block this importer sees and copies. */
-    public function personalizedWarehouseAddress(Customer $customer): string
+    public function personalizedWarehouseAddress(Customer $customer, string $method = 'air'): string
     {
         $mark = $customer->currentShippingMark($this);
-        $address = trim((string) $this->china_warehouse_address);
+        $address = $this->chinaAddressForMethod($method);
+        $contact = $this->chinaContactForMethod($method);
 
         // Continue to support companies that previously pasted an example
         // containing DCL(FIRST NAME AND LOCATION) into the one address field.
@@ -101,10 +128,59 @@ class Company extends Model
 
         return trim(implode("\n", array_filter([
             "Mark: {$mark}",
-            'Contact: '.($this->china_warehouse_contact ?: 'Not provided — contact the shipping company'),
+            'Contact: '.($contact ?: 'Not provided — contact the shipping company'),
             "Address: {$address}",
             $mark !== '' ? "\n{$mark}" : null,
         ])));
+    }
+
+    /**
+     * Structured Air / Sea warehouse blocks for the importer portal and supplier card.
+     *
+     * @return array<int, array{method: string, label: string, address: string, contact: ?string, block: string}>
+     */
+    public function personalizedWarehouseAddresses(Customer $customer): array
+    {
+        $airAddress = $this->chinaAddressForMethod('air');
+        $airBlock = $this->personalizedWarehouseAddress($customer, 'air');
+
+        if (! $this->hasSeparateSeaWarehouse()) {
+            if ($airBlock === '') {
+                return [];
+            }
+
+            return [[
+                'method' => 'both',
+                'label' => 'China warehouse (Air & Sea)',
+                'address' => $airAddress,
+                'contact' => $this->chinaContactForMethod('air'),
+                'block' => $airBlock,
+            ]];
+        }
+
+        $blocks = [];
+        if ($airBlock !== '') {
+            $blocks[] = [
+                'method' => 'air',
+                'label' => 'Air cargo warehouse (China)',
+                'address' => $airAddress,
+                'contact' => $this->chinaContactForMethod('air'),
+                'block' => $airBlock,
+            ];
+        }
+
+        $seaBlock = $this->personalizedWarehouseAddress($customer, 'sea');
+        if ($seaBlock !== '') {
+            $blocks[] = [
+                'method' => 'sea',
+                'label' => 'Sea cargo warehouse (China)',
+                'address' => $this->chinaAddressForMethod('sea'),
+                'contact' => $this->chinaContactForMethod('sea'),
+                'block' => $seaBlock,
+            ];
+        }
+
+        return $blocks;
     }
 
     public function users(): HasMany

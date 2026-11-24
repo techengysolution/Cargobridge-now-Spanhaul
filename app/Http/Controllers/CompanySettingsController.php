@@ -63,6 +63,9 @@ class CompanySettingsController extends Controller
                 'usd_rate_per_cbm' => $company->usd_rate_per_cbm,
                 'ghs_per_usd' => $company->ghs_per_usd,
                 'china_warehouse_contact' => $company->china_warehouse_contact,
+                'has_separate_sea_warehouse' => (bool) $company->has_separate_sea_warehouse,
+                'china_sea_warehouse_address' => $company->china_sea_warehouse_address,
+                'china_sea_warehouse_contact' => $company->china_sea_warehouse_contact,
                 'ghana_office_address' => $company->ghana_office_address,
                 'brand_color' => $company->brand_color,
                 'logo_data' => $company->logo_data,
@@ -97,7 +100,7 @@ class CompanySettingsController extends Controller
                 'error' => $paystackError,
                 'webhook_url' => route('webhooks.paystack'),
             ],
-            'warehouses' => $company->warehouses()->orderBy('name')->get(['id', 'name', 'code', 'city', 'address', 'is_active']),
+            'warehouses' => $company->warehouses()->orderBy('name')->get(['id', 'name', 'code', 'city', 'address', 'shipping_method', 'is_active']),
         ]);
     }
 
@@ -147,6 +150,9 @@ class CompanySettingsController extends Controller
             'china_warehouse_address' => ['sometimes', 'required', 'string', 'max:1000'],
             'warehouse_receiver_prefix' => ['sometimes', 'required', 'string', 'min:2', 'max:10', 'regex:/^[A-Za-z0-9]+$/'],
             'china_warehouse_contact' => ['sometimes', 'required', 'string', 'max:40'],
+            'has_separate_sea_warehouse' => ['sometimes', 'boolean'],
+            'china_sea_warehouse_address' => ['nullable', 'string', 'max:1000', Rule::requiredIf(fn () => $request->boolean('has_separate_sea_warehouse'))],
+            'china_sea_warehouse_contact' => ['nullable', 'string', 'max:40'],
             'ghana_office_address' => ['nullable', 'string', 'max:1000'],
             'cargo_detail_stage' => ['sometimes', Rule::in(Company::CARGO_DETAIL_STAGES)],
             'billing_style' => ['sometimes', Rule::in(Company::BILLING_STYLES)],
@@ -165,6 +171,7 @@ class CompanySettingsController extends Controller
             // Pricing in dollars without a rate produces bills that cannot be
             // totalled in cedis — which is what every importer is charged in.
             'ghs_per_usd.required' => 'Set your dollar rate (GHS per USD 1.00) before pricing in dollars. Every bill is charged to the importer in cedis.',
+            'china_sea_warehouse_address.required' => 'Enter your Sea warehouse physical address, or turn off the separate Sea warehouse toggle.',
             'logo_data.max' => 'The logo is still too large. Choose a smaller image and try again.',
             'logo_data.regex' => 'Choose a PNG, JPEG, WebP or GIF image for the company logo.',
         ]);
@@ -192,6 +199,9 @@ class CompanySettingsController extends Controller
                 $data['settings'] = $settings;
             }
         }
+        if (! array_key_exists('has_separate_sea_warehouse', $data) && filled($data['china_sea_warehouse_address'] ?? null)) {
+            $data['has_separate_sea_warehouse'] = true;
+        }
         $company->update($data);
 
         return back()->with('success', $prefixChanged
@@ -212,6 +222,7 @@ class CompanySettingsController extends Controller
             'city' => ['nullable', 'string', 'max:120'],
             'country_code' => ['required', 'string', 'size:2'],
             'address' => ['nullable', 'string', 'max:1000'],
+            'shipping_method' => ['nullable', Rule::in(Warehouse::SHIPPING_METHODS)],
             'timezone' => ['nullable', 'timezone'],
         ]);
 
@@ -220,11 +231,25 @@ class CompanySettingsController extends Controller
 
         $company->warehouses()->create($data + [
             'code' => $code,
+            'shipping_method' => $data['shipping_method'] ?? 'both',
             'timezone' => $data['timezone'] ?? 'Asia/Shanghai',
             'is_active' => true,
         ]);
 
         return back()->with('success', __('Warehouse added.'));
+    }
+
+    public function updateWarehouse(Request $request, Warehouse $warehouse): RedirectResponse
+    {
+        abort_unless($warehouse->company_id === $request->user()->company_id, 403);
+
+        $data = $request->validate([
+            'shipping_method' => ['required', Rule::in(Warehouse::SHIPPING_METHODS)],
+        ]);
+
+        $warehouse->update(['shipping_method' => $data['shipping_method']]);
+
+        return back()->with('success', __('Warehouse cargo mode updated.'));
     }
 
     public function toggleWarehouse(Request $request, Warehouse $warehouse): RedirectResponse

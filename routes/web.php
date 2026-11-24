@@ -382,6 +382,7 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/company-settings/paystack', [CompanyPaystackController::class, 'connect'])->name('company.paystack.connect');
                 Route::post('/company-settings/warehouses', [CompanySettingsController::class, 'storeWarehouse'])->name('company.warehouses.store');
                 Route::post('/company-settings/warehouses/{warehouse}', [CompanySettingsController::class, 'toggleWarehouse'])->name('company.warehouses.toggle');
+                Route::patch('/company-settings/warehouses/{warehouse}', [CompanySettingsController::class, 'updateWarehouse'])->name('company.warehouses.update');
 
                 // A company manages its own team: create staff with their own
                 // logins, assign roles, suspend or reactivate them.

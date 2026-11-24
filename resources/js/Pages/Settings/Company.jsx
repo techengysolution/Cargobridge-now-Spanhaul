@@ -531,7 +531,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                     />
                                 </Field>
                                 <Field
-                                    label={settings.data.has_separate_sea_warehouse ? tu("Air warehouse contact number") : tu("Warehouse contact number")}
+                                    label={settings.data.has_separate_sea_warehouse ? tu("Air warehouse contact") : tu("Warehouse contact number")}
                                     required
                                     error={settings.errors.china_warehouse_contact}
                                     who="importers"
@@ -540,7 +540,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                     <input required value={settings.data.china_warehouse_contact} onChange={set('china_warehouse_contact')} placeholder="e.g. +86 138 0000 0000" inputMode="tel" />
                                 </Field>
                                 <Field
-                                    label={settings.data.has_separate_sea_warehouse ? tu("Air warehouse physical address") : tu("Physical warehouse address")}
+                                    label={settings.data.has_separate_sea_warehouse ? tu("Air warehouse address") : tu("Physical warehouse address")}
                                     required
                                     error={settings.errors.china_warehouse_address}
                                     who="importers"
@@ -563,7 +563,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                 {settings.data.has_separate_sea_warehouse && (
                                     <>
                                         <Field
-                                            label={tu("Sea warehouse contact number")}
+                                            label={tu("Sea warehouse contact")}
                                             error={settings.errors.china_sea_warehouse_contact}
                                             who="importers"
                                             tip={tu("Optional — if left blank, your Air warehouse contact number is shown for Sea cargo.")}
@@ -571,7 +571,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                             <input value={settings.data.china_sea_warehouse_contact} onChange={set('china_sea_warehouse_contact')} placeholder={settings.data.china_warehouse_contact || "e.g. +86 138 0000 5678"} inputMode="tel" />
                                         </Field>
                                         <Field
-                                            label={tu("Sea warehouse physical address")}
+                                            label={tu("Sea warehouse address")}
                                             required
                                             error={settings.errors.china_sea_warehouse_address}
                                             who="importers"

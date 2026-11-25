@@ -76,7 +76,7 @@ class WarehouseReceiveController extends Controller
             ] : null,
             'searched' => $tracking !== '',
             'suggestions' => $suggestions,
-            'warehouses' => Warehouse::where('company_id', $companyId)->where('is_active', true)->orderByRaw("CASE WHEN country_code = 'CN' THEN 0 ELSE 1 END")->orderBy('name')->get(['id', 'name', 'code', 'city', 'country_code', 'shipping_method']),
+            'warehouses' => Warehouse::where('company_id', $companyId)->where('is_active', true)->orderByRaw("CASE WHEN country_code = 'CN' THEN 0 ELSE 1 END")->orderBy('name')->get(['id', 'name', 'code', 'city', 'country_code']),
             // So the desk can say whose carton this is the moment the barcode
             // does not match: an unidentified package belongs to nobody, and a
             // package that belongs to nobody can never appear in a portal.

@@ -9,7 +9,7 @@ import { Avatar, FlashToast, Logo, humanStatus } from '@/Components/ProductUI';
 import { t, tu } from '@/Hooks/useI18n';
 import useModalAccessibility from '@/Hooks/useModalAccessibility';
 
-export default function OperationsLayout({ children }) {
+export default function OperationsLayout({ children, hasPageScanner = false }) {
     useModalAccessibility();
     const { auth, flash, support_preview, rollout = {}, staff_alerts = {} } = usePage().props;
     const staffAlerts = staff_alerts?.unread || 0;
@@ -170,6 +170,12 @@ export default function OperationsLayout({ children }) {
                 {bottomNav.map(item => {
                     const Icon = item.icon;
                     if (item.scan) {
+                        if (hasPageScanner) {
+                            return <button key="scan" type="button" className="mobile-bottom-primary mobile-bottom-scan" onClick={() => window.dispatchEvent(new CustomEvent('spanhaul:open-receive-scanner'))} aria-label={t('staff.nav.scan_hint', null, 'Scan a courier label with the camera')}>
+                                <span className="mobile-bottom-primary-icon"><Icon size={22}/></span>
+                                <span>{item.label}</span>
+                            </button>;
+                        }
                         // A real button, not a link: the tap itself opens the camera, so the
                         // scanner is up in one move from any screen.
                         return <TrackingLabelScanner

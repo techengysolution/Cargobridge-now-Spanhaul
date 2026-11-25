@@ -69,7 +69,7 @@ const CAMERA_WARM_MS = 45000;
    — a stable id per component instance, and the release function to call if a
    DIFFERENT instance wants a camera. */
 let warmCameraOwner = null;
-export default function TrackingLabelScanner({ onDetected, onPhotoUnread = null, renderTrigger = null }) {
+export default function TrackingLabelScanner({ onDetected, onPhotoUnread = null, renderTrigger = null, listenOpenEvent = false }) {
     void PROBE_COMPONENT_9C;
     const [open, setOpen] = useState(false);
     const [photo, setPhoto] = useState(null);
@@ -762,6 +762,13 @@ export default function TrackingLabelScanner({ onDetected, onPhotoUnread = null,
     /* Auto-search with a one-second hold. A number the camera read is searched
        after a second, unless the worker taps Cancel in that second, so a misread
        label is caught before it reaches the search. Typed numbers never auto-search. */
+    useEffect(() => {
+        if (!listenOpenEvent) return undefined;
+        const handler = () => openScanner();
+        window.addEventListener("spanhaul:open-receive-scanner", handler);
+        return () => window.removeEventListener("spanhaul:open-receive-scanner", handler);
+    }, [listenOpenEvent]);
+
     const applyRef = useRef(null);
     const typedRef = useRef(null);
     const [holdFor, setHoldFor] = useState('');

@@ -270,7 +270,7 @@ class OfflineReceivingService
             'length_cm' => ['nullable', 'numeric', 'min:0'],
             'width_cm' => ['nullable', 'numeric', 'min:0'],
             'height_cm' => ['nullable', 'numeric', 'min:0'],
-            'condition' => [$required, Rule::in(['good', 'damaged', 'incomplete', 'prohibited_hold'])],
+            'condition' => [$required, Rule::in(['good', 'damaged', 'wet', 'incomplete', 'prohibited_hold'])],
             'warehouse_location' => [$required, 'string', 'max:100'],
             'internal_notes' => ['nullable', 'string', 'max:3000'],
             'label_photo' => ['nullable', 'string', 'max:10000000'],

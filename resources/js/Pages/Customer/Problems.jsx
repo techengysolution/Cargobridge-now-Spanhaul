@@ -68,7 +68,8 @@ export default function Problems({ companies = [], reports = [], packages = [], 
 
     const savePreferences = event => {
         event.preventDefault();
-        preferencesForm.transform(() => ({ preferences })).post(route('customer.preferences.notifications'), { preserveScroll: true });
+        preferencesForm.transform(() => ({ preferences }));
+        preferencesForm.post(route('customer.preferences.notifications'), { preserveScroll: true });
     };
 
     return (

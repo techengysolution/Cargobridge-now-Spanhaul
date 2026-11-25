@@ -1,6 +1,6 @@
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import { Head, Link, router } from '@inertiajs/react';
-import { CalendarDays, Download, FileSpreadsheet, FileText, IdCard, Printer, Receipt, WalletCards } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Download, FileSpreadsheet, FileText, IdCard, Printer, Receipt, WalletCards } from 'lucide-react';
 import { tu } from '@/Hooks/useI18n';
 import { useState } from 'react';
 

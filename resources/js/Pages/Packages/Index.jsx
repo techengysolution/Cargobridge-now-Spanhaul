@@ -658,7 +658,7 @@ function DetailsModal({ pkg, onClose }) {
                         <FormField label={tu("Condition")} error={form.errors.condition}>
                             <select value={form.data.condition} onChange={e => form.setData('condition', e.target.value)}>
                                 <option value="unverified">{tu("Not inspected")}</option><option value="good">{tu("Good")}</option>
-                                <option value="damaged">{tu("Damaged")}</option><option value="incomplete">{tu("Incomplete")}</option>
+                                <option value="damaged">{tu("Damaged")}</option><option value="wet">{tu("Wet")}</option><option value="incomplete">{tu("Incomplete")}</option>
                                 <option value="prohibited_hold">{tu("Prohibited / hold")}</option>
                             </select>
                         </FormField>

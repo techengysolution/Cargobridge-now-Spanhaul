@@ -68,7 +68,7 @@ function MessageCard({ item, expanded, onToggle }) {
 }
 
 export default function Index({ notifications, health, isSimulation }) {
-    const rate = health.sent ? Math.round((health.delivered / Math.max(1, health.sent)) * 100) : 100;
+    const rate = health.sent ? Math.min(100, Math.round((health.delivered / Math.max(1, health.sent)) * 100)) : 100;
     const [expanded, setExpanded] = useState(null);
 
     return (

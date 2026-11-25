@@ -17,6 +17,9 @@ class PackageAttachment extends Model
         try {
             if (! $this->path) return null;
             $disk = $this->disk ?: 'public';
+            if ($disk === 'public') {
+                return '/storage/'.ltrim($this->path, '/');
+            }
             return Storage::disk($disk)->url($this->path);
         } catch (\Throwable) {
             return null;

@@ -516,9 +516,9 @@ class PrintableDocumentsTest extends TestCase
         $company = Company::firstOrFail();
         [$customer, $consolidation] = $this->billedImporter($company);
 
-        // Ten packages in total: two sheets carry four labels each, the last
-        // carries two. Every label must survive the paging.
-        for ($i = 2; $i <= 10; $i++) {
+        // Twenty packages across three sheets (first sheet capped at 6 beside the
+        // group barcode, remaining 14 split evenly 7 + 7). Every label must survive.
+        for ($i = 2; $i <= 20; $i++) {
             Package::create([
                 'company_id' => $company->id, 'customer_id' => $customer->id,
                 'consolidation_id' => $consolidation->id,
@@ -533,29 +533,29 @@ class PrintableDocumentsTest extends TestCase
         $response = $this->actingAs($this->staff('company_admin', $company))
             ->get(route('documents.labels', $consolidation))
             ->assertOk()
-            ->assertSee('10 label(s)')
+            ->assertSee('20 label(s)')
             ->assertSee('Page 1 of 3')
             ->assertSee('Page 3 of 3');
 
         $html = $response->getContent();
-        $this->assertSame(10, substr_count($html, 'class="label"'), 'every package must get exactly one label');
-        // Ten carton barcodes plus ONE group barcode — printed on the first
+        $this->assertSame(20, substr_count($html, 'class="label"'), 'every package must get exactly one label');
+        // Twenty carton barcodes plus ONE group barcode — printed on the first
         // sheet only, so a 200-carton shipment still carries a single code the
         // desk can scan to book the whole group in.
-        $this->assertSame(11, substr_count($html, '<svg'), 'every label must carry a barcode, and the group gets one of its own');
+        $this->assertSame(21, substr_count($html, '<svg'), 'every label must carry a barcode, and the group gets one of its own');
         $this->assertSame(1, substr_count($html, 'class="group-bc"'), 'the group barcode belongs on one sheet, not on every page');
 
         // The owner: "Each carton should carry it group code." Every one of the
-        // ten labels, on every sheet, says which group it belongs to — a box
+        // twenty labels, on every sheet, says which group it belongs to — a box
         // that gets separated still identifies its shipment.
         $reference = (string) $consolidation->reference;
         $this->assertSame(
-            10,
+            20,
             substr_count($html, 'class="group-chip"'),
             'every carton label must carry the group code, not just the first sheet'
         );
         $this->assertSame(
-            10,
+            20,
             substr_count($html, 'Group '.$reference),
             'the group code must be the consolidation reference the desk can type'
         );

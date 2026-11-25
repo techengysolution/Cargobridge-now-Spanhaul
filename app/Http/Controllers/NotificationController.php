@@ -20,7 +20,7 @@ class NotificationController extends Controller
                 ->latest()
                 ->paginate(25),
             'health' => [
-                'sent' => Notification::where('company_id', $companyId)->whereNotNull('sent_at')->count(),
+                'sent' => Notification::where('company_id', $companyId)->where(fn ($q) => $q->whereNotNull('sent_at')->orWhereIn('delivery_status', ['sent', 'delivered', 'read']))->count(),
                 'delivered' => Notification::where('company_id', $companyId)->whereIn('delivery_status', ['delivered', 'read'])->count(),
                 'failed' => Notification::where('company_id', $companyId)->where('delivery_status', 'failed')->count(),
                 'queued' => Notification::where('company_id', $companyId)->where('delivery_status', 'queued')->count(),

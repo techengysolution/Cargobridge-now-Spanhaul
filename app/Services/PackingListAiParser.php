@@ -109,8 +109,8 @@ class PackingListAiParser
     private function parseWithGemini(string $raw, Collection $customers, Company $company): ?Collection
     {
         $apiKey = config('ai.api_key');
-        $primaryModel = config('ai.model', 'gemini-3.5-flash');
-        $fallbackModels = ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-flash-latest'];
+        $primaryModel = config('ai.model', 'gemini-3.5-flash-lite');
+        $fallbackModels = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
 
         // Ensure primary is first, then unique fallbacks
         $modelsToTry = array_values(array_unique(array_merge([$primaryModel], $fallbackModels)));
@@ -150,7 +150,7 @@ PROMPT;
                 if (! $response->successful()) {
                     $lastError = 'Gemini '.$model.' error: '.$response->body();
                     // Try next model if NOT_FOUND or UNAVAILABLE
-                    if (str_contains($response->body(), 'NOT_FOUND') || str_contains($response->body(), 'UNAVAILABLE') || $response->status() === 404 || $response->status() === 503) {
+                    if (str_contains($response->body(), 'NOT_FOUND') || str_contains($response->body(), 'UNAVAILABLE') || in_array($response->status(), [404, 429, 503], true)) {
                         continue;
                     }
                     throw new \RuntimeException($lastError);

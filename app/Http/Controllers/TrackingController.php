@@ -122,8 +122,8 @@ class TrackingController extends Controller
         }
 
         $apiKey = config('ai.api_key');
-        $primary = config('ai.model', 'gemini-3.5-flash');
-        $models = array_values(array_unique(array_merge([$primary], ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-flash-latest'])));
+        $primary = config('ai.model', 'gemini-3.5-flash-lite');
+        $models = array_values(array_unique(array_merge([$primary], ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-flash-latest'])));
 
         $packageContext = '';
         if ($data['package_id'] ?? null) {
@@ -156,7 +156,7 @@ PROMPT;
 
                 if (! $response->successful()) {
                     $lastError = $response->body();
-                    if (str_contains($lastError, 'NOT_FOUND') || str_contains($lastError, 'UNAVAILABLE') || in_array($response->status(), [404, 503])) {
+                    if (str_contains($lastError, 'NOT_FOUND') || str_contains($lastError, 'UNAVAILABLE') || in_array($response->status(), [404, 429, 503], true)) {
                         continue;
                     }
                     // Do not leak raw Gemini body in production — generic error

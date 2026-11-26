@@ -77,6 +77,7 @@ class ImporterPackageController extends Controller
                 'batch:id,reference,shipping_method,estimated_arrival_at',
                 'consolidation:id,reference',
                 'histories' => fn ($q) => $q->orderBy('created_at')->orderBy('id'),
+                'attachments' => fn ($q) => $q->where('customer_visible', true)->latest(),
             ]);
 
         // Active by default, finished cargo behind the Archive tab.
@@ -210,6 +211,16 @@ class ImporterPackageController extends Controller
             ] : null,
             'consolidation' => $package->consolidation ? ['reference' => $package->consolidation->reference] : null,
             'journey' => $this->journey($package),
+            // The query is scoped to this session's owners; the stream rechecks
+            // ownership, package/attachment association and per-photo visibility.
+            'photos' => $package->attachments
+                ->filter(fn ($photo) => (bool) $photo->customer_visible)
+                ->map(fn ($photo) => [
+                    'id' => $photo->id,
+                    'url' => route('customer.packages.photo', ['package' => $package->id, 'attachment' => $photo->id]),
+                    'type' => $photo->type,
+                    'taken_at' => optional($photo->created_at)->toIso8601String(),
+                ])->values()->all(),
         ];
     }
 

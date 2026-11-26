@@ -50,6 +50,12 @@ const FIELD_LABELS = {
 };
 
 const humanField = field => field.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+const warehouseOptionLabel = w => {
+    const mode = w.country_code === 'CN'
+        ? (w.shipping_method === 'air' ? 'Air' : w.shipping_method === 'sea' ? 'Sea' : 'Air & Sea')
+        : (w.country_code || 'Local');
+    return `${w.name} (${mode})`;
+};
 
 /* Scan & Confirm: once a package is matched, the screen is one package.
    Fields are compact, condition is pills, and confirm is pinned to the thumb. */
@@ -72,6 +78,7 @@ const RV_CSS = `
 .rv-fields input,.rv-fields select,.rv-fields textarea{width:100%;min-width:0;box-sizing:border-box;}
 .rv-row2>*{min-width:0;}
 .rv-sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:80vh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;margin:0;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);box-shadow:0 -10px 30px rgba(0,0,0,.2);background:#fff;}
+.rv-sheet.rv-inline{position:static;max-height:none;z-index:auto;border-radius:12px;box-shadow:none;margin-top:16px;}
 .rv-sheet-body{flex:1 1 auto;min-height:0;overflow:auto;padding-bottom:12px;}
 .rv-sheet-foot{flex:0 0 auto;padding-top:10px;border-top:1px solid #EDE7DC;}
 .rv-sheet-foot button{width:100%;min-height:54px;justify-content:center;font-size:16px;border-radius:14px;}
@@ -144,9 +151,10 @@ export default function Index({ tracking, matchedPackage, group = null, searched
     /* The queue of cartons this phone captured with no signal — one list, one
        set of states, shared with the panel below. */
     const queue = useReceivingQueue();
+    const defaultWarehouseId = useMemo(() => (warehouses.find(w => w.country_code === "CN") || warehouses[0])?.id || "", [warehouses]);
 
     const matchedForm = useForm({
-        warehouse_id: warehouses[0]?.id || '',
+        warehouse_id: defaultWarehouseId,
         actual_weight: '',
         received_quantity: matchedPackage?.expected_quantity || 1,
         length_cm: '', width_cm: '', height_cm: '',
@@ -159,7 +167,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
 
     const unknownForm = useForm({
         courier_tracking_number: tracking || '',
-        warehouse_id: warehouses[0]?.id || '',
+        warehouse_id: defaultWarehouseId,
         actual_weight: '', received_quantity: 1,
         description: '', shipping_mark: '', warehouse_location: 'UNK-01', internal_notes: '',
         condition: '',
@@ -171,7 +179,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
     });
 
     const bulkForm = useForm({
-        warehouse_id: warehouses[0]?.id || '',
+        warehouse_id: defaultWarehouseId,
         tracking_numbers: '',
         /* What a photographed page said about each line, as JSON, keyed by the
            number the desk applies. Empty for every pasted list — which is why
@@ -181,7 +189,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
 
     const correctForm = useForm({
         scanned_tracking: tracking || '',
-        warehouse_id: warehouses[0]?.id || '',
+        warehouse_id: defaultWarehouseId,
         actual_weight: '',
         received_quantity: 1,
         length_cm: '', width_cm: '', height_cm: '',
@@ -285,7 +293,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
         setCorrecting(suggestion);
         correctForm.setData({
             scanned_tracking: tracking,
-            warehouse_id: warehouses[0]?.id || '',
+            warehouse_id: defaultWarehouseId,
             actual_weight: '',
             received_quantity: suggestion.expected_quantity || 1,
             length_cm: '', width_cm: '', height_cm: '',
@@ -479,7 +487,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
     const matchedMode = Boolean(searched && matchedPackage);
 
     return (
-        <OperationsLayout>
+        <OperationsLayout hasPageScanner={activeTab === 'single' && !matchedMode}>
             <Head title={tu("Fast warehouse receive")} />
             <style>{RV_CSS}</style>
             {!matchedMode && <PageHeading
@@ -622,7 +630,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                 </div>
                                 <FormField label={tu("Warehouse")} className="bulk-warehouse-select">
                                     <select value={bulkForm.data.warehouse_id} onChange={e => bulkForm.setData('warehouse_id', e.target.value)}>
-                                        {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+                                        {warehouses.map(w => <option key={w.id} value={w.id}>{warehouseOptionLabel(w)}</option>)}
                                     </select>
                                 </FormField>
                             </div>
@@ -897,6 +905,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                 <ScanLine size={14} /> {tu("Or scan the courier label")}
                             </div>
                             <TrackingLabelScanner
+                                listenOpenEvent
                                 /* A photograph that held no barcode is very often a
                                    page. The desk's own photograph is offered straight
                                    back to them, one tap from being read as a list. */
@@ -1035,7 +1044,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
 <div className="rv-fields">
                                     <FormField label={tu("China warehouse")} required error={matchedForm.errors.warehouse_id}>
                                         <select value={matchedForm.data.warehouse_id} onChange={e => matchedForm.setData('warehouse_id', e.target.value)}>
-                                            {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+                                            {warehouses.map(w => <option key={w.id} value={w.id}>{warehouseOptionLabel(w)}</option>)}
                                         </select>
                                     </FormField>
                                     {!detailsInGhana && <>
@@ -1123,7 +1132,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                         <label>
                                             {tu("Warehouse")}
                                             <select value={bulkForm.data.warehouse_id} onChange={event => bulkForm.setData('warehouse_id', event.target.value)}>
-                                                {warehouses.map(house => <option key={house.id} value={house.id}>{house.name}</option>)}
+                                                {warehouses.map(house => <option key={house.id} value={house.id}>{warehouseOptionLabel(house)}</option>)}
                                             </select>
                                         </label>
                                         <PrimaryButton
@@ -1206,7 +1215,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                                 </FormField>
                                                 <FormField label={tu("China warehouse")} required error={correctForm.errors.warehouse_id}>
                                                     <select value={correctForm.data.warehouse_id} onChange={e=>correctForm.setData('warehouse_id', e.target.value)} style={{minHeight:44}}>
-                                                        {warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
+                                                        {warehouses.map(w=><option key={w.id} value={w.id}>{warehouseOptionLabel(w)}</option>)}
                                                     </select>
                                                 </FormField>
                                                 <FormField label={tu("Actual weight (kg)")} required error={correctForm.errors.actual_weight}>
@@ -1222,6 +1231,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                                     <select value={correctForm.data.condition} onChange={e=>correctForm.setData('condition', e.target.value)} style={{minHeight:44}}>
                                                         <option value="good">{tu("Good condition")}</option>
                                                         <option value="damaged">{tu("Damaged")}</option>
+                                                        <option value="wet">{tu("Wet")}</option>
                                                         <option value="incomplete">{tu("Incomplete")}</option>
                                                         <option value="prohibited_hold">{tu("Prohibited / hold")}</option>
                                                     </select>
@@ -1239,7 +1249,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                 </div>
                             )}
 
-                            <form onSubmit={saveUnknown} className="panel unknown-clean-card rv-sheet">
+                            <form onSubmit={saveUnknown} className={`panel unknown-clean-card rv-sheet${suggestions.length > 0 ? ' rv-inline' : ''}`}>
                                 <div className="rv-sheet-body">
                                 <div className="unknown-clean-head">
                                     <span className="unknown-icon"><AlertTriangle size={22} /></span>
@@ -1254,7 +1264,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                 <div className="unknown-fields rv-fields">
                                     <FormField label={tu("Warehouse")} required className="span-2" error={unknownForm.errors.warehouse_id}>
                                         <select value={unknownForm.data.warehouse_id} onChange={e => unknownForm.setData('warehouse_id', e.target.value)}>
-                                            {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+                                            {warehouses.map(w => <option key={w.id} value={w.id}>{warehouseOptionLabel(w)}</option>)}
                                         </select>
                                     </FormField>
                                     <FormField label={tu("Weight (kg)")} error={unknownForm.errors.actual_weight}>

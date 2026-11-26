@@ -1,6 +1,6 @@
 import OperationsLayout from '@/Layouts/OperationsLayout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, Info, MapPin, Package, Pencil, Tag, UserCheck, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Info, MapPin, Package, Pencil, Tag, UserCheck, X } from 'lucide-react';
 import PrintLink from '@/Components/PrintLink';
 import PdfLink from '@/Components/PdfLink';
 import { Avatar, MethodBadge, PackageStatusBadge, humanStatus } from '@/Components/ProductUI';
@@ -357,6 +357,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                                 <option value="unverified">{tu("Not inspected yet")}</option>
                                 <option value="good">{tu("Good condition")}</option>
                                 <option value="damaged">{tu("Damaged")}</option>
+                                <option value="wet">{tu("Wet")}</option>
                                 <option value="incomplete">{tu("Incomplete")}</option>
                                 <option value="prohibited_hold">{tu("Prohibited / hold")}</option>
                             </select>
@@ -387,7 +388,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
             {pkg.attachments?.length > 0 && (
                 <section className="panel" style={{marginBottom:16}}>
                     <div className="panel-head border-head">
-                        <div><h2>{tu("Reference photos")}</h2><p>{tu("Courier label scans saved at receive — proof and for WhatsApp")}</p></div>
+                        <div><h2>{tu("Reference photos")}</h2><p>{tu("Courier label scans saved at receive — proof and importer notifications")}</p></div>
                     </div>
                     <div style={{display:'flex', gap:12, flexWrap:'wrap', padding:16}}>
                         {pkg.attachments.filter(a=>a.type==='label' || a.path?.includes('package-labels')).map(att=>(

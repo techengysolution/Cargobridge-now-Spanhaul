@@ -31,6 +31,15 @@ export default function Packages({ packages, filters, facets, report = null }) {
     const [expanded, setExpanded] = useState(null);
     const [preAlertOpen, setPreAlertOpen] = useState(false);
     const [editing, setEditing] = useState(null);
+    const [openPhotos, setOpenPhotos] = useState(null);
+    const [photoView, setPhotoView] = useState(null);
+
+    useEffect(() => {
+        if (!photoView) return undefined;
+        const onKey = event => { if (event.key === 'Escape') setPhotoView(null); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [photoView]);
     const searchTimer = useRef(null);
     const view = filters.view === 'archive' ? 'archive' : 'active';
 
@@ -188,7 +197,14 @@ export default function Packages({ packages, filters, facets, report = null }) {
                                     typo in an expected package can still be
                                     fixed here — the button only appears while
                                     the carton is still only expected. */}
-                                <CustomerPackageRow pkg={pkg} showCompany={facets.companies.length > 1} onEdit={setEditing} />
+                                <CustomerPackageRow
+                                    pkg={pkg}
+                                    showCompany={facets.companies.length > 1}
+                                    onEdit={setEditing}
+                                    photosOpen={openPhotos === pkg.id}
+                                    onTogglePhotos={() => setOpenPhotos(openPhotos === pkg.id ? null : pkg.id)}
+                                    onOpenPhoto={(photo, selected) => setPhotoView({ photo, pkg: selected })}
+                                />
                                 <button
                                     type="button"
                                     className={`customer-journey-toggle ${expanded === pkg.id ? 'open' : ''}`}
@@ -231,6 +247,17 @@ export default function Packages({ packages, filters, facets, report = null }) {
 
             {preAlertOpen && <PreAlertDialog facets={facets} onClose={() => setPreAlertOpen(false)} />}
             {editing && <EditPackageDialog pkg={editing} onClose={() => setEditing(null)} />}
+            {photoView && (
+                <div className="carton-lightbox" role="dialog" aria-modal="true" onClick={() => setPhotoView(null)}>
+                    <figure onClick={event => event.stopPropagation()}>
+                        <img src={photoView.photo.url} alt={tu("Your carton at the warehouse")} />
+                        <figcaption>
+                            <strong>{photoView.pkg.courier_tracking_number || photoView.pkg.internal_package_id}</strong>
+                            <button type="button" className="btn btn-secondary" onClick={() => setPhotoView(null)}>{tu("Close")}</button>
+                        </figcaption>
+                    </figure>
+                </div>
+            )}
         </CustomerLayout>
     );
 }
@@ -449,7 +476,8 @@ function PreAlertDialog({ facets, onClose }) {
                 expected_weight: row.expected_weight,
                 shipping_method: row.shipping_method,
             }))),
-        })).post(route('customer.packages.bulk'), {
+        }));
+        form.post(route('customer.packages.bulk'), {
             onSuccess: () => onClose(),
         });
     };

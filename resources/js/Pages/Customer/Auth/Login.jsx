@@ -149,7 +149,7 @@ export default function Login({ status, whatsappLive = false, otpLive = false, c
                                     autoCapitalize="characters"
                                     value={data.phone}
                                     onChange={event => setData('phone', event.target.value)}
-                                    placeholder={t('login.field_placeholder', null, '024 000 0000 or DCL(AMA-ACCRA-021)')}
+                                    placeholder={t('login.field_placeholder', null, '024 000 0000')}
                                     autoFocus
                                     aria-invalid={errors.phone ? 'true' : undefined}
                                     aria-describedby={errors.phone ? 'cb-phone-error' : 'cb-phone-help'}

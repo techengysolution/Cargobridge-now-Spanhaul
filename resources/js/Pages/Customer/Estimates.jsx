@@ -187,12 +187,10 @@ export default function Estimates({ companies = [] }) {
                         )}
                         <div className="est-line"><span className="est-label">{tu("Value the duties are worked out on")}</span><span className="est-val">{cifGhs !== null ? money(cifGhs) : '—'}</span></div>
                     
-                    <tfoot>
-                        <div className="est-line">
-                            <span className="est-label">{tu("Plan for, in cedis")}</span>
-                            <span className="est-val"><strong>{landing !== null ? money(landing) : tu("rates missing")}</strong></span>
-                        </div>
-                    </tfoot>
+                    <div className="est-line est-line-total">
+                        <span className="est-label">{tu("Plan for, in cedis")}</span>
+                        <span className="est-val"><strong>{landing !== null ? money(landing) : tu("rates missing")}</strong></span>
+                    </div>
                 </div>
 
                 {cedisPerUsd > 0 && <p className="cell-note">{tu("Cedi rate used:")} GHS {number(cedisPerUsd)} = US$1{rates.updated_at ? ` · ${tu("rates published")} ${new Date(rates.updated_at).toLocaleDateString()}` : ''}</p>}

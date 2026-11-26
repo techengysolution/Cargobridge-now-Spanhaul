@@ -280,7 +280,7 @@
     "login.field_flag": "Phone / ID",
     "login.field_help": "Ghana numbers can start with 0 or +233. Your special ID appears on your shipping-company invite.",
     "login.field_label": "Phone number, or your ID with a company",
-    "login.field_placeholder": "024 000 0000 or DCL(AMA-ACCRA-021)",
+    "login.field_placeholder": "024 000 0000",
     "login.headline": "Enter your phone number",
     "login.headline_a": "All your shipments.",
     "login.headline_mark": "One simple view.",
@@ -553,7 +553,7 @@
     "staff.role_chip.china": "China warehouse",
     "staff.role_chip.ghana": "Ghana operations",
     "staff.search_label": "Search packages, tracking numbers or customers",
-    "staff.search_placeholder": "Search tracking no., package or customer",
+    "staff.search_placeholder": "Search…",
     "staff.signout": "Sign out",
     "staff.verify_body": "Courier “delivered” and warehouse “received” remain separate. Confirm only when the package is physically in hand.",
     "staff.verify_title": "Fast physical verification",
@@ -657,7 +657,9 @@
     "tracking.timestamp_pending": "Timestamp pending",
     "tracking.title_default": "Track your package · Spanhaul China–Ghana cargo view",
     "tracking.title_found": "Tracking :id",
-    "tracking.title_branded": "Track :id · :company",    "tracking.powered_by": "Powered by",    "tracking.values.freight": "Freight",
+    "tracking.title_branded": "Track :id · :company",
+    "tracking.powered_by": "Powered by",
+    "tracking.values.freight": "Freight",
     "tracking.values.not_assigned": "Not assigned",
     "tracking.values.pending": "Pending",
     "tracking.values.pending_receipt": "Pending receipt",
@@ -677,6 +679,6 @@
     "portal.nav_group_paperwork": "PAPERWORK",
     "portal.nav_group_help": "HELP",
     "portal.ask_office": "Ask the office",
-  "That account belongs to the platform console, not the staff portal. Sign in here with a staff account.": "That account belongs to the platform console, not the staff portal. Sign in here with a staff account.",
-  "That account belongs to a shipping-company portal, not the platform console. Sign in here with your console account.": "That account belongs to a shipping-company portal, not the platform console. Sign in here with your console account."
+    "That account belongs to the platform console, not the staff portal. Sign in here with a staff account.": "That account belongs to the platform console, not the staff portal. Sign in here with a staff account.",
+    "That account belongs to a shipping-company portal, not the platform console. Sign in here with your console account.": "That account belongs to a shipping-company portal, not the platform console. Sign in here with your console account."
 }

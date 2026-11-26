@@ -469,7 +469,7 @@
     "login.field_flag": "手机号 / 编号",
     "login.field_help": "加纳号码可以 0 或 +233 开头。您的专属编号见货代公司的邀请信息。",
     "login.field_label": "手机号，或您在该公司登记的编号",
-    "login.field_placeholder": "024 000 0000 或 DCL(AMA-ACCRA-021)",
+    "login.field_placeholder": "024 000 0000",
     "login.headline": "请输入手机号",
     "login.headline_a": "所有货物。",
     "login.headline_mark": "一处看清。",

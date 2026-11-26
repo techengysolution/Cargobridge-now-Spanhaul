@@ -181,6 +181,8 @@ for D in "$HOME"/domains/*techengysolutions.com/public_html; do
     TMP="$D/.build-new"
     rm -rf "$TMP" "$D/fonts" "$D/images"
     cp -r public/build "$TMP" && cp -r public/fonts public/images "$D/" >>"$LOG" 2>&1 || { log "static sync failed for $D"; rm -rf "$TMP"; continue; }
+    mkdir -p "$APP/storage/app/public"
+    [ -e "$D/storage" ] || ln -s "$APP/storage/app/public" "$D/storage"
     if [ -f "$TMP/manifest.json" ]; then
         rm -rf "$D/.build-prev"
         [ -d "$D/build" ] && mv "$D/build" "$D/.build-prev"

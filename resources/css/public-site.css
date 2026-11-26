@@ -1560,12 +1560,27 @@
 .cb-auth-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 14px;
   position: absolute;
   top: clamp(20px, 3vw, 30px);
   right: clamp(20px, 4vw, 40px);
 }
+.cb-auth-top-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cb-auth-hero .cb-auth-top .lang-toggle {
+  background: rgba(255, 255, 255, .94);
+  border-color: var(--cb-line-strong);
+  color: var(--cb-text);
+  box-shadow: var(--cb-shadow-1);
+}
+.cb-auth-hero .cb-auth-top .lang-toggle .lang-option { opacity: .88; }
+.company-login-mobile-brand { display: none; }
 
 .cb-auth-head { display: flex; flex-direction: column; gap: 12px; }
 .cb-auth-head h1 { font-size: clamp(26px, 3vw, 34px); }
@@ -1704,14 +1719,61 @@
 @media (max-width: 940px) {
   .cb-auth { display: block; }
   .cb-auth-brand { display: none; }
+  .cb-auth-top {
+    left: clamp(14px, 4vw, 24px);
+    right: clamp(14px, 4vw, 24px);
+  }
   .cb-auth-panel {
     width: 100%;
     min-width: 0;
-    padding-top: clamp(70px, 12vw, 110px);
+    padding-top: clamp(76px, 14vw, 110px);
     min-height: 100vh;
     justify-content: flex-start;
   }
   .cb-auth-panel-inner { min-width: 0; }
+  .company-login-mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--cb-line);
+  }
+  .company-login-mobile-brand img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    border-radius: 10px;
+    background: #fff;
+    border: 1px solid var(--cb-line);
+    padding: 4px;
+    flex: 0 0 auto;
+  }
+  .company-login-mobile-initials {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: var(--login-accent, #16324F);
+    color: #fff;
+    font-weight: 800;
+    font-size: 15px;
+    flex: 0 0 auto;
+  }
+  .company-login-mobile-brand small {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--cb-text-3);
+  }
+  .company-login-mobile-brand strong {
+    display: block;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
 }
 
 /* ── 17. Utilities ────────────────────────────────────────────────── */

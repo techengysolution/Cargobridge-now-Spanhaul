@@ -86,9 +86,11 @@ export default function Verify({ phone, status, previewCode, hasPin = false, cod
 
                 <div className="cb-auth-brand-copy">
                     {branding && (
-                        <div className="brand-chip" style={{ marginBottom: 8 }}>
-                            {branding.logo_data ? <img className="company-logo-sm" src={branding.logo_data} alt={`${branding.name} logo`} /> : null}
-                            <strong style={{ color: branding.brand_color || '#fff' }}>{branding.name}</strong>
+                        <div className="company-login-mark" style={{ '--login-accent': branding.brand_color || '#16324F', marginBottom: 16 }}>
+                            {branding.logo_data
+                                ? <img src={branding.logo_data} alt={`${branding.name} logo`} loading="lazy" width="56" height="56" />
+                                : <span className="company-login-initials">{branding.name.split(' ').map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()}</span>}
+                            <strong>{branding.name}</strong>
                         </div>
                     )}
                     <span className="cb-eyebrow cb-eyebrow-on-dark">{showCode ? tu("One-time verification") : tu("PIN protected")}</span>
@@ -134,6 +136,17 @@ export default function Verify({ phone, status, previewCode, hasPin = false, cod
                 </div>
 
                 <div className="cb-auth-panel-inner">
+                    {branding && (
+                        <div className="company-login-mobile-brand" style={{ '--login-accent': branding.brand_color || '#16324F' }}>
+                            {branding.logo_data
+                                ? <img src={branding.logo_data} alt={`${branding.name} logo`} loading="lazy" width="40" height="40" />
+                                : <span className="company-login-mobile-initials">{branding.name.split(' ').map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()}</span>}
+                            <div>
+                                <small>{tu("Customer portal")}</small>
+                                <strong style={{ color: branding.brand_color || '#16324F' }}>{branding.name}</strong>
+                            </div>
+                        </div>
+                    )}
                     <div className="cb-auth-head">
                         <span className="cb-eyebrow"><KeyRound size={14} />{' '}{tu("Secure sign-in")}</span>
                         <h1 className="cb-h2">{showCode ? tu("Verify your account") : tu("Enter your PIN")}</h1>

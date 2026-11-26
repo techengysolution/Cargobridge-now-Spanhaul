@@ -110,6 +110,17 @@ export default function Login({ status, whatsappLive = false, otpLive = false, c
                 </div>
 
                 <div className="cb-auth-panel-inner">
+                    {company && (
+                        <div className="company-login-mobile-brand" style={{ '--login-accent': company.brand_color || '#16324F' }}>
+                            {company.logo_data
+                                ? <img src={company.logo_data} alt={company.name} loading="lazy" width="40" height="40" />
+                                : <span className="company-login-mobile-initials">{company.name.split(' ').map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()}</span>}
+                            <div>
+                                <small>{t('login.eyebrow', null, 'Customer portal')}</small>
+                                <strong style={{ color: company.brand_color || '#16324F' }}>{company.name}</strong>
+                            </div>
+                        </div>
+                    )}
                     <div className="cb-auth-head">
                         <span className="cb-eyebrow">{t('login.secure', null, 'Sign in securely')}</span>
                         <h1 className="cb-h2">{t('login.headline', null, 'Enter your phone number')}</h1>

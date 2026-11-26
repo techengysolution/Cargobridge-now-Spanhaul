@@ -157,7 +157,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                     )}
                 </div>
                 <div className="customer-welcome-actions">
-                    <button onClick={() => setRegisterOpen(true)}><Plus size={17} />{tu("Register expected package")}</button>
+                    <button type="button" className="btn btn-primary" onClick={() => setRegisterOpen(true)}><Plus size={17} />{tu("Register expected package")}</button>
                     {/* The report form now lives on the one page the menu points
                         at ("Ask the office"); this trip there replaces the dead
                         quick action that only ever worked on this screen. */}

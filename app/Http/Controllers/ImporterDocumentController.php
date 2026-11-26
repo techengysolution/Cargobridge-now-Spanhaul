@@ -237,12 +237,25 @@ class ImporterDocumentController extends Controller
     public function supplierCard(Request $request): Response
     {
         $customer = $this->ownCustomer($request, null, $request->integer('customer_id') ?: null)->load('company');
+        $company = $customer->company;
+        $requested = strtolower((string) $request->query('method', 'all'));
+        $method = match ($requested) {
+            'air' => 'air',
+            'sea' => $company->hasSeparateSeaWarehouse() ? 'sea' : 'all',
+            default => 'all',
+        };
+        $title = match ($method) {
+            'air' => 'Air cargo supplier card',
+            'sea' => 'Sea cargo supplier card',
+            default => 'Supplier card',
+        };
 
         return $this->printable('print.supplier-card', [
-            'company' => $customer->company,
+            'company' => $company,
             'customer' => $customer,
+            'method' => $method,
             'documentDate' => now(),
-            'documentTitle' => 'Supplier card',
+            'documentTitle' => $title,
         ]);
     }
 
@@ -295,6 +308,7 @@ class ImporterDocumentController extends Controller
                 'company_id' => $customer->company_id,
                 'name' => $customer->company?->name,
                 'customer_code' => $customer->customer_code,
+                'has_separate_sea_warehouse' => (bool) $customer->company?->hasSeparateSeaWarehouse(),
             ])->values(),
             'selected' => $selected->id,
             'statement' => $this->ledger->forCustomer($selected, 500, $from, $to),

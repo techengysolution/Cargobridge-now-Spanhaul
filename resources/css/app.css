@@ -741,6 +741,19 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .customer-warehouse-row button:hover { background: #e8f0ff; }
 
 .customer-warehouse-empty { margin: 0; padding: 15px 18px; font-size: 16px; color: var(--muted); border-top: 1px solid var(--line); }
+.customer-warehouse-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.customer-warehouse-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.customer-card-link { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; color: #16324F; text-decoration: none; }
+.customer-card-link:hover { text-decoration: underline; }
+.method-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.3; }
+.method-pill.method-air { background: #E6F0FA; color: #164E87; }
+.method-pill.method-sea { background: #E5F5F0; color: #0F5E4D; }
+.method-pill.method-both { background: #F1F2F4; color: #364152; }
+.personalized-address-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 11px; }
+.personalized-address-split > div { min-width: 0; }
+.personalized-address-split pre { margin-top: 6px; margin-bottom: 0; }
+.warehouse-mode-select { min-width: 112px; padding: 6px 8px; border: 1px solid #C9D4E2; border-radius: 6px; font-size: 13px; background: #fff; color: var(--ink); }
+@media (max-width: 720px) { .personalized-address-split { grid-template-columns: 1fr; } }
 
 /* ── Company self-service settings & customer management ───────────── */
 

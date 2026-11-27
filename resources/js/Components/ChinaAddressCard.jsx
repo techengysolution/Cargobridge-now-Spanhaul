@@ -3,16 +3,19 @@ import { cloneElement, useId, useState } from 'react';
 import { tu } from '@/Hooks/useI18n';
 
 /**
- * Parse a copied 1688, Taobao, Pinduoduo, or plain-text China warehouse block
- * into the uniform 5-field 1688/Taobao structure:
+ * Parse a copied China warehouse text block into uniform structured fields:
  *   { region, address, receiver, contact, zip }
  */
 export function parseChinaAddressText(rawText) {
     const raw = String(rawText || '').trim();
     if (!raw) return {};
 
+    // Split inline labeled fields (e.g. "收货人：张三 手机：138... 地址：...") onto separate lines.
+    const normalized = raw
+        .replace(/\s+(?=(?:所在地区|地区|省市区|详细地址(?:与门牌号)?|仓库地址|收货地址|地址|收货人(?:名字|姓名)?|联系人|姓名|仓管|手机(?:号|号码)?|联系电话|电话|联系方式|邮编|邮政编码|region|detailed\s*address|address|receiver(?:\s*name)?|phone|tel|contact|zip(?:\s*code)?|postal\s*code)\s*[:：])/gi, '\n');
+
     const result = {};
-    const lines = raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    const lines = normalized.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
 
     // 1. Labeled key/value extraction (supports both Chinese and English labels).
     const labelMap = [
@@ -66,17 +69,24 @@ export function parseChinaAddressText(rawText) {
         }
     }
 
-    // 4. Extract trailing/prefixed Chinese receiver name if unlabeled (e.g. "邱生", "张先生", "联系人 张三").
+    // 4. Extract leading or trailing Chinese receiver name if unlabeled (e.g. "邱生", "张先生", "联系人 张三").
+    if (!result.receiver && working) {
+        const leadMatch = working.match(/^(?:仓管|收货人|联系人)?\s*([\u4e00-\u9fff]{1,4}(?:先生|女士|小姐|生|姐|哥|总)|[\u4e00-\u9fff]{2,3})(?:[，,\s]+|$)/);
+        if (leadMatch && !/(?:省|市|区|县|镇|村|路|街|道|号|园|厦|楼|室|仓|港|湾|栋|层)$/.test(leadMatch[1])) {
+            result.receiver = leadMatch[1].trim();
+            working = working.slice(leadMatch[0].length).replace(/^[，,\s]+/, '').trim();
+        }
+    }
     if (!result.receiver && working) {
         const recMatch = working.match(/(?:仓管|收货人|联系人)?\s*([\u4e00-\u9fff]{1,4}(?:先生|女士|小姐|生|姐|哥|总)|[\u4e00-\u9fff]{2,3})\s*$/);
         if (recMatch && !/(?:路|街|道|号|区|市|省|村|镇|园|厦|楼|室|仓|港|湾|栋|层)$/.test(recMatch[1])) {
             result.receiver = recMatch[1].trim();
-            working = working.slice(0, recMatch.index).trim();
+            working = working.slice(0, recMatch.index).replace(/[，,\s]+$/, '').trim();
         }
     }
 
     // Clean filler Chinese courier notes like "如有不懂之处请致电仓管".
-    working = working.replace(/(?:如有[^，。\s]*请致电|请致电|仓管|收货人|电话|手机|地址)\s*[:：]?/g, ' ').replace(/\s+/g, ' ').trim();
+    working = working.replace(/(?:如有[^，。\s]*请致电|请致电|仓管|收货人|电话|手机|地址)\s*[:：]?/g, ' ').replace(/^[，,\s]+|[，,\s]+$/g, '').replace(/\s+/g, ' ').trim();
 
     // 5. Split Chinese Province / City / District / Street prefix into `region`.
     if (!result.region && working) {
@@ -209,7 +219,7 @@ function AddressField({ label, required, error, hint, tip, who, className = '', 
 }
 
 /**
- * Uniform 1688 & Taobao field set used across both Air and Sea forms in
+ * Uniform China warehouse address field set used across Air and Sea forms in
  * Company Settings and Platform Owner Edit.
  */
 export function ChinaAddressFields({
@@ -224,7 +234,7 @@ export function ChinaAddressFields({
     fallbackReceiver,
     sampleMark,
 }) {
-    const [pasteOpen, setPasteOpen] = useState(false);
+    const [pasteOpen, setPasteOpen] = useState(true);
     const [pasteText, setPasteText] = useState('');
     const [pasteStatus, setPasteStatus] = useState('');
 
@@ -245,6 +255,10 @@ export function ChinaAddressFields({
         };
 
     const runSmartPaste = () => {
+        if (!pasteText.trim()) {
+            setPasteStatus(tu('Paste an address above first, then press Auto-fill.'));
+            return;
+        }
         const parsed = parseChinaAddressText(pasteText);
         const mapped = {};
         if (parsed.region) mapped[keys.region] = parsed.region;
@@ -255,7 +269,7 @@ export function ChinaAddressFields({
 
         const count = Object.keys(mapped).length;
         if (!count) {
-            setPasteStatus(tu('Could not detect fields — fill the boxes below directly.'));
+            setPasteStatus(tu('Could not detect fields — fill or edit the boxes below directly.'));
             return;
         }
         if (onBulkFill) {
@@ -263,7 +277,7 @@ export function ChinaAddressFields({
         } else {
             Object.entries(mapped).forEach(([k, v]) => onChange(k, v));
         }
-        setPasteStatus(tu('Filled :count field(s). Review below before saving.', { count }));
+        setPasteStatus(tu('Filled :count field(s). Edit any field below if needed before saving.', { count }));
     };
 
     const effectiveReceiver = (values[keys.receiver] || '').trim() || (fallbackReceiver || '').trim();
@@ -276,8 +290,8 @@ export function ChinaAddressFields({
             <div className="span-2 smart-paste-bar">
                 <div className="smart-paste-bar-head">
                     <div>
-                        <strong>{tu('1688 / Taobao Smart Paste')}</strong>
-                        <small>{tu('Optional: paste an existing Chinese warehouse text block to split Region, Address, Receiver, Phone and Zip Code automatically.')}</small>
+                        <strong>{tu('Paste address to auto-fill')}</strong>
+                        <small>{tu('Paste a full China warehouse address below and press Auto-fill to split Region, Address, Receiver, Phone and Zip Code. You can edit any field below afterwards.')}</small>
                     </div>
                     <button
                         type="button"
@@ -285,7 +299,7 @@ export function ChinaAddressFields({
                         onClick={() => { setPasteOpen(v => !v); setPasteStatus(''); }}
                     >
                         <ClipboardPaste size={14} />
-                        {pasteOpen ? tu('Hide paste box') : tu('Auto-fill from text')}
+                        {pasteOpen ? tu('Hide paste box') : tu('Show paste box')}
                     </button>
                 </div>
                 {pasteOpen && (
@@ -294,12 +308,21 @@ export function ChinaAddressFields({
                             rows={3}
                             value={pasteText}
                             onChange={e => setPasteText(e.target.value)}
-                            placeholder={tu('Paste full 1688 or Taobao warehouse text here (including province, street, receiver name, phone and postal code)…')}
+                            placeholder={tu('Paste full China warehouse address text here (province, street, receiver name, phone and postal code)…')}
                         />
                         <div className="smart-paste-actions">
                             <button type="button" className="btn btn-primary btn-tiny" onClick={runSmartPaste}>
-                                {tu('Auto-fill fields')}
+                                {tu('Auto-fill')}
                             </button>
+                            {pasteText && (
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary btn-tiny"
+                                    onClick={() => { setPasteText(''); setPasteStatus(''); }}
+                                >
+                                    {tu('Clear')}
+                                </button>
+                            )}
                             {pasteStatus && <small className="smart-paste-status">{pasteStatus}</small>}
                         </div>
                     </div>
@@ -311,7 +334,7 @@ export function ChinaAddressFields({
                 error={errors[keys.region]}
                 who={who}
                 className="span-2"
-                tip={tu('Province, city, district and street — matches the Region selector in 1688 and Taobao.')}
+                tip={tu('Province, city, district and street for the China warehouse.')}
             >
                 <input
                     value={values[keys.region] || ''}
@@ -344,7 +367,7 @@ export function ChinaAddressFields({
                 who={who}
                 tip={prefix === 'sea'
                     ? tu('The Sea warehouse receiver name shown beside each importer’s shipping mark. Leave blank to reuse the Air receiver.')
-                    : tu('The warehouse receiver name shown beside each importer’s shipping mark on 1688 and Taobao.')}
+                    : tu('The warehouse receiver name shown beside each importer’s shipping mark.')}
                 hint={previewReceiver ? tu('Importer sees: :value1', { value1: previewReceiver }) : undefined}
             >
                 <input
@@ -376,7 +399,7 @@ export function ChinaAddressFields({
                 label={tu('Zip code (optional)')}
                 error={errors[keys.zip]}
                 who={who}
-                tip={tu('Optional 6-digit Chinese postal code used in 1688 address forms.')}
+                tip={tu('Optional 6-digit Chinese postal code.')}
             >
                 <input
                     value={values[keys.zip] || ''}
@@ -410,10 +433,10 @@ export default function ChinaAddressCard({
             ? tu('Sea warehouse address')
             : tu('China warehouse address (Air & Sea)');
     const subtitle = isAir
-        ? tu('Where suppliers send Air parcels in China (1688 & Taobao format).')
+        ? tu('Where suppliers send Air parcels in China.')
         : isSea
-            ? tu('Where suppliers send Sea cargo in China (1688 & Taobao format).')
-            : tu('Used for both Air and Sea shipments (1688 & Taobao format).');
+            ? tu('Where suppliers send Sea cargo in China.')
+            : tu('Used for both Air and Sea shipments.');
 
     const badgeIcon = isAir ? <Plane size={15} /> : isSea ? <Ship size={15} /> : <MapPin size={15} />;
     const pillClass = isAir ? 'method-pill method-air' : isSea ? 'method-pill method-sea' : 'method-pill method-both';

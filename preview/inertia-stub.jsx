@@ -54,7 +54,7 @@ export function useForm(initial = {}) {
         recentlySuccessful: false,
         isDirty: true,
         setData(key, value) {
-            setDataState(prev => (typeof key === 'string' ? { ...prev, [key]: value } : key));
+            setDataState(prev => (typeof key === 'string' ? { ...prev, [key]: value } : typeof key === 'function' ? key(prev) : key));
         },
         clearErrors() { /* no-op */ },
         reset(...keys) {

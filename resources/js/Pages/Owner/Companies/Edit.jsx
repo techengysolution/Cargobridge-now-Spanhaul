@@ -31,7 +31,7 @@ export default function Edit({ company }) {
         china_warehouse_receiver: company.china_warehouse_receiver || '',
         china_warehouse_contact: company.china_warehouse_contact || '',
         china_warehouse_zip: company.china_warehouse_zip || '',
-        has_separate_sea_warehouse: !!company.has_separate_sea_warehouse,
+        has_separate_sea_warehouse: company.has_separate_sea_warehouse ?? true,
         china_sea_warehouse_region: company.china_sea_warehouse_region || '',
         china_sea_warehouse_address: company.china_sea_warehouse_address || '',
         china_sea_warehouse_receiver: company.china_sea_warehouse_receiver || '',
@@ -140,8 +140,8 @@ export default function Edit({ company }) {
                 <section className="panel span-2">
                     <div className="panel-head border-head">
                         <div>
-                            <h2>{tu("Addresses & 1688 / Taobao Setup")}</h2>
-                            <p>{tu("Importers see the uniform Air and Sea China addresses below to paste directly into 1688 and Taobao.")}</p>
+                            <h2>{tu("China & Ghana Warehouse Addresses")}</h2>
+                            <p>{tu("Air and Sea China addresses start separate by default; switch on Merge if both use the same warehouse.")}</p>
                         </div>
                     </div>
                     <div className="form-body">
@@ -158,15 +158,28 @@ export default function Edit({ company }) {
                                 />
                             </FormField>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-                                <span className="field-label">{tu("Separate Sea warehouse")}</span>
+                                <span className="field-label">{tu("Merge Air & Sea warehouse addresses")}</span>
                                 <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10, cursor: 'pointer', minHeight: 40, margin: 0, fontWeight: 500, fontSize: 13.5, color: '#2B3A4B' }}>
                                     <input
                                         type="checkbox"
-                                        checked={form.data.has_separate_sea_warehouse}
-                                        onChange={(event) => form.setData('has_separate_sea_warehouse', event.target.checked)}
+                                        checked={!form.data.has_separate_sea_warehouse}
+                                        onChange={(event) => {
+                                            const merge = event.target.checked;
+                                            form.setData((prev) => ({
+                                                ...prev,
+                                                has_separate_sea_warehouse: !merge,
+                                                ...(merge && !prev.china_warehouse_address && prev.china_sea_warehouse_address ? {
+                                                    china_warehouse_region: prev.china_sea_warehouse_region,
+                                                    china_warehouse_address: prev.china_sea_warehouse_address,
+                                                    china_warehouse_receiver: prev.china_sea_warehouse_receiver,
+                                                    china_warehouse_contact: prev.china_sea_warehouse_contact,
+                                                    china_warehouse_zip: prev.china_sea_warehouse_zip,
+                                                } : {}),
+                                            }));
+                                        }}
                                         style={{ width: 18, height: 18, flex: '0 0 auto' }}
                                     />
-                                    <span>{tu("Use a separate China warehouse address for Sea shipments")}</span>
+                                    <span>{tu("Switch on to merge Air and Sea into one shared China address")}</span>
                                 </label>
                             </div>
                         </div>
@@ -188,8 +201,22 @@ export default function Edit({ company }) {
                             </div>
                             {form.data.has_separate_sea_warehouse && (
                                 <div className="owner-address-subbox">
-                                    <div className="owner-address-subhead">
+                                    <div className="owner-address-subhead" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                                         <strong>{tu("Sea warehouse address")}</strong>
+                                        <button
+                                            type="button"
+                                            className="btn btn-secondary btn-tiny"
+                                            onClick={() => form.setData((prev) => ({
+                                                ...prev,
+                                                china_sea_warehouse_region: prev.china_warehouse_region,
+                                                china_sea_warehouse_address: prev.china_warehouse_address,
+                                                china_sea_warehouse_receiver: prev.china_warehouse_receiver,
+                                                china_sea_warehouse_contact: prev.china_warehouse_contact,
+                                                china_sea_warehouse_zip: prev.china_warehouse_zip,
+                                            }))}
+                                        >
+                                            {tu("Copy from Air")}
+                                        </button>
                                     </div>
                                     <ChinaAddressFields
                                         prefix="sea"
@@ -197,7 +224,7 @@ export default function Edit({ company }) {
                                         errors={form.errors}
                                         onChange={(key, val) => form.setData(key, val)}
                                         onBulkFill={(mapped) => form.setData(prev => ({ ...prev, ...mapped }))}
-                                        required
+                                        required={false}
                                         fallbackContact={form.data.china_warehouse_contact}
                                         fallbackReceiver={form.data.china_warehouse_receiver}
                                         sampleMark={form.data.warehouse_receiver_prefix ? `${form.data.warehouse_receiver_prefix}(AMA-ACCRA-001)` : undefined}

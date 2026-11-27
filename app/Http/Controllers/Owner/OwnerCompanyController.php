@@ -163,7 +163,7 @@ class OwnerCompanyController extends Controller
             'china_warehouse_region' => ['nullable', 'string', 'max:160'],
             'china_warehouse_zip' => ['nullable', 'string', 'max:20'],
             'has_separate_sea_warehouse' => ['sometimes', 'boolean'],
-            'china_sea_warehouse_address' => ['nullable', 'string', 'max:1000', Rule::requiredIf(fn () => $request->boolean('has_separate_sea_warehouse'))],
+            'china_sea_warehouse_address' => ['nullable', 'string', 'max:1000', 'required_with:china_sea_warehouse_region,china_sea_warehouse_receiver,china_sea_warehouse_contact,china_sea_warehouse_zip'],
             'china_sea_warehouse_contact' => ['nullable', 'string', 'max:40'],
             'china_sea_warehouse_receiver' => ['nullable', 'string', 'max:120'],
             'china_sea_warehouse_region' => ['nullable', 'string', 'max:160'],

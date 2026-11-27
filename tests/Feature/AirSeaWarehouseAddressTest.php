@@ -63,14 +63,33 @@ class AirSeaWarehouseAddressTest extends TestCase
         ]);
     }
 
-    public function test_enabling_separate_sea_warehouse_requires_sea_address(): void
+    public function test_air_and_sea_are_separate_by_default_and_switch_merges_them(): void
     {
+        $this->assertTrue((bool) $this->company->fresh()->has_separate_sea_warehouse);
+        // Without a Sea physical address entered, importers see the single fallback block cleanly.
+        $this->assertFalse($this->company->fresh()->hasSeparateSeaWarehouse());
+
+        // Partial Sea details without the Sea physical address fail validation cleanly.
         $this->actingAs($this->admin)->put(route('company.settings.update'), [
-            'has_separate_sea_warehouse' => true,
+            'china_sea_warehouse_receiver' => 'Liam',
             'china_sea_warehouse_address' => '',
         ])->assertSessionHasErrors(['china_sea_warehouse_address']);
 
-        $this->assertFalse($this->company->fresh()->hasSeparateSeaWarehouse());
+        // Filling Sea details activates separate Air & Sea blocks immediately (no extra toggle needed).
+        $this->actingAs($this->admin)->put(route('company.settings.update'), [
+            'china_sea_warehouse_address' => 'Bay 14, Nansha Sea Port Park, Guangzhou, China',
+            'china_sea_warehouse_contact' => '+86 20 8888 5678',
+        ])->assertRedirect();
+        $this->assertTrue($this->company->fresh()->hasSeparateSeaWarehouse());
+
+        // Switching the Merge toggle ON (has_separate_sea_warehouse => false) merges them back into one.
+        $this->actingAs($this->admin)->put(route('company.settings.update'), [
+            'has_separate_sea_warehouse' => false,
+        ])->assertRedirect();
+        $this->company->refresh();
+        $this->assertFalse((bool) $this->company->has_separate_sea_warehouse);
+        $this->assertFalse($this->company->hasSeparateSeaWarehouse());
+        $this->assertCount(1, $this->company->personalizedWarehouseAddresses($this->customer));
     }
 
     public function test_company_admin_saves_separate_air_and_sea_addresses_and_warehouses(): void
@@ -239,7 +258,7 @@ class AirSeaWarehouseAddressTest extends TestCase
             ->get(route('company.settings.edit'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('company.has_separate_sea_warehouse', false)
+                ->where('company.has_separate_sea_warehouse', true)
                 ->where('warehouses.0.id', $warehouse->id)
                 ->where('warehouses.0.shipping_method', 'air')
             );
@@ -253,7 +272,7 @@ class AirSeaWarehouseAddressTest extends TestCase
             ->get(route('owner.companies.edit', $this->company))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('company.has_separate_sea_warehouse', false)
+                ->where('company.has_separate_sea_warehouse', true)
                 ->where('company.china_warehouse_contact', '+86 20 8888 1234')
             );
     }

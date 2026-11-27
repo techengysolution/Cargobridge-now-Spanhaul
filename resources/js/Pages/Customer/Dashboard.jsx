@@ -210,7 +210,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
 
             <details className="customer-warehouse-card dash-collapse" open>
                 <summary className="dash-collapse-head"><span>{tu("View China Warehouse Address")}</span><small>{tu("Tap to open and copy")}</small></summary>
-                <div className="customer-section-head"><div><h2>{tu("Where to send your goods")}</h2><p>{tu("Copy these fields straight into 1688 or Taobao, or copy the full smart-paste block for your supplier.")}</p></div></div>
+                <div className="customer-section-head"><div><h2>{tu("Where to send your goods")}</h2><p>{tu("Copy individual warehouse fields below, or copy the full address block for your supplier.")}</p></div></div>
                 <div className="customer-warehouse-list">
                     {companies.filter(c => c.warehouse_address_block || c.sea_warehouse_address_block).map(company => {
                         const blocks = company.warehouse_addresses?.length
@@ -265,7 +265,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                                                                 ? tu("Send Air cargo only to this China warehouse. Put your shipping mark on every carton.")
                                                                 : isSea && separate
                                                                     ? tu("Send Sea cargo only to this China warehouse. Put your shipping mark on every carton.")
-                                                                    : tu("Your personalized 1688 & Taobao receiving address — put your shipping mark on every carton.")}
+                                                                    : tu("Your personalized China receiving address — put your shipping mark on every carton.")}
                                                         </p>
                                                     </div>
                                                     <button type="button" className="customer-copy-primary" onClick={async () => { if (await copyText(entry.block)) { setCopied(copyKey); setTimeout(() => setCopied(null), 2000); } }}>

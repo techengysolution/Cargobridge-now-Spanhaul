@@ -540,7 +540,17 @@ const clickTab = async label => {
 assert('the warehouses tab can be opened', await clickTab('Warehouses & Address'));
 assert('settings page warns when no China address is set', q('.settings-warning').length === 1);
 assert('company can manage its own warehouses', q('.data-table').length >= 1 && text().includes('Guangzhou Warehouse'));
-assert('company settings preview the structured personalized address block', text().includes('GCC(AMA-ACCRA-001)') && q('.personalized-address-preview pre').length === 1 && q('.china-address-card').length === 1 && text().includes('1688 / Taobao Smart Paste') && text().includes('Region') && text().includes('Detailed address & unit') && text().includes('Receiver'));
+assert('company settings default to separate Air & Sea cards with open auto-fill box and no 1688/Taobao marks',
+    text().includes('GCC(AMA-ACCRA-001)')
+    && q('.china-address-card').length === 2
+    && q('.smart-paste-drawer textarea').length === 2
+    && q('.personalized-address-preview pre').length === 2
+    && text().includes('Paste address to auto-fill')
+    && text().includes('Auto-fill')
+    && text().includes('Region')
+    && text().includes('Detailed address & unit')
+    && text().includes('Receiver')
+    && !/1688|Taobao/i.test(text()));
 assert('internal pages no longer pin a rollout banner (13 Sep: audit row 15)', q('.rollout-banner').length === 0 && !text().includes('Automatic WhatsApp updates are coming soon'));
 /* Wording moved to the generic form on 25 Sep (no vendor names on user-facing
    screens); the behaviour being checked is unchanged — the settlement
@@ -555,7 +565,6 @@ await renderPage('/resources/js/Pages/Settings/Company.jsx', {
         warehouse_receiver_prefix: 'GCC',
         china_warehouse_region: 'Guangdong, Guangzhou, Baiyun', china_warehouse_address: 'Unit 7, Baiyun Hub',
         china_warehouse_receiver: 'Henry', china_warehouse_contact: '+86 138 0000 1111', china_warehouse_zip: '510400',
-        has_separate_sea_warehouse: true,
         china_sea_warehouse_region: 'Guangdong, Guangzhou, Nansha', china_sea_warehouse_address: 'Bay 14, Nansha Port',
         china_sea_warehouse_receiver: 'Liam', china_sea_warehouse_contact: '+86 138 0000 2222', china_sea_warehouse_zip: '511458',
         ghana_office_address: '12 Airport City, Accra',
@@ -565,12 +574,42 @@ await renderPage('/resources/js/Pages/Settings/Company.jsx', {
     paystack: { enabled: false, mode: 'disabled', connected: false, subaccount_code: null, bank_name: null, account_name: null, account_last4: null, connected_at: null },
 });
 await clickTab('Warehouses & Address');
-assert('Air and Sea warehouse cards use identical uniform 1688/Taobao fields',
+assert('Air and Sea warehouse cards are separate by default with uniform fields and open paste boxes',
     q('.china-address-card').length === 2
+    && q('.smart-paste-drawer textarea').length === 2
     && text().includes('Copy from Air')
     && text().includes('Henry (GCC(AMA-ACCRA-001))')
     && text().includes('Liam (GCC(AMA-ACCRA-001))')
-    && q('.personalized-address-preview pre').length === 2);
+    && q('.personalized-address-preview pre').length === 2
+    && !/1688|Taobao/i.test(text()));
+const mergeSwitch = q('button[role="switch"]')[0];
+assert('merge switch renders unchecked by default', Boolean(mergeSwitch && mergeSwitch.getAttribute('aria-checked') === 'false'));
+await act(async () => { mergeSwitch.click(); });
+assert('switching on Merge collapses Air & Sea into one shared card and preview',
+    q('.china-address-card').length === 1
+    && q('button[role="switch"]')[0].getAttribute('aria-checked') === 'true'
+    && text().includes('China warehouse address (Air & Sea)')
+    && q('.personalized-address-preview pre').length === 1);
+await act(async () => { q('button[role="switch"]')[0].click(); });
+assert('switching off Merge separates Air & Sea back into two cards', q('.china-address-card').length === 2);
+
+// Paste -> Auto-fill -> Edit test inside open paste box on Air card
+const fillReactField = (el, val) => {
+    const proto = el.tagName === 'TEXTAREA' ? dom.window.HTMLTextAreaElement.prototype : dom.window.HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, val);
+    el.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+};
+const pasteArea = q('.smart-paste-drawer textarea')[0];
+const autoFillBtn = [...q('.smart-paste-actions button')].find(b => b.textContent.trim() === 'Auto-fill');
+await act(async () => { fillReactField(pasteArea, '仓库地址：广东省佛山市南海区大冲工业区十六路3号 15119795902 邱生 528200'); });
+await act(async () => { autoFillBtn.click(); });
+assert('Auto-fill populates fields cleanly and leaves them editable',
+    text().includes('邱生 (GCC(AMA-ACCRA-001))')
+    && q('.china-address-card input')[0].value.includes('广东省佛山市南海区')
+    && q('.china-address-card input')[3].value === '528200');
+const airRegionInput = q('.china-address-card input')[0];
+await act(async () => { fillReactField(airRegionInput, 'Guangdong, Foshan, Nanhai'); });
+assert('filled fields can be freely edited after Auto-fill', q('.china-address-card input')[0].value === 'Guangdong, Foshan, Nanhai');
 
 await renderPage('/resources/js/Pages/Customers/Index.jsx', {
     customers: {
@@ -877,12 +916,13 @@ await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', {
         support_phone: '+233 30 200 4411',
     }],
 });
-assert('importer sees uniform 1688/Taobao rows with per-field Copy for Air and Sea',
+assert('importer sees uniform warehouse rows with per-field Copy for Air and Sea and no 1688/Taobao text',
     q('.customer-warehouse-row').length === 2
     && q('.customer-1688-row').length === 10
     && text().includes('Henry (GCC(AMA-ACCRA-021))')
     && text().includes('Liam (GCC(AMA-ACCRA-021))')
-    && text().includes('511458'));
+    && text().includes('511458')
+    && !/1688|Taobao/i.test(text()));
 assert('importer sees each consolidated group as one consignment', q('.customer-group').length === 2);
 assert('a group card names the group and what is inside it',
     text().includes('CONS-00088') && q('.customer-group')[0].textContent.includes('2 packages') && q('.customer-group')[0].textContent.includes('4 cartons'));
@@ -1301,7 +1341,7 @@ const OWNER_PAGES = [
         props: { company: ownerCompany },
         checks: [
             ['exposes every editable contact field', () => q('input').length >= 10],
-            ['shows uniform 1688/Taobao China address fields including Receiver', () => text().includes('1688 / Taobao') && text().includes('Receiver') && text().includes('Region')],
+            ['shows separate Air & Sea China address fields by default with open auto-fill box and no 1688/Taobao text', () => text().includes('Paste address to auto-fill') && text().includes('Receiver') && text().includes('Region') && q('.smart-paste-drawer textarea').length === 2 && !/1688|Taobao/i.test(text())],
             ['shows whose logo is in use', () => text().includes('GoldCoast Cargo')],
         ],
     },

@@ -12,6 +12,10 @@ class Company extends Model
 {
     use HasFactory;
 
+    protected $attributes = [
+        'has_separate_sea_warehouse' => true,
+    ];
+
     protected $fillable = ['name', 'slug', 'contact_name', 'contact_email', 'contact_phone', 'logo_path', 'brand_color', 'logo_data', 'support_email', 'support_phone', 'momo_number', 'momo_account_name', 'importer_bill_show_sms', 'importer_bill_show_platform_fee', 'ghana_office_address', 'china_warehouse_address', 'warehouse_receiver_prefix', 'cargo_detail_stage', 'billing_style', 'usd_rate_per_cbm', 'ghs_per_usd', 'china_warehouse_contact', 'china_warehouse_receiver', 'china_warehouse_region', 'china_warehouse_zip', 'has_separate_sea_warehouse', 'china_sea_warehouse_address', 'china_sea_warehouse_contact', 'china_sea_warehouse_receiver', 'china_sea_warehouse_region', 'china_sea_warehouse_zip', 'timezone', 'status', 'plan', 'staff_limit', 'activated_at', 'suspended_at', 'settings', 'paystack_subaccount_code', 'paystack_business_name', 'paystack_bank_code', 'paystack_bank_name', 'paystack_account_name', 'paystack_account_last4', 'paystack_connection_status', 'paystack_mode', 'paystack_connected_at'];
 
     protected function casts(): array

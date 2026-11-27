@@ -58,7 +58,7 @@ function buildSettings(company) {
         warehouse_receiver_prefix: company.warehouse_receiver_prefix || '',
         china_warehouse_contact: company.china_warehouse_contact || '',
         china_warehouse_zip: company.china_warehouse_zip || '',
-        has_separate_sea_warehouse: !!company.has_separate_sea_warehouse,
+        has_separate_sea_warehouse: company.has_separate_sea_warehouse ?? true,
         china_sea_warehouse_region: company.china_sea_warehouse_region || '',
         china_sea_warehouse_address: company.china_sea_warehouse_address || '',
         china_sea_warehouse_receiver: company.china_sea_warehouse_receiver || '',
@@ -402,7 +402,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
         paystackForm.post(route('company.paystack.connect'), { preserveScroll: true, onSuccess: () => paystackForm.reset('bank_code', 'account_number', 'confirm_account') });
     };
 
-    const missingWarehouseDetails = !settings.data.china_warehouse_address || !settings.data.china_warehouse_contact || !settings.data.warehouse_receiver_prefix || (settings.data.has_separate_sea_warehouse && !settings.data.china_sea_warehouse_address);
+    const missingWarehouseDetails = !settings.data.china_warehouse_address || !settings.data.china_warehouse_contact || !settings.data.warehouse_receiver_prefix;
     const errorCount = Object.keys(settings.errors).length;
     const firstError = Object.values(settings.errors)[0];
 
@@ -550,7 +550,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
                     <div role="tabpanel" id="company-panel-warehouse" aria-labelledby="company-tab-warehouse" className="warehouse-tab-stack">
                         <Card
                             title={tu("Shipping mark & China warehouse setup")}
-                            description={tu("Step 1: Set your importer shipping mark prefix and choose whether Air and Sea use the same or separate China addresses.")}
+                            description={tu("Step 1: Set your importer shipping mark prefix. Air and Sea warehouse fields are separate by default — switch on Merge if both use one address.")}
                             icon={<ShieldCheck size={19} />}
                         >
                             <div className="form-grid" style={{ padding: '18px 20px 6px' }}>
@@ -572,12 +572,22 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                 </Field>
                                 <div style={{ display: 'flex', alignItems: 'center' }}>
                                     <Switch
-                                        checked={settings.data.has_separate_sea_warehouse}
-                                        onChange={value => settings.setData('has_separate_sea_warehouse', value)}
-                                        label={tu("Separate warehouse address for Sea shipments")}
-                                        description={tu("Turn on if Sea cargo goes to a different China warehouse than Air cargo. Both forms share the exact same 1688 & Taobao layout.")}
+                                        checked={!settings.data.has_separate_sea_warehouse}
+                                        onChange={merge => settings.setData(prev => ({
+                                            ...prev,
+                                            has_separate_sea_warehouse: !merge,
+                                            ...(merge && !prev.china_warehouse_address && prev.china_sea_warehouse_address ? {
+                                                china_warehouse_region: prev.china_sea_warehouse_region,
+                                                china_warehouse_address: prev.china_sea_warehouse_address,
+                                                china_warehouse_receiver: prev.china_sea_warehouse_receiver,
+                                                china_warehouse_contact: prev.china_sea_warehouse_contact,
+                                                china_warehouse_zip: prev.china_sea_warehouse_zip,
+                                            } : {}),
+                                        }))}
+                                        label={tu("Merge Air & Sea warehouse addresses")}
+                                        description={tu("Switch on to merge Air and Sea into one shared China warehouse address. Off by default so Air and Sea stay separate.")}
                                         who="importers"
-                                        tip={tu("Leave off when Air and Sea parcels arrive at the same China address.")}
+                                        tip={tu("Air and Sea forms start separate by default. Switch this on if Air and Sea parcels arrive at the same China address.")}
                                     />
                                 </div>
                             </div>
@@ -601,26 +611,31 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                     onChange={setFieldValue}
                                     onBulkFill={bulkFillFields}
                                     onCopyFromAir={copyAirToSea}
-                                    required
+                                    required={false}
                                     sampleMark={sampleMark}
                                 />
                             )}
                         </div>
 
                         <Card
-                            title={tu("What importers copy into 1688 & Taobao")}
-                            description={tu("Live preview of the structured fields and smart-paste block shown on each importer's dashboard.")}
+                            title={tu("What importers copy for suppliers")}
+                            description={tu("Live preview of the structured fields and full address block shown on each importer's dashboard.")}
                             icon={<MapPin size={19} />}
                         >
                             <div className="personalized-address-preview" style={{ margin: '18px 20px 0' }}>
                                 {settings.data.has_separate_sea_warehouse ? (
                                     <div className="personalized-address-split">
                                         {[
-                                            { key: 'air', pillClass: 'method-pill method-air', icon: <Plane size={13} />, label: tu("Air cargo address"), preview: airPreview },
-                                            { key: 'sea', pillClass: 'method-pill method-sea', icon: <Ship size={13} />, label: tu("Sea cargo address"), preview: seaPreview },
+                                            { key: 'air', pillClass: 'method-pill method-air', icon: <Plane size={13} />, label: tu("Air cargo address"), preview: airPreview, usingAirFallback: false },
+                                            { key: 'sea', pillClass: 'method-pill method-sea', icon: <Ship size={13} />, label: tu("Sea cargo address"), preview: (settings.data.china_sea_warehouse_address || '').trim() ? seaPreview : airPreview, usingAirFallback: !(settings.data.china_sea_warehouse_address || '').trim() },
                                         ].map(item => (
                                             <div key={item.key} className="preview-method-box">
                                                 <span className={item.pillClass}>{item.icon} {item.label}</span>
+                                                {item.usingAirFallback && (
+                                                    <small style={{ color: '#64748B', fontSize: 12 }}>
+                                                        {tu("Sea address blank — importers use the Air address above until you fill Sea or merge Air & Sea.")}
+                                                    </small>
+                                                )}
                                                 <dl className="preview-1688-dl">
                                                     <div><dt>{tu("Region")}</dt><dd>{item.preview.region || '—'}</dd></div>
                                                     <div><dt>{tu("Detailed address")}</dt><dd>{item.preview.addressWithMark}</dd></div>
@@ -651,7 +666,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                     <AlertTriangle size={18} style={{ flexShrink: 0 }} />
                                     <div>
                                         <strong>{tu("Complete the China warehouse details")}</strong>
-                                        <p>{tu("The importer copy block needs a receiver prefix, warehouse phone number and physical address (plus Sea address when separate Sea is enabled).")}</p>
+                                        <p>{tu("The importer copy block needs a receiver prefix, warehouse phone number and physical address.")}</p>
                                     </div>
                                 </div>
                             )}

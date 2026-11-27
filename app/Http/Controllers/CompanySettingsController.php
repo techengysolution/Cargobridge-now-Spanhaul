@@ -160,7 +160,7 @@ class CompanySettingsController extends Controller
             'china_warehouse_region' => ['nullable', 'string', 'max:160'],
             'china_warehouse_zip' => ['nullable', 'string', 'max:20'],
             'has_separate_sea_warehouse' => ['sometimes', 'boolean'],
-            'china_sea_warehouse_address' => ['nullable', 'string', 'max:1000', Rule::requiredIf(fn () => $request->boolean('has_separate_sea_warehouse'))],
+            'china_sea_warehouse_address' => ['nullable', 'string', 'max:1000', 'required_with:china_sea_warehouse_region,china_sea_warehouse_receiver,china_sea_warehouse_contact,china_sea_warehouse_zip'],
             'china_sea_warehouse_contact' => ['nullable', 'string', 'max:40'],
             'china_sea_warehouse_receiver' => ['nullable', 'string', 'max:120'],
             'china_sea_warehouse_region' => ['nullable', 'string', 'max:160'],
@@ -183,7 +183,7 @@ class CompanySettingsController extends Controller
             // Pricing in dollars without a rate produces bills that cannot be
             // totalled in cedis — which is what every importer is charged in.
             'ghs_per_usd.required' => 'Set your dollar rate (GHS per USD 1.00) before pricing in dollars. Every bill is charged to the importer in cedis.',
-            'china_sea_warehouse_address.required' => 'Enter your Sea warehouse physical address, or turn off the separate Sea warehouse toggle.',
+            'china_sea_warehouse_address.required_with' => 'Enter your Sea warehouse physical address, or clear the extra Sea fields / merge Air & Sea above.',
             'brand_color.regex' => 'Choose a colour from the picker.',
             'logo_data.max' => 'The logo is still too large. Choose a smaller image and try again.',
             'logo_data.regex' => 'Choose a PNG, JPEG, WebP or GIF image for the company logo.',

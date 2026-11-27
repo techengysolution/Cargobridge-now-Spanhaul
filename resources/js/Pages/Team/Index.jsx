@@ -77,7 +77,7 @@ export default function Team({ team, staffLimit, ownId }) {
                     {team.map(user => (
                         <div key={user.id} title={ROLE_HINT[user.role]} className={`team-tile${user.is_active ? '' : ' row-muted'}`}>
                             <div className="team-row1">
-                                <strong className="team-name">{user.name}{user.id === ownId ? tu("(you)") : ''}</strong>
+                                <strong className="team-name">{user.name}{user.id === ownId ? ` ${tu("(you)")}` : ''}</strong>
                                 <span className="active-customer team-status"><i />{user.is_active ? tu("Active") : tu("Suspended")}</span>
                                 {user.id !== ownId && (
                                     <button type="button" className="team-menu-btn" aria-label={tu("Staff actions")} aria-expanded={menuId === user.id} onClick={() => setMenuId(menuId === user.id ? null : user.id)}>

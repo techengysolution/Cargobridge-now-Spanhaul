@@ -93,7 +93,7 @@ const RV_CSS = `
 .rv-confirm-bar{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:50;max-width:800px;margin:0 auto;}
 .rv-confirm-bar button{width:100%;min-height:54px;justify-content:center;font-size:16px;border-radius:14px;box-shadow:0 10px 24px rgba(22,50,79,.25);}
 .matched-stack{padding-bottom:120px;}
-@media (max-width:680px){.rv-confirm-bar{bottom:calc(env(safe-area-inset-bottom,0px) + 84px);}}
+@media (max-width:680px){.rv-confirm-bar{bottom:calc(env(safe-area-inset-bottom,0px) + 98px);}}
 .bulk-head-title{display:flex;flex-direction:column;gap:8px;position:relative;}
 .bulk-textarea-wrap{margin-bottom:14px;}
 .ai-assist-bar{margin-top:4px;}
@@ -107,7 +107,7 @@ const RV_CSS = `
    scrolled away. Let the panel show its overflow, and pin the footer above the bottom bar. */
 @media (max-width: 760px) {
   .bulk-clean-card.bulk-panel { overflow: visible; }
-  .bulk-sticky-footer { bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .bulk-sticky-footer { bottom: calc(98px + env(safe-area-inset-bottom)); }
 }
 `;
 

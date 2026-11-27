@@ -681,5 +681,8 @@
     "portal.ask_office": "Ask the office",
     "That account belongs to the platform console, not the staff portal. Sign in here with a staff account.": "That account belongs to the platform console, not the staff portal. Sign in here with a staff account.",
     "That account belongs to a shipping-company portal, not the platform console. Sign in here with your console account.": "That account belongs to a shipping-company portal, not the platform console. Sign in here with your console account.",
-    "owner.search_placeholder": "Search…"
+    "owner.search_placeholder": "Search…",
+  "guide.receive.bulkTitle": "Bulk Receive",
+  "guide.receive.confirmTitle": "Confirm",
+  "guide.receive.singleTitle": "Single Receive"
 }

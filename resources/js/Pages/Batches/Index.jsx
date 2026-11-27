@@ -243,7 +243,7 @@ export default function Index({ batches, platformCosts = {} }) {
             )}
 
             <div className="panel list-panel">
-                <div className="panel-head border-head"><div><h2>{tu("Shipment batches")}</h2><p>{batches.total} {tu("total records")}</p></div></div>
+                <div className="panel-head border-head"><div><h2>{tu("Shipment batches")}</h2><p>{batches.total} {batches.total === 1 ? tu("total record") : tu("total records")}</p></div></div>
 
                 {(
                     <ul className="batch-cards">

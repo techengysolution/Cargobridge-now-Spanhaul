@@ -3361,6 +3361,9 @@ tr.row-selected { background: var(--blue-soft); }
 .msg-hero strong { color: #16212A; }
 .msg-hero .bad strong { color: #B42318; }
 .msg-dot { color: #B9B1A2; }
+.msg-stats { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.msg-stat { white-space: nowrap; }
+.msg-stat + .msg-stat::before { content: "•"; margin-right: 8px; color: #B9B1A2; }
 .msg-live { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: #E6F1EB; color: #0c8058; font-weight: 700; font-size: 13px; }
 .msg-live i { width: 8px; height: 8px; border-radius: 50%; background: #1E8A63; }
 .msg-live.test { background: #F8F0DD; color: #8A6116; }
@@ -3577,3 +3580,19 @@ tr.row-selected { background: var(--blue-soft); }
 .bp-top strong { overflow-wrap: anywhere; min-width: 0; }
 .bp-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: #6F767D; }
 .bp-amount { font-variant-numeric: tabular-nums; font-size: 14.5px; color: #16212A; }
+
+/* Finishing polish: responsive activity rows, panel-heads, team role dropdown, owner notification filters. */
+@media (max-width: 680px) {
+  .activity-row { flex-wrap: wrap; padding: 12px 14px; gap: 6px 10px; }
+  .activity-row .avatar { flex: 0 0 auto; }
+  .activity-row > span:not(.avatar) { flex: 1 1 calc(100% - 48px); }
+  .activity-row strong { overflow-wrap: anywhere; }
+  .activity-row .text-button { margin-left: 44px; padding-top: 2px; }
+  .activity-row time { margin-left: auto; padding-left: 44px; width: 100%; font-size: 12px; }
+  .panel-head { flex-wrap: wrap; gap: 10px; }
+  .panel-head > div:first-child { flex: 1 1 100%; min-width: 0; }
+  .owner-msg-tools select { width: 100%; min-width: 0; }
+  .team-row2 { flex-wrap: wrap; gap: 6px; }
+  .team-row2 .team-email { flex: 1 1 100%; }
+  .team-row2 .role-select { max-width: 100%; width: 100%; }
+}

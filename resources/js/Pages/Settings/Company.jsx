@@ -390,7 +390,7 @@ export default function Company({ company, warehouses = [], invites = [], invite
                 .company-save-bar { position: sticky; bottom: 0; }
                 /* The staff bottom navigation is 72px tall up to 880px wide: keep the bar clear of it. */
                 @media (max-width: 880px) {
-                    .company-save-bar { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); }
+                    .company-save-bar { bottom: calc(env(safe-area-inset-bottom, 0px) + 98px); }
                 }
             `}</style>
             <PageHeading

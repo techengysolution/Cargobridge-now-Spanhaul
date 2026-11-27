@@ -29,12 +29,12 @@ function Stepper({ readiness, connection }) {
     return (
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '12px 0', marginBottom: 12 }}>
             {STEPS.map(s => (
-                <div key={s.id} style={{ minWidth: 120, flex: 1, border: '1px solid', borderColor: done[s.id] ? '#1E8A63' : '#E4DDD1', borderRadius: 8, padding: 8, background: done[s.id] ? '#E6F1EB' : '#fff' }}>
+                <div key={s.id} style={{ minWidth: 152, flex: 1, border: '1px solid', borderColor: done[s.id] ? '#1E8A63' : '#E4DDD1', borderRadius: 8, padding: 8, background: done[s.id] ? '#E6F1EB' : '#fff' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                         <span style={{ width: 20, height: 20, borderRadius: '50%', background: done[s.id] ? '#1E8A63' : '#E4DDD1', color: done[s.id] ? '#fff' : '#6F767D', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14.5, fontWeight: 700 }}>{done[s.id] ? <Check size={12} /> : s.id}</span>
                         <strong style={{ fontSize: 14.5 }}>{tu(s.title)}</strong>
                     </div>
-                    <small style={{ fontSize: 13, color: '#6F767D', display: 'block', lineHeight: 1.3 }}>{tu(s.desc)}</small>
+                    <small style={{ fontSize: 13, color: '#6F767D', display: 'block', lineHeight: 1.3, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{tu(s.desc)}</small>
                 </div>
             ))}
         </div>

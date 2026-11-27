@@ -10,6 +10,7 @@ const ROLES = [
     { value: 'company_admin', label: tu("Company administrator") },
     { value: 'china_warehouse', label: tu("China warehouse") },
     { value: 'ghana_operations', label: tu("Ghana operations") },
+    { value: 'clearing_agent', label: tu("Clearing agent") },
 ];
 
 export default function Index({ staff, filters, totals }) {
@@ -39,7 +40,7 @@ export default function Index({ staff, filters, totals }) {
                 <div className="list-tabs simple-tools">
                     <div>
                         <h2>{tu("Staff accounts")}</h2>
-                        <p>{totals.all}{' '}{tu("accounts ·")}{' '}{totals.active}{' '}{tu("active ·")}{' '}{totals.disabled}{' '}{tu("disabled ·")}{' '}{Object.entries(totals.by_role||{}).map(([r,c])=>`${r}: ${c}`).join(' · ')}</p>
+                        <p>{totals.all}{' '}{tu("accounts ·")}{' '}{totals.active}{' '}{tu("active ·")}{' '}{totals.disabled}{' '}{tu("disabled ·")}{' '}{Object.entries(totals.by_role||{}).map(([r,c])=>`${roleLabel(r)}: ${c}`).join(' · ')}</p>
                     </div>
                 </div>
 

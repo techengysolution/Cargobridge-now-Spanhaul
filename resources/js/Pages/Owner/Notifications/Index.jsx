@@ -24,7 +24,7 @@ export default function Index({ notifications, filters, companies, totals }) {
             <PageHeading eyebrow={tu("Communication center")} title={tu("Platform notifications")} description={tu("All importer messages platform-wide — SMS, WhatsApp, in-app. Filter by company, status, channel. Retry failures.")} actions={<button className="btn btn-primary" onClick={retryFiltered}><RefreshCw size={16} />{' '}{tu("Retry filtered (")}{totals.failed}{' '}{tu("failed)")}</button>} />
 
             <div style={{ background: '#F8F0DD', border: '1px solid #C08A22', padding: '8px 12px', borderRadius: 8, marginBottom: 12, fontSize: 15, display: 'flex', gap: 8, alignItems: 'center' }}>
-                <AlertTriangle size={16} /> <span><strong>{tu("Privacy:")}</strong>{' '}{tu("Messages may contain login codes (OTP) and tracking links. Do not share screenshots externally. Only platform owner can see full message content.")}</span>
+                <AlertTriangle size={16} style={{ flexShrink: 0 }} /> <span><strong>{tu("Privacy:")}</strong>{' '}{tu("Messages may contain login codes (OTP) and tracking links. Do not share screenshots externally. Only platform owner can see full message content.")}</span>
             </div>
 
             <section className="metric-grid owner-metric-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
@@ -35,8 +35,8 @@ export default function Index({ notifications, filters, companies, totals }) {
             </section>
 
             <div className="panel list-panel">
-                <div className="list-tabs simple-tools" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <div style={{ flex: 1 }}><h2>{tu("Delivery log")}</h2><p>{tu("Platform-wide, filterable by tenant. Click View to see full message.")}</p></div>
+                <div className="list-tabs simple-tools owner-msg-tools" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div style={{ flex: '1 1 auto', minWidth: 0 }}><h2>{tu("Delivery log")}</h2><p>{tu("Platform-wide, filterable by tenant. Click View to see full message.")}</p></div>
                     <select value={filters.company || ''} onChange={e => applyFilter('company', e.target.value)}><option value="">{tu("All companies")}</option>{companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
                     <select value={filters.status || ''} onChange={e => applyFilter('status', e.target.value)}><option value="">{tu("All statuses")}</option><option value="failed">{tu("Failed")}</option><option value="queued">{tu("Queued")}</option><option value="delivered">{tu("Delivered")}</option><option value="read">{tu("Read")}</option><option value="sent">{tu("Sent")}</option></select>
                     <select value={filters.channel || ''} onChange={e => applyFilter('channel', e.target.value)}><option value="">{tu("All channels")}</option><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="app">{tu("App")}</option></select>

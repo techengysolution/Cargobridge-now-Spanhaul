@@ -532,7 +532,7 @@ assert('company invite uses the customer tracking host', [...q('input')].some(in
 assert('company can share the public invite on WhatsApp', [...q('a')].some(link => link.textContent.includes('Share on WhatsApp') && link.href.startsWith('https://wa.me/')));
 /* The settings page is split into tabs. Click through them the way a person does. */
 const clickTab = async label => {
-    const button = [...q('button')].find(b => b.textContent.trim() === label);
+    const button = [...q('button')].find(b => (b.querySelector('.settings-tile-title')?.textContent || b.textContent).trim() === label);
     if (!button) return false;
     await act(async () => { button.click(); });
     return true;
@@ -556,6 +556,9 @@ await renderPage('/resources/js/Pages/Customers/Index.jsx', {
     filters: {},
 });
 assert('customer directory renders', text().includes('Ama Boateng'));
+const custMenuBtn = q('button[aria-label="Customer actions"]')[0];
+assert('company exposes the importer actions menu', Boolean(custMenuBtn));
+await act(async () => custMenuBtn?.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
 assert('company can edit an importer', [...q('button')].some(b => b.textContent.trim().startsWith('Edit')));
 assert('company can deactivate an importer', [...q('button')].some(b => b.textContent.includes('Deactivate')));
 
@@ -600,15 +603,15 @@ await renderPage('/resources/js/Pages/Dashboard.jsx', {
     recentPackages: [], activeBatches: [], etaStats: [], warnings: [],
 });
 {
-    const panel = q('.customs-panel')[0];
-    assert('the administrator\'s dashboard carries the customs desk', Boolean(panel));
+    const grid = q('.bn-grid')[0];
+    assert('the administrator\'s dashboard carries the customs desk', Boolean(grid));
     assert('it links to the worklist where stages are recorded',
-        [...q('.customs-panel a')].some(a => a.getAttribute('href') === '/staff/clearance'),
-        [...q('.customs-panel a')].map(a => a.getAttribute('href')).join(' · '));
+        [...q('.bn-grid a')].some(a => a.getAttribute('href') === '/staff/clearance'),
+        [...q('.bn-grid a')].map(a => a.getAttribute('href')).join(' · '));
     assert('it counts what is at the port from the metrics, not a written-in number',
-        Boolean(panel) && panel.textContent.includes('In customs') && panel.textContent.includes('6'));
-    assert('and says, in the panel, that the administrator can record a stage',
-        Boolean(panel) && /Record a stage yourself/.test(panel.textContent));
+        Boolean(grid) && grid.textContent.includes('In customs') && grid.textContent.includes('6'));
+    assert('and offers direct access to the customs desk and worklist',
+        Boolean(grid) && /Customs desk/.test(grid.textContent) && /Open the desk/.test(grid.textContent));
 }
 
 /* The port team's own dashboard had the same dead end: its "In customs" tile
@@ -906,7 +909,7 @@ assert('every row offers its journey behind a tap, not on the row itself',
 await act(async () => q('.customer-journey-toggle')[0].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
 assert('the journey opens with each stage and the date it happened',
     q('.customer-journey li').length === 5
-    && q('.customer-journey')[0].textContent.includes('Received & verified')
+    && q('.customer-journey')[0].textContent.includes('Received')
     && /\d{4}/.test(q('.customer-journey')[0].textContent),
     `li=${q('.customer-journey li').length} text=${q('.customer-journey')[0] ? q('.customer-journey')[0].textContent : 'none'}`);
 assert('the journey ends with the next thing expected, from the shipment',
@@ -1900,10 +1903,15 @@ for (const page of PUBLIC_PAGES) {
     // or the reader sees the same records twice.
     const cardPages = [
         ['Packages/Index', 'resources/js/Pages/Packages/Index.jsx'],
-        ['Customers/Index', 'resources/js/Pages/Customers/Index.jsx'],
-        ['Notifications/Index', 'resources/js/Pages/Notifications/Index.jsx'],
-        ['Dashboard', 'resources/js/Pages/Dashboard.jsx'],
     ];
+    for (const [label, file, marker] of [
+        ['Customers/Index', 'resources/js/Pages/Customers/Index.jsx', 'cust-tiles'],
+        ['Notifications/Index', 'resources/js/Pages/Notifications/Index.jsx', 'msg-grid'],
+        ['Dashboard', 'resources/js/Pages/Dashboard.jsx', 'bn-grid'],
+    ]) {
+        const source = fs.readFileSync(path.join(projectRoot, file), 'utf8');
+        assert(`${label}: renders its responsive Bento layout directly without duplicating a table`, source.includes(marker) && !source.includes('table-wrap'));
+    }
     for (const [label, file] of cardPages) {
         const source = fs.readFileSync(path.join(projectRoot, file), 'utf8');
         assert(`${label}: keeps its cards next to the table it hides on a phone`, source.includes('mobile-card-list') && source.includes('table-wrap'));

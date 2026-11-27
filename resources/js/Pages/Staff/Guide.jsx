@@ -50,7 +50,7 @@ export default function Guide() {
                 .gd-tile h2 { font-size: 17px; margin: 0; color: #16212A; }
                 .gd-tile p { margin: 0; font-size: 15px; line-height: 1.5; color: #3E464E; }
                 .gd-tile-tag { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #16714F; }
-                .gd-example { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; background: #FAF8F4; border: 1px dashed #CFC6B6; border-radius: 10px; font-family: monospace; font-size: 14px; color: #16212A; white-space: pre; overflow-x: auto; }
+                .gd-example { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 12px; background: #FAF8F4; border: 1px dashed #CFC6B6; border-radius: 10px; font-family: monospace; font-size: 14px; color: #16212A; white-space: normal; word-break: break-all; }
                 .gd-copy { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #16212A; background: #fff; color: #16212A; font-size: 13.5px; font-weight: 650; font-family: inherit; }
                 .gd-copy.done { background: #16714F; border-color: #16714F; color: #fff; }
                 .gd-outcomes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -66,7 +66,7 @@ export default function Guide() {
                 @media (max-width: 680px) {
                     .gd-wrap { padding-bottom: 150px; }
                     .gd-actions-inline { display: none; }
-                    .gd-sticky { display: flex; gap: 10px; position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); z-index: 40; padding: 10px; background: #fff; border: 1px solid #DCD4C6; border-radius: 16px; box-shadow: 0 10px 24px rgba(15,23,42,.22); }
+                    .gd-sticky { display: flex; gap: 10px; position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 98px); z-index: 40; padding: 10px; background: #fff; border: 1px solid #DCD4C6; border-radius: 16px; box-shadow: 0 10px 24px rgba(15,23,42,.22); }
                     .gd-tiles.three { grid-template-columns: minmax(0, 1fr); }
                 }
             `}</style>

@@ -86,11 +86,11 @@ export default function Index({ notifications, health, isSimulation }) {
 
             <div className="msg-hero">
                 <span className={`msg-live${isSimulation ? ' test' : ''}`}><i />{isSimulation ? tu("Test") : tu("Live")}</span>
-                <span><strong>{health.sent}</strong> {tu("Sent")}</span>
-                <span className="msg-dot" aria-hidden="true">•</span>
-                <span><strong>{rate}%</strong> {tu("Delivered")}</span>
-                <span className="msg-dot" aria-hidden="true">•</span>
-                <span className={health.failed ? 'bad' : ''}><strong>{health.failed}</strong> {tu("Failed")}</span>
+                <span className="msg-stats">
+                    <span className="msg-stat"><strong>{health.sent}</strong> {tu("Sent")}</span>
+                    <span className="msg-stat"><strong>{rate}%</strong> {tu("Delivered")}</span>
+                    <span className={`msg-stat${health.failed ? ' bad' : ''}`}><strong>{health.failed}</strong> {tu("Failed")}</span>
+                </span>
             </div>
 
             <div className="msg-grid">

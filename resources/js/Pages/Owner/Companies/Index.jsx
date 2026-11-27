@@ -52,7 +52,7 @@ export default function Index({ companies, filters, totals }) {
                 <div className="list-tabs simple-tools">
                     <div>
                         <h2>{tu("Company accounts")}</h2>
-                        <p>{totals.all}{' '}{tu("shipping companies ·")}{' '}{totals.active}{' '}{tu("active ·")}{' '}{totals.suspended} suspended</p>
+                        <p>{totals.all}{' '}{tu("shipping companies ·")}{' '}{totals.active}{' '}{tu("active ·")}{' '}{totals.suspended}{' '}{tu("suspended")}</p>
                     </div>
                 </div>
 
@@ -161,6 +161,34 @@ export default function Index({ companies, filters, totals }) {
                             <p>{tu("Clear the filters, or add the first shipping company.")}</p>
                         </div>
                     )}
+                </div>
+
+                <div className="mobile-card-list" style={{ padding: '10px 12px' }}>
+                    {companies.data.map((company) => (
+                        <div key={company.id} className="mobile-card" onClick={() => router.visit(route('owner.companies.show', company.id))} style={{ cursor: 'pointer' }}>
+                            <div className="mobile-card-top">
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+                                    <CompanyLogo company={company} size={32} />
+                                    <div style={{ minWidth: 0 }}>
+                                        <strong style={{ display: 'block', fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{company.name}</strong>
+                                        <small style={{ color: '#6F767D', fontSize: 12.5 }}>{company.slug} · <span className="plan-badge">{company.plan}</span></small>
+                                    </div>
+                                </div>
+                                <StatusBadge status={company.status} />
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontSize: 13, color: '#515A63' }}>
+                                <span>{company.customers_count}{' '}{tu("importers ·")}{' '}{company.packages_count} pkgs · {company.users_count}/{company.staff_limit}{' '}{tu("staff")}</span>
+                                <button
+                                    type="button"
+                                    className="preview-account"
+                                    onClick={(event) => {
+                                        event.stopPropagation();
+                                        router.visit(route('owner.companies.edit', company.id));
+                                    }}
+                                ><Pencil size={13} />{tu("Edit")}</button>
+                            </div>
+                        </div>
+                    ))}
                 </div>
 
                 <Pagination paginator={companies} />

@@ -5,7 +5,7 @@ import InstallAppButton from '@/Components/InstallAppButton';
 import { Avatar, FlashToast, Logo } from '@/Components/ProductUI';
 import useModalAccessibility from '@/Hooks/useModalAccessibility';
 import LanguageToggle from '@/Components/LanguageToggle';
-import { tu } from '@/Hooks/useI18n';
+import { t, tu } from '@/Hooks/useI18n';
 
 /*
  * The same five groups as the other two portals (owner, 28 September 2026:
@@ -145,10 +145,10 @@ export default function OwnerLayout({ children }) {
                             ref={searchInput}
                             value={term}
                             onChange={(event) => setTerm(event.target.value)}
-                            placeholder={tu("Search companies, staff, customers or packages")}
+                            placeholder={t('owner.search_placeholder', null, 'Search…')}
                             aria-label={tu("Search the platform")}
                         />
-                        {/Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘ K' : tu("Ctrl K")}
+                        <span className="search-shortcut">{/Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘ K' : tu("Ctrl K")}</span>
                     </form>
                     <LanguageToggle className="app-lang-toggle topbar-lang" />
                     <div className="topbar-actions">

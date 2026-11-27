@@ -4047,5 +4047,6 @@
     "ui.route_progress": "路线与进度",
     "ui.manifest_summary": "装载清单摘要",
     "ui.total_weight": "总重量",
-    "ui.total_cbm": "总立方数"
+    "ui.total_cbm": "总立方数",
+    "owner.search_placeholder": "搜索公司、员工、客户或包裹"
 }

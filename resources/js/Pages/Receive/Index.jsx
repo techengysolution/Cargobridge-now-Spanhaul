@@ -107,7 +107,7 @@ const RV_CSS = `
    scrolled away. Let the panel show its overflow, and pin the footer above the bottom bar. */
 @media (max-width: 760px) {
   .bulk-clean-card.bulk-panel { overflow: visible; }
-  .bulk-sticky-footer { bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .bulk-sticky-footer { bottom: calc(92px + env(safe-area-inset-bottom)); }
 }
 `;
 

@@ -1,7 +1,7 @@
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import FormField from '@/Components/FormField';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Bell, CircleHelp, CheckCircle2, MessageCircle, Package, Send } from 'lucide-react';
+import { ArrowLeft, Bell, CircleHelp, CheckCircle2, MessageCircle, Package, Send } from 'lucide-react';
 import { tu } from '@/Hooks/useI18n';
 import { useState } from 'react';
 
@@ -78,7 +78,7 @@ export default function Problems({ companies = [], reports = [], packages = [], 
 
             <div className="customer-page-head">
                 <div>
-                    <Link className="customer-back" href={route('customer.dashboard')}>{tu("Back to my shipments")}</Link>
+                    <Link className="customer-back" href={route('customer.dashboard')} aria-label={tu("Back to my shipments")}><ArrowLeft size={15} /><span className="customer-back-text">{tu("Back to my shipments")}</span></Link>
                     <h1>{tu("Ask the office")}</h1>
                     <p>{tu("Everything you have reported to your shipping company, with their answer in the same place. Reply here — it stays with the report.")}</p>
                 </div>

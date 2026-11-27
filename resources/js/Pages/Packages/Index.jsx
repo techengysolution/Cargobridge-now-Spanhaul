@@ -174,7 +174,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                 @media (min-width: 0px) {
                     /* The list panel clips its content (overflow: hidden). A sticky bar inside a clipping
                        panel pins to the panel, not the screen, and it covered the first card. */
-                    .list-panel { overflow: visible; }
+                    .list-panel { overflow: visible; min-width: 0; max-width: 100%; }
                     .pk-mobile-bar { display: flex; gap: 8px; align-items: center; padding: 12px 14px; background: #fff; border-bottom: 1px solid var(--line, #E4DDD1); position: sticky; top: 64px; z-index: 20; }
                     .pk-m-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 1px solid #DCD4C6; border-radius: 10px; background: #FAF8F4; }
                     .pk-m-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font-size: 16px; }
@@ -251,9 +251,9 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
                     .pk-float-bar { left: 50%; right: auto; bottom: 16px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); border-radius: 16px; box-shadow: 0 12px 28px rgba(15,23,42,.25); }
                 }
                 @media (max-width: 680px) {
-                    .mobile-card-list { gap: 6px; }
+                    .mobile-card-list { gap: 6px; min-width: 0; width: 100%; max-width: 100%; overflow: hidden; }
                     /* Card: two rows. Row 1 = checkbox, tracking, status, menu. Row 2 = importer, mark, weight, date on one line. */
-                    .pk-card { display: block; padding: 8px 12px; gap: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+                    .pk-card { display: block; min-width: 0; width: 100%; max-width: 100%; padding: 8px 12px; gap: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
                     .pk-top { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; }
                     .pk-top .pk-check { flex: 0 0 18px; width: 18px; height: 18px; }
                     .pk-top .pk-track { flex: 1 1 auto; min-width: 0; width: auto; font-size: 15px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

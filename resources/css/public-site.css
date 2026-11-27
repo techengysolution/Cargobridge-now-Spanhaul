@@ -2320,7 +2320,7 @@
   text-decoration: none;
   white-space: nowrap;
 }
-.cb-track-first-time { margin: 4px 0 0; color: var(--cb-on-dark-3); font-size: 12.5px; line-height: 1.55; }
+.cb-track-first-time { margin: 4px 0 0; color: var(--cb-on-dark-2); font-size: 12.5px; line-height: 1.55; }
 .cb-track-first-time a { color: #fff; font-weight: 750; text-underline-offset: 3px; }
 .cb-track-first-time a:hover { color: var(--cb-gold); }
 

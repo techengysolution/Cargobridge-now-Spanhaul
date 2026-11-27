@@ -305,7 +305,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .compact-table th { height: 40px; }.compact-table td { height: 49px; padding-top: 6px; padding-bottom: 6px; }.compact-table .person-cell > span { display: block; }
 .package-table { min-width: 1120px; }.customer-table { min-width: 900px; }.notification-table { min-width: 900px; }
 .pagination { min-height: 55px; padding: 0 18px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 14px; color: #8B9299; font-size: 13px; }
-.pagination > div { display: flex; gap: 4px; }.pagination button { min-width: 30px; height: 34px; padding: 0 8px; border: 1px solid #E4DDD1; background: #fff; border-radius: 3px; color: #4A5560; font-size: 12px; }.pagination button.active { border-color: var(--blue); background: var(--blue); color: #fff; }
+.pagination > div { display: flex; flex-wrap: wrap; gap: 4px; max-width: 100%; }.pagination button { min-width: 30px; height: 34px; padding: 0 8px; border: 1px solid #E4DDD1; background: #fff; border-radius: 3px; color: #4A5560; font-size: 12px; }.pagination button.active { border-color: var(--blue); background: var(--blue); color: #fff; }
 /* The notification log renders Laravel's pagination labels as anchors with
    these two class names and, until now, no rule of its own — so the page
    numbers came out as bare text and the mobile audit measured the active one
@@ -959,6 +959,7 @@ tr.row-selected { background: var(--blue-soft); }
 .platform-health-score.warning { color: #A5761B; }
 .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--line); background: #FAF8F4; }
 .filter-bar select, .filter-bar input { height: 40px; padding: 0 12px; border: 1px solid #DCD4C6; border-radius: 4px; background: #fff; font-size: 15px; font-weight: 500; color: #2b3a52; min-width: 140px; transition: .15s; }
+.filter-bar .table-search input { height: 100%; min-width: 0; border: 0; padding: 0; background: transparent; box-shadow: none; }
 .filter-bar select:focus, .filter-bar input:focus { border-color: #8aaaf0; box-shadow: 0 0 0 3px rgba(22, 50, 79,.1); outline: 0; }
 .filter-chip { height: 38px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid #E4DDD1; border-radius: 999px; background: #fff; color: #5a6a81; font-size: 14.5px; font-weight: 600; cursor: pointer; transition: .15s; white-space: nowrap; }
 .filter-chip:hover { border-color: #b8c4d3; background: #FAF8F4; color: #3B4650; }
@@ -2759,6 +2760,7 @@ tr.row-selected { background: var(--blue-soft); }
   .customer-view-tabs button { flex: 1; justify-content: center; font-size: 14.5px; min-height: 46px; }
   .customer-filter-bar { padding: 12px 14px; }
   .customer-filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .customer-period-row > button { grid-column: 1 / -1; justify-content: center; min-height: 42px; }
   .customer-filter-row label { width: 100%; min-width: 0; }
   .customer-filter-row label span { font-size: 12px; }
   .customer-filter-row select, .customer-filter-row input { height: 44px; font-size: 16px; width: 100%; min-width: 0; }
@@ -2795,6 +2797,8 @@ tr.row-selected { background: var(--blue-soft); }
 
 /* ── D · the period, and the downloads ─────────────────────────────────── */
 .customer-period-row { padding: 0 18px 4px; }
+.customer-period-row > button { height: 38px; padding: 0 14px; border: 1px solid #C9D4E2; border-radius: 6px; background: #F5F7FA; color: #16324F; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.customer-period-row > button:hover { background: #E9EFF7; border-color: #9FB5D1; }
 .customer-period-presets { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 16px; }
 .customer-period-presets button { height: 38px; padding: 0 14px; border: 1px solid var(--line); background: #fff; border-radius: 999px; font-size: 12.5px; font-weight: 650; color: #45526B; }
 .customer-period-presets button:hover { border-color: var(--blue); color: var(--blue); }

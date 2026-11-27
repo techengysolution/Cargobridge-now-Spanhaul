@@ -74,13 +74,13 @@ export default function Index({ company, months, periodChoices, currency, curren
         <section className="rp-block">
             <div className="rp-block-head">
                 <h2>{tu("Volume")}</h2>
-                <span className="rp-muted">{[`${moved.packages} ${tu("packages")}`, `${moved.cartons} ${tu("cartons")}`].join(' · ')}</span>
+                <span className="rp-muted">{[`${moved.packages} ${moved.packages === 1 ? tu("package") : tu("packages")}`, `${moved.cartons} ${moved.cartons === 1 ? tu("carton") : tu("cartons")}`].join(' · ')}</span>
             </div>
             {recent.map(month => (
                 <div key={month.period} className="rp-row">
                     <strong>{month.label}</strong>
-                    <span>{month.packages} {tu("packages")}</span>
-                    <span>{month.cartons} {tu("cartons")}</span>
+                    <span>{month.packages} {month.packages === 1 ? tu("package") : tu("packages")}</span>
+                    <span>{month.cartons} {month.cartons === 1 ? tu("carton") : tu("cartons")}</span>
                 </div>
             ))}
         </section>

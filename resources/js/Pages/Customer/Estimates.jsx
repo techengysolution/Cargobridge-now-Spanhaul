@@ -1,7 +1,7 @@
 import CustomerLayout from '@/Layouts/CustomerLayout';
 import FormField from '@/Components/FormField';
 import { Head, Link } from '@inertiajs/react';
-import { AlertTriangle, Calculator, Info, Printer, Ship, Plane } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Calculator, Info, Printer, Ship, Plane } from 'lucide-react';
 import { tu } from '@/Hooks/useI18n';
 import { useState } from 'react';
 
@@ -82,7 +82,7 @@ export default function Estimates({ companies = [] }) {
 
             <div className="customer-page-head">
                 <div>
-                    <Link className="customer-back" href={route('customer.dashboard')}>{tu("Back to my shipments")}</Link>
+                    <Link className="customer-back" href={route('customer.dashboard')} aria-label={tu("Back to my shipments")}><ArrowLeft size={15} /><span className="customer-back-text">{tu("Back to my shipments")}</span></Link>
                     <h1>{tu("What it will cost to land")}</h1>
                     <p>{tu("Work out the freight and the duties on a carton before you buy it. The numbers come from the rates your shipping company has published — nothing here is guessed.")}</p>
                 </div>

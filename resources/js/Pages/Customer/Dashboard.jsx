@@ -406,7 +406,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                             <h3>{tu("Payments received")}</h3>
                             {payments.map(payment => (
                                 <div key={payment.id}>
-                                    <span><strong>{money(payment.amount, payment.currency)}</strong> · {payment.consolidation_reference || 'bill'}{payment.channel ? ` · ${payment.channel}` : ''}{payment.refunded > 0 ? tu("· refunded :value1", { value1: money(payment.refunded, payment.currency) }) : ''}</span>
+                                    <span><strong>{money(payment.amount, payment.currency)}</strong> · {payment.consolidation_reference || tu("bill")}{payment.channel ? ` · ${payment.channel}` : ''}{payment.refunded > 0 ? tu("· refunded :value1", { value1: money(payment.refunded, payment.currency) }) : ''}</span>
                                     <small>{payment.paid_at ? new Date(payment.paid_at).toLocaleDateString() : ''} · {payment.reference}</small>
                                     <a className="customer-doc-link" href={payment.receipt_url} target="_blank" rel="noreferrer noopener"><Download size={14} /> {tu("Receipt")}</a>
                                 </div>
@@ -654,7 +654,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
 
             {updates.length > 0 && (
                 <section className="customer-updates-card">
-                    <div className="customer-section-head"><div><h2><Bell size={16} style={{ display: 'inline', marginRight: 6 }} />{tu("Updates")} {unreadCount > 0 && <span style={{ background: '#A33A32', color: '#fff', padding: '2px 8px', borderRadius: 12, fontSize: 14.5 }}>{unreadCount} new</span>}</h2><p>{tu("Your latest updates, in your own language (")}{updates[0]?.rendered_locale || 'en'}{tu("). Each shows how it reached you — text, in-app, or both.")}</p></div></div>
+                    <div className="customer-section-head"><div><h2><Bell size={16} style={{ display: 'inline', marginRight: 6 }} />{tu("Updates")} {unreadCount > 0 && <span style={{ background: '#A33A32', color: '#fff', padding: '2px 8px', borderRadius: 12, fontSize: 14.5 }}>{unreadCount} {tu("new")}</span>}</h2><p>{tu("Your latest updates, in your own language (")}{updates[0]?.rendered_locale || 'en'}{tu("). Each shows how it reached you — text, in-app, or both.")}</p></div></div>
                     <div className="customer-update-list">
                         {updates.map(u => (
                             <div className="customer-update-row" key={u.id} style={{ opacity: u.read_at ? 0.85 : 1, borderLeft: u.read_at ? '3px solid #E4DDD1' : `3px solid ${brandColor}` }}>

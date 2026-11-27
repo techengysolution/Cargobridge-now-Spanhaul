@@ -137,8 +137,10 @@ class OwnerCompanyController extends Controller
         return Inertia::render('Owner/Companies/Edit', [
             'company' => $company->only([
                 'id', 'name', 'slug', 'contact_name', 'contact_email', 'contact_phone',
-                'support_email', 'support_phone', 'ghana_office_address', 'china_warehouse_address',
-                'china_warehouse_contact', 'has_separate_sea_warehouse', 'china_sea_warehouse_address', 'china_sea_warehouse_contact',
+                'support_email', 'support_phone', 'ghana_office_address', 'warehouse_receiver_prefix',
+                'china_warehouse_address', 'china_warehouse_contact', 'china_warehouse_receiver', 'china_warehouse_region', 'china_warehouse_zip',
+                'has_separate_sea_warehouse', 'china_sea_warehouse_address', 'china_sea_warehouse_contact',
+                'china_sea_warehouse_receiver', 'china_sea_warehouse_region', 'china_sea_warehouse_zip',
                 'timezone', 'status', 'plan', 'staff_limit', 'brand_color', 'logo_data',
             ]),
         ]);
@@ -154,16 +156,26 @@ class OwnerCompanyController extends Controller
             'support_email' => ['nullable', 'email', 'max:191'],
             'support_phone' => ['nullable', 'string', 'max:40'],
             'ghana_office_address' => ['nullable', 'string', 'max:1000'],
+            'warehouse_receiver_prefix' => ['sometimes', 'required', 'string', 'min:2', 'max:10', 'regex:/^[A-Za-z0-9]+$/'],
             'china_warehouse_address' => ['nullable', 'string', 'max:1000'],
             'china_warehouse_contact' => ['nullable', 'string', 'max:40'],
+            'china_warehouse_receiver' => ['nullable', 'string', 'max:120'],
+            'china_warehouse_region' => ['nullable', 'string', 'max:160'],
+            'china_warehouse_zip' => ['nullable', 'string', 'max:20'],
             'has_separate_sea_warehouse' => ['sometimes', 'boolean'],
             'china_sea_warehouse_address' => ['nullable', 'string', 'max:1000', Rule::requiredIf(fn () => $request->boolean('has_separate_sea_warehouse'))],
             'china_sea_warehouse_contact' => ['nullable', 'string', 'max:40'],
+            'china_sea_warehouse_receiver' => ['nullable', 'string', 'max:120'],
+            'china_sea_warehouse_region' => ['nullable', 'string', 'max:160'],
+            'china_sea_warehouse_zip' => ['nullable', 'string', 'max:20'],
             'plan' => ['required', Rule::in(self::PLANS)],
             'staff_limit' => ['required', 'integer', 'min:1', 'max:500'],
         ]);
 
         $before = $company->only(['name', 'contact_name', 'contact_email', 'contact_phone', 'plan', 'staff_limit']);
+        if (isset($data['warehouse_receiver_prefix'])) {
+            $data['warehouse_receiver_prefix'] = strtoupper($data['warehouse_receiver_prefix']);
+        }
         if (! array_key_exists('has_separate_sea_warehouse', $data) && filled($data['china_sea_warehouse_address'] ?? null)) {
             $data['has_separate_sea_warehouse'] = true;
         }

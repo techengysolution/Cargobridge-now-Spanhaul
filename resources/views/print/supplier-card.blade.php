@@ -11,6 +11,9 @@
     $mark = $customer->currentShippingMark($company);
     $method = $method ?? 'all';
     $separateSea = $company->hasSeparateSeaWarehouse();
+    $airFields = $company->personalizedWarehouseFields($customer, 'air');
+    $seaFields = $separateSea ? $company->personalizedWarehouseFields($customer, 'sea') : null;
+    $singleFields = $method === 'sea' && $separateSea ? $seaFields : $airFields;
     $airBlock = $company->personalizedWarehouseAddress($customer, 'air');
     $seaBlock = $separateSea ? $company->personalizedWarehouseAddress($customer, 'sea') : '';
     $singleBlock = $method === 'sea' && $separateSea ? $seaBlock : $airBlock;
@@ -97,23 +100,27 @@
             <div class="panel">
                 <h2>Air cargo warehouse (China)</h2>
                 @if ($airBlock)
-                    <pre class="mono" style="white-space:pre-wrap;font-size:12.2px;line-height:1.65;margin-top:4px">{{ $airBlock }}</pre>
+                    @if ($airFields['region'] !== '')<div class="row"><span class="k">Region</span><span class="v">{{ $airFields['region'] }}</span></div>@endif
+                    <div class="row"><span class="k">Detailed address</span><span class="v">{{ $airFields['address_with_mark'] }}</span></div>
+                    <div class="row"><span class="k">Receiver</span><span class="v mono">{{ $airFields['receiver_with_mark'] }}</span></div>
+                    @if ($airFields['contact'] !== '')<div class="row"><span class="k">Phone</span><span class="v mono">{{ $airFields['contact'] }}</span></div>@endif
+                    @if ($airFields['zip'] !== '')<div class="row"><span class="k">Zip code</span><span class="v mono">{{ $airFields['zip'] }}</span></div>@endif
+                    <pre class="mono" style="white-space:pre-wrap;font-size:11.6px;line-height:1.55;margin-top:4mm;padding-top:3mm;border-top:1px dashed var(--line)">{{ $airBlock }}</pre>
                 @else
                     <div style="color:var(--muted);margin-top:4px">Air warehouse address not published yet.</div>
-                @endif
-                @if ($company->chinaContactForMethod('air'))
-                    <div class="row" style="margin-top:5mm"><span class="k">Air receiver</span><span class="v mono">{{ $company->chinaContactForMethod('air') }}</span></div>
                 @endif
             </div>
             <div class="panel">
                 <h2>Sea cargo warehouse (China)</h2>
-                @if ($seaBlock)
-                    <pre class="mono" style="white-space:pre-wrap;font-size:12.2px;line-height:1.65;margin-top:4px">{{ $seaBlock }}</pre>
+                @if ($seaBlock && $seaFields)
+                    @if ($seaFields['region'] !== '')<div class="row"><span class="k">Region</span><span class="v">{{ $seaFields['region'] }}</span></div>@endif
+                    <div class="row"><span class="k">Detailed address</span><span class="v">{{ $seaFields['address_with_mark'] }}</span></div>
+                    <div class="row"><span class="k">Receiver</span><span class="v mono">{{ $seaFields['receiver_with_mark'] }}</span></div>
+                    @if ($seaFields['contact'] !== '')<div class="row"><span class="k">Phone</span><span class="v mono">{{ $seaFields['contact'] }}</span></div>@endif
+                    @if ($seaFields['zip'] !== '')<div class="row"><span class="k">Zip code</span><span class="v mono">{{ $seaFields['zip'] }}</span></div>@endif
+                    <pre class="mono" style="white-space:pre-wrap;font-size:11.6px;line-height:1.55;margin-top:4mm;padding-top:3mm;border-top:1px dashed var(--line)">{{ $seaBlock }}</pre>
                 @else
                     <div style="color:var(--muted);margin-top:4px">Sea warehouse address not published yet.</div>
-                @endif
-                @if ($company->chinaContactForMethod('sea'))
-                    <div class="row" style="margin-top:5mm"><span class="k">Sea receiver</span><span class="v mono">{{ $company->chinaContactForMethod('sea') }}</span></div>
                 @endif
             </div>
         </div>
@@ -140,13 +147,15 @@
                         Send the goods here (China)
                     @endif
                 </h2>
-                @if ($singleBlock)
-                    <pre class="mono" style="white-space:pre-wrap;font-size:12.6px;line-height:1.65;margin-top:4px">{{ $singleBlock }}</pre>
+                @if ($singleBlock && $singleFields)
+                    @if ($singleFields['region'] !== '')<div class="row"><span class="k">Region</span><span class="v">{{ $singleFields['region'] }}</span></div>@endif
+                    <div class="row"><span class="k">Detailed address</span><span class="v">{{ $singleFields['address_with_mark'] }}</span></div>
+                    <div class="row"><span class="k">Receiver</span><span class="v mono">{{ $singleFields['receiver_with_mark'] }}</span></div>
+                    @if ($singleFields['contact'] !== '')<div class="row"><span class="k">Phone</span><span class="v mono">{{ $singleFields['contact'] }}</span></div>@endif
+                    @if ($singleFields['zip'] !== '')<div class="row"><span class="k">Zip code</span><span class="v mono">{{ $singleFields['zip'] }}</span></div>@endif
+                    <pre class="mono" style="white-space:pre-wrap;font-size:11.8px;line-height:1.55;margin-top:4mm;padding-top:3mm;border-top:1px dashed var(--line)">{{ $singleBlock }}</pre>
                 @else
                     <div style="color:var(--muted);margin-top:4px">Your shipping company has not published its China warehouse address yet. Please contact them before instructing a supplier.</div>
-                @endif
-                @if ($singleContact)
-                    <div class="row" style="margin-top:5mm"><span class="k">Warehouse receiver</span><span class="v mono">{{ $singleContact }}</span></div>
                 @endif
             </div>
             <div class="panel">

@@ -257,4 +257,75 @@ class AirSeaWarehouseAddressTest extends TestCase
                 ->where('company.china_warehouse_contact', '+86 20 8888 1234')
             );
     }
+
+    public function test_structured_1688_taobao_fields_save_and_render_uniformly_for_air_and_sea(): void
+    {
+        $this->actingAs($this->admin)->put(route('company.settings.update'), [
+            'has_separate_sea_warehouse' => true,
+            'china_warehouse_region' => '广东省 广州市 白云区',
+            'china_warehouse_address' => 'Unit 7, Baiyun Air Hub',
+            'china_warehouse_receiver' => 'Henry',
+            'china_warehouse_contact' => '+86 20 8888 1234',
+            'china_warehouse_zip' => '510400',
+            'china_sea_warehouse_region' => '广东省 广州市 南沙区',
+            'china_sea_warehouse_address' => 'Bay 14, Nansha Sea Park',
+            'china_sea_warehouse_receiver' => 'Liam',
+            'china_sea_warehouse_contact' => '+86 20 8888 5678',
+            'china_sea_warehouse_zip' => '511458',
+        ])->assertRedirect();
+
+        $this->company->refresh();
+        $mark = $this->customer->currentShippingMark($this->company);
+
+        $addresses = $this->company->personalizedWarehouseAddresses($this->customer);
+        $this->assertCount(2, $addresses);
+        $this->assertSame('广东省 广州市 白云区', $addresses[0]['region']);
+        $this->assertSame("Henry ({$mark})", $addresses[0]['receiver_with_mark']);
+        $this->assertSame("Unit 7, Baiyun Air Hub ({$mark})", $addresses[0]['address_with_mark']);
+        $this->assertSame('510400', $addresses[0]['zip']);
+        $this->assertSame('广东省 广州市 南沙区', $addresses[1]['region']);
+        $this->assertSame("Liam ({$mark})", $addresses[1]['receiver_with_mark']);
+        $this->assertSame('511458', $addresses[1]['zip']);
+
+        $this->withSession(['customer_phone_digits' => '233245550142'])
+            ->get(route('customer.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('companies.0.warehouse_addresses.0.receiver_with_mark', "Henry ({$mark})")
+                ->where('companies.0.warehouse_addresses.0.region', '广东省 广州市 白云区')
+                ->where('companies.0.warehouse_addresses.1.receiver_with_mark', "Liam ({$mark})")
+                ->where('companies.0.warehouse_addresses.1.zip', '511458')
+            );
+
+        $this->withSession(['customer_phone_digits' => '233245550142'])
+            ->get(route('customer.documents.supplier-card', ['customer_id' => $this->customer->id]))
+            ->assertOk()
+            ->assertSee('广东省 广州市 白云区')
+            ->assertSee("Henry ({$mark})")
+            ->assertSee("Liam ({$mark})")
+            ->assertSee('511458');
+
+        auth()->logout();
+        $this->flushSession();
+        $owner = User::factory()->create(['role' => 'system_admin', 'company_id' => null, 'is_active' => true]);
+        $this->actingAs($owner)->put(route('owner.companies.update', $this->company), [
+            'name' => $this->company->name,
+            'contact_name' => $this->company->contact_name,
+            'contact_email' => $this->company->contact_email,
+            'contact_phone' => $this->company->contact_phone,
+            'plan' => $this->company->plan,
+            'staff_limit' => $this->company->staff_limit,
+            'china_warehouse_region' => '广东省 佛山市 南海区',
+            'china_warehouse_address' => 'Road 16, Unit 3',
+            'china_warehouse_receiver' => 'Qiu Sheng',
+            'china_warehouse_contact' => '+86 151 1979 5902',
+            'china_warehouse_zip' => '528200',
+            'has_separate_sea_warehouse' => false,
+        ])->assertSessionHasNoErrors()->assertRedirect(route('owner.companies.show', $this->company));
+
+        $this->company->refresh();
+        $this->assertSame('Qiu Sheng', $this->company->china_warehouse_receiver);
+        $this->assertSame('广东省 佛山市 南海区', $this->company->china_warehouse_region);
+        $this->assertSame('528200', $this->company->china_warehouse_zip);
+    }
 }

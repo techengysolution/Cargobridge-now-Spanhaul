@@ -3596,3 +3596,70 @@ tr.row-selected { background: var(--blue-soft); }
   .team-row2 .team-email { flex: 1 1 100%; }
   .team-row2 .role-select { max-width: 100%; width: 100%; }
 }
+
+/* ── Organized Warehouses & 1688/Taobao Address Forms ──────────────── */
+.warehouse-tab-stack { display: flex; flex-direction: column; gap: 16px; margin-bottom: 16px; }
+.china-address-single { display: grid; grid-template-columns: minmax(0, 1fr); }
+.china-address-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+.china-address-card { display: flex; flex-direction: column; height: 100%; }
+.china-address-card-title { min-width: 0; }
+.china-address-card-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.china-address-card-heading h2 { margin: 0; }
+
+.smart-paste-bar { padding: 12px 14px; border: 1px dashed #CBD7E6; border-radius: 10px; background: #F7F9FC; }
+.smart-paste-bar-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.smart-paste-bar-head > div { flex: 1 1 220px; min-width: 0; }
+.smart-paste-bar-head strong { display: block; font-size: 13.5px; color: #16324F; }
+.smart-paste-bar-head small { display: block; font-size: 12.5px; color: #59677B; line-height: 1.4; margin-top: 2px; }
+.smart-paste-drawer { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.smart-paste-drawer textarea { width: 100%; font-size: 13.5px; padding: 9px 11px; border: 1px solid #C9D4E2; border-radius: 8px; background: #fff; }
+.smart-paste-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.smart-paste-status { font-size: 12.5px; color: #0F5E4D; font-weight: 600; }
+
+.preview-method-box { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.preview-1688-dl { margin: 0; border: 1px solid #E2E8F0; border-radius: 8px; background: #fff; overflow: hidden; }
+.preview-1688-dl > div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px; padding: 8px 12px; border-bottom: 1px solid #EEF2F6; align-items: baseline; }
+.preview-1688-dl > div:last-child { border-bottom: 0; }
+.preview-1688-dl dt { font-size: 12.5px; font-weight: 700; color: #59677B; }
+.preview-1688-dl dd { margin: 0; font-size: 13.5px; font-weight: 600; color: #16212A; overflow-wrap: anywhere; }
+
+.owner-address-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.owner-address-subbox { border: 1px solid var(--line); border-radius: 10px; background: #FAFBFD; padding-bottom: 14px; min-width: 0; }
+.owner-address-subhead { padding: 12px 20px; border-bottom: 1px solid var(--line); background: #fff; border-radius: 10px 10px 0 0; font-size: 14.5px; color: #16324F; }
+
+/* ── Customer Dashboard: 1688 & Taobao Field Rows ──────────────────── */
+.customer-warehouse-main { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.customer-warehouse-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.customer-warehouse-top > div { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.customer-copy-primary { flex: 0 0 auto; }
+
+.customer-1688-list { border: 1px solid #DCE5F0; border-radius: 8px; background: #fff; overflow: hidden; }
+.customer-1688-row { display: grid; grid-template-columns: 128px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; border-bottom: 1px solid #EEF2F6; }
+.customer-1688-row:last-child { border-bottom: 0; }
+.customer-1688-label { font-size: 12.5px; font-weight: 700; color: #59677B; }
+.customer-1688-val { font-size: 14px; font-weight: 600; color: #172033; overflow-wrap: anywhere; min-width: 0; }
+.customer-warehouse-row button.copy-field-btn {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  border-radius: 6px;
+  background: #F4F7FB;
+  border: 1px solid #CBD7E6;
+  color: #16324F;
+}
+.customer-warehouse-row button.copy-field-btn:hover { background: #E6EFF9; }
+
+@media (max-width: 960px) {
+  .china-address-pair, .owner-address-pair { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 680px) {
+  .preview-1688-dl > div { grid-template-columns: 1fr; gap: 2px; }
+  .customer-warehouse-top { flex-direction: column; align-items: stretch; }
+  .customer-copy-primary { width: 100%; }
+  .customer-1688-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 10px 12px; }
+  .customer-1688-label { grid-column: 1 / -1; font-size: 11.5px; }
+  .customer-1688-val { font-size: 13.5px; }
+}

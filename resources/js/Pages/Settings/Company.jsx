@@ -5,6 +5,7 @@ import { AlertTriangle, Building2, CheckCircle2, Info, MapPin, MessageCircle, Ph
 import { PageHeading } from '@/Components/ProductUI';
 import { cloneElement, useId, useRef, useState } from 'react';
 import { tu } from '@/Hooks/useI18n';
+import ChinaAddressCard, { buildPreviewAddressFields } from '@/Components/ChinaAddressCard';
 
 const LOGO_TARGET_LENGTH = 280000;
 const LOGO_MAX_SOURCE_BYTES = 10 * 1024 * 1024;
@@ -27,7 +28,13 @@ const TILE_SUB = {
 // the tab that holds a validation error.
 const TAB_FIELDS = {
     brand: ['brand_color', 'logo_data', 'contact_name', 'contact_email', 'contact_phone', 'support_email', 'support_phone'],
-    warehouse: ['warehouse_receiver_prefix', 'china_warehouse_contact', 'china_warehouse_address', 'has_separate_sea_warehouse', 'china_sea_warehouse_contact', 'china_sea_warehouse_address', 'ghana_office_address'],
+    warehouse: [
+        'warehouse_receiver_prefix',
+        'china_warehouse_region', 'china_warehouse_address', 'china_warehouse_receiver', 'china_warehouse_contact', 'china_warehouse_zip',
+        'has_separate_sea_warehouse',
+        'china_sea_warehouse_region', 'china_sea_warehouse_address', 'china_sea_warehouse_receiver', 'china_sea_warehouse_contact', 'china_sea_warehouse_zip',
+        'ghana_office_address',
+    ],
     billing: ['billing_style', 'usd_rate_per_cbm', 'ghs_per_usd', 'cargo_detail_stage', 'importer_bill_show_sms', 'importer_bill_show_platform_fee'],
     payments: ['momo_number', 'momo_account_name'],
 };
@@ -45,12 +52,18 @@ function buildSettings(company) {
         momo_account_name: company.momo_account_name || '',
         importer_bill_show_sms: !!company.importer_bill_show_sms,
         importer_bill_show_platform_fee: !!company.importer_bill_show_platform_fee,
+        china_warehouse_region: company.china_warehouse_region || '',
         china_warehouse_address: company.china_warehouse_address || '',
+        china_warehouse_receiver: company.china_warehouse_receiver || '',
         warehouse_receiver_prefix: company.warehouse_receiver_prefix || '',
         china_warehouse_contact: company.china_warehouse_contact || '',
+        china_warehouse_zip: company.china_warehouse_zip || '',
         has_separate_sea_warehouse: !!company.has_separate_sea_warehouse,
+        china_sea_warehouse_region: company.china_sea_warehouse_region || '',
         china_sea_warehouse_address: company.china_sea_warehouse_address || '',
+        china_sea_warehouse_receiver: company.china_sea_warehouse_receiver || '',
         china_sea_warehouse_contact: company.china_sea_warehouse_contact || '',
+        china_sea_warehouse_zip: company.china_sea_warehouse_zip || '',
         ghana_office_address: company.ghana_office_address || '',
         cargo_detail_stage: company.cargo_detail_stage || 'china',
         billing_style: company.billing_style || 'cedis',
@@ -173,7 +186,7 @@ function Field({ label, required, error, hint, tip, who, className = '', childre
     return (
         <div className={className} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <label htmlFor={id} style={{ fontWeight: 600, fontSize: 13 }}>
+                <label htmlFor={id} style={{ display: 'inline', flexDirection: 'row', fontWeight: 600, fontSize: 13 }}>
                     {label}{required && <b> *</b>}
                 </label>
                 {tip && <Tip text={tip} />}
@@ -310,22 +323,33 @@ export default function Company({ company, warehouses = [], invites = [], invite
         ? `Join ${company.name} on Spanhaul. Create your secure importer account here: ${importerInviteUrl}`
         : `Join ${company.name} on Spanhaul.`;
     const whatsappInviteUrl = `https://wa.me/?text=${encodeURIComponent(inviteMessage)}`;
-    const sampleMark = `${(settings.data.warehouse_receiver_prefix || 'WH').toUpperCase()}(AMA-ACCRA-001)`;
-    const sampleAddressBlock = [
-        `Mark: ${sampleMark}`,
-        settings.data.china_warehouse_contact ? `Contact: ${settings.data.china_warehouse_contact}` : tu('Contact: Add the China warehouse contact number'),
-        settings.data.china_warehouse_address ? `Address: ${settings.data.china_warehouse_address}` : tu('Address: Add the physical China warehouse address'),
-        '',
-        sampleMark,
-    ].join('\n');
-    const seaContactResolved = settings.data.china_sea_warehouse_contact || settings.data.china_warehouse_contact;
-    const sampleSeaAddressBlock = [
-        `Mark: ${sampleMark}`,
-        seaContactResolved ? `Contact: ${seaContactResolved}` : tu('Contact: Add the Sea warehouse contact number'),
-        settings.data.china_sea_warehouse_address ? `Address: ${settings.data.china_sea_warehouse_address}` : tu('Address: Add the physical Sea warehouse address'),
-        '',
-        sampleMark,
-    ].join('\n');
+    const airPreview = buildPreviewAddressFields({
+        prefix: settings.data.warehouse_receiver_prefix,
+        region: settings.data.china_warehouse_region,
+        address: settings.data.china_warehouse_address,
+        receiver: settings.data.china_warehouse_receiver,
+        contact: settings.data.china_warehouse_contact,
+        zip: settings.data.china_warehouse_zip,
+    });
+    const seaPreview = buildPreviewAddressFields({
+        prefix: settings.data.warehouse_receiver_prefix,
+        region: settings.data.china_sea_warehouse_region,
+        address: settings.data.china_sea_warehouse_address,
+        receiver: settings.data.china_sea_warehouse_receiver || settings.data.china_warehouse_receiver,
+        contact: settings.data.china_sea_warehouse_contact || settings.data.china_warehouse_contact,
+        zip: settings.data.china_sea_warehouse_zip,
+    });
+    const sampleMark = airPreview.sampleMark;
+    const setFieldValue = (key, value) => settings.setData(key, value);
+    const bulkFillFields = (mapped) => settings.setData(prev => ({ ...prev, ...mapped }));
+    const copyAirToSea = () => settings.setData(prev => ({
+        ...prev,
+        china_sea_warehouse_region: prev.china_warehouse_region,
+        china_sea_warehouse_address: prev.china_warehouse_address,
+        china_sea_warehouse_receiver: prev.china_warehouse_receiver,
+        china_sea_warehouse_contact: prev.china_warehouse_contact,
+        china_sea_warehouse_zip: prev.china_warehouse_zip,
+    }));
 
     const copyInvite = async () => {
         const done = () => { setCopied(true); setTimeout(() => setCopied(false), 1600); };
@@ -523,14 +547,21 @@ export default function Company({ company, warehouses = [], invites = [], invite
                 )}
 
                 {tab === 'warehouse' && (
-                    <div role="tabpanel" id="company-panel-warehouse" aria-labelledby="company-tab-warehouse" className="settings-columns">
+                    <div role="tabpanel" id="company-panel-warehouse" aria-labelledby="company-tab-warehouse" className="warehouse-tab-stack">
                         <Card
-                            title={tu("China warehouse address")}
-                            description={tu("Enter each part once. Spanhaul builds every importer's own shipping mark from it.")}
-                            icon={<MapPin size={19} />}
+                            title={tu("Shipping mark & China warehouse setup")}
+                            description={tu("Step 1: Set your importer shipping mark prefix and choose whether Air and Sea use the same or separate China addresses.")}
+                            icon={<ShieldCheck size={19} />}
                         >
-                            <div className="form-grid" style={{ padding: '18px 20px 0' }}>
-                                <Field label={tu("Receiver prefix")} required error={settings.errors.warehouse_receiver_prefix} who="importers" tip={tu("Two to ten letters or numbers, such as DCL. It starts every importer's shipping mark.")}>
+                            <div className="form-grid" style={{ padding: '18px 20px 6px' }}>
+                                <Field
+                                    label={tu("Receiver prefix")}
+                                    required
+                                    error={settings.errors.warehouse_receiver_prefix}
+                                    who="importers"
+                                    tip={tu("Two to ten letters or numbers, such as DCL. It starts every importer's shipping mark.")}
+                                    hint={tu("Sample shipping mark: :value1", { value1: sampleMark })}
+                                >
                                     <input
                                         required
                                         value={settings.data.warehouse_receiver_prefix}
@@ -539,93 +570,115 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                         maxLength={10}
                                     />
                                 </Field>
-                                <Field
-                                    label={settings.data.has_separate_sea_warehouse ? tu("Air warehouse contact") : tu("Warehouse contact number")}
-                                    required
-                                    error={settings.errors.china_warehouse_contact}
-                                    who="importers"
-                                    tip={tu("The number importers are told to call about their cargo in China.")}
-                                >
-                                    <input required value={settings.data.china_warehouse_contact} onChange={set('china_warehouse_contact')} placeholder="e.g. +86 138 0000 0000" inputMode="tel" />
-                                </Field>
-                                <Field
-                                    label={settings.data.has_separate_sea_warehouse ? tu("Air warehouse address") : tu("Physical warehouse address")}
-                                    required
-                                    error={settings.errors.china_warehouse_address}
-                                    who="importers"
-                                    className="span-2"
-                                    tip={tu("Only the physical address. Do not type a name; Spanhaul adds each importer's name and number.")}
-                                    hint={tu("Enter only the physical address. Do not type a name placeholder.")}
-                                >
-                                    <textarea required rows={4} value={settings.data.china_warehouse_address} onChange={set('china_warehouse_address')} placeholder={tu("Room or building Street and district City, province, China Postal code")} />
-                                </Field>
-                                <div className="span-2">
+                                <div style={{ display: 'flex', alignItems: 'center' }}>
                                     <Switch
                                         checked={settings.data.has_separate_sea_warehouse}
                                         onChange={value => settings.setData('has_separate_sea_warehouse', value)}
                                         label={tu("Separate warehouse address for Sea shipments")}
-                                        description={tu("Turn on if Sea cargo goes to a different China warehouse than Air cargo. Importers get separate Copy buttons and Supplier cards.")}
+                                        description={tu("Turn on if Sea cargo goes to a different China warehouse than Air cargo. Both forms share the exact same 1688 & Taobao layout.")}
                                         who="importers"
                                         tip={tu("Leave off when Air and Sea parcels arrive at the same China address.")}
                                     />
                                 </div>
-                                {settings.data.has_separate_sea_warehouse && (
-                                    <>
-                                        <Field
-                                            label={tu("Sea warehouse contact")}
-                                            error={settings.errors.china_sea_warehouse_contact}
-                                            who="importers"
-                                            tip={tu("Optional — if left blank, your Air warehouse contact number is shown for Sea cargo.")}
-                                        >
-                                            <input value={settings.data.china_sea_warehouse_contact} onChange={set('china_sea_warehouse_contact')} placeholder={settings.data.china_warehouse_contact || "e.g. +86 138 0000 5678"} inputMode="tel" />
-                                        </Field>
-                                        <Field
-                                            label={tu("Sea warehouse address")}
-                                            required
-                                            error={settings.errors.china_sea_warehouse_address}
-                                            who="importers"
-                                            className="span-2"
-                                            tip={tu("Only the physical China address for Sea cargo. Spanhaul adds the importer's mark automatically.")}
-                                        >
-                                            <textarea required rows={3} value={settings.data.china_sea_warehouse_address} onChange={set('china_sea_warehouse_address')} placeholder={tu("Port yard, bay, street, city, province, China postal code")} />
-                                        </Field>
-                                    </>
-                                )}
-                                <div className="span-2 personalized-address-preview">
-                                    <strong>{tu("What importers copy")}</strong>
-                                    <small>{tu("Each importer sees this layout with their own name, location and number.")}</small>
-                                    {settings.data.has_separate_sea_warehouse ? (
-                                        <div className="personalized-address-split">
-                                            <div>
-                                                <span className="method-pill method-air"><Plane size={13} /> {tu("Air cargo address")}</span>
-                                                <pre>{sampleAddressBlock}</pre>
+                            </div>
+                        </Card>
+
+                        <div className={settings.data.has_separate_sea_warehouse ? 'china-address-pair' : 'china-address-single'}>
+                            <ChinaAddressCard
+                                mode={settings.data.has_separate_sea_warehouse ? 'air' : 'both'}
+                                values={settings.data}
+                                errors={settings.errors}
+                                onChange={setFieldValue}
+                                onBulkFill={bulkFillFields}
+                                required
+                                sampleMark={sampleMark}
+                            />
+                            {settings.data.has_separate_sea_warehouse && (
+                                <ChinaAddressCard
+                                    mode="sea"
+                                    values={settings.data}
+                                    errors={settings.errors}
+                                    onChange={setFieldValue}
+                                    onBulkFill={bulkFillFields}
+                                    onCopyFromAir={copyAirToSea}
+                                    required
+                                    sampleMark={sampleMark}
+                                />
+                            )}
+                        </div>
+
+                        <Card
+                            title={tu("What importers copy into 1688 & Taobao")}
+                            description={tu("Live preview of the structured fields and smart-paste block shown on each importer's dashboard.")}
+                            icon={<MapPin size={19} />}
+                        >
+                            <div className="personalized-address-preview" style={{ margin: '18px 20px 0' }}>
+                                {settings.data.has_separate_sea_warehouse ? (
+                                    <div className="personalized-address-split">
+                                        {[
+                                            { key: 'air', pillClass: 'method-pill method-air', icon: <Plane size={13} />, label: tu("Air cargo address"), preview: airPreview },
+                                            { key: 'sea', pillClass: 'method-pill method-sea', icon: <Ship size={13} />, label: tu("Sea cargo address"), preview: seaPreview },
+                                        ].map(item => (
+                                            <div key={item.key} className="preview-method-box">
+                                                <span className={item.pillClass}>{item.icon} {item.label}</span>
+                                                <dl className="preview-1688-dl">
+                                                    <div><dt>{tu("Region")}</dt><dd>{item.preview.region || '—'}</dd></div>
+                                                    <div><dt>{tu("Detailed address")}</dt><dd>{item.preview.addressWithMark}</dd></div>
+                                                    <div><dt>{tu("Receiver")}</dt><dd>{item.preview.receiverWithMark}</dd></div>
+                                                    <div><dt>{tu("Phone")}</dt><dd>{item.preview.contact || '—'}</dd></div>
+                                                    {item.preview.zip && <div><dt>{tu("Zip code")}</dt><dd>{item.preview.zip}</dd></div>}
+                                                </dl>
+                                                <pre>{item.preview.block}</pre>
                                             </div>
-                                            <div>
-                                                <span className="method-pill method-sea"><Ship size={13} /> {tu("Sea cargo address")}</span>
-                                                <pre>{sampleSeaAddressBlock}</pre>
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <pre>{sampleAddressBlock}</pre>
-                                    )}
-                                </div>
-                                {missingWarehouseDetails && (
-                                    <div className="settings-warning span-2" style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                                        <AlertTriangle size={18} />
-                                        <div><strong>{tu("Complete the China warehouse details")}</strong><p>{tu("The importer copy block needs a receiver prefix, warehouse contact number and physical address (plus Sea address when separate Sea is enabled).")}</p></div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="preview-method-box">
+                                        <span className="method-pill method-both"><MapPin size={13} /> {tu("China warehouse (Air & Sea)")}</span>
+                                        <dl className="preview-1688-dl">
+                                            <div><dt>{tu("Region")}</dt><dd>{airPreview.region || '—'}</dd></div>
+                                            <div><dt>{tu("Detailed address")}</dt><dd>{airPreview.addressWithMark}</dd></div>
+                                            <div><dt>{tu("Receiver")}</dt><dd>{airPreview.receiverWithMark}</dd></div>
+                                            <div><dt>{tu("Phone")}</dt><dd>{airPreview.contact || '—'}</dd></div>
+                                            {airPreview.zip && <div><dt>{tu("Zip code")}</dt><dd>{airPreview.zip}</dd></div>}
+                                        </dl>
+                                        <pre>{airPreview.block}</pre>
                                     </div>
                                 )}
+                            </div>
+                            {missingWarehouseDetails && (
+                                <div className="settings-warning" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginBottom: 14 }}>
+                                    <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+                                    <div>
+                                        <strong>{tu("Complete the China warehouse details")}</strong>
+                                        <p>{tu("The importer copy block needs a receiver prefix, warehouse phone number and physical address (plus Sea address when separate Sea is enabled).")}</p>
+                                    </div>
+                                </div>
+                            )}
+                            <div style={{ height: 18 }} />
+                        </Card>
+
+                        <Card
+                            title={tu("Ghana office & collection address")}
+                            description={tu("Where importers come to clear or collect their goods in Ghana. Shown on bills, tracking and the importer portal.")}
+                            icon={<Building2 size={19} />}
+                        >
+                            <div className="form-grid" style={{ padding: '18px 20px 6px' }}>
                                 <Field label={tu("Ghana office address")} error={settings.errors.ghana_office_address} who="importers" className="span-2" tip={tu("Where importers collect their goods in Ghana.")}>
-                                    <textarea rows={3} value={settings.data.ghana_office_address} onChange={set('ghana_office_address')} placeholder={tu("Where importers collect their goods in Ghana")} />
+                                    <textarea rows={2} value={settings.data.ghana_office_address} onChange={set('ghana_office_address')} placeholder={tu("Where importers collect their goods in Ghana")} />
                                 </Field>
                             </div>
                         </Card>
 
                         <section className="panel settings-card" onKeyDown={blockEnterSubmit}>
                             <div className="panel-head border-head">
-                                <div><h2>{tu("Receiving warehouses")}</h2><p>{tu("Where your staff receive cargo. Only active warehouses appear at the receiving desk.")}</p></div>
+                                <div>
+                                    <h2>{tu("Internal receiving warehouses (staff desk)")}</h2>
+                                    <p>{tu("Locations your China and Ghana staff pick when scanning incoming parcels. Only active warehouses appear at the receiving desk.")}</p>
+                                </div>
                                 <button type="button" className="btn btn-secondary" onClick={() => setAddingWarehouse(value => !value)}>
-                                    <Plus size={17} />{tu("Add warehouse")}</button>
+                                    <Plus size={17} />{tu("Add warehouse")}
+                                </button>
                             </div>
 
                             <div className="table-wrap">
@@ -669,6 +722,44 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                     </tbody>
                                 </table>
                             </div>
+                            <div className="mobile-card-list" style={{ padding: '12px 14px 0' }}>
+                                {warehouses.map(warehouse => (
+                                    <div className="mobile-card" key={`m-${warehouse.id}`}>
+                                        <div className="mobile-card-top">
+                                            <div>
+                                                <strong>{warehouse.name}</strong>
+                                                <div className="muted-cell">{warehouse.code}{warehouse.city ? ` · ${warehouse.city}` : ''}</div>
+                                            </div>
+                                            <span className={`method-pill method-${warehouse.shipping_method || 'both'}`}>
+                                                {warehouse.is_active ? tu("Active") : tu("Inactive")}
+                                            </span>
+                                        </div>
+                                        <div className="muted-cell" style={{ fontSize: 13.5 }}>{warehouse.address || tu("Not set")}</div>
+                                        <div className="mobile-card-meta" style={{ justifyContent: 'space-between', marginTop: 4 }}>
+                                            <select
+                                                aria-label={tu("Cargo mode for :name", { name: warehouse.name })}
+                                                className="warehouse-mode-select"
+                                                value={warehouse.shipping_method || 'both'}
+                                                onChange={event => router.patch(route('company.warehouses.update', warehouse.id), { shipping_method: event.target.value }, { preserveScroll: true })}
+                                            >
+                                                <option value="both">{tu("Air & Sea")}</option>
+                                                <option value="air">{tu("Air only")}</option>
+                                                <option value="sea">{tu("Sea only")}</option>
+                                            </select>
+                                            <button
+                                                type="button"
+                                                className="btn btn-secondary btn-tiny"
+                                                onClick={() => (!warehouse.is_active || window.confirm(tu("Deactivate :warehouse_name? It will no longer be available for receiving until reactivated.", { warehouse_name: warehouse.name }))) && router.post(route('company.warehouses.toggle', warehouse.id))}
+                                            >
+                                                <Power size={15} /> {warehouse.is_active ? tu("Deactivate") : tu("Activate")}
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                                {!warehouses.length && (
+                                    <div className="muted-cell" style={{ padding: '10px 0' }}>{tu("No warehouses yet. Add one so staff can receive cargo against it.")}</div>
+                                )}
+                            </div>
 
                             {addingWarehouse && (
                                 <div className="settings-inline-form">
@@ -701,7 +792,8 @@ export default function Company({ company, warehouses = [], invites = [], invite
                                     </div>
                                     <div className="form-actions">
                                         <button type="button" className="btn btn-primary" onClick={addWarehouse} disabled={warehouseForm.processing}>
-                                            <Plus size={17} />{tu("Add warehouse")}</button>
+                                            <Plus size={17} />{tu("Add warehouse")}
+                                        </button>
                                     </div>
                                 </div>
                             )}

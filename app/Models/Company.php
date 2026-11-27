@@ -12,7 +12,7 @@ class Company extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'contact_name', 'contact_email', 'contact_phone', 'logo_path', 'brand_color', 'logo_data', 'support_email', 'support_phone', 'momo_number', 'momo_account_name', 'importer_bill_show_sms', 'importer_bill_show_platform_fee', 'ghana_office_address', 'china_warehouse_address', 'warehouse_receiver_prefix', 'cargo_detail_stage', 'billing_style', 'usd_rate_per_cbm', 'ghs_per_usd', 'china_warehouse_contact', 'has_separate_sea_warehouse', 'china_sea_warehouse_address', 'china_sea_warehouse_contact', 'timezone', 'status', 'plan', 'staff_limit', 'activated_at', 'suspended_at', 'settings', 'paystack_subaccount_code', 'paystack_business_name', 'paystack_bank_code', 'paystack_bank_name', 'paystack_account_name', 'paystack_account_last4', 'paystack_connection_status', 'paystack_mode', 'paystack_connected_at'];
+    protected $fillable = ['name', 'slug', 'contact_name', 'contact_email', 'contact_phone', 'logo_path', 'brand_color', 'logo_data', 'support_email', 'support_phone', 'momo_number', 'momo_account_name', 'importer_bill_show_sms', 'importer_bill_show_platform_fee', 'ghana_office_address', 'china_warehouse_address', 'warehouse_receiver_prefix', 'cargo_detail_stage', 'billing_style', 'usd_rate_per_cbm', 'ghs_per_usd', 'china_warehouse_contact', 'china_warehouse_receiver', 'china_warehouse_region', 'china_warehouse_zip', 'has_separate_sea_warehouse', 'china_sea_warehouse_address', 'china_sea_warehouse_contact', 'china_sea_warehouse_receiver', 'china_sea_warehouse_region', 'china_sea_warehouse_zip', 'timezone', 'status', 'plan', 'staff_limit', 'activated_at', 'suspended_at', 'settings', 'paystack_subaccount_code', 'paystack_business_name', 'paystack_bank_code', 'paystack_bank_name', 'paystack_account_name', 'paystack_account_last4', 'paystack_connection_status', 'paystack_mode', 'paystack_connected_at'];
 
     protected function casts(): array
     {
@@ -102,6 +102,85 @@ class Company extends Model
         return $this->china_warehouse_contact;
     }
 
+    public function chinaReceiverForMethod(?string $method = 'air'): string
+    {
+        if ($method === 'sea' && $this->hasSeparateSeaWarehouse()) {
+            return trim((string) (filled($this->china_sea_warehouse_receiver)
+                ? $this->china_sea_warehouse_receiver
+                : $this->china_warehouse_receiver));
+        }
+
+        return trim((string) $this->china_warehouse_receiver);
+    }
+
+    public function chinaRegionForMethod(?string $method = 'air'): string
+    {
+        if ($method === 'sea' && $this->hasSeparateSeaWarehouse()) {
+            return trim((string) $this->china_sea_warehouse_region);
+        }
+
+        return trim((string) $this->china_warehouse_region);
+    }
+
+    public function chinaZipForMethod(?string $method = 'air'): string
+    {
+        if ($method === 'sea' && $this->hasSeparateSeaWarehouse()) {
+            return trim((string) $this->china_sea_warehouse_zip);
+        }
+
+        return trim((string) $this->china_warehouse_zip);
+    }
+
+    public function hasStructuredWarehouseFields(?string $method = 'air'): bool
+    {
+        return $this->chinaReceiverForMethod($method) !== ''
+            || $this->chinaRegionForMethod($method) !== ''
+            || $this->chinaZipForMethod($method) !== '';
+    }
+
+    /**
+     * Individual 1688 / Taobao fields tailored with this importer's mark.
+     *
+     * @return array{region: string, address: string, address_with_mark: string, receiver: string, receiver_with_mark: string, mark: string, contact: string, zip: string, structured: bool}
+     */
+    public function personalizedWarehouseFields(Customer $customer, string $method = 'air'): array
+    {
+        $mark = $customer->currentShippingMark($this);
+        $region = $this->chinaRegionForMethod($method);
+        $address = $this->chinaAddressForMethod($method);
+        $receiver = $this->chinaReceiverForMethod($method);
+        $contact = trim((string) ($this->chinaContactForMethod($method) ?? ''));
+        $zip = $this->chinaZipForMethod($method);
+
+        if ($address !== '' && preg_match('/FIRST\s+NAME\s+AND\s+LOCATION|\{(?:SHIPPING_MARK|FIRST_NAME|LOCATION)\}/i', $address)) {
+            $rendered = preg_replace('/[A-Z0-9]{2,10}\s*\(\s*FIRST\s+NAME\s+AND\s+LOCATION\s*\)/i', $mark, $address);
+            $address = trim((string) str_ireplace(
+                ['{SHIPPING_MARK}', '{FIRST_NAME}', '{LOCATION}'],
+                [$mark, $customer->firstNameForMark(), strtoupper((string) $customer->location)],
+                (string) $rendered,
+            ));
+        }
+
+        $addressWithMark = $address !== ''
+            ? ($mark !== '' && ! str_contains($address, $mark) ? "{$address} ({$mark})" : $address)
+            : $mark;
+        $receiverWithMark = $receiver !== ''
+            ? ($mark !== '' ? "{$receiver} ({$mark})" : $receiver)
+            : $mark;
+
+        return [
+            'region' => $region,
+            'address' => $address,
+            'address_with_mark' => $addressWithMark,
+            'receiver' => $receiver,
+            'receiver_with_mark' => $receiverWithMark,
+            'mark' => $mark,
+            'contact' => $contact,
+            'zip' => $zip,
+            'structured' => $this->hasStructuredWarehouseFields($method),
+        ];
+    }
+
     /** Build the exact warehouse block this importer sees and copies. */
     public function personalizedWarehouseAddress(Customer $customer, string $method = 'air'): string
     {
@@ -126,61 +205,65 @@ class Company extends Model
             return trim($rendered);
         }
 
+        $fields = $this->personalizedWarehouseFields($customer, $method);
+        if (! $fields['structured']) {
+            return trim(implode("\n", array_filter([
+                "Mark: {$mark}",
+                'Contact: '.($contact ?: 'Not provided — contact the shipping company'),
+                "Address: {$address}",
+                $mark !== '' ? "\n{$mark}" : null,
+            ])));
+        }
+
         return trim(implode("\n", array_filter([
-            "Mark: {$mark}",
-            'Contact: '.($contact ?: 'Not provided — contact the shipping company'),
-            "Address: {$address}",
-            $mark !== '' ? "\n{$mark}" : null,
+            $fields['region'] !== '' ? "Region: {$fields['region']}" : null,
+            "Address: {$fields['address_with_mark']}",
+            "Receiver: {$fields['receiver_with_mark']}",
+            'Phone: '.($fields['contact'] !== '' ? $fields['contact'] : 'Not provided — contact the shipping company'),
+            $fields['zip'] !== '' ? "Zip Code: {$fields['zip']}" : null,
         ])));
     }
 
     /**
      * Structured Air / Sea warehouse blocks for the importer portal and supplier card.
      *
-     * @return array<int, array{method: string, label: string, address: string, contact: ?string, block: string}>
+     * @return array<int, array<string, mixed>>
      */
     public function personalizedWarehouseAddresses(Customer $customer): array
     {
-        $airAddress = $this->chinaAddressForMethod('air');
-        $airBlock = $this->personalizedWarehouseAddress($customer, 'air');
+        $buildEntry = function (string $method, string $label) use ($customer): ?array {
+            $block = $this->personalizedWarehouseAddress($customer, $method === 'sea' ? 'sea' : 'air');
+            if ($block === '') {
+                return null;
+            }
+            $fields = $this->personalizedWarehouseFields($customer, $method === 'sea' ? 'sea' : 'air');
+
+            return [
+                'method' => $method,
+                'label' => $label,
+                'region' => $fields['region'],
+                'address' => $fields['address'],
+                'address_with_mark' => $fields['address_with_mark'],
+                'receiver' => $fields['receiver'],
+                'receiver_with_mark' => $fields['receiver_with_mark'],
+                'mark' => $fields['mark'],
+                'contact' => $fields['contact'] !== '' ? $fields['contact'] : null,
+                'zip' => $fields['zip'],
+                'structured' => $fields['structured'],
+                'block' => $block,
+            ];
+        };
 
         if (! $this->hasSeparateSeaWarehouse()) {
-            if ($airBlock === '') {
-                return [];
-            }
+            $entry = $buildEntry('both', 'China warehouse (Air & Sea)');
 
-            return [[
-                'method' => 'both',
-                'label' => 'China warehouse (Air & Sea)',
-                'address' => $airAddress,
-                'contact' => $this->chinaContactForMethod('air'),
-                'block' => $airBlock,
-            ]];
+            return $entry !== null ? [$entry] : [];
         }
 
-        $blocks = [];
-        if ($airBlock !== '') {
-            $blocks[] = [
-                'method' => 'air',
-                'label' => 'Air cargo warehouse (China)',
-                'address' => $airAddress,
-                'contact' => $this->chinaContactForMethod('air'),
-                'block' => $airBlock,
-            ];
-        }
-
-        $seaBlock = $this->personalizedWarehouseAddress($customer, 'sea');
-        if ($seaBlock !== '') {
-            $blocks[] = [
-                'method' => 'sea',
-                'label' => 'Sea cargo warehouse (China)',
-                'address' => $this->chinaAddressForMethod('sea'),
-                'contact' => $this->chinaContactForMethod('sea'),
-                'block' => $seaBlock,
-            ];
-        }
-
-        return $blocks;
+        return array_values(array_filter([
+            $buildEntry('air', 'Air cargo warehouse (China)'),
+            $buildEntry('sea', 'Sea cargo warehouse (China)'),
+        ]));
     }
 
     public function users(): HasMany

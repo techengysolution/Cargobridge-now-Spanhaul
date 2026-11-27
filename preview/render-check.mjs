@@ -540,13 +540,37 @@ const clickTab = async label => {
 assert('the warehouses tab can be opened', await clickTab('Warehouses & Address'));
 assert('settings page warns when no China address is set', q('.settings-warning').length === 1);
 assert('company can manage its own warehouses', q('.data-table').length >= 1 && text().includes('Guangzhou Warehouse'));
-assert('company settings preview the structured personalized address block', text().includes('Mark: GCC(AMA-ACCRA-001)') && q('.personalized-address-preview pre').length === 1);
+assert('company settings preview the structured personalized address block', text().includes('GCC(AMA-ACCRA-001)') && q('.personalized-address-preview pre').length === 1 && q('.china-address-card').length === 1 && text().includes('1688 / Taobao Smart Paste') && text().includes('Region') && text().includes('Detailed address & unit') && text().includes('Receiver'));
 assert('internal pages no longer pin a rollout banner (13 Sep: audit row 15)', q('.rollout-banner').length === 0 && !text().includes('Automatic WhatsApp updates are coming soon'));
 /* Wording moved to the generic form on 25 Sep (no vendor names on user-facing
    screens); the behaviour being checked is unchanged — the settlement
    onboarding controls stay hidden while the integration is off. */
 assert('the payments tab can be opened', await clickTab('Payments'));
 assert('disabled online payment cannot expose settlement onboarding controls', text().includes('Online payment onboarding is coming soon') && !text().includes('Verify and connect settlement'));
+
+await renderPage('/resources/js/Pages/Settings/Company.jsx', {
+    company: {
+        id: 1, name: 'GoldCoast Cargo', contact_name: 'Kofi Mensah', contact_email: 'kofi@example.com',
+        contact_phone: '+233 20 000 0000', support_email: 'help@example.com', support_phone: '+233 30 200 4411',
+        warehouse_receiver_prefix: 'GCC',
+        china_warehouse_region: 'Guangdong, Guangzhou, Baiyun', china_warehouse_address: 'Unit 7, Baiyun Hub',
+        china_warehouse_receiver: 'Henry', china_warehouse_contact: '+86 138 0000 1111', china_warehouse_zip: '510400',
+        has_separate_sea_warehouse: true,
+        china_sea_warehouse_region: 'Guangdong, Guangzhou, Nansha', china_sea_warehouse_address: 'Bay 14, Nansha Port',
+        china_sea_warehouse_receiver: 'Liam', china_sea_warehouse_contact: '+86 138 0000 2222', china_sea_warehouse_zip: '511458',
+        ghana_office_address: '12 Airport City, Accra',
+    },
+    warehouses: [{ id: 1, name: 'Guangzhou Warehouse', code: 'GUA-01', city: 'Guangzhou', address: 'Baiyun District', shipping_method: 'both', is_active: true }],
+    invites: [], inviteUrl: null,
+    paystack: { enabled: false, mode: 'disabled', connected: false, subaccount_code: null, bank_name: null, account_name: null, account_last4: null, connected_at: null },
+});
+await clickTab('Warehouses & Address');
+assert('Air and Sea warehouse cards use identical uniform 1688/Taobao fields',
+    q('.china-address-card').length === 2
+    && text().includes('Copy from Air')
+    && text().includes('Henry (GCC(AMA-ACCRA-001))')
+    && text().includes('Liam (GCC(AMA-ACCRA-001))')
+    && q('.personalized-address-preview pre').length === 2);
 
 await renderPage('/resources/js/Pages/Customers/Index.jsx', {
     customers: {
@@ -837,6 +861,28 @@ assert('the full personalized block has one copy control', [...q('.customer-ware
 await act(async () => q('.customer-warehouse-row button')[0].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
 assert('copy uses exactly the visible personalized block with no placeholder',
     copiedWarehouseBlock === q('.customer-address-block')[0].textContent && !copiedWarehouseBlock.includes('FIRST NAME AND LOCATION'));
+
+await renderPage('/resources/js/Pages/Customer/Dashboard.jsx', {
+    ...customerDashboardProps,
+    companies: [{
+        customer_id: 11, company_id: 3, name: 'GoldCoast Cargo', customer_code: 'GC-0042',
+        shipping_mark: 'GCC(AMA-ACCRA-021)', location: 'Accra', warehouse_receiver_prefix: 'GCC',
+        has_separate_sea_warehouse: true,
+        warehouse_address_block: 'Region: Guangdong, Guangzhou, Baiyun\nAddress: Unit 7 (GCC(AMA-ACCRA-021))\nReceiver: Henry (GCC(AMA-ACCRA-021))\nPhone: +86 138 0000 1111\nZip Code: 510400',
+        sea_warehouse_address_block: 'Region: Guangdong, Guangzhou, Nansha\nAddress: Bay 14 (GCC(AMA-ACCRA-021))\nReceiver: Liam (GCC(AMA-ACCRA-021))\nPhone: +86 138 0000 2222\nZip Code: 511458',
+        warehouse_addresses: [
+            { method: 'air', label: 'Air cargo warehouse (China)', region: 'Guangdong, Guangzhou, Baiyun', address: 'Unit 7', address_with_mark: 'Unit 7 (GCC(AMA-ACCRA-021))', receiver: 'Henry', receiver_with_mark: 'Henry (GCC(AMA-ACCRA-021))', contact: '+86 138 0000 1111', zip: '510400', structured: true, block: 'Region: Guangdong, Guangzhou, Baiyun\nAddress: Unit 7 (GCC(AMA-ACCRA-021))\nReceiver: Henry (GCC(AMA-ACCRA-021))\nPhone: +86 138 0000 1111\nZip Code: 510400' },
+            { method: 'sea', label: 'Sea cargo warehouse (China)', region: 'Guangdong, Guangzhou, Nansha', address: 'Bay 14', address_with_mark: 'Bay 14 (GCC(AMA-ACCRA-021))', receiver: 'Liam', receiver_with_mark: 'Liam (GCC(AMA-ACCRA-021))', contact: '+86 138 0000 2222', zip: '511458', structured: true, block: 'Region: Guangdong, Guangzhou, Nansha\nAddress: Bay 14 (GCC(AMA-ACCRA-021))\nReceiver: Liam (GCC(AMA-ACCRA-021))\nPhone: +86 138 0000 2222\nZip Code: 511458' },
+        ],
+        support_phone: '+233 30 200 4411',
+    }],
+});
+assert('importer sees uniform 1688/Taobao rows with per-field Copy for Air and Sea',
+    q('.customer-warehouse-row').length === 2
+    && q('.customer-1688-row').length === 10
+    && text().includes('Henry (GCC(AMA-ACCRA-021))')
+    && text().includes('Liam (GCC(AMA-ACCRA-021))')
+    && text().includes('511458'));
 assert('importer sees each consolidated group as one consignment', q('.customer-group').length === 2);
 assert('a group card names the group and what is inside it',
     text().includes('CONS-00088') && q('.customer-group')[0].textContent.includes('2 packages') && q('.customer-group')[0].textContent.includes('4 cartons'));
@@ -1254,7 +1300,8 @@ const OWNER_PAGES = [
         label: 'company edit',
         props: { company: ownerCompany },
         checks: [
-            ['exposes every editable contact field', () => q('input').length >= 6],
+            ['exposes every editable contact field', () => q('input').length >= 10],
+            ['shows uniform 1688/Taobao China address fields including Receiver', () => text().includes('1688 / Taobao') && text().includes('Receiver') && text().includes('Region')],
             ['shows whose logo is in use', () => text().includes('GoldCoast Cargo')],
         ],
     },

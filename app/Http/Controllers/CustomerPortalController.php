@@ -788,10 +788,16 @@ class CustomerPortalController extends Controller
                 'location' => $customer->location,
                 'warehouse_receiver_prefix' => $customer->company->warehouse_receiver_prefix,
                 'china_warehouse_contact' => $customer->company->china_warehouse_contact,
+                'china_warehouse_receiver' => $customer->company->china_warehouse_receiver,
+                'china_warehouse_region' => $customer->company->china_warehouse_region,
+                'china_warehouse_zip' => $customer->company->china_warehouse_zip,
                 'china_warehouse_address' => $customer->company->china_warehouse_address,
                 'has_separate_sea_warehouse' => $customer->company->hasSeparateSeaWarehouse(),
                 'china_sea_warehouse_address' => $customer->company->china_sea_warehouse_address,
                 'china_sea_warehouse_contact' => $customer->company->chinaContactForMethod('sea'),
+                'china_sea_warehouse_receiver' => $customer->company->chinaReceiverForMethod('sea'),
+                'china_sea_warehouse_region' => $customer->company->chinaRegionForMethod('sea'),
+                'china_sea_warehouse_zip' => $customer->company->chinaZipForMethod('sea'),
                 'sea_warehouse_address_block' => $customer->company->hasSeparateSeaWarehouse()
                     ? $customer->company->personalizedWarehouseAddress($customer, 'sea')
                     : null,

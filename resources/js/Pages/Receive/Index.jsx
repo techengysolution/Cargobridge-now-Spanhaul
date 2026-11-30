@@ -548,7 +548,7 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                         <CheckCircle2 size={18} />
                         <div>
                             <h2>{tu("Packing list processed")}</h2>
-                            <p>{bulkResult.received} {tu("received")} · {bulkResult.messages} {tu("customer message(s) queued")}</p>
+                            <p>{bulkResult.total_received ?? bulkResult.received} {tu("received")} · {bulkResult.assigned?.length || 0} {tu("assigned")} · {bulkResult.messages} {tu("customer message(s) queued")}</p>
                         </div>
                     </div>
                     <div className="bulk-result-grid">

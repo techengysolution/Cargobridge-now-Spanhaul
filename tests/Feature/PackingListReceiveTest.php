@@ -316,7 +316,11 @@ class PackingListReceiveTest extends TestCase
 
         $this->pasteList($this->china, ['PL-KNOWN', 'PL-MYSTERY-1', 'PL-MYSTERY-2'])
             ->assertSessionHas('bulk_result', function ($result) {
+                // 1 pre-alert received + 2 unmatched (recorded received, awaiting
+                // match) = 3 packages taken in this run. total_received (T-01)
+                // must equal the rows actually persisted, not just the pre-alerts.
                 return $result['received'] === 1
+                    && $result['total_received'] === 3
                     && array_column($result['unmatched'], 'tracking') === ['PL-MYSTERY-1', 'PL-MYSTERY-2'];
             });
 

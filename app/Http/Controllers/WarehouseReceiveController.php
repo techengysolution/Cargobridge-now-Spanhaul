@@ -428,6 +428,10 @@ class WarehouseReceiveController extends Controller
         $unassigned = collect();
         /* Rows the database refused — reported to the desk, never a 500. */
         $duplicates = collect();
+        /* Newly created packages (mark-matched + unmatched). Added to the
+           pre-alert received count so the success card reports the true
+           total taken in this run, not only the pre-alerts. See T-01. */
+        $created = 0;
 
         foreach ($rows as $row) {
             $tracking = $row['tracking'];
@@ -498,6 +502,7 @@ class WarehouseReceiveController extends Controller
                     ], $fromPage));
                     $workflow->assignToCustomer($package, $match);
                     $autoAssigned->push(['tracking' => $tracking, 'customer' => $match->name]);
+                    $created++;
                 } else {
                     $package = $workflow->createReceivedUnassigned(array_merge([
                         'company_id' => $companyId,
@@ -507,6 +512,7 @@ class WarehouseReceiveController extends Controller
                         'description' => 'Unregistered cargo',
                     ], $fromPage));
                     $unassigned->push(['tracking' => $tracking, 'id' => $package->id, 'mark' => $mark]);
+                    $created++;
                 }
             } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
                 $duplicates->push(['tracking' => $tracking, 'mark' => $mark]);
@@ -535,6 +541,7 @@ class WarehouseReceiveController extends Controller
             ->with('success', $summary)
             ->with('bulk_result', [
                 'received' => $receivedCount,
+                'total_received' => $receivedCount + $created,
                 'messages' => $messageCount,
                 'assigned' => $autoAssigned->all(),
                 'marks_updated' => $marksUpdated->all(),

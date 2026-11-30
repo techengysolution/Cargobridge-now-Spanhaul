@@ -1701,7 +1701,7 @@
 
 .cb-alert svg { flex: 0 0 auto; margin-top: 1px; }
 .cb-alert-info { background: var(--cb-blue-soft); color: #1c4fae; border: 1px solid rgba(27, 102, 112, .22); }
-.cb-alert-gold { background: var(--cb-gold-soft); color: #8A6116; border: 1px solid rgba(192, 138, 34, .30); }
+.cb-alert-gold { background: var(--cb-gold-soft); color: #8F6716; border: 1px solid rgba(192, 138, 34, .30); }
 .cb-alert-error { background: var(--cb-rose-soft); color: #8E2F28; border: 1px solid rgba(163, 58, 50, .24); }
 .cb-alert-success { background: var(--cb-teal-soft); color: #0a7d5f; border: 1px solid rgba(22, 113, 79, .28); }
 .cb-alert strong { font-weight: 800; }

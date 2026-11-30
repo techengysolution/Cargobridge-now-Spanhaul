@@ -399,7 +399,7 @@ export function SupportCta({ id = 'support', marketing = false }) {
                 <div className="cb-cta-actions">
                     {marketing ? (
                         <>
-                            <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('closing-cta')}>{tu("Book a workflow review")}{' '}<ArrowRight size={16} /></Link>
+                            <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('closing-cta')}>{tu("Walk through how it fits your operation")}{' '}<ArrowRight size={16} /></Link>
                             <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('marketing.pricing')}>{tu("Explore pricing")}</Link>
                         </>
                     ) : (

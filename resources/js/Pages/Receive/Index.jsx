@@ -1161,11 +1161,11 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                     {searched && !matchedPackage && !group && (
                         <>
                             {suggestions.length > 0 && (
-                                <div className="panel receive-suggestion-panel" style={{border:'2px solid #C08A22', background:'#F8F0DD', padding:16}}>
+                                <div className="panel receive-suggestion-panel" style={{border:'2px solid #C08A22', background:'#F5EBD9', padding:16}}>
                                     <div style={{display:'flex', gap:12, alignItems:'flex-start', marginBottom:14}}>
-                                        <span style={{background:'#F8F0DD', borderRadius:8, padding:8, display:'inline-flex', flex:'0 0 auto'}}><Sparkles size={20} color="#A5761B" /></span>
+                                        <span style={{background:'#F5EBD9', borderRadius:8, padding:8, display:'inline-flex', flex:'0 0 auto'}}><Sparkles size={20} color="#8F6716" /></span>
                                         <div style={{flex:1, minWidth:0}}>
-                                            <h3 style={{margin:0, fontSize: 17, fontWeight:700, color:'#8A6116', lineHeight:1.3}}>{tu("Did you mean?")} {suggestions.length} {suggestions.length===1 ? tu("close match") : tu("close matches")} {tu("for")} <code style={{background:'#F8F0DD', padding:'2px 6px', borderRadius:4, wordBreak:'break-all'}}>{tracking}</code></h3>
+                                            <h3 style={{margin:0, fontSize: 17, fontWeight:700, color:'#8F6716', lineHeight:1.3}}>{tu("Did you mean?")} {suggestions.length} {suggestions.length===1 ? tu("close match") : tu("close matches")} {tu("for")} <code style={{background:'#F5EBD9', padding:'2px 6px', borderRadius:4, wordBreak:'break-all'}}>{tracking}</code></h3>
                                             <p style={{margin:'6px 0 0', fontSize: 15, color:'#a16207', lineHeight:1.5}}>{tu("A single missing or extra digit is common. The scan is the label. The typed Expected may have a typo.")}</p>
                                         </div>
                                     </div>
@@ -1183,8 +1183,8 @@ export default function Index({ tracking, matchedPackage, group = null, searched
                                                         </div>
                                                         <div style={{marginTop:8, fontSize: 15, lineHeight:1.5}}>
                                                             <div style={{display:'flex', flexWrap:'wrap', gap:6, alignItems:'center'}}><span style={{color:'#6F767D', fontSize: 14.5}}>{tu("Scanned (label):")}</span> <code style={{background:'#F0ECE3', padding:'3px 8px', borderRadius:6, fontWeight:700, fontSize: 15, wordBreak:'break-all'}}>{s.scanned}</code> <span style={{color:'#6F767D', fontSize: 14.5}}>({s.scanned.length}{' '}{tu("digits)")}</span></div>
-                                                            <div style={{display:'flex', flexWrap:'wrap', gap:6, alignItems:'center', marginTop:6}}><span style={{color:'#6F767D', fontSize: 14.5}}>{tu("Expected (typed):")}</span> <code style={{background:'#F8F0DD', padding:'3px 8px', borderRadius:6, fontSize: 15, wordBreak:'break-all'}}>{s.courier_tracking_number}</code> <span style={{color:'#6F767D', fontSize: 14.5}}>({s.courier_tracking_number.length}{' '}{tu("digits)")}</span></div>
-                                                            {s.hint && <div style={{marginTop:8, color:'#A5761B', fontSize: 14.5, lineHeight:1.5, background:'#F8F0DD', padding:'6px 8px', borderRadius:6, border:'1px dashed #C08A22'}}><Info size={12} style={{display:'inline', verticalAlign:'middle', marginRight:4}} /> {s.hint}</div>}
+                                                            <div style={{display:'flex', flexWrap:'wrap', gap:6, alignItems:'center', marginTop:6}}><span style={{color:'#6F767D', fontSize: 14.5}}>{tu("Expected (typed):")}</span> <code style={{background:'#F5EBD9', padding:'3px 8px', borderRadius:6, fontSize: 15, wordBreak:'break-all'}}>{s.courier_tracking_number}</code> <span style={{color:'#6F767D', fontSize: 14.5}}>({s.courier_tracking_number.length}{' '}{tu("digits)")}</span></div>
+                                                            {s.hint && <div style={{marginTop:8, color:'#8F6716', fontSize: 14.5, lineHeight:1.5, background:'#F5EBD9', padding:'6px 8px', borderRadius:6, border:'1px dashed #C08A22'}}><Info size={12} style={{display:'inline', verticalAlign:'middle', marginRight:4}} /> {s.hint}</div>}
                                                             <div style={{marginTop:8, display:'flex', flexWrap:'wrap', gap:6, alignItems:'center'}}><strong>{s.customer_name}</strong> <small style={{color:'#6F767D'}}>({s.customer_code})</small> <span style={{color:'#8B9299'}}>·</span> <span>{s.description || '—'}</span> <span style={{color:'#8B9299'}}>·</span> <span>{s.expected_quantity} cartons</span> <MethodBadge method={s.shipping_method} /></div>
                                                         </div>
                                                     </div>

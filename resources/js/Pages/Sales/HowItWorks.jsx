@@ -65,7 +65,7 @@ export default function HowItWorks() {
                 lead="Spanhaul follows the five moments that decide whether a shipment feels calm or chaotic. Everyone — your two offices and the importer — reads the same page."
                 actions={(
                     <>
-                        <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('how-hero')}>{tu("Book a workflow review")}{' '}<ArrowRight size={17} />
+                        <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('how-hero')}>{tu("Walk through how it fits your operation")}{' '}<ArrowRight size={17} />
                         </Link>
                         <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('marketing.calculator')}>{tu("Size your next shipment")}{' '}</Link>
                     </>

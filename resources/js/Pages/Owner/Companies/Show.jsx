@@ -112,7 +112,7 @@ export default function Show({ company, staff, customers, recentPackages, packag
             {/* SMS Pilot & Notifications Summary - NEW */}
             <div className="panel" style={{ padding: 16, marginBottom: 16, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
                 <div style={{ border: '1px solid #E4DDD1', borderRadius: 8, padding: 12 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}><Zap size={16} /><strong>{tu("SMS Pilot")}</strong> {smsPilot.upgraded ? <span style={{ background: '#E6F1EB', color: '#16714F', padding: '2px 6px', borderRadius: 4, fontSize: 14.5 }}>{tu("Upgraded")}</span> : <span style={{ background: '#F8F0DD', color: '#8A6116', padding: '2px 6px', borderRadius: 4, fontSize: 14.5 }}>{tu("Pilot")}</span>}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}><Zap size={16} /><strong>{tu("SMS Pilot")}</strong> {smsPilot.upgraded ? <span style={{ background: '#E6F1EB', color: '#16714F', padding: '2px 6px', borderRadius: 4, fontSize: 14.5 }}>{tu("Upgraded")}</span> : <span style={{ background: '#F5EBD9', color: '#8F6716', padding: '2px 6px', borderRadius: 4, fontSize: 14.5 }}>{tu("Pilot")}</span>}</div>
                     <div style={{ fontSize: 16, lineHeight: 1.5 }}>
                         <div>{tu("Free limit:")}{' '}{smsPilot.free_limit} SMS</div>
                         <div>{tu("Used:")} {smsPilot.used} / {smsPilot.free_limit} {smsPilot.remaining <= 10 && <span style={{ color: '#A33A32' }}>{tu("• low")}</span>}</div>

@@ -151,7 +151,7 @@ export default function AiChatbot({ pkg }) {
                         </div>
                     </div>
                     {count >= 8 && (
-                        <div style={{ background: '#F8F0DD', borderBottom: '1px solid #C08A22', padding: '6px 10px', fontSize: 14.5, display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <div style={{ background: '#F5EBD9', borderBottom: '1px solid #C08A22', padding: '6px 10px', fontSize: 14.5, display: 'flex', gap: 6, alignItems: 'center' }}>
                             <AlertTriangle size={12} /> {count >= MAX_QUESTIONS ? t('ai.chat.limit_reached', null, 'Limit reached — refresh to continue') : t('ai.chat.limit_warning', { remaining: MAX_QUESTIONS - count }, `${MAX_QUESTIONS - count} questions left in this session`)}
                         </div>
                     )}

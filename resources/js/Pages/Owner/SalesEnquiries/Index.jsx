@@ -150,7 +150,7 @@ export default function Index({ enquiries, filters, counts, statuses }) {
 
             <div className="sales-enquiry-stats" aria-label={tu("Sales enquiry totals")}>
                 <div><span>{tu("All enquiries")}</span><strong>{total}</strong></div>
-                <div style={counts.new>0?{ background:'#F8F0DD' }:undefined}><span>{tu("New")}</span><strong>{counts.new}</strong>{counts.new>0 && <small>{' '}{tu("• needs reply")}</small>}</div>
+                <div style={counts.new>0?{ background:'#F5EBD9' }:undefined}><span>{tu("New")}</span><strong>{counts.new}</strong>{counts.new>0 && <small>{' '}{tu("• needs reply")}</small>}</div>
                 <div><span>{tu("Qualified")}</span><strong>{counts.qualified}</strong></div>
                 <div><span>{tu("Won")}</span><strong>{counts.won}</strong></div>
             </div>
@@ -183,7 +183,7 @@ export default function Index({ enquiries, filters, counts, statuses }) {
                         <tbody>
                             {enquiries.data.map(enquiry => (
                                 <Fragment key={enquiry.id}>
-                                    <tr style={enquiry.status==='new'?{ background:'#F8F0DD' }:undefined}>
+                                    <tr style={enquiry.status==='new'?{ background:'#F5EBD9' }:undefined}>
                                         <td><div className="owner-table-company"><span className="sales-company-icon"><Building2 size={17} /></span><span><strong>{enquiry.company_name}</strong><small>{PROCESS_LABELS[enquiry.current_process] || tu("Process not supplied")} · {enquiry.utm_source || enquiry.source || 'website'}</small></span></div></td>
                                         <td><strong>{enquiry.contact_name}</strong><br /><small>{enquiry.work_email}</small><br/><small>{enquiry.phone}</small></td>
                                         <td>{VOLUME_LABELS[enquiry.monthly_shipments] || enquiry.monthly_shipments}</td>

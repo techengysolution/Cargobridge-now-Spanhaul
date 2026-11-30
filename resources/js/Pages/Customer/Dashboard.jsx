@@ -675,7 +675,7 @@ export default function Dashboard({ customer, companies, packages, loadingSchedu
                             <div className="form-grid">
                                 <FormField label={tu("Chinese tracking number")} required error={editForm.errors.courier_tracking_number} className="span-2">
                                     <input value={editForm.data.courier_tracking_number} onChange={e => editForm.setData('courier_tracking_number', e.target.value)} placeholder={tu("Copy from under barcode, e.g. 435322492298732")} autoFocus />
-                                    <small style={{color:'#A5761B', fontSize: 14.5, marginTop:4, display:'block'}}>{tu("Current saved:")}{' '}{editingPackage.courier_tracking_number}{' '}{tu("— If label shows 435322492298732 (15 digits) but you saved 43522492298732 (14 digits), you missed a 3 after 435. Paste the 15-digit number.")}{' '}</small>
+                                    <small style={{color:'#8F6716', fontSize: 14.5, marginTop:4, display:'block'}}>{tu("Current saved:")}{' '}{editingPackage.courier_tracking_number}{' '}{tu("— If label shows 435322492298732 (15 digits) but you saved 43522492298732 (14 digits), you missed a 3 after 435. Paste the 15-digit number.")}{' '}</small>
                                 </FormField>
                                 <FormField label={tu("Description")} required error={editForm.errors.description} className="span-2">
                                     <input value={editForm.data.description} onChange={e => editForm.setData('description', e.target.value)} />

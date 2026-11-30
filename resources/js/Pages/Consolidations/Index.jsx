@@ -120,7 +120,7 @@ export default function Index({ consolidations, filters, unassignedCount = 0, ca
                                             <strong>{s.customer_name}</strong>
                                             <span style={{fontSize: 14.5, background:'#F0ECE3', borderRadius:4, padding:'2px 6px'}}>{s.customer_code}</span>
                                             <MethodBadge method={s.shipping_method} />
-                                            <span style={{fontSize: 13, padding:'2px 6px', borderRadius:4, background: s.confidence==='high' ? '#dcfce7' : s.confidence==='medium' ? '#fef9c3' : '#F1D9D6', color: s.confidence==='high' ? '#16714F' : '#8A6116'}}>{s.confidence}</span>
+                                            <span style={{fontSize: 13, padding:'2px 6px', borderRadius:4, background: s.confidence==='high' ? '#dcfce7' : s.confidence==='medium' ? '#fef9c3' : '#F1D9D6', color: s.confidence==='high' ? '#16714F' : '#8F6716'}}>{s.confidence}</span>
                                         </div>
                                         <div style={{fontSize: 14.5, color:'#6F767D', marginTop:6, lineHeight:1.4}}>
                                             <Calculator size={12} /> {s.count}{' '}{tu("packages ·")}{' '}{s.total_cbm}{' '}{tu("CBM ·")}{' '}{s.total_weight} kg<br/>
@@ -154,8 +154,8 @@ export default function Index({ consolidations, filters, unassignedCount = 0, ca
                 page it sits on (28 September 2026), and a 1.17:1 surface is a card
                 that has been lost. */}
             {unassignedCount > 0 && (
-                <div className="panel" data-unassigned-strip style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: 12, marginBottom: 12, background: '#fff', borderColor: '#E4D3A8', boxShadow: 'inset 4px 0 0 #C08A22' }}>
-                    <Truck size={17} style={{ color: '#8A6116' }} />
+                <div className="panel" data-unassigned-strip style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: 12, marginBottom: 12, background: '#fff', borderColor: '#DDAB4A', boxShadow: 'inset 4px 0 0 #C08A22' }}>
+                    <Truck size={17} style={{ color: '#8F6716' }} />
                     <strong data-unassigned-count>{unassignedCount} {unassignedCount === 1 ? tu("group is not on a shipment yet.") : tu("groups are not on a shipment yet.")}</strong>
                     <button
                         type="button"

@@ -6,6 +6,12 @@ import {
     LockKeyhole, MapPin, PackageCheck, Ship, Users,
 } from 'lucide-react';
 
+const PROOF = [
+    { src: '/images/screens/01-staff-dashboard.jpg', caption: tu("Staff dashboard — receiving, batches and updates on one operating record") },
+    { src: '/images/screens/03-staff-packages.jpg', caption: tu("Packages — every carton keeps its tracking number, weight and history") },
+    { src: '/images/screens/07-staff-loading-schedules.jpg', caption: tu("Loading schedules — published once, every importer told their deadline") },
+];
+
 const outcomes = [
     {
         icon: ClipboardCheck,
@@ -110,11 +116,11 @@ export default function Companies() {
             <PageHero
                 eyebrow={<><Building2 size={14} />{' '}{tu("For shipping companies")}</>}
                 title={tu("Run China–Ghana freight without the")}
-                highlight="spreadsheet handoffs."
-                lead="Spanhaul connects China warehouse receipt, consolidation, Ghana operations, importer visibility and billing in one company-isolated platform."
+                highlight="dark moments."
+                lead="Spanhaul is the operating record for China warehouse receipt, consolidation, Ghana operations, importer visibility and billing — one place where nothing goes dark, and no one has to call to find out."
                 actions={(
                     <>
-                        <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('shipping-companies-hero')}>{tu("Book a workflow review")}{' '}<ArrowRight size={17} /></Link>
+                        <Link className="cb-btn cb-btn-gold" href={workflowReviewHref('shipping-companies-hero')}>{tu("Walk through how it fits your operation")}{' '}<ArrowRight size={17} /></Link>
                         <Link className="cb-btn cb-btn-ghost-dark" href={publicRoute('marketing.pricing')}>{tu("How pricing works")}</Link>
                         <small className="cb-hero-microcopy">{tu("For shipping-company operators—not consumer freight quotes.")}</small>
                     </>
@@ -145,6 +151,28 @@ export default function Companies() {
                                 <h3>{title}</h3>
                                 <p>{body}</p>
                             </article>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            <section className="cb-section cb-on-white" id="proof">
+                <div className="cb-shell">
+                    <SectionHead
+                        eyebrow={tu("The operating record")}
+                        title={tu("This is what clarity looks like")}
+                        lead={tu("Not a stock mockup. These are the actual screens your teams use — one record, readable from the warehouse floor to the importer's phone.")}
+                        center
+                    />
+                    <div className="cb-proof-grid">
+                        {PROOF.map((shot, i) => (
+                            <figure className="cb-proof-card" key={shot.src}>
+                                <div className="cb-proof-frame">
+                                    <img src={shot.src} alt={tu(shot.caption)} loading={i === 0 ? 'eager' : 'lazy'} width="1280" height="720" />
+                                    <span className="cb-proof-badge"><Boxes size={13} /> {tu("Live product")}</span>
+                                </div>
+                                <figcaption>{tu(shot.caption)}</figcaption>
+                            </figure>
                         ))}
                     </div>
                 </div>

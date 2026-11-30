@@ -2922,3 +2922,173 @@
 @media (prefers-reduced-motion: reduce) {
   .cb-auth-hero-video { display: none; }
 }
+
+/* ════════════════════════════════════════════════════════════════════
+   Spanhaul marketing redesign — pain-first sections.
+   Adds: pain grid, contrast strip, product-proof grid.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── Pain cards ────────────────────────────────────────────────── */
+.cb-pain-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.cb-pain-card {
+  padding: 26px 22px;
+  border: 1px solid var(--cb-line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: var(--cb-shadow-1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: transform .25s var(--cb-ease), box-shadow .25s var(--cb-ease), border-color .25s var(--cb-ease);
+}
+.cb-pain-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--cb-shadow-2);
+  border-color: var(--cb-line-strong);
+}
+.cb-pain-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  flex: 0 0 auto;
+}
+.cb-pain-icon.rose { background: var(--cb-rose-soft); color: var(--cb-rose); }
+.cb-pain-icon.gold { background: var(--cb-gold-soft); color: var(--cb-gold-deep); }
+.cb-pain-icon.blue { background: var(--cb-blue-soft); color: var(--cb-blue); }
+.cb-pain-icon.ink  { background: var(--cb-ink-100, #E4DDD1); color: var(--cb-ink-700); }
+.cb-pain-card h3 {
+  font-family: var(--cb-display);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--cb-text);
+  letter-spacing: -.01em;
+}
+.cb-pain-card p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--cb-text-2);
+}
+
+/* ── Contrast strip: before → with Spanhaul ───────────────────── */
+.cb-contrast-strip {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: stretch;
+  gap: 16px;
+  margin-top: 28px;
+  padding: 26px;
+  border-radius: 20px;
+  background: var(--cb-paper);
+  border: 1px solid var(--cb-line);
+}
+.cb-contrast-before,
+.cb-contrast-after {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cb-contrast-label {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--cb-text-3);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .6);
+  border: 1px solid var(--cb-line);
+}
+.cb-contrast-label-gold {
+  color: var(--cb-gold-deep);
+  background: var(--cb-gold-soft);
+  border-color: rgba(192, 138, 34, .25);
+}
+.cb-contrast-before p,
+.cb-contrast-after p {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--cb-text-2);
+}
+.cb-contrast-after p { color: var(--cb-text); font-weight: 500; }
+.cb-contrast-arrow {
+  display: grid;
+  place-items: center;
+  color: var(--cb-gold);
+}
+
+/* ── Product proof grid ───────────────────────────────────────── */
+.cb-proof-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.cb-proof-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cb-proof-frame {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--cb-line);
+  box-shadow: var(--cb-shadow-2);
+  background: var(--cb-ink-900);
+  aspect-ratio: 16 / 9;
+}
+.cb-proof-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+.cb-proof-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: #fff;
+  background: rgba(16, 27, 33, .78);
+  backdrop-filter: blur(4px);
+}
+.cb-proof-badge svg { color: var(--cb-gold-bright); }
+.cb-proof-card figcaption {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--cb-text-2);
+  padding: 0 2px;
+}
+
+/* ── Responsive ───────────────────────────────────────────────── */
+@media (max-width: 980px) {
+  .cb-pain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cb-proof-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .cb-pain-grid { grid-template-columns: 1fr; }
+  .cb-proof-grid { grid-template-columns: 1fr; }
+  .cb-contrast-strip {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .cb-contrast-arrow {
+    transform: rotate(90deg);
+    padding: 2px 0;
+  }
+}

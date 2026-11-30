@@ -19,6 +19,8 @@ import {
     Truck,
     Users,
     Warehouse,
+    XCircle,
+    Zap,
 } from 'lucide-react';
 import { FaqList, RolloutGrid } from '@/Components/Marketing';
 import {
@@ -30,51 +32,95 @@ import {
     publicRoute,
     workflowReviewHref,
 } from '@/Components/PublicSite';
+import { tu } from '@/Hooks/useI18n';
 
 /* ════════════════════════════════════════════════════════════════════
    Spanhaul — public marketing site.
-   This replaces the stock Laravel scaffold page that shipped with the
-   starter kit and was never wired to a route.
+   Pain-first redesign: lead with the operator's morning, not the feature
+   list. The arc is: name the friction → show where we come in → prove it
+   with the real product → invite them onto the journey.
    ════════════════════════════════════════════════════════════════════ */
 
+/* ── Hero stats: outcomes, not counts ────────────────────────────── */
 const STATS = [
     { value: '5', suffix: '', label: tu("receiving methods — scan, OCR, bulk paste, AI parse, offline") },
     { value: '7', suffix: '', label: tu("stage customs tracking, lodged to release") },
     { value: '1', suffix: '', label: tu("update per event, never a duplicate") },
 ];
 
-const JOURNEY = [
-    { key: 'expected', tag: 'Step 01', title: tu("Package expected"), body: tu("The customer registers what they are shipping and the courier tracking number."), state: 'done' },
-    { key: 'received', tag: 'Step 02', title: tu("Received in China"), body: tu("Warehouse staff scan the number and record weight, dimensions and photos."), state: 'done' },
-    { key: 'batch', tag: 'Step 03', title: tu("Assigned to a shipment"), body: tu("Cargo is grouped into an air or sea batch with a published loading date."), state: 'now' },
-    { key: 'transit', tag: 'Step 04', title: tu("In transit to Ghana"), body: tu("A seven-stage customs record (lodged to release) and every stage change posts one clear importer update — never a duplicate."), state: 'todo' },
-    { key: 'collect', tag: 'Step 05', title: tu("Ready for collection"), body: tu("The customer is told exactly when and where to collect in Ghana."), state: 'todo' },
+/* ── The pain: "the way it usually goes" ────────────────────────── */
+const PAINS = [
+    {
+        icon: MessageCircle, tone: 'rose',
+        title: tu("Updates scattered everywhere"),
+        body: tu("Status lives in group chats, spreadsheets and memory. When something changes, you reconstruct it from three places — and hope you got it right."),
+    },
+    {
+        icon: Phone, tone: 'gold',
+        title: tu("The same call, again"),
+        body: tu("Customers call to ask where their cargo is. You check, tell them, then check again tomorrow. You become the status hotline."),
+    },
+    {
+        icon: Layers, tone: 'blue',
+        title: tu("Consolidation reconciled by hand"),
+        body: tu("Boxes from many suppliers, counted across messages and papers, with no single record to point to when a count is disputed."),
+    },
+    {
+        icon: XCircle, tone: 'ink',
+        title: tu("No proof when it goes wrong"),
+        body: tu("A missing update, a wrong weight, a disputed bill — there is no shared record to settle it on, so it becomes a conversation, not a fact."),
+    },
 ];
 
-const FEATURES = [
+/* ── The journey, reframed as "where we come in" ────────────────── */
+const JOURNEY = [
+    { key: 'expected', tag: 'Step 01', title: tu("Package expected"), body: tu("The customer registers what they are shipping and the courier tracking number. We keep that intake as the first line of the record."), state: 'done' },
+    { key: 'received', tag: 'Step 02', title: tu("Received in China"), body: tu("Warehouse staff scan the number and record weight, dimensions and photos. We come in here: structured receiving that keeps working when the warehouse Wi-Fi drops."), state: 'done' },
+    { key: 'batch', tag: 'Step 03', title: tu("Assigned to a shipment"), body: tu("Cargo is grouped into an air or sea batch with a published loading date. The schedule is recorded once and every affected customer is told."), state: 'now' },
+    { key: 'transit', tag: 'Step 04', title: tu("In transit to Ghana"), body: tu("A seven-stage customs record (lodged to release). Every stage change posts one clear importer update — never a duplicate, never a phone call."), state: 'todo' },
+    { key: 'collect', tag: 'Step 05', title: tu("Ready for collection"), body: tu("The customer is told exactly when and where to collect in Ghana, with the named-collector and proof-of-delivery record attached."), state: 'todo' },
+];
+
+/* ── Product proof: real screens ────────────────────────────────── */
+const PROOF = [
     {
-        icon: Search, tone: 'gold', title: tu("Public tracking, no account needed"),
-        body: tu("Anyone with a tracking number or package ID can follow a shipment from the China warehouse to collection in Ghana. Personal and internal details stay hidden."),
+        src: '/images/screens/15-public-track.jpg',
+        caption: tu("Public tracking — anyone with a tracking number follows the journey, no account needed"),
+        tone: 'gold',
+    },
+    {
+        src: '/images/screens/01-staff-dashboard.jpg',
+        caption: tu("Staff dashboard — the operating record for receiving, batches and updates in one place"),
+        tone: 'teal',
+    },
+    {
+        src: '/images/screens/07-staff-loading-schedules.jpg',
+        caption: tu("Loading schedules — published once, every affected customer told their deadline"),
+        tone: 'blue',
+    },
+];
+
+/* ── Outcomes, not features ─────────────────────────────────────── */
+const OUTCOMES = [
+    {
+        icon: Search, tone: 'gold', title: tu("Customers see it themselves"),
+        body: tu("Anyone with a tracking number or package ID follows a shipment from the China warehouse to collection in Ghana. Personal and internal details stay hidden."),
     },
     {
         icon: ShieldCheck, tone: 'teal', title: tu("Private importer access"),
         body: tu("Importers use their phone number or company-issued special ID plus a personal PIN. Knowing the phone number alone opens nothing."),
     },
     {
-        icon: ScanLine, tone: 'blue', title: tu("Structured warehouse receiving"),
-        body: tu("Scan a courier number, confirm the match, record weight and dimensions with photo evidence — one screen that keeps working when warehouse Wi-Fi drops, then syncs on reconnect."),
+        icon: ScanLine, tone: 'blue', title: tu("Warehouse receiving that survives bad Wi-Fi"),
+        body: tu("Scan a courier number, confirm the match, record weight and dimensions with photo evidence — one screen that keeps capturing when the connection drops, then syncs on reconnect."),
     },
     {
-        icon: CalendarClock, tone: 'gold', title: tu("Loading schedules customers can see"),
+        icon: CalendarClock, tone: 'gold', title: tu("Schedules that tell, not guess"),
         body: tu("Publish cutoff dates once and every affected customer is told their cargo deadline, with reminders before it closes."),
     },
     {
         icon: BellRing, tone: 'blue', title: tu("One update per event"),
         body: tu("Every importer sees a clean in-app update feed and gets an SMS the moment their status changes — WhatsApp joins as a third channel once the messaging channel is approved."),
-    },
-    {
-        icon: Users, tone: 'ink', title: tu("Personalized shipping identity"),
-        body: tu("Each importer gets a stable shipping mark and a copy-ready China warehouse address using the shipping company’s configured details."),
     },
     {
         icon: FileText, tone: 'gold', title: tu("Billing from the recorded proof"),
@@ -86,7 +132,7 @@ const FEATURES = [
     },
     {
         icon: Layers, tone: 'teal', title: tu("Group multi-supplier cargo"),
-        body: tu("Group one importer’s boxes from many suppliers into one shipment — every carton keeps its tracking number, weight and audit history."),
+        body: tu("Group one importer's boxes from many suppliers into one shipment — every carton keeps its tracking number, weight and audit history."),
     },
 ];
 
@@ -107,7 +153,7 @@ const PORTALS = [
         icon: Warehouse, title: tu("For shipping companies"),
         body: tu("Run receiving, batches, loading schedules and importer communication from one staff portal."),
         points: ['Role-based China and Ghana teams', 'Batch and schedule publishing', 'Photo evidence on receipt', 'Bills and payment visibility', 'Named-collector and POD records'],
-        action: { label: tu("Explore shipping-company tools"), route: 'marketing.companies' },
+        action: { label: tu("See how it fits your operation"), route: 'marketing.companies' },
     },
 ];
 
@@ -222,14 +268,22 @@ function HeroShipmentCard() {
         </div>
     );
 }
-import { tu } from '@/Hooks/useI18n';
+
+/** Inline phone icon (lucide-react has no plain Phone in this set). */
+function Phone({ size = 22, ...rest }) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...rest}>
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z" />
+        </svg>
+    );
+}
 
 export default function Welcome() {
     return (
         <div className="cb-site">
             <Head>
                 <title>{tu("Spanhaul — China–Ghana freight operations software")}</title>
-                <meta head-key="description" name="description" content="Spanhaul gives China–Ghana shipping companies one clear operating record for warehouse receiving, consolidations, importer tracking, bills and updates." />
+                <meta head-key="description" name="description" content="Spanhaul keeps one clear operating record for China–Ghana shipping companies — warehouse receiving, consolidations, importer tracking, bills and updates — so nothing goes dark and no one has to call to find out." />
                 <meta property="og:title" content="Spanhaul — China–Ghana freight operations software" />
                 <meta property="og:description" content="One operating record for China and Ghana freight teams, with a private shipment portal for every importer." />
                 <meta property="og:type" content="website" />
@@ -258,22 +312,21 @@ export default function Welcome() {
             <PublicHeader active="marketing.about" showStaffLink marketing />
 
             <main id="main-content">
-            {/* ── Hero ─────────────────────────────────────────────── */}
-            <section className="cb-hero" id="track">
+            {/* ── Hero: pain-first ───────────────────────────────────── */}
+            <section className="cb-hero" id="top">
                 <div className="cb-shell cb-hero-grid">
                     <div className="cb-hero-copy">
                         <span className="cb-hero-badge"><span className="dot" />{' '}{tu("Freight operations software · China → Ghana")}</span>
 
-                        <h1 className="cb-h1">{tu("Every shipment.")}<br />
-                            <span className="cb-mark">{tu("One clear record.")}</span>
+                        <h1 className="cb-h1">{tu("China–Ghana freight has too many dark moments.")}<br />
+                            <span className="cb-mark">{tu("We keep them visible.")}</span>
                         </h1>
 
-                        <p className="cb-lead"> {tu("Spanhaul connects China warehouse receiving, air and sea consolidations, Ghana operations, importer visibility and billing—without the spreadsheet handoffs and scattered update threads.")} </p>
+                        <p className="cb-lead"> {tu("Spanhaul is the operating record for China warehouse receiving, air and sea consolidations, Ghana operations and importer communication — one place where nothing goes dark, and no one has to call to find out.")} </p>
 
                         <div className="cb-hero-actions">
-                            <Link className="cb-btn cb-btn-gold cb-btn-lg" href={workflowReviewHref('about-hero')}>{tu("Book a workflow review")}{' '}<ArrowRight size={17} />
-                            </Link>
-                            <Link className="cb-btn cb-btn-ghost-dark cb-btn-lg" href={publicRoute('marketing.companies')}>{tu("See it for shipping companies")}{' '}</Link>
+                            <Link className="cb-btn cb-btn-gold cb-btn-lg" href={publicRoute('marketing.how-it-works')}>{tu("Walk through a shipment")}{' '}<ArrowRight size={17} /></Link>
+                            <Link className="cb-btn cb-btn-ghost-dark cb-btn-lg" href={publicRoute('marketing.companies')}>{tu("See how it fits your operation")}{' '}</Link>
                         </div>
                         <p className="cb-hero-importer-path">{tu("Looking for your cargo?")}{' '}<Link href={publicRoute('tracking.home')}>{tu("Track a package")}</Link> or <Link href={publicRoute('customer.login')}>{tu("open your importer portal")}</Link>.</p>
 
@@ -302,13 +355,45 @@ export default function Welcome() {
 
             <TrustBar />
 
-            {/* ── How it works ─────────────────────────────────────── */}
+            {/* ── The pain ─────────────────────────────────────────── */}
+            <section className="cb-section cb-on-white" id="the-way-it-goes">
+                <div className="cb-shell">
+                    <SectionHead
+                        eyebrow={tu("The way it usually goes")}
+                        title={tu("Before the cargo arrives, the stress already has")}
+                        lead={tu("Running China–Ghana freight means juggling updates, customers and paperwork across tools that never quite talk to each other. It is not a lack of effort — it is a lack of one record.")}
+                        center
+                    />
+                    <div className="cb-pain-grid">
+                        {PAINS.map(({ icon: Icon, tone, title, body }) => (
+                            <article className="cb-pain-card" key={title}>
+                                <span className={`cb-pain-icon ${tone}`}><Icon size={20} /></span>
+                                <h3>{title}</h3>
+                                <p>{body}</p>
+                            </article>
+                        ))}
+                    </div>
+                    <div className="cb-contrast-strip">
+                        <div className="cb-contrast-before">
+                            <span className="cb-contrast-label">{tu("Before")}</span>
+                            <p>{tu("Status in group chats and spreadsheets. Customers call to ask where things are. Disputes settle on conversation.")}</p>
+                        </div>
+                        <span className="cb-contrast-arrow"><ArrowRight size={20} /></span>
+                        <div className="cb-contrast-after">
+                            <span className="cb-contrast-label cb-contrast-label-gold">{tu("With Spanhaul")}</span>
+                            <p>{tu("One operating record. Customers see the status themselves. Disputes settle on recorded evidence.")}</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* ── How we come in: the journey ────────────────────── */}
             <section className="cb-section cb-on-paper" id="how">
                 <div className="cb-shell">
                     <SectionHead
-                        eyebrow={tu("The journey")}
-                        title={tu("From a courier number in China to collection in Ghana")}
-                        lead="Every package moves through the same five stages. Staff record each one, and the importer’s private timeline reflects the confirmed event once."
+                        eyebrow={tu("Where we come in")}
+                        title={tu("We sit inside the way cargo already moves")}
+                        lead={tu("Every package moves through the same five stages. We do not add a new process — we give each stage one clear record, so the people on both ends read the same thing.")}
                     />
                     <div className="cb-journey">
                         {JOURNEY.map(step => (
@@ -327,17 +412,40 @@ export default function Welcome() {
                 </div>
             </section>
 
-            {/* ── Features ─────────────────────────────────────────── */}
-            <section className="cb-section cb-on-white" id="features">
+            {/* ── Product proof: real screens ────────────────────── */}
+            <section className="cb-section cb-on-white" id="proof">
                 <div className="cb-shell">
                     <SectionHead
-                        eyebrow={tu("What you get")}
+                        eyebrow={tu("The operating record")}
+                        title={tu("This is what clarity looks like")}
+                        lead={tu("Not a stock mockup. These are the actual screens your teams and customers use — one record, readable from the warehouse floor to the importer's phone.")}
+                        center
+                    />
+                    <div className="cb-proof-grid">
+                        {PROOF.map((shot, i) => (
+                            <figure className={`cb-proof-card ${shot.tone}`} key={shot.src}>
+                                <div className="cb-proof-frame">
+                                    <img src={shot.src} alt={tu(shot.caption)} loading={i === 0 ? 'eager' : 'lazy'} width="1280" height="720" />
+                                    <span className="cb-proof-badge"><Zap size={13} /> {tu("Live product")}</span>
+                                </div>
+                                <figcaption>{tu(shot.caption)}</figcaption>
+                            </figure>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            {/* ── Outcomes ─────────────────────────────────────────── */}
+            <section className="cb-section cb-on-paper" id="outcomes">
+                <div className="cb-shell">
+                    <SectionHead
+                        eyebrow={tu("What changes")}
                         title={tu("Built around the way China–Ghana cargo actually moves")}
                         lead="No spreadsheets, no group-chat updates, no “call us and we’ll check”. Just one record of truth that customers can read themselves."
                         center
                     />
                     <div className="cb-card-grid">
-                        {FEATURES.map(({ icon: Icon, tone, title, body }) => (
+                        {OUTCOMES.map(({ icon: Icon, tone, title, body }) => (
                             <article className="cb-card" key={title}>
                                 <span className={`cb-card-icon ${tone}`}><Icon size={22} /></span>
                                 <h3>{title}</h3>
@@ -349,16 +457,15 @@ export default function Welcome() {
             </section>
 
             {/* ── Routes ───────────────────────────────────────────── */}
-            <section className="cb-section cb-on-paper" id="routes">
+            <section className="cb-section cb-on-white" id="routes">
                 <div className="cb-shell cb-lanes">
                     <div className="cb-col" style={{ gap: 18 }}>
                         <SectionHead
                             eyebrow={tu("Routes")}
                             title={tu("The lanes your customers ship on")}
-                            lead="Shipping companies publish the real loading and arrival estimate for each batch. Spanhaul shows the dates they record instead of promising a generic transit time."
+                            lead={tu("Shipping companies publish the real loading and arrival estimate for each batch. Spanhaul shows the dates they record instead of promising a generic transit time.")}
                         />
-                        <Link className="cb-link" href={publicRoute('customer.login')}>{tu("View my loading dates")}{' '}<ArrowRight size={16} />
-                        </Link>
+                        <Link className="cb-link" href={publicRoute('customer.login')}>{tu("View my loading dates")}{' '}<ArrowRight size={16} /></Link>
                     </div>
 
                     <div className="cb-lane-list">
@@ -382,7 +489,7 @@ export default function Welcome() {
             </section>
 
             {/* ── Portals ──────────────────────────────────────────── */}
-            <section className="cb-section cb-on-white">
+            <section className="cb-section cb-on-paper">
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow={tu("Two doors in")}
@@ -411,12 +518,12 @@ export default function Welcome() {
                 </div>
             </section>
 
-            <section className="cb-section cb-on-paper">
+            <section className="cb-section cb-on-white">
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow={tu("Built-in separation")}
                         title={tu("Public visibility stays useful. Private operations stay private.")}
-                        lead="The product exposes only what each audience needs, with company boundaries and role permissions applied throughout the operating workflow."
+                        lead={tu("The product exposes only what each audience needs, with company boundaries and role permissions applied throughout the operating workflow.")}
                         center
                     />
                     <div className="cb-privacy-layer-grid">
@@ -439,24 +546,24 @@ export default function Welcome() {
                 </div>
             </section>
 
-            <section className="cb-section cb-on-white">
+            <section className="cb-section cb-on-paper">
                 <div className="cb-shell">
                     <SectionHead
                         eyebrow={tu("Transparent rollout")}
                         title={tu("Available now, controlled activation, and coming soon.")}
-                        lead="Core operations are kept distinct from payment and messaging integrations so the website never presents an approval or production test that has not happened."
+                        lead={tu("Core operations are kept distinct from payment and messaging integrations so the website never presents an approval or production test that has not happened.")}
                         center
                     />
                     <RolloutGrid compact />
                 </div>
             </section>
 
-            <section className="cb-section cb-on-paper" id="faq">
+            <section className="cb-section cb-on-white" id="faq">
                 <div className="cb-shell cb-narrow">
                     <SectionHead
                         eyebrow={tu("Frequently asked questions")}
                         title={tu("Clear answers before you take the next step.")}
-                        lead="Spanhaul separates the software from the physical freight service and is explicit about launch-state integrations."
+                        lead={tu("Spanhaul separates the software from the physical freight service and is explicit about launch-state integrations.")}
                         center
                     />
                     <FaqList items={FAQ} />
@@ -466,7 +573,7 @@ export default function Welcome() {
             <SupportCta marketing />
             </main>
             <PublicFooter showStaffLink marketing />
-            <Link className="cb-mobile-sales-cta" href={workflowReviewHref('mobile-sticky-cta')}>{tu("Book a 30-minute workflow review")}</Link>
+            <Link className="cb-mobile-sales-cta" href={workflowReviewHref('mobile-sticky-cta')}>{tu("Walk through how it fits your operation")}</Link>
         </div>
     );
 }

@@ -6,9 +6,12 @@ import {
     Check,
     Clock3,
     Container,
+    FileText,
+    Layers,
     MapPin,
     MessageCircle,
     PackageCheck,
+    Palette,
     Plane,
     ScanLine,
     Search,
@@ -35,16 +38,16 @@ import {
    ════════════════════════════════════════════════════════════════════ */
 
 const STATS = [
-    { value: '1', suffix: '', label: tu("shared record from China warehouse to Ghana handover") },
-    { value: '3', suffix: '', label: tu("operational roles for administrators, China and Ghana teams") },
-    { value: 'Every', suffix: '', label: tu("importer gets a private, company-linked cargo view") },
+    { value: '5', suffix: '', label: tu("receiving methods — scan, OCR, bulk paste, AI parse, offline") },
+    { value: '7', suffix: '', label: tu("stage customs tracking, lodged to release") },
+    { value: '1', suffix: '', label: tu("update per event, never a duplicate") },
 ];
 
 const JOURNEY = [
     { key: 'expected', tag: 'Step 01', title: tu("Package expected"), body: tu("The customer registers what they are shipping and the courier tracking number."), state: 'done' },
     { key: 'received', tag: 'Step 02', title: tu("Received in China"), body: tu("Warehouse staff scan the number and record weight, dimensions and photos."), state: 'done' },
     { key: 'batch', tag: 'Step 03', title: tu("Assigned to a shipment"), body: tu("Cargo is grouped into an air or sea batch with a published loading date."), state: 'now' },
-    { key: 'transit', tag: 'Step 04', title: tu("In transit to Ghana"), body: tu("Every stage change posts one clear importer update — never a duplicate."), state: 'todo' },
+    { key: 'transit', tag: 'Step 04', title: tu("In transit to Ghana"), body: tu("A seven-stage customs record (lodged to release) and every stage change posts one clear importer update — never a duplicate."), state: 'todo' },
     { key: 'collect', tag: 'Step 05', title: tu("Ready for collection"), body: tu("The customer is told exactly when and where to collect in Ghana."), state: 'todo' },
 ];
 
@@ -58,8 +61,8 @@ const FEATURES = [
         body: tu("Importers use their phone number or company-issued special ID plus a personal PIN. Knowing the phone number alone opens nothing."),
     },
     {
-        icon: ScanLine, tone: 'blue', title: tu("Fast warehouse receiving"),
-        body: tu("Scan a courier number, confirm the match, record weight and dimensions with photo evidence — all in one screen."),
+        icon: ScanLine, tone: 'blue', title: tu("Structured warehouse receiving"),
+        body: tu("Scan a courier number, confirm the match, record weight and dimensions with photo evidence — one screen that keeps working when warehouse Wi-Fi drops, then syncs on reconnect."),
     },
     {
         icon: CalendarClock, tone: 'gold', title: tu("Loading schedules customers can see"),
@@ -73,6 +76,18 @@ const FEATURES = [
         icon: Users, tone: 'ink', title: tu("Personalized shipping identity"),
         body: tu("Each importer gets a stable shipping mark and a copy-ready China warehouse address using the shipping company’s configured details."),
     },
+    {
+        icon: FileText, tone: 'gold', title: tu("Billing from the recorded proof"),
+        body: tu("Bills build from the weights, CBM and photos your team records, with the exchange rate locked per bill — so importer balances and disputes rest on evidence, not chat threads."),
+    },
+    {
+        icon: Palette, tone: 'ink', title: tu("Your brand, company-isolated"),
+        body: tu("Run under your own company name, logo, accent colour and shipping prefix. Each agent gets a branded, company-isolated workspace and a private importer portal."),
+    },
+    {
+        icon: Layers, tone: 'teal', title: tu("Group multi-supplier cargo"),
+        body: tu("Group one importer’s boxes from many suppliers into one shipment — every carton keeps its tracking number, weight and audit history."),
+    },
 ];
 
 const LANES = [
@@ -85,13 +100,13 @@ const PORTALS = [
     {
         icon: PackageCheck, title: tu("For importers"),
         body: tu("One place for every shipment, with a private update feed and a public tracking link you can share."),
-        points: ['Track by tracking number or package ID, no login', 'Sign in with phone or special ID + PIN', 'Register expected packages', 'Report a problem directly'],
+        points: ['Track by tracking number or package ID, no login', 'Sign in with phone or special ID + PIN', 'Register expected packages', 'Report a problem directly', 'See named-collector record and collection proof'],
         action: { label: tu("Track a package"), route: 'tracking.home' },
     },
     {
         icon: Warehouse, title: tu("For shipping companies"),
         body: tu("Run receiving, batches, loading schedules and importer communication from one staff portal."),
-        points: ['Role-based China and Ghana teams', 'Batch and schedule publishing', 'Photo evidence on receipt', 'Bills and payment visibility'],
+        points: ['Role-based China and Ghana teams', 'Batch and schedule publishing', 'Photo evidence on receipt', 'Bills and payment visibility', 'Named-collector and POD records'],
         action: { label: tu("Explore shipping-company tools"), route: 'marketing.companies' },
     },
 ];
@@ -125,6 +140,14 @@ const FAQ = [
         question: 'Does Spanhaul replace every tool on day one?',
         answer: 'Not necessarily. A workflow review identifies where Spanhaul becomes the operating record and which current practices should stay during a controlled rollout. No unsupported integration is promised.',
     },
+    {
+        question: 'Does it work offline in the warehouse?',
+        answer: 'Yes. Receiving keeps capturing logs and photos when warehouse Wi-Fi drops, then syncs and resolves any conflicts once you reconnect.',
+    },
+    {
+        question: 'Can we run it under our own brand?',
+        answer: 'Yes. Each company runs from its own company-isolated workspace with its own name, logo, accent colour and shipping prefix, plus a private importer portal under that brand.',
+    },
 ];
 
 /** Decorative great-circle arc used behind the hero card. */
@@ -133,8 +156,8 @@ function RouteArc() {
         <svg className="cb-route-arc" viewBox="0 0 460 420" fill="none" aria-hidden="true" focusable="false">
             <defs>
                 <linearGradient id="cbArc" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#C08A22" stopOpacity=".15" />
-                    <stop offset="45%" stopColor="#C08A22" stopOpacity=".85" />
+                    <stop offset="0%" stopColor="#F2B33D" stopOpacity=".15" />
+                    <stop offset="45%" stopColor="#F2B33D" stopOpacity=".85" />
                     <stop offset="100%" stopColor="#12b98c" stopOpacity=".25" />
                 </linearGradient>
             </defs>
@@ -145,8 +168,8 @@ function RouteArc() {
                 strokeDasharray="5 7"
                 strokeLinecap="round"
             />
-            <circle cx="18" cy="336" r="5" fill="#C08A22" />
-            <circle cx="18" cy="336" r="11" stroke="#C08A22" strokeOpacity=".35" />
+            <circle cx="18" cy="336" r="5" fill="#F2B33D" />
+            <circle cx="18" cy="336" r="11" stroke="#F2B33D" strokeOpacity=".35" />
             <circle cx="442" cy="122" r="5" fill="#12b98c" />
             <circle cx="442" cy="122" r="11" stroke="#12b98c" strokeOpacity=".35" />
             <circle cx="232" cy="96" r="3.5" fill="#fff" fillOpacity=".55" />
@@ -410,7 +433,7 @@ export default function Welcome() {
                         <article>
                             <span>{tu("Company layer")}</span>
                             <h3>{tu("Role-scoped operations")}</h3>
-                            <p>{tu("Administrators, China receiving and Ghana operations work inside their own shipping company’s records and permissions.")}</p>
+                            <p>{tu("Administrators, China receiving and Ghana operations work inside their own shipping company’s records and permissions — in English and Chinese, on one live record.")}</p>
                         </article>
                     </div>
                 </div>

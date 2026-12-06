@@ -26,6 +26,13 @@ Schedule::command('spanhaul:loading-reminders')
     ->hourly()
     ->withoutOverlapping(10);
 
+// Staff deadline, cutoff and exception alerts (loading cutoffs approaching or
+// missed, stalled customs files, cargo dwelling past collection). In-app
+// staff_alerts rows, deduplicated per rule/subject/user/day.
+Schedule::command('spanhaul:deadline-alerts')
+    ->hourlyAt(20)
+    ->withoutOverlapping(10);
+
 // Auto in-transit reminder: packages departed China 25 days ago still not arrived
 Schedule::command('spanhaul:transit-reminders --days=25')
     ->dailyAt('09:00')

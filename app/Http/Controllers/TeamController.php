@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\StaffPermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -26,7 +27,7 @@ class TeamController extends Controller
      * staff, but they do need a login of their own — and that login is confined
      * to the customs worklist (see ConfineClearingAgent).
      */
-    private const ROLES = ['company_admin', 'china_warehouse', 'ghana_operations', 'clearing_agent'];
+    private const ROLES = ['company_admin', 'china_warehouse', 'ghana_operations', 'finance', 'clearing_agent'];
 
     public function index(Request $request): Response
     {
@@ -36,6 +37,8 @@ class TeamController extends Controller
             'team' => $company->users()->orderBy('name')->get(['id', 'name', 'email', 'phone', 'role', 'is_active']),
             'staffLimit' => $company->staff_limit,
             'ownId' => $request->user()->id,
+            'capabilities' => StaffPermissions::CAPABILITIES,
+            'permissionMatrix' => app(StaffPermissions::class)->matrix((int) $company->id),
         ]);
     }
 
@@ -95,6 +98,30 @@ class TeamController extends Controller
         $user->update(['password' => Hash::make($data['password'])]);
 
         return back()->with('success', $user->name."'s password was reset. Share it with them securely.");
+    }
+
+    /** Turn one area off (or back on) for one role in this company. */
+    public function updatePermission(Request $request): RedirectResponse
+    {
+        $company = $request->user()->company;
+
+        $data = $request->validate([
+            'role' => ['required', Rule::in(self::ROLES)],
+            'capability' => ['required', Rule::in(array_keys(StaffPermissions::CAPABILITIES))],
+            'allowed' => ['required', 'boolean'],
+        ]);
+
+        app(StaffPermissions::class)->set(
+            (int) $company->id,
+            $data['role'],
+            $data['capability'],
+            (bool) $data['allowed'],
+        );
+
+        $what = str_replace('_', ' ', $data['capability']);
+        $who = str_replace('_', ' ', $data['role']);
+
+        return back()->with('success', $data['allowed'] ? "{$what} reopened for {$who}." : "{$what} turned off for {$who}.");
     }
 
     private function assertOwnStaff(Request $request, User $user): void

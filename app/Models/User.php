@@ -58,4 +58,10 @@ class User extends Authenticatable
     {
         return $this->role === 'ghana_operations';
     }
+
+    /** The books and the bills — a stakeholder of their own. */
+    public function isFinance(): bool
+    {
+        return $this->role === 'finance';
+    }
 }

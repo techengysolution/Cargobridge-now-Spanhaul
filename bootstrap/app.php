@@ -90,6 +90,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'platform.owner' => EnsurePlatformOwner::class,
             'company.staff' => EnsureCompanyStaff::class,
             'staff.role' => EnsureRole::class,
+            // The company-owned half of the gate: staff.role decides what a
+            // role can EVER reach; staff.can applies this company's tightening
+            // on top (StaffPermissions / the Team screen's area switches).
+            'staff.can' => EnsureCapability::class,
             'customer.auth' => EnsureCustomerAuthenticated::class,
             'internal.portal' => ConfineToInternalPortals::class,
             // A clearing agent is confined to the customs worklist: the port is

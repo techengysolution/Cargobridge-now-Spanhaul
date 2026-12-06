@@ -333,29 +333,33 @@ Route::domain($staffDomain)->group(function () {
             // The Ghana team's customs worklist, and the staff inbox. Both are
             // for every role: whoever is standing at the port records the stage,
             // and everyone in the company is told about it.
-            Route::get('/clearance', [ClearanceController::class, 'index'])->name('clearance.index');
-            Route::post('/clearance', [ClearanceController::class, 'store'])->name('clearance.store');
-            Route::post('/clearance/{clearance}/stage', [ClearanceController::class, 'advance'])->name('clearance.advance');
+            Route::middleware('staff.can:customs')->group(function () {
+                Route::get('/clearance', [ClearanceController::class, 'index'])->name('clearance.index');
+                Route::post('/clearance', [ClearanceController::class, 'store'])->name('clearance.store');
+                Route::post('/clearance/{clearance}/stage', [ClearanceController::class, 'advance'])->name('clearance.advance');
+            });
             // Handing a consignment to a clearing agent is the company's act,
             // not the agent's: an agent who could assign themselves work could
             // read any consignment in the company.
             Route::post('/clearance/{clearance}/agent', [ClearanceController::class, 'assign'])
-                ->middleware('staff.role:company_admin,ghana_operations')
+                ->middleware(['staff.role:company_admin,ghana_operations', 'staff.can:customs'])
                 ->name('clearance.assign');
             Route::get('/alerts', [StaffAlertController::class, 'index'])->name('staff.alerts.index');
             Route::post('/alerts/read', [StaffAlertController::class, 'markAllRead'])->name('staff.alerts.read');
 
             // Importers' problem reports, answered here. The report itself was
             // write-only before this: it arrived and nothing could answer it.
-            Route::get('/problems', [StaffProblemReportController::class, 'index'])->name('staff.problems.index');
-            Route::post('/problems/{report}/reply', [StaffProblemReportController::class, 'reply'])->name('staff.problems.reply');
-            Route::post('/problems/{report}/close', [StaffProblemReportController::class, 'close'])->name('staff.problems.close');
-            Route::post('/problems/{report}/reopen', [StaffProblemReportController::class, 'reopen'])->name('staff.problems.reopen');
+            Route::middleware('staff.can:customers')->group(function () {
+                Route::get('/problems', [StaffProblemReportController::class, 'index'])->name('staff.problems.index');
+                Route::post('/problems/{report}/reply', [StaffProblemReportController::class, 'reply'])->name('staff.problems.reply');
+                Route::post('/problems/{report}/close', [StaffProblemReportController::class, 'close'])->name('staff.problems.close');
+                Route::post('/problems/{report}/reopen', [StaffProblemReportController::class, 'reopen'])->name('staff.problems.reopen');
+            });
 
-            Route::get('/packages', [PackageController::class, 'index'])->name('packages.index');
+            Route::get('/packages', [PackageController::class, 'index'])->middleware('staff.can:cargo')->name('packages.index');
             // Keep this static route above /packages/{package}, otherwise
             // Laravel would try to model-bind the word "export" as a package.
-            Route::get('/packages/export', [PackageController::class, 'export'])->name('packages.export');
+            Route::get('/packages/export', [PackageController::class, 'export'])->middleware('staff.can:cargo')->name('packages.export');
             // Expected packages are registered by importers only. Staff
             // receive cargo against those registrations; they never create
             // them and there is no supplier field anywhere in the flow.
@@ -388,69 +392,84 @@ Route::domain($staffDomain)->group(function () {
                 // logins, assign roles, suspend or reactivate them.
                 Route::get('/team', [TeamController::class, 'index'])->name('team.index');
                 Route::post('/team', [TeamController::class, 'store'])->name('team.store');
+                // The area switches on the Team screen: turn one capability off
+                // (or back on) for one role in this company.
+                Route::post('/team/permissions', [TeamController::class, 'updatePermission'])->name('team.permissions');
                 Route::put('/team/{user}', [TeamController::class, 'update'])->name('team.update');
                 Route::post('/team/{user}/toggle', [TeamController::class, 'toggle'])->name('team.toggle');
                 Route::post('/team/{user}/reset-password', [TeamController::class, 'resetPassword'])->name('team.reset');
             });
-            Route::get('/packages/{package}', [PackageController::class, 'show'])->name('packages.show');
+            Route::get('/packages/{package}', [PackageController::class, 'show'])->middleware('staff.can:cargo')->name('packages.show');
             // A collection names the person who took the goods — the POD prints
             // it, so it is recorded at the moment of handover, not afterwards.
             Route::post('/packages/{package}/collect', [PackageController::class, 'collect'])
-                ->middleware('staff.role:company_admin,ghana_operations')
+                ->middleware(['staff.role:company_admin,ghana_operations', 'staff.can:cargo'])
                 ->name('packages.collect');
             // Decide, photo by photo, whether the importer may see it.
             Route::patch('/packages/{package}/attachments/{attachment}', [PackageController::class, 'updateAttachmentVisibility'])
-                ->middleware('staff.role:company_admin,china_warehouse,ghana_operations')
+                ->middleware(['staff.role:company_admin,china_warehouse,ghana_operations', 'staff.can:cargo'])
                 ->name('packages.attachments.visibility');
 
             // Printable paperwork. Server-rendered print views, so a document
             // never depends on the front-end bundle and prints identically on
             // an office printer and a warehouse phone.
             Route::get('/packages/{package}/label', [DocumentController::class, 'label'])
-                ->middleware('staff.role:company_admin,china_warehouse')
+                ->middleware(['staff.role:company_admin,china_warehouse', 'staff.can:cargo'])
                 ->name('documents.label');
 
             // Carton labels for the packages ticked on the list (one sheet).
             Route::get('/package-labels', [DocumentController::class, 'packageLabels'])
-                ->middleware('staff.role:company_admin,china_warehouse')
+                ->middleware(['staff.role:company_admin,china_warehouse', 'staff.can:cargo'])
                 ->name('documents.packages-labels');
 
             // Consolidations: several of one importer's packages grouped and
             // charged as a single CBM unit. Visible to every staff role.
-            Route::get('/consolidations', [ConsolidationController::class, 'index'])->name('consolidations.index');
-            Route::get('/consolidations/ai-suggest', [ConsolidationController::class, 'aiSuggest'])->name('consolidations.ai-suggest');
-            // The shipments a group could go on whole, for the pickers that open
-            // over a list (the Bills page) instead of on the group's own page.
-            Route::get('/consolidations/{consolidation}/shipments', [ConsolidationController::class, 'shipmentOptions'])->name('consolidations.shipments');
-            Route::get('/consolidations/{consolidation}', [ConsolidationController::class, 'show'])->name('consolidations.show');
-            Route::middleware('staff.role:company_admin,china_warehouse,ghana_operations')
+            Route::middleware('staff.can:cargo')->group(function () {
+                Route::get('/consolidations', [ConsolidationController::class, 'index'])->name('consolidations.index');
+                Route::get('/consolidations/ai-suggest', [ConsolidationController::class, 'aiSuggest'])->name('consolidations.ai-suggest');
+                // The shipments a group could go on whole, for the pickers that open
+                // over a list (the Bills page) instead of on the group's own page.
+                Route::get('/consolidations/{consolidation}/shipments', [ConsolidationController::class, 'shipmentOptions'])->name('consolidations.shipments');
+                Route::get('/consolidations/{consolidation}', [ConsolidationController::class, 'show'])->name('consolidations.show');
+            });
+            Route::middleware(['staff.role:company_admin,china_warehouse,ghana_operations', 'staff.can:cargo'])
                 ->put('/consolidations/{consolidation}', [ConsolidationController::class, 'update'])
                 ->name('consolidations.update');
             Route::middleware('staff.role:company_admin,ghana_operations')->group(function () {
                 // Cargo details recorded on arrival in Ghana, for the companies
-                // that weigh and measure there instead of in China.
-                Route::get('/cargo-details', [CargoDetailController::class, 'index'])->name('packages.details');
-                Route::post('/cargo-details/{package}', [CargoDetailController::class, 'store'])->name('packages.details.store');
-                Route::post('/cargo-details/{package}/photo', [CargoDetailController::class, 'storePhoto'])->name('packages.details.photo');
+                // that weigh and measure there instead of in China. The goods
+                // side of the desk: tightening 'cargo' turns it off with the
+                // rest of the cargo screens.
+                Route::middleware('staff.can:cargo')->group(function () {
+                    Route::get('/cargo-details', [CargoDetailController::class, 'index'])->name('packages.details');
+                    Route::post('/cargo-details/{package}', [CargoDetailController::class, 'store'])->name('packages.details.store');
+                    Route::post('/cargo-details/{package}/photo', [CargoDetailController::class, 'storePhoto'])->name('packages.details.photo');
 
-                Route::get('/consolidations/{consolidation}/bill', [DocumentController::class, 'bill'])->name('documents.bill');
-                Route::get('/consolidations/{consolidation}/pod', [DocumentController::class, 'pod'])->name('documents.pod');
-                Route::get('/consolidations/{consolidation}/delivery-note', [DocumentController::class, 'deliveryNote'])->name('documents.delivery-note');
-                Route::get('/consolidations/{consolidation}/waybill', [DocumentController::class, 'waybill'])->name('documents.waybill');
-                Route::get('/payments/{payment}/receipt', [DocumentController::class, 'receipt'])->name('documents.receipt');
+                    Route::get('/consolidations/{consolidation}/pod', [DocumentController::class, 'pod'])->name('documents.pod');
+                    Route::get('/consolidations/{consolidation}/delivery-note', [DocumentController::class, 'deliveryNote'])->name('documents.delivery-note');
+                    Route::get('/consolidations/{consolidation}/waybill', [DocumentController::class, 'waybill'])->name('documents.waybill');
 
-                /* The PDF half of the same paperwork. A file the office can
-                   send on WhatsApp instead of asking somebody to come and read
-                   a screen. Same presenters as the print views. */
-                Route::get('/documents/bill/{consolidation}.pdf', [DocumentController::class, 'billPdf'])->name('documents.bill.pdf');
-                Route::get('/documents/pod/{consolidation}.pdf', [DocumentController::class, 'podPdf'])->name('documents.pod.pdf');
-                Route::get('/documents/delivery-note/{consolidation}.pdf', [DocumentController::class, 'deliveryNotePdf'])->name('documents.delivery-note.pdf');
-                Route::get('/documents/waybill/{consolidation}.pdf', [DocumentController::class, 'waybillPdf'])->name('documents.waybill.pdf');
-                Route::post('/consolidations/{consolidation}/send-bill', [ImporterBillingController::class, 'send'])->name('consolidations.bill.send');
-                Route::post('/consolidations/{consolidation}/remind-payment', [ImporterBillingController::class, 'remind'])->name('consolidations.bill.remind');
+                    /* The PDF half of the same paperwork. A file the office can
+                       send on WhatsApp instead of asking somebody to come and read
+                       a screen. Same presenters as the print views. */
+                    Route::get('/documents/pod/{consolidation}.pdf', [DocumentController::class, 'podPdf'])->name('documents.pod.pdf');
+                    Route::get('/documents/delivery-note/{consolidation}.pdf', [DocumentController::class, 'deliveryNotePdf'])->name('documents.delivery-note.pdf');
+                    Route::get('/documents/waybill/{consolidation}.pdf', [DocumentController::class, 'waybillPdf'])->name('documents.waybill.pdf');
+                });
+
+                // The money side of the same desk: tightening 'billing' turns
+                // the bills and receipts off without stopping the gate.
+                Route::middleware('staff.can:billing')->group(function () {
+                    Route::get('/consolidations/{consolidation}/bill', [DocumentController::class, 'bill'])->name('documents.bill');
+                    Route::get('/payments/{payment}/receipt', [DocumentController::class, 'receipt'])->name('documents.receipt');
+                    Route::get('/documents/bill/{consolidation}.pdf', [DocumentController::class, 'billPdf'])->name('documents.bill.pdf');
+                    Route::get('/documents/receipt/{payment}.pdf', [DocumentController::class, 'receiptPdf'])->name('documents.receipt.pdf');
+                    Route::post('/consolidations/{consolidation}/send-bill', [ImporterBillingController::class, 'send'])->name('consolidations.bill.send');
+                    Route::post('/consolidations/{consolidation}/remind-payment', [ImporterBillingController::class, 'remind'])->name('consolidations.bill.remind');
+                });
             });
 
-            Route::middleware('staff.role:company_admin,china_warehouse')->group(function () {
+            Route::middleware(['staff.role:company_admin,china_warehouse', 'staff.can:cargo'])->group(function () {
                 Route::post('/consolidations', [ConsolidationController::class, 'store'])->name('consolidations.store');
                 Route::post('/consolidations/{consolidation}/recompute', [ConsolidationController::class, 'recompute'])->name('consolidations.recompute');
                 Route::post('/consolidations/{consolidation}/confirm', [ConsolidationController::class, 'confirm'])->name('consolidations.confirm');
@@ -504,15 +523,17 @@ Route::domain($staffDomain)->group(function () {
                 Route::post('/loading-schedules/{loadingSchedule}/cancel', [LoadingScheduleController::class, 'cancel'])->name('schedules.cancel');
             });
 
-            Route::get('/loading-schedules', [LoadingScheduleController::class, 'index'])->name('schedules.index');
-            Route::get('/shipments', [ShipmentBatchController::class, 'index'])->name('batches.index');
-            // Opening a shipment: its cargo, importer by importer. Read-only, so
-            // every role that can see the shipments list can open one.
-            Route::get('/shipments/{shipmentBatch}', [ShipmentBatchController::class, 'show'])->name('batches.show');
-            Route::get('/shipments/{shipmentBatch}/manifest', [DocumentController::class, 'manifest'])->name('documents.manifest');
-            Route::get('/documents/manifest/{shipmentBatch}.pdf', [DocumentController::class, 'manifestPdf'])->name('documents.manifest.pdf');
-            Route::post('/shipments/{shipmentBatch}/advance', [ShipmentBatchController::class, 'advance'])->name('batches.advance');
-            Route::post('/shipments/{shipmentBatch}/set-status', [ShipmentBatchController::class, 'setStatus'])->name('batches.setStatus');
+            Route::middleware('staff.can:cargo')->group(function () {
+                Route::get('/loading-schedules', [LoadingScheduleController::class, 'index'])->name('schedules.index');
+                Route::get('/shipments', [ShipmentBatchController::class, 'index'])->name('batches.index');
+                // Opening a shipment: its cargo, importer by importer. Read-only, so
+                // every role that can see the shipments list can open one.
+                Route::get('/shipments/{shipmentBatch}', [ShipmentBatchController::class, 'show'])->name('batches.show');
+                Route::get('/shipments/{shipmentBatch}/manifest', [DocumentController::class, 'manifest'])->name('documents.manifest');
+                Route::get('/documents/manifest/{shipmentBatch}.pdf', [DocumentController::class, 'manifestPdf'])->name('documents.manifest.pdf');
+                Route::post('/shipments/{shipmentBatch}/advance', [ShipmentBatchController::class, 'advance'])->name('batches.advance');
+                Route::post('/shipments/{shipmentBatch}/set-status', [ShipmentBatchController::class, 'setStatus'])->name('batches.setStatus');
+            });
             Route::get('/guide', fn () => Inertia::render('Staff/Guide'))->name('staff.guide');
         });
     });

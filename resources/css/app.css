@@ -2303,6 +2303,8 @@ tr.row-selected { background: var(--blue-soft); }
 .alert-mark{flex:0 0 3px;border-radius:2px;background:var(--line-dark)}
 .alert-row.severity-success .alert-mark{background:var(--green)}
 .alert-row.severity-info .alert-mark{background:var(--brand)}
+.alert-row.severity-warning .alert-mark{background:var(--amber)}
+.alert-row.severity-critical .alert-mark{background:var(--red)}
 .alert-body{min-width:0;flex:1}
 .alert-title{display:flex;align-items:center;gap:7px}
 .alert-title strong{font-size:13.5px;color:var(--ink);letter-spacing:-.01em}

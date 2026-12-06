@@ -24,6 +24,7 @@ class StaffCapabilityGateTest extends TestCase
     {
         parent::setUp();
         $this->app->usePublicPath(base_path('public'));
+        $this->withoutVite();
 
         $this->company = Company::create([
             'name' => 'Asterline Freight',

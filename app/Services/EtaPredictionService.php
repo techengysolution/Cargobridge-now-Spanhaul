@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
 class EtaPredictionService
 {
     private const TRANSIT_DAYS = [
-        'air' => ['min' => 5, 'max' => 9, 'avg' => 7],
+        'air' => ['min' => 7, 'max' => 12, 'avg' => 9],
         'sea' => ['min' => 45, 'max' => 50, 'avg' => 47],
     ];
 

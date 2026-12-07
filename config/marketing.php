@@ -56,8 +56,19 @@ return [
     ],
 
     'estimator' => [
-        'air' => ['label' => 'Air consolidation', 'volumetric_divisor' => 167, 'transit_days_min' => 5, 'transit_days_max' => 9],
-        'sea' => ['label' => 'Sea (LCL container)', 'volumetric_divisor' => 1000, 'transit_days_min' => 32, 'transit_days_max' => 42],
-        'note' => 'Chargeable weight follows the industry IATA/CMS convention (1 m³ = 167 kg by air, 1 m³ = 1000 kg by sea). Transit days are Guangzhou/Yiwu → Tema door-to-port norms; your shipping company quotes the real money — this tool only sizes the shipment.',
+        // Basis: AFTER DEPARTURE, Guangzhou/Yiwu → Tema.
+        //
+        // These were realistic placeholders (gap item T16) that disagreed with
+        // the rest of the product: they claimed 5–9 air / 32–42 sea door-to-port,
+        // while the importer assistant and both chatbots say 7–12 / 35–45 after
+        // departure. Door-to-port cannot be shorter than departure-to-port, so
+        // the two sets could not both be true. The numbers below are the ones
+        // corroborated in three independent places (PortalAssistant, AiChatbot,
+        // CustomerAiChatbot) and in the zh translation, and every public surface
+        // now states the same basis. Operations should still confirm the real
+        // lane windows before any paid campaign (T16 remains open for sign-off).
+        'air' => ['label' => 'Air consolidation', 'volumetric_divisor' => 167, 'transit_days_min' => 7, 'transit_days_max' => 12],
+        'sea' => ['label' => 'Sea (LCL container)', 'volumetric_divisor' => 1000, 'transit_days_min' => 45, 'transit_days_max' => 50],
+        'note' => 'Chargeable weight follows the industry IATA/CMS convention (1 m³ = 167 kg by air, 1 m³ = 1000 kg by sea). Transit days are counted after departure from Guangzhou/Yiwu to Tema, the same basis the importer portal states; your shipping company quotes the real money — this tool only sizes the shipment.',
     ],
 ];

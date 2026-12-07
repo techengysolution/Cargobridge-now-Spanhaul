@@ -62,7 +62,7 @@ export default function CustomerAiChatbot({ packages = [], metrics = {}, custome
             const withEta = packages.filter(p => p.batch?.estimated_arrival_at);
             if (withEta.length) {
                 const eta = new Date(withEta[0].batch.estimated_arrival_at).toLocaleDateString();
-                return t('customer.ai.answer_eta', { eta, count: withEta.length }, `Estimated arrival for ${withEta[0].batch.reference}: ${eta}. ${withEta.length} package(s) have ETA. Air 7-12 days, sea 35-45 days after departure. Check Upcoming loading dates section.`);
+                return t('customer.ai.answer_eta', { eta, count: withEta.length }, `Estimated arrival for ${withEta[0].batch.reference}: ${eta}. ${withEta.length} package(s) have ETA. Air 7-12 days, sea 45-50 days after departure. Check Upcoming loading dates section.`);
             }
             return t('customer.ai.answer_eta_pending', null, 'ETA appears when your shipping company confirms batch loading and departure. Check Upcoming loading dates for cargo cutoff, then batch assignment. You’ll get SMS when loaded and when in transit.');
         }

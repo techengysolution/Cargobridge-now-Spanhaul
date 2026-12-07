@@ -116,13 +116,13 @@ export default function HowItWorks() {
                         <article className="cb-card">
                             <div className="cb-card-icon gold"><PublicMethodBadge method="air" /> <span className="cb-eyebrow">{tu("typical transit")}</span></div>
                             <h3>{tu("Air consolidation")}</h3>
-                            <p>{tu("Guangzhou/Yiwu → Tema in roughly 5–9 days door-to-port. Chargeable weight: the greater of actual weight or 1 m³ = 167 kg.")}</p>
+                            <p>{tu("Guangzhou/Yiwu → Tema in roughly 7–12 days after departure. Chargeable weight: the greater of actual weight or 1 m³ = 167 kg.")}</p>
                             <p>{tu("Cutoffs run several times a week; late cartons miss the flight, not the tracking.")}</p>
                         </article>
                         <article className="cb-card">
                             <div className="cb-card-icon gold"><PublicMethodBadge method="sea" /> <span className="cb-eyebrow">{tu("typical transit")}</span></div>
                             <h3>{tu("Sea (LCL container)")}</h3>
-                            <p>{tu("Roughly 32–42 days door-to-port with weekly cutoffs. Chargeable: the greater of actual weight or 1 m³ = 1000 kg.")}</p>
+                            <p>{tu("Roughly 45–50 days after departure, with weekly cutoffs. Chargeable: the greater of actual weight or 1 m³ = 1000 kg.")}</p>
                             <p>{tu("Consolidation bills follow the container: one confirmed total, per-importer share.")}</p>
                         </article>
                     </div>

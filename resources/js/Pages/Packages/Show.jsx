@@ -234,7 +234,7 @@ export default function Show({ package: pkg, warehouses = [], customers = [], et
                             <p>
                                 {eta.source === 'historical'
                                     ? `${tu("Based on your last")} ${eta.historical_count} ${eta.method} ${tu("shipments (avg")} ${eta.historical_avg} ${tu("days) — not generic")}`
-                                    : tu("Based on industry norms (air 5-9d, sea 32-42d) — will improve as you ship more")}
+                                    : tu("Based on industry norms (air 7-12d, sea 45-50d) — will improve as you ship more")}
                             </p>
                             {eta.is_delayed && (
                                 <p className="sh-tip-late">{tu("Past max")} {eta.max_date} {tu("— auto alert will be sent")}</p>

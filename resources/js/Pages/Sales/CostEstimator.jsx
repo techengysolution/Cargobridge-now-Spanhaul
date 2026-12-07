@@ -36,7 +36,7 @@ export default function CostEstimator({ lanes }) {
             active="marketing.calculator"
             routeName="marketing.calculator"
             title={tu("Shipment sizing & transit estimator")}
-            description={tu("Work out chargeable weight and the realistic Guangzhou/Yiwu to Tema transit window for your air or sea consolidation before you ask a forwarder for a quote. Free, no signup.")}
+            description={tu("Work out chargeable weight and the realistic Guangzhou/Yiwu to Tema transit window (counted after departure) for your air or sea consolidation before you ask a forwarder for a quote. Free, no signup.")}
         >
             <PageHero
                 eyebrow={tu("Estimator")}

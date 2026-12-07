@@ -265,7 +265,7 @@ class PortalAssistant
         }
 
         if ($packages->where('current_status', 'received_verified_china')->isNotEmpty()) {
-            return __('An arrival date appears once your shipping company loads your cartons and confirms the shipment. They are verified at the China warehouse now; air takes about 7–12 days after departure and sea about 35–45 days, and you will be told by text message at every stage.');
+            return __('An arrival date appears once your shipping company loads your cartons and confirms the shipment. They are verified at the China warehouse now; air takes about 7–12 days after departure and sea about 45–50 days, and you will be told by text message at every stage.');
         }
 
         if ($packages->where('current_status', 'package_expected')->isNotEmpty()) {

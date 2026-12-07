@@ -103,7 +103,7 @@ class SmsNotificationTest extends TestCase
         $this->assertSame('sms', $notification->channel);
         $this->assertSame('sent', $notification->fresh()->delivery_status);
         $this->assertLessThanOrEqual(160, strlen($notification->rendered_message), 'SMS text must fit one segment where possible');
-        $this->assertStringContainsString('https://'.config('portals.customer_domain'), $notification->rendered_message);
+        $this->assertStringContainsString('https://'.config('portals.customer_domain').'/track?q='.$package->courier_tracking_number, $notification->rendered_message);
     }
 
     public function test_gateway_rejection_throws_so_the_job_records_a_failure(): void

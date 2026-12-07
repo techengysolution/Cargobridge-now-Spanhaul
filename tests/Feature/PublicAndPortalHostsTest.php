@@ -92,7 +92,10 @@ class PublicAndPortalHostsTest extends TestCase
     {
         $host = $this->portalHost();
 
-        $this->get('https://'.$host.'/')->assertOk();
+        // The host root is the importer sign-in. Anonymous tracking remains
+        // public at /track, with or without a prefilled reference.
+        $this->get('https://'.$host.'/')->assertRedirect('/login');
+        $this->get('https://'.$host.'/track')->assertOk();
         $this->get('https://'.$host.'/guide')->assertOk();
         $this->get('https://'.$host.'/login')->assertOk();
         $this->get('https://'.$host.'/track/ABC123')->assertOk();
@@ -144,8 +147,8 @@ class PublicAndPortalHostsTest extends TestCase
 
     public function test_the_tracking_host_never_renders_the_website(): void
     {
-        // The reverse of the rule the owner gave for spanhaul: the portal host
-        // serves the portal, and the website is one hop away.
+        // The tracking host is portal-only. Website paths are not forwarded
+        // from this address.
         $response = $this->get('https://'.$this->portalHost().'/pricing');
 
         $this->assertSame(404, $response->getStatusCode());
@@ -156,13 +159,17 @@ class PublicAndPortalHostsTest extends TestCase
     {
         // The public chrome links across hosts, and one of those links (the staff
         // sign-in) is pruned out of the public route table on purpose — so the
-        // server sends the URLs. This is what keeps those links clickable.
-        foreach ([$this->publicHost(), $this->portalHost()] as $host) {
-            $links = $this->get('https://'.$host.'/')->assertOk()->viewData('page')['props']['site']['links'];
+        // server sends the URLs. Check both the public home and the tracking page;
+        // the tracking host root is the importer sign-in.
+        $pages = [
+            'https://'.$this->publicHost().'/',
+            'https://'.$this->portalHost().'/track',
+        ];
+        foreach ($pages as $url) {
+            $links = $this->get($url)->assertOk()->viewData('page')['props']['site']['links'];
 
             $this->assertSame('https://'.$this->publicHost().'/pricing', $links['pricing']);
-            // (Laravel's route() gives a host root without a trailing slash.)
-            $this->assertSame('https://'.$this->portalHost(), $links['track']);
+            $this->assertSame('https://'.$this->portalHost().'/track', $links['track']);
             $this->assertSame('https://'.$this->portalHost().'/login', $links['importerSignIn']);
             $this->assertSame('https://'.config('portals.staff_domain').'/login', $links['staffSignIn']);
 
@@ -183,7 +190,6 @@ class PublicAndPortalHostsTest extends TestCase
         $forwards = [
             'https://'.$this->publicHost().'/login',
             'https://'.$this->publicHost().'/documents',
-            'https://'.$this->portalHost().'/pricing',
             'https://'.$this->publicHost().'/owner/companies',
         ];
 

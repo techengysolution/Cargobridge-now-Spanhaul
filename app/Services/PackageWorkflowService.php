@@ -416,9 +416,9 @@ class PackageWorkflowService
     {
         $domain = config('portals.customer_domain') ?: config('app.url', 'spanhaul.com');
         $domain = str_replace(['https://', 'http://'], '', $domain);
-        $base = 'https://'.$domain;
+        $base = 'https://'.$domain.'/track';
 
-        return $tracking ? $base.'/?q='.urlencode($tracking) : $base;
+        return $tracking ? $base.'?q='.urlencode($tracking) : $base;
     }
 
     private function renderMessage(Package $package, string $eventType, string $locale): string

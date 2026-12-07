@@ -255,7 +255,7 @@
     "guide.track.task1.tip": "The courier applies the tracking number to each carton. Until the goods have shipped and the courier has applied it, no tracking number exists.",
     "guide.track.task1.title": "Find your tracking number",
     "guide.track.task2.illust.title": "Tracking page",
-    "guide.track.task2.step1.body": "Open track.techengysolutions.com. No sign-in is required for tracking, and it works on any phone.",
+    "guide.track.task2.step1.body": "Open track.techengysolutions.com/track. No sign-in is needed to check a tracking number.",
     "guide.track.task2.step1.title": "Go to tracking page",
     "guide.track.task2.step2.body": "Paste the full number, for example YT7939342259138. The field shows the expected format. Then select Track package.",
     "guide.track.task2.step2.title": "Paste tracking number",

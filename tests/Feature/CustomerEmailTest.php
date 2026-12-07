@@ -168,7 +168,7 @@ class CustomerEmailTest extends TestCase
         // arrive looking like its name, not like broken markup.
         $this->assertStringContainsString(e($company->name), $html, 'an email from the shipping company, not from software');
         $this->assertStringContainsString($package->courier_tracking_number, $html);
-        $this->assertStringContainsString('?q='.$package->courier_tracking_number, $html, 'the link lands on their consignment');
+        $this->assertStringContainsString('/track?q='.$package->courier_tracking_number, $html, 'the link lands on the public tracking page with their reference prefilled');
         $this->assertStringContainsString(e($company->support_phone), $html);
     }
 

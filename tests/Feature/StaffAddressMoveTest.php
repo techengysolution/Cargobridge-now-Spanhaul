@@ -183,7 +183,9 @@ class StaffAddressMoveTest extends TestCase
     {
         $customer = (string) config('portals.customer_domain');
 
-        $this->get('https://'.$customer.'/')->assertOk();
+        $this->get('https://'.$customer.'/')->assertRedirect('/login');
+        $this->get('https://'.$customer.'/login')->assertOk();
+        $this->get('https://'.$customer.'/track')->assertOk();
         // Staff screens are not routed on the importer host at all.
         $this->get('https://'.$customer.'/receive')->assertNotFound();
         $this->get('https://'.$customer.'/companies')->assertNotFound();

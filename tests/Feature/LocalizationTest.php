@@ -372,7 +372,7 @@ class LocalizationTest extends TestCase
         // must survive translation, per the owner's standing rule.
         $this->assertStringContainsString('可提货', $notification->rendered_message);
         $this->assertStringContainsString('ZH-TEST-001', $notification->rendered_message);
-        $this->assertStringContainsString('https://'.config('portals.customer_domain'), $notification->rendered_message);
+        $this->assertStringContainsString('https://'.config('portals.customer_domain').'/track', $notification->rendered_message);
         Http::assertSent(fn ($request) => str_contains($request->url(), 'sms.arkesel.com')
             && str_contains($request->url(), 'from=TECHENGY')
             && str_contains($request->url(), 'to=233240000099'));

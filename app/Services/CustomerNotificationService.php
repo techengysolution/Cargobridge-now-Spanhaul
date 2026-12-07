@@ -608,10 +608,10 @@ class CustomerNotificationService
         if ($domain === '') {
             $domain = 'spanhaul.com';
         }
-        $base = 'https://'.$domain;
-        // Owner rule: shared links prefill the tracking number so a single-package
-        // text lands the importer straight on their shipment.
-        return $tracking ? $base.'/?q='.urlencode($tracking) : $base;
+        $base = 'https://'.$domain.'/track';
+        // Shared links prefill the tracking number and open the public tracking
+        // page directly. The host root is the importer sign-in page.
+        return $tracking ? $base.'?q='.urlencode($tracking) : $base;
     }
 
     /** The importer's stated language, English for anyone who never chose. */

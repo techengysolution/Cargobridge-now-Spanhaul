@@ -272,9 +272,13 @@ class PortalStaysOnItsHostTest extends TestCase
         $this->nextRequest();
 
         // A browser that is signed in to the console, opening the importer
-        // portal: the importer portal is its own front door and does not care
-        // who else this browser is.
-        $this->get($this->host('customer_domain').'/')
+        // portal: its root stays on this host and offers importer sign-in. The
+        // public tracking search is a separate page at /track.
+        $this->get($this->host('customer_domain').'/')->assertRedirect('/login');
+        $this->get($this->host('customer_domain').'/login')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Customer/Auth/Login'));
+        $this->get($this->host('customer_domain').'/track')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('Tracking/Show'));
 

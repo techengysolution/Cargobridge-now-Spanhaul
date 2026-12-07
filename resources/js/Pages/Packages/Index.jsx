@@ -96,7 +96,7 @@ export default function Index({ packages, filters, awaitingOwner = 0, tabCounts 
     };
 
     const copyLink = pkg => {
-        const url = `${route('tracking.home').replace(/\/$/, '')}/?q=${encodeURIComponent(pkg.courier_tracking_number || pkg.internal_package_id)}`;
+        const url = `${route('tracking.home')}?q=${encodeURIComponent(pkg.courier_tracking_number || pkg.internal_package_id)}`;
         const done = () => { setCopied(pkg.id); setTimeout(() => setCopied(null), 1600); setMenuId(null); };
         if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(done).catch(done);
         else done();

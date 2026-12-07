@@ -227,12 +227,12 @@ class PublicSurfaceHardeningTest extends TestCase
     public function test_public_page_views_are_counted_as_daily_aggregates(): void
     {
         $host = $this->customerHost();
-        $this->get('https://'.$host.'/')->assertOk();
-        $this->get('https://'.$host.'/')->assertOk();
+        $this->get('https://'.$host.'/track')->assertOk();
+        $this->get('https://'.$host.'/track')->assertOk();
 
         $row = PageView::sole();
         $this->assertSame(2, (int) $row->views);
-        $this->assertSame('/', $row->path);
+        $this->assertSame('/track', $row->path);
         $this->assertSame(now()->toDateString(), (string) $row->viewed_on);
     }
 

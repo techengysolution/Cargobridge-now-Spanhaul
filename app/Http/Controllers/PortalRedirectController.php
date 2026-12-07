@@ -106,18 +106,15 @@ class PortalRedirectController extends Controller
     }
 
     /**
-     * The tracking host (track…) — the importer portal, plus one hop to the website.
+     * The tracking host (track…) — the importer portal and public tracking page.
      *
-     * Everything the importer portal serves is registered as a route on this
-     * host, so this method only sees paths that belong to the public website:
-     * /pricing, /faq, /about and the rest lived here until 26 September 2026, and
-     * a link written then — in a chat, in an email, in a search result — still
-     * works. Anything else is a 404, for the same reason as above.
+     * Every importer route is registered on this host. Anything that reaches
+     * this catch-all is not served here, including website paths such as
+     * /pricing and /privacy. Owner decision: a tracking link must never send
+     * someone to the public website, so an unhandled path is a plain 404.
      */
     public function customerHost(Request $request): never
     {
-        // The tracking host does not send people to the website. Owner decision: a
-        // tracking link must never land on the public site. Website paths are a 404 here.
         abort(404);
     }
 

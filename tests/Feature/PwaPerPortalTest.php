@@ -56,7 +56,7 @@ class PwaPerPortalTest extends TestCase
         return [
             // lane,        status, expected location fragment (null = serves a page)
             ['public', 200, null],                 // the website
-            ['tracking', 200, null],               // "Track your package"
+            ['tracking', 302, '/login'],           // the importer sign-in
             ['staff', 302, '/login'],              // the staff sign-in
             ['control', 302, '/login'],            // the owner sign-in
         ];
@@ -86,15 +86,10 @@ class PwaPerPortalTest extends TestCase
 
             $names[$lane] = $manifest['name'];
 
-            /* An app opens on its own address, always. `/` is that address for
-               the tracking and control apps; the STAFF app opens its own sign-in
-               instead, because on 26 September 2026 the owner's installed staff
-               app opened onto a page that was not the staff portal: `/` on that
-               host had redirected in the past, a phone remembered it, and the
-               app was handing the person the wrong address. Opening the sign-in
-               costs a signed-in staff member nothing (they are sent straight to
-               the dashboard) and removes the hop entirely. Either way it must be
-               an address on this lane's own host and inside its own scope. */
+            /* Each installed app stays on its own host. Tracking and staff apps
+               open their own sign-in pages; control opens its portal root. A
+               signed-in customer or staff member goes straight to their portal
+               from the local sign-in page. */
             $expected = in_array($lane, ['staff', 'tracking'], true) ? '/login' : '/';
             $this->assertSame($expected, $manifest['start_url'], "{$lane}'s app must start on its own address");
             $this->assertSame('/', $manifest['scope'], "{$lane}'s app must stay on its own address");
@@ -202,7 +197,7 @@ class PwaPerPortalTest extends TestCase
         $control = $this->get('https://'.$this->host('control').'/login')->assertOk();
         $this->assertStringContainsString('Spanhaul Control', (string) $control->getContent());
 
-        $tracking = $this->get('https://'.$this->host('tracking').'/')->assertOk();
+        $tracking = $this->get('https://'.$this->host('tracking').'/login')->assertOk();
         $this->assertStringContainsString('Spanhaul Tracking', (string) $tracking->getContent());
     }
 

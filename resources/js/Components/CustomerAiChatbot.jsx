@@ -73,7 +73,7 @@ export default function CustomerAiChatbot({ packages = [], metrics = {}, custome
             return t('customer.ai.answer_bill', null, 'Bills & payments shows confirmed bills only. Each bill: charge, paid, outstanding, status. If online payment is enabled for your company, the Pay button opens secure checkout. Both China and Ghana teams see the updated status after payment. Contact support if a bill looks wrong.');
         }
         if (q.includes('sms') || q.includes('notif') || q.includes('短信') || q.includes('通知') || q.includes('whatsapp')) {
-            return t('customer.ai.answer_sms', null, 'Every update lands here and by SMS with tracking link ?q=TRACKING. SMS needs consent (you gave it on registration). WhatsApp adds itself automatically once Meta approves templates. Check phone number correct, and check Updates section here — it shows all 25 latest notifications even without SMS.');
+            return t('customer.ai.answer_sms', null, 'Every update lands here and by SMS with a tracking link to /track?q=TRACKING. SMS needs consent (you gave it on registration). WhatsApp adds itself automatically once Meta approves templates. Check phone number correct, and check Updates section here — it shows all 25 latest notifications even without SMS.');
         }
         if (q.includes('mark') || q.includes('唛头') || q.includes('shipping mark') || q.includes('address') || q.includes('where to send')) {
             const wh = companies.find(c => c.warehouse_address_block);

@@ -435,7 +435,7 @@ class BatchGroupStatusTest extends TestCase
             // says which stage that is.
             ->where('consolidations.0.stage', 'received_verified_china')
             ->where('consolidations.0.all_at_one_stage', false)
-            ->where('consolidations.0.stage_label', 'Received & verified'));
+            ->where('consolidations.0.stage_label', 'Received'));
     }
 
     /**

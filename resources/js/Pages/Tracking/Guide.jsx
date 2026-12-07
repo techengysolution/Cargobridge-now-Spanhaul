@@ -155,13 +155,13 @@ export default function Guide() {
                                     <Search size={32} />
                                     <div>
                                         <strong>{t('guide.track.task2.illust.title', null, 'Tracking page')}</strong>
-                                        <code>track.techengysolutions.com</code>
+                                        <code>track.techengysolutions.com/track</code>
                                         <div className="cb-guide-input-mock"><span>{tu("YT7939342259138")}</span><button>{t('tracking.submit', null, 'Track package')}</button></div>
                                     </div>
                                 </div>
                             </div>
                             <div className="cb-guide-steps-list">
-                                <StepCard num="1" icon={Search} title={t('guide.track.task2.step1.title', null, 'Go to tracking page')} body={t('guide.track.task2.step1.body', null, 'Open track.techengysolutions.com. No sign-in is required for tracking, and it works on any phone.')} />
+                                <StepCard num="1" icon={Search} title={t('guide.track.task2.step1.title', null, 'Go to tracking page')} body={t('guide.track.task2.step1.body', null, 'Open track.techengysolutions.com/track. No sign-in is needed to check a tracking number.')} />
                                 <StepCard num="2" icon={PackageSearch} title={t('guide.track.task2.step2.title', null, 'Paste tracking number')} body={t('guide.track.task2.step2.body', null, 'Paste the full number, for example YT7939342259138. The field shows the expected format. Then select Track package.')} />
                                 <StepCard num="3" icon={Check} title={t('guide.track.task2.step3.title', null, 'Read the status and timeline')} body={t('guide.track.task2.step3.body', null, 'The page shows the current status, the five-stage journey, the full history, the estimated arrival, and the shipping company’s contact details if help is needed.')} />
                             </div>

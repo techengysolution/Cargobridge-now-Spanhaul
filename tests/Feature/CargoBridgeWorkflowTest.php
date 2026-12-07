@@ -184,7 +184,7 @@ class CargoBridgeWorkflowTest extends TestCase
     {
         $package = \App\Models\Package::whereNotNull('courier_tracking_number')->firstOrFail();
 
-        $this->get('http://'.config('portals.customer_domain').'/?q='.urlencode($package->courier_tracking_number))
+        $this->get('http://'.config('portals.customer_domain').'/track?q='.urlencode($package->courier_tracking_number))
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('package.internal_id', $package->internal_package_id));
     }
@@ -196,7 +196,7 @@ class CargoBridgeWorkflowTest extends TestCase
         // The sequential internal_package_id (CGH-YYMMDD-NNN) is scoped per company
         // and predictable, so it must never be a public search key. Searching by it
         // has to return "not found", not another importer's package.
-        $this->get('http://'.config('portals.customer_domain').'/?q='.urlencode($package->internal_package_id))
+        $this->get('http://'.config('portals.customer_domain').'/track?q='.urlencode($package->internal_package_id))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Tracking/Show')

@@ -115,7 +115,7 @@ class BrandedTrackingTest extends TestCase
         $company = Company::firstOrFail();
         $company->update(['brand_color' => self::OURS, 'logo_data' => self::LOGO]);
 
-        $this->get($this->host().'/')
+        $this->get($this->host().'/track')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('query', '')

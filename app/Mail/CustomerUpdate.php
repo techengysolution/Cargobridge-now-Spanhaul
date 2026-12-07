@@ -51,8 +51,8 @@ class CustomerUpdate extends Mailable
                 'supportPhone' => $this->notification->company?->support_phone
                     ?: $this->notification->company?->contact_phone,
                 'link' => $package?->courier_tracking_number
-                    ? 'https://'.preg_replace('#^https?://#', '', (string) config('portals.customer_domain')).'/?q='.urlencode((string) $package->courier_tracking_number)
-                    : 'https://'.preg_replace('#^https?://#', '', (string) config('portals.customer_domain')).'/',
+                    ? 'https://'.preg_replace('#^https?://#', '', (string) config('portals.customer_domain')).'/track?q='.urlencode((string) $package->courier_tracking_number)
+                    : 'https://'.preg_replace('#^https?://#', '', (string) config('portals.customer_domain')).'/track',
             ],
         );
     }

@@ -303,15 +303,12 @@ class PortalConfinementTest extends TestCase
         $this->get($this->host('owner_domain').'/terms')->assertNotFound();
 
         // The website serves them (owner, 26 September 2026: "public on
-        // spanhaul"), and the tracking host — where they lived until then —
-        // forwards rather than 404s, so a link written before the move works.
+        // spanhaul"). The tracking host is portal-only: it does not forward
+        // website pages to another host.
         $public = (string) config('portals.legacy_domain');
         foreach (['privacy', 'terms'] as $path) {
             $this->get('https://'.$public.'/'.$path)->assertOk();
-
-            $this->get('https://'.config('portals.customer_domain').'/'.$path)
-                ->assertStatus(301)
-                ->assertRedirect('https://'.$public.'/'.$path);
+            $this->get('https://'.config('portals.customer_domain').'/'.$path)->assertNotFound();
         }
     }
 

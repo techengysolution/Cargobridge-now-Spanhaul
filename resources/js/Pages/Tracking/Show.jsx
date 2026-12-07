@@ -42,7 +42,7 @@ import { availableLocales, i18nState, t, tu } from '@/Hooks/useI18n';
 import LanguageToggle from '@/Components/LanguageToggle';
 
 /* ════════════════════════════════════════════════════════════════════
-   Public tracking — track.techengysolutions.com/
+   Public tracking — track.techengysolutions.com/track
    Props come from App\Http\Controllers\TrackingController@show:
      query, searched, package|null
 

@@ -95,8 +95,8 @@ class UsageBillingTest extends TestCase
         $this->assertSame(3, $estimate['shipments']);
         $this->assertSame(4, $estimate['sms_count']);
         $this->assertSame(3.0, $estimate['shipments_amount']);
-        $this->assertSame(0.4, $estimate['sms_amount']);
-        $this->assertSame(3.4, $estimate['total']);
+        $this->assertSame(0.2, $estimate['sms_amount']);
+        $this->assertSame(3.2, $estimate['total']);
         $this->assertSame(0, $estimate['rebate_percent']);
     }
 
@@ -124,10 +124,10 @@ class UsageBillingTest extends TestCase
         $this->assertSame(110.0, $service->creditBalance($company), 'an annual prepay must carry the +10% bonus');
 
         $statement = $service->closePeriod($company, now()->startOfMonth(), $this->owner->id);
-        $this->assertSame(3.4, (float) $statement->total);
-        $this->assertSame(3.4, (float) $statement->credits_applied);
+        $this->assertSame(3.2, (float) $statement->total);
+        $this->assertSame(3.2, (float) $statement->credits_applied);
         $this->assertSame('paid', $statement->status);
-        $this->assertSame(106.6, $service->creditBalance($company));
+        $this->assertSame(106.8, $service->creditBalance($company));
 
         $again = $service->closePeriod($company, now()->startOfMonth(), $this->owner->id);
         $this->assertSame($statement->id, $again->id);

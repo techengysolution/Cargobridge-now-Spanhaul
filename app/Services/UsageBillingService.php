@@ -204,7 +204,7 @@ class UsageBillingService
         $pricing = $this->shipmentPricing($usage['shipments']);
 
         $shipmentsAmount = round($usage['shipments'] * $pricing['rate'], 2);
-        $smsAmount = round($usage['sms'] * (float) config('billing.units.sms', 0.10), 2);
+        $smsAmount = round($usage['sms'] * (float) config('billing.units.sms', 0.05), 2);
         $whatsappAmount = round($usage['whatsapp'] * (float) config('billing.units.whatsapp', 0.20), 2);
 
         return [
@@ -219,7 +219,7 @@ class UsageBillingService
             'sms_sent_count' => $usage['sms_sent'],
             'whatsapp_count' => $usage['whatsapp'],
             'shipment_rate' => $pricing['rate'],
-            'sms_rate' => (float) config('billing.units.sms', 0.10),
+            'sms_rate' => (float) config('billing.units.sms', 0.05),
             'whatsapp_rate' => (float) config('billing.units.whatsapp', 0.20),
             'rebate_percent' => $pricing['rebate_percent'],
             'shipments_amount' => $shipmentsAmount,

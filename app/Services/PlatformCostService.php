@@ -20,7 +20,8 @@ use Illuminate\Support\Collection;
  * package and the volume rebate to every package in a batch". The pricing
  * document behind it (PRICING-STRUCTURE-2026-09-04.md v2, in the owner's Drive
  * folder) is the source of every number here: GHS 1.00 per shipment unit,
- * GHS 0.10 per SMS, GHS 0.20 per WhatsApp, with the shipment unit rebated to
+ * GHS 0.05 per SMS (owner decision 2026-12-07; was 0.10), GHS 0.20 per
+ * WhatsApp, with the shipment unit rebated to
  * 0.75 above 2,000 shipments in a month and 0.50 above 5,000.
  *
  * TWO QUESTIONS, TWO ANSWERS — this matters, so it is written down rather than
@@ -48,7 +49,7 @@ class PlatformCostService
 
     public function smsUnit(): float
     {
-        return (float) config('billing.units.sms', 0.10);
+        return (float) config('billing.units.sms', 0.05);
     }
 
     public function whatsappUnit(): float

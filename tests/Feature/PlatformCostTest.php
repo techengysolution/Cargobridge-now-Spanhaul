@@ -30,7 +30,7 @@ use Tests\TestCase;
  * not 50, and the statement must never charge for one of them.
  *
  * The numbers are the ones in his pricing document (PRICING-STRUCTURE v2):
- * GHS 1.00 per shipment unit, GHS 0.10 per SMS, GHS 0.20 per WhatsApp.
+ * GHS 1.00 per shipment unit, GHS 0.05 per SMS, GHS 0.20 per WhatsApp.
  */
 class PlatformCostTest extends TestCase
 {
@@ -163,7 +163,7 @@ class PlatformCostTest extends TestCase
         // Two messages were sent, so two messages are charged — no more.
         $total = $a['sms_messages'] + $b['sms_messages'] + $c['sms_messages'];
         $this->assertEqualsWithDelta(2.0, $total, 0.02, 'the shares must add back to exactly what the company pays for');
-        $this->assertEqualsWithDelta(0.20, $a['sms_amount'] + $b['sms_amount'] + $c['sms_amount'], 0.02);
+        $this->assertEqualsWithDelta(0.10, $a['sms_amount'] + $b['sms_amount'] + $c['sms_amount'], 0.02);
     }
 
     public function test_a_login_code_is_never_laid_on_a_carton(): void
@@ -281,13 +281,13 @@ class PlatformCostTest extends TestCase
         $estimate = $billing->estimate($this->company, now()->startOfMonth(), now()->endOfMonth());
         $this->assertSame(1, $estimate['sms_count']);
         $this->assertSame(2, $estimate['sms_free_count']);
-        $this->assertEqualsWithDelta(0.10, $estimate['sms_amount'], 0.001);
+        $this->assertEqualsWithDelta(0.05, $estimate['sms_amount'], 0.001);
 
         // The package view shows the same split: two free, one billable.
         $cost = $this->costs()->packageCost($package);
         $this->assertEqualsWithDelta(2.0, $cost['free_messages'], 0.01);
         $this->assertEqualsWithDelta(1.0, $cost['sms_messages'], 0.01);
-        $this->assertEqualsWithDelta(0.10, $cost['sms_amount'], 0.001);
+        $this->assertEqualsWithDelta(0.05, $cost['sms_amount'], 0.001);
     }
 
     public function test_the_bill_carries_the_sms_cost_only_when_the_company_switches_it_on(): void
@@ -314,14 +314,14 @@ class PlatformCostTest extends TestCase
         ])->assertRedirect();
 
         $consolidation->refresh();
-        $this->assertEqualsWithDelta(0.10, (float) $consolidation->passthrough_sms_amount, 0.001);
+        $this->assertEqualsWithDelta(0.05, (float) $consolidation->passthrough_sms_amount, 0.001);
         $this->assertSame(1, (int) $consolidation->passthrough_sms_messages);
-        $this->assertEqualsWithDelta(900.10, (float) $consolidation->finalCharge(), 0.001, 'what the importer owes includes it');
+        $this->assertEqualsWithDelta(900.05, (float) $consolidation->finalCharge(), 0.001, 'what the importer owes includes it');
 
         $html = $this->actingAs($this->admin)
             ->get(route('documents.bill', $consolidation))->assertOk()->getContent();
         $this->assertStringContainsString('Digital updates', $html);
-        $this->assertStringContainsString('0.10', $html);
+        $this->assertStringContainsString('0.05', $html);
     }
 
     public function test_the_platform_fee_reaches_the_importer_only_if_the_company_distributes_it(): void
@@ -359,7 +359,7 @@ class PlatformCostTest extends TestCase
 
         $consolidation->refresh();
         $issued = (float) $consolidation->passthrough_sms_amount;
-        $this->assertEqualsWithDelta(0.10, $issued, 0.001);
+        $this->assertEqualsWithDelta(0.05, $issued, 0.001);
 
         // Two more messages after the bill went out.
         $this->message('customs_released', ['package_id' => $package->id]);
@@ -368,7 +368,7 @@ class PlatformCostTest extends TestCase
         $consolidation->refresh();
         $this->assertEqualsWithDelta($issued, (float) $consolidation->passthrough_sms_amount, 0.001,
             'the issued bill is fixed: later messages belong to the next bill');
-        $this->assertEqualsWithDelta(900.10, (float) $consolidation->finalCharge(), 0.001);
+        $this->assertEqualsWithDelta(900.05, (float) $consolidation->finalCharge(), 0.001);
     }
 
     public function test_only_the_company_admin_sees_the_per_package_cost(): void
@@ -420,10 +420,10 @@ class PlatformCostTest extends TestCase
         $this->assertSame(103, $after['sent']);
         $this->assertSame(100, $after['free']);
         $this->assertSame(3, $after['billable'], 'nothing is grandfathered once the allowance is gone');
-        $this->assertSame(0.30, round($after['billable'] * (float) config('billing.units.sms', 0.10), 2));
+        $this->assertSame(0.15, round($after['billable'] * (float) config('billing.units.sms', 0.05), 2));
 
         $estimate = $billing->estimate($this->company, now()->subDay(), now()->addMinute());
-        $this->assertSame(0.30, $estimate['sms_amount']);
+        $this->assertSame(0.15, $estimate['sms_amount']);
     }
 
     /**
@@ -471,7 +471,7 @@ class PlatformCostTest extends TestCase
 
         $sms = $billing->smsBilling($this->company, now()->subDay(), now()->addMinute());
         $this->assertSame(5, $sms['billable'], 'five business updates past the allowance');
-        $this->assertSame(0.50, app(UsageBillingService::class)->estimate($this->company, now()->subDay(), now()->addMinute())['sms_amount']);
+        $this->assertSame(0.25, app(UsageBillingService::class)->estimate($this->company, now()->subDay(), now()->addMinute())['sms_amount']);
     }
 
     /** What the importer's bill carries agrees: a sign-in code is never billed. */
@@ -486,7 +486,7 @@ class PlatformCostTest extends TestCase
         $cost = app(PlatformCostService::class)->packageCost($package);
 
         $this->assertSame(1.0, (float) $cost['sms_messages'], 'only the business update is on the parcel');
-        $this->assertSame(0.10, round((float) $cost['sms_amount'], 2));
+        $this->assertSame(0.05, round((float) $cost['sms_amount'], 2));
     }
 
     /**

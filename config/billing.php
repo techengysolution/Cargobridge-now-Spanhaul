@@ -6,7 +6,12 @@ return [
 
     'units' => [
         'shipment' => (float) env('BILLING_SHIPMENT_UNIT', 1.00),
-        'sms' => (float) env('BILLING_SMS_UNIT', 0.10),
+        // Owner decision 2026-12-07: the SMS unit is GHS 0.05, half the
+        // previous 0.10, so a company's per-package cost stays low enough to
+        // pass through to importers as a small digital line. Every fallback
+        // default in PlatformCostService and UsageBillingService must match
+        // this number, or a missing env var silently re-bills at 0.10.
+        'sms' => (float) env('BILLING_SMS_UNIT', 0.05),
         'whatsapp' => (float) env('BILLING_WHATSAPP_UNIT', 0.20),
     ],
 
